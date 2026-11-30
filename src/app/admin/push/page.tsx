@@ -158,7 +158,7 @@ export default function AdminPushPage() {
                 className="rounded-lg px-3 py-2.5 text-[13px] font-medium"
                 style={{
                   background: audience === a ? "var(--brass)" : "var(--background-card)",
-                  color: audience === a ? "#1a1420" : "var(--foreground)",
+                  color: audience === a ? "#1a1612" : "var(--foreground)",
                 }}
               >
                 {a === "me" ? "Just me" : everyoneLabel}
@@ -181,7 +181,7 @@ export default function AdminPushPage() {
           onClick={send}
           disabled={!check.ok || result.kind === "sending"}
           className="mt-5 w-full rounded-lg px-4 py-3 text-[14px] font-semibold disabled:opacity-40"
-          style={{ background: confirming ? "var(--terracotta, #b76b48)" : "var(--brass)", color: "#1a1420" }}
+          style={{ background: confirming ? "var(--terracotta, #b76b48)" : "var(--brass)", color: "#1a1612" }}
         >
           {result.kind === "sending"
             ? "Sending…"

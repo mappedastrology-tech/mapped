@@ -1540,7 +1540,7 @@ export default function YouTab() {
           Your chart
         </p>
         <h1
-          style={{ fontFamily: "var(--font-script)", fontSize: 50, lineHeight: 1, fontWeight: 400, color: "var(--foreground)" }}
+          style={{ fontFamily: "var(--font-script)", fontSize: 50, lineHeight: 1.2, fontWeight: 400, color: "var(--brass-name)" }}
         >
           {name.split(" ")[0]}
         </h1>

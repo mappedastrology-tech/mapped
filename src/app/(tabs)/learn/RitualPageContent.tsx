@@ -1292,11 +1292,11 @@ export default function RitualPageContent() {
           sentence under the title moves off --foreground-muted, which at
           13.5px on this background was the faintest text on the screen.
         */}
-        <p style={{ fontFamily: "var(--font-script)", fontSize: 30, lineHeight: 1.25, color: "var(--brass)", margin: "0 0 4px" }}>
+        <p style={{ fontFamily: "var(--font-heading)", fontSize: 16, letterSpacing: "0.14em", textTransform: "uppercase", lineHeight: 1.25, color: "var(--brass)", margin: "0 0 6px" }}>
           {ritualGreeting},
         </p>
-        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 40, fontWeight: 400, letterSpacing: "0.04em", lineHeight: 1.05, margin: "0 0 10px", color: "var(--foreground)" }}>
-          {firstName ?? "Seeker"} <span style={{ fontFamily: "var(--font-script)", fontSize: 24, color: "var(--brass)" }}>☾</span>
+        <h1 style={{ fontFamily: firstName ? "var(--font-script)" : "var(--font-heading)", fontSize: firstName ? 46 : 40, fontWeight: 400, lineHeight: 1.2, margin: "0 0 10px", color: firstName ? "var(--brass-name)" : "var(--foreground)" }}>
+          {firstName ?? "Seeker"} <span style={{ fontFamily: "var(--font-ui)", fontSize: 22, color: "var(--brass)" }}>☾</span>
         </h1>
         <p className="text-[14.5px] leading-[1.55]" style={{ color: "var(--foreground-secondary)" }}>
           Small rituals for whatever you&rsquo;re calling in — matched to tonight&rsquo;s moon.
@@ -1393,7 +1393,7 @@ export default function RitualPageContent() {
           <button
             onClick={() => setExpandedRitual(expandedRitual === dailySuggestion.id ? null : dailySuggestion.id)}
             className="w-full active:scale-[0.98] transition-transform"
-            style={{ padding: 15, borderRadius: 99, border: "none", cursor: "pointer", background: "#e0c488", color: "#1a1420", fontSize: 13, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}
+            style={{ padding: 15, borderRadius: 99, border: "none", cursor: "pointer", background: "#e0c488", color: "#1a1612", fontSize: 13, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}
           >
             Begin tonight&rsquo;s ritual
           </button>

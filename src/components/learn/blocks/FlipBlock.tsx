@@ -50,7 +50,7 @@ export default function FlipBlock({ prompt, instructions, cards, back }: {
             <button key={i} onClick={() => flip(i)} aria-label={isFlipped ? c.name : `Card ${i + 1}, tap to reveal`} style={{ perspective: 820, height: 182 }} className="active:scale-[0.98] transition-transform">
               <div style={{ position: "relative", width: "100%", height: "100%", transformStyle: "preserve-3d", transition: "transform 0.6s cubic-bezier(.2,.7,.2,1)", transform: isFlipped ? "rotateY(180deg)" : "none" }}>
                 {/* back */}
-                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", borderRadius: 11, overflow: "hidden", background: "radial-gradient(circle at 50% 32%, #3a2550, #1f1730 70%)", boxShadow: "0 10px 22px -10px rgba(0,0,0,0.7), inset 0 0 0 0.5px rgba(201,169,97,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", borderRadius: 11, overflow: "hidden", background: "radial-gradient(circle at 50% 32%, #3a2550, #1e1a15 70%)", boxShadow: "0 10px 22px -10px rgba(0,0,0,0.7), inset 0 0 0 0.5px rgba(201,169,97,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {back ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={back} alt="" aria-hidden="true" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />

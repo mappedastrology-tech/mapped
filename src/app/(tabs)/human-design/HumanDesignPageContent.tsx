@@ -170,7 +170,7 @@ export default function HumanDesignPageContent() {
         <button
           onClick={() => router.push("/chart/new")}
           className="px-8 py-3 rounded-full font-semibold text-sm tracking-wide active:scale-[0.98] transition-all"
-          style={{ backgroundColor: "var(--brass)", color: "#1a1420" }}
+          style={{ backgroundColor: "var(--brass)", color: "#1a1612" }}
         >
           Add my birth details
         </button>
@@ -194,7 +194,7 @@ export default function HumanDesignPageContent() {
         <p className="text-[9px] tracking-[0.28em] uppercase font-bold" style={{ color: "var(--brass)" }}>
           Your design
         </p>
-        <p className="mt-1.5" style={{ fontFamily: "var(--font-script)", fontSize: 50, lineHeight: 1, color: "var(--foreground)" }}>
+        <p className="mt-1.5" style={{ fontFamily: "var(--font-script)", fontSize: 50, lineHeight: 1.2, color: "var(--brass-name)" }}>
           {firstName || "You"}
         </p>
         {birthLine && (

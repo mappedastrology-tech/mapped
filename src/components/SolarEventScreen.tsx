@@ -139,7 +139,7 @@ export default function SolarEventScreen({ event, onClose }: { event: TodaysSola
           <p className="text-[9px] tracking-[0.25em] uppercase mb-1.5" style={{ opacity: 0.45 }}>
             ☀ {event.name} ☀
           </p>
-          <h1 className="text-[28px] font-bold mb-1" style={{ fontFamily: "Georgia, serif" }}>{event.name}</h1>
+          <h1 className="text-[28px] font-bold mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>{event.name}</h1>
           <p className="text-[13px]" style={{ opacity: 0.55 }}>{dateStr}</p>
         </div>
 

@@ -326,7 +326,7 @@ export default function LibraryHome() {
                   className="lib-press flex items-center justify-center"
                   style={{
                     marginTop: 18, padding: 16, borderRadius: 16,
-                    background: "var(--lib-gold-cta)", color: "#1a1420", gap: 8,
+                    background: "var(--lib-gold-cta)", color: "#1a1612", gap: 8,
                   }}
                 >
                   <span style={{ fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 800, letterSpacing: "0.02em" }}>

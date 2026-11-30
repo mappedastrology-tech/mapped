@@ -32,7 +32,7 @@ export default function GlobalError({
       </div>
 
       <div className="max-w-sm">
-        <p className="text-lg mb-2" style={{ fontFamily: "var(--font-display, Georgia)" }}>
+        <p className="text-lg mb-2" style={{ fontFamily: "var(--font-serif, Georgia)" }}>
           Something went sideways
         </p>
         <p className="text-sm opacity-60 mb-8 leading-relaxed">

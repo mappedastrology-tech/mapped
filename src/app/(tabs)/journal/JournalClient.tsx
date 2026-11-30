@@ -790,7 +790,7 @@ function JournalPage() {
             {currentPrompt && (
               <div style={{ borderLeft: "2px solid var(--journal-accent)", padding: "0 0 0 12px", margin: "2px 0 16px" }}>
                 <div className="text-[10px] uppercase font-bold" style={{ letterSpacing: "0.16em", color: "var(--journal-accent)", marginBottom: 6 }}>Tonight&rsquo;s prompt</div>
-                <p style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontStyle: "italic", fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{currentPrompt.text}</p>
+                <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{currentPrompt.text}</p>
                 <div className="flex gap-3 mt-2">
                   {promptCycleCount < 2 && <button onClick={cyclePrompt} className="text-[11px]" style={{ color: "var(--journal-accent)" }}>Different prompt</button>}
                   <button onClick={goFreeWrite} className="text-[11px] text-muted">Write something else</button>
@@ -1003,8 +1003,8 @@ function JournalPage() {
         {burnStage === "gone" && (
           <div className="jt-overlay fixed inset-0 z-[80] flex flex-col items-center justify-center px-10 text-center" style={{ background: "#0a0604" }}>
             <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(110% 68% at 50% 46%, rgba(96,44,18,0.55), transparent 62%)", animation: "jt-glowfade 2.4s ease-out both" }} />
-            <div className="relative" style={{ fontFamily: "var(--font-script)", fontSize: 40, lineHeight: 1.08, color: "#e8965a", marginBottom: 16, animation: "jt-fade-in 1.3s ease-out 0.45s both" }}>You are released.</div>
-            <p className="relative m-0 mb-10" style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontStyle: "italic", fontSize: 17, lineHeight: 1.5, color: "#d8ceb6", maxWidth: 270, textWrap: "pretty", animation: "jt-fade-in 1.3s ease-out 0.85s both" }}>Carried off with the smoke. Nothing was kept, and nothing is owed.</p>
+            <div className="relative" style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 36, lineHeight: 1.1, color: "#d9b96e", marginBottom: 16, animation: "jt-fade-in 1.3s ease-out 0.45s both" }}>You are released.</div>
+            <p className="relative m-0 mb-10" style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 17, lineHeight: 1.5, color: "#d8ceb6", maxWidth: 270, textWrap: "pretty", animation: "jt-fade-in 1.3s ease-out 0.85s both" }}>Carried off with the smoke. Nothing was kept, and nothing is owed.</p>
             <div className="relative flex flex-col gap-3 w-full" style={{ maxWidth: 260, animation: "jt-fade-in 1.2s ease-out 1.4s both" }}>
               <button onClick={resetBurn} className="w-full py-3.5 rounded-full text-[12px] font-bold uppercase" style={{ letterSpacing: "0.1em", border: "0.5px solid rgba(255,180,120,0.28)", background: "transparent", color: "#e8b48a" }}>Write another</button>
               <button onClick={closeCompose} className="w-full py-3.5 rounded-full text-[12px] font-bold uppercase" style={{ letterSpacing: "0.1em", border: "none", background: "rgba(255,240,220,0.08)", color: "#b78d63" }}>Done</button>
@@ -1088,7 +1088,7 @@ function JournalPage() {
             )}
             {selectedEntry.prompt_text && (
               <div style={{ borderLeft: "2px solid var(--journal-accent)", padding: "0 0 0 12px", margin: "2px 0 16px" }}>
-                <p style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontStyle: "italic", fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{selectedEntry.prompt_text}</p>
+                <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{selectedEntry.prompt_text}</p>
               </div>
             )}
             {editingEntry ? (
@@ -1329,7 +1329,7 @@ function JournalPage() {
         {/* Header */}
         <div className="flex items-start justify-between mb-5">
           <div>
-            <p style={{ fontFamily: "var(--font-script)", fontSize: 32, lineHeight: 1, color: "var(--journal-accent)", margin: "0 0 2px" }}>Your reflections,</p>
+            <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 26, lineHeight: 1.1, color: "var(--brass)", margin: "0 0 4px" }}>Your reflections,</p>
             <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 36, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1, color: "var(--foreground)" }}>Journal</h1>
           </div>
           {streak > 0 && (
@@ -1392,7 +1392,7 @@ function JournalPage() {
               )}
             </div>
           )}
-          <p style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontWeight: 500, fontSize: 22, fontStyle: "italic", lineHeight: 1.4, color: "var(--foreground)", margin: "0 0 20px", position: "relative", textWrap: "pretty" }}>{promptText}</p>
+          <p style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, fontStyle: "italic", lineHeight: 1.4, color: "var(--foreground)", margin: "0 0 20px", position: "relative", textWrap: "pretty" }}>{promptText}</p>
           <button onClick={startCompose} className="w-full py-[15px] rounded-full text-[12.5px] font-bold uppercase" style={{ letterSpacing: "0.1em", background: "var(--journal-accent)", color: "var(--journal-on-accent)", border: "none" }}>Begin writing</button>
         </div>
 

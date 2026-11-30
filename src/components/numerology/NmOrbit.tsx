@@ -41,7 +41,7 @@ export default function NmOrbit({
   return (
     <div
       className="relative mx-auto"
-      style={{ width: 300, maxWidth: "92vw", borderRadius: 26, padding: "14px 12px 20px", background: "#4a2540", boxShadow: "0 8px 22px rgba(0,0,0,0.34)" }}
+      style={{ width: 300, maxWidth: "92vw", borderRadius: 26, padding: "14px 12px 20px", background: "#2c2216", boxShadow: "0 8px 22px rgba(0,0,0,0.34)" }}
     >
       <style>{`
         @keyframes nm-spin { from { transform:rotate(0deg) } to { transform:rotate(360deg) } }

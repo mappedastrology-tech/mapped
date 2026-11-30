@@ -4,8 +4,8 @@
   "description": "Astrology for your actual life",
   "start_url": "/home",
   "display": "standalone",
-  "background_color": "#f5efe6",
-  "theme_color": "#B76B48",
+  "background_color": "#EDE6D6",
+  "theme_color": "#14110E",
   "orientation": "portrait",
   "serviceworker": {
     "src": "/sw.js",

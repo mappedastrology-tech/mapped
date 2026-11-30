@@ -132,7 +132,7 @@ function formatThreadStamp(ts: number): string {
  * different surfaces.
  *
  * The old single map did not work as either. `chart` was --journal-accent
- * (#b8a4e0) and `sky` was --lavender (#B8A0D2): the same colour to the eye,
+ * (#a9b6d9) and `sky` was --lavender (#A9B6D9): the same colour to the eye,
  * so "Saturn square Moon" and "Moon in Scorpio" carried indistinguishable
  * dots. `card` pointed at --rose, which is defined nowhere in the codebase
  * and so always fell through to its hardcoded pink — a colour from no
@@ -153,7 +153,7 @@ const TYPE_COLOR: Record<DollyTagKind, string> = {
  */
 const TYPE_COLOR_ON_PLUM: Record<DollyTagKind, string> = {
   chart: "#c9a961",
-  sky: "#B8A0D2",
+  sky: "#A9B6D9",
   card: "#d99b7a",
 };
 
@@ -1816,7 +1816,7 @@ export default function DollyTab() {
             <div style={{ display: "flex", gap: 10 }}>
               {/* Brass with its paired ink, like every other primary action.
                   This was a hardcoded #1a1020 on var(--lavender) — fine in
-                  dark (7.9:1) but --lavender flips to #6a4a90 in light, making
+                  dark (7.9:1) but --lavender flips to #1a2548 in light, making
                   it dark ink on dark purple at 2.63:1. The same trap as the
                   send button: a token that changes lightness between themes,
                   paired with a colour that doesn't. Now 8.01:1 / 4.88:1. */}
@@ -1874,7 +1874,7 @@ export default function DollyTab() {
             <>
               <div
                 className="dl-bubble max-w-[88%] self-start px-[19px] py-[17px]"
-                style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #161022))", border: "0.5px solid rgba(201,206,232,0.16)", borderRadius: "6px 20px 20px 20px" }}
+                style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #14110e))", border: "0.5px solid rgba(201,206,232,0.16)", borderRadius: "6px 20px 20px 20px" }}
               >
                 <p
                   className="mb-2.5"
@@ -2067,7 +2067,7 @@ export default function DollyTab() {
                 <div
                   key={msg.id}
                   className="dl-bubble self-start flex items-center gap-1.5"
-                  style={{ padding: "15px 20px", borderRadius: "6px 20px 20px 20px", background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #161022))", border: "0.5px solid rgba(201,206,232,0.16)" }}
+                  style={{ padding: "15px 20px", borderRadius: "6px 20px 20px 20px", background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #14110e))", border: "0.5px solid rgba(201,206,232,0.16)" }}
                   aria-label="Dolly is writing"
                 >
                   {[0, 0.18, 0.36].map((d) => (
@@ -2081,7 +2081,7 @@ export default function DollyTab() {
               <div key={msg.id} role="article" className="flex flex-col gap-[18px]">
                 <div
                   className={`dl-bubble self-start max-w-[88%] px-[19px] py-[17px] ${live ? "dl-live" : ""}`}
-                  style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #161022))", border: "0.5px solid rgba(201,206,232,0.16)", borderRadius: "6px 20px 20px 20px" }}
+                  style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #14110e))", border: "0.5px solid rgba(201,206,232,0.16)", borderRadius: "6px 20px 20px 20px" }}
                 >
                   <span className="sr-only">Dolly said: </span>
                   {!!meta?.tags.length && (

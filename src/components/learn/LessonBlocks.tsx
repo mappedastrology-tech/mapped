@@ -8,7 +8,7 @@ import AnnotatedBlock from "./blocks/AnnotatedBlock";
 const TONE: Record<CalloutTone, { label: string; color: string; bg: string; icon: string }> = {
   evidence: { label: "What the evidence says", color: "var(--navy)", bg: "rgba(26,37,72,0.12)", icon: "🔬" },
   safety: { label: "Safety", color: "var(--oxblood-light)", bg: "rgba(122,48,40,0.14)", icon: "⚠️" },
-  tradition: { label: "Tradition", color: "var(--plum-light)", bg: "rgba(106,58,96,0.14)", icon: "🕯️" },
+  tradition: { label: "Tradition", color: "var(--plum-light)", bg: "rgba(201, 169, 97,0.14)", icon: "🕯️" },
   history: { label: "History", color: "var(--brass)", bg: "rgba(201,169,97,0.12)", icon: "📜" },
   culture: { label: "Cultural note", color: "var(--sage-light)", bg: "rgba(45,64,41,0.18)", icon: "🌍" },
   tip: { label: "Tip", color: "var(--brass-light)", bg: "rgba(201,169,97,0.10)", icon: "💡" },

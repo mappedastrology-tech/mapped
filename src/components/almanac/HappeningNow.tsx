@@ -107,8 +107,8 @@ export default function HappeningNow() {
             blurb={moon.lore?.energy || ""}
             background={
               moon.kind === "new"
-                ? "linear-gradient(135deg, #1a1528 0%, #0e0a14 100%)"
-                : "linear-gradient(135deg, #2a1f0e 0%, #1a1528 100%)"
+                ? "linear-gradient(135deg, #1a1612 0%, #14110e 100%)"
+                : "linear-gradient(135deg, #2a1f0e 0%, #1a1612 100%)"
             }
             onOpen={() => setOpenMoon(true)}
           />

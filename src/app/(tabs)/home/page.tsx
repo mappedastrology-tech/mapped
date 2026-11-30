@@ -795,25 +795,37 @@ export default function HomeTab() {
           </button>
 
           {/* Greeting — the page's single h1; name styled inline as a span */}
-          <h1 className="flex flex-col items-center" style={{ color: "var(--foreground)" }}>
+          {/* Brand: Le Jour Serif capitals for the greeting, the reader's name
+              alone in Le Jour Script on its own line (so a long name or the
+              T's swash never runs into the lines around it), and the almanac
+              line in Bodoni Moda, a size up and at full contrast because it
+              carries the information. */}
+          <h1 className="flex flex-col items-center max-w-full" style={{ color: "var(--foreground)" }}>
             <span
-              className="text-[32px] leading-[1.1] tracking-[0.14em] uppercase"
-              style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+              className="text-[30px] leading-[1.15] tracking-[0.14em] uppercase text-center"
+              style={{ fontFamily: "var(--font-heading)", fontWeight: 400 }}
             >
               {greeting}.
             </span>
             {firstName && (
               <span
-                className="text-[54px] leading-[1.0] -mt-1"
-                style={{ fontFamily: "var(--font-script)", fontWeight: 400, color: "var(--brass)" }}
+                className="block max-w-full text-center mt-3 mb-1 px-2"
+                style={{
+                  fontFamily: "var(--font-script)",
+                  fontWeight: 400,
+                  color: "var(--brass-name)",
+                  fontSize: firstName.length > 11 ? 38 : firstName.length > 8 ? 46 : 56,
+                  lineHeight: 1.2,
+                  overflowWrap: "anywhere",
+                }}
               >
                 {firstName}
               </span>
             )}
           </h1>
           <p
-            className="text-[12px] tracking-[0.08em] mt-2"
-            style={{ fontFamily: "var(--font-body)", color: "var(--foreground)", opacity: 0.72 }}
+            className="text-[15px] tracking-[0.04em] mt-2 whitespace-nowrap"
+            style={{ fontFamily: "var(--font-almanac)", color: "var(--foreground)" }}
           >
             {moon.label.toLowerCase()} · moon in {currentMoonSign.full.toLowerCase()}
           </p>
@@ -883,8 +895,8 @@ export default function HomeTab() {
               className="relative rounded-2xl px-5 py-5 mb-8 overflow-hidden"
               style={{
                 background: isNew
-                  ? "linear-gradient(135deg, #1a1528 0%, #0e0a14 100%)"
-                  : "linear-gradient(135deg, #2a1f0e 0%, #1a1528 100%)",
+                  ? "linear-gradient(135deg, #1a1612 0%, #14110e 100%)"
+                  : "linear-gradient(135deg, #2a1f0e 0%, #1a1612 100%)",
                 border: "1px solid rgba(255,255,255,0.08)",
               }}
             >
@@ -1012,7 +1024,7 @@ export default function HomeTab() {
           return (
             <div
               className="relative rounded-2xl px-5 py-5 mb-8 overflow-hidden"
-              style={{ background: "linear-gradient(135deg, #241528 0%, #0e0a14 100%)", border: "1px solid rgba(255,255,255,0.08)" }}
+              style={{ background: "linear-gradient(135deg, #241528 0%, #14110e 100%)", border: "1px solid rgba(255,255,255,0.08)" }}
             >
               <button
                 type="button"
@@ -1257,7 +1269,7 @@ export default function HomeTab() {
         </p>
         <div
           className="rounded-[22px] px-[18px] pt-[18px] pb-[22px] mb-4"
-          style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #15101c))", border: "0.5px solid rgba(201,169,97,0.16)" }}
+          style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #17130f))", border: "0.5px solid rgba(201,169,97,0.16)" }}
         >
           {/* Deck chooser — Tarot / Oracle */}
           <div className="flex gap-1.5 p-1 rounded-xl mb-[18px]" style={{ background: "rgba(0,0,0,0.22)" }}>

@@ -22,7 +22,7 @@ export interface SkyPerson {
 
 const GROUP_META: Record<string, { label: string; color: string; angle: number }> = {
   circle: { label: "Partner", color: "#c98a7a", angle: -90 },       // top
-  origin: { label: "Origin Family", color: "#B8A0D2", angle: 148 }, // lower-left
+  origin: { label: "Origin Family", color: "#A9B6D9", angle: 148 }, // lower-left
   friend: { label: "Friends", color: "#6a9a4a", angle: 32 },        // lower-right
 };
 const GROUP_ORDER = ["circle", "origin", "friend"];
@@ -391,7 +391,7 @@ export default function NightSky({
                 style={{
                 position: "absolute", left: c.lx, top: c.ly, transform: "translate(-50%,-50%)", whiteSpace: "nowrap",
                 display: "flex", flexDirection: "column", alignItems: "center", gap: 1, fontFamily: "inherit",
-                color: c.color, padding: "8px 15px", borderRadius: 16, background: "rgba(184,160,210,.22)",
+                color: c.color, padding: "8px 15px", borderRadius: 16, background: "rgba(169, 182, 217,.22)",
                 border: `1px solid ${c.color}`, cursor: "pointer", boxShadow: "0 4px 14px rgba(0,0,0,.55)",
               }}>
                 <span style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--font-ui)", fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>

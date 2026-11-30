@@ -18,7 +18,7 @@ export default function NotFound() {
       </div>
 
       <div className="max-w-sm">
-        <h1 className="text-lg mb-2" style={{ fontFamily: "Georgia, serif" }}>
+        <h1 className="text-lg mb-2" style={{ fontFamily: "var(--font-serif)" }}>
           This page doesn&apos;t exist
         </h1>
         <p className="text-sm opacity-60 mb-8 leading-relaxed">

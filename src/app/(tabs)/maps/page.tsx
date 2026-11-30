@@ -6652,7 +6652,7 @@ export default function MapsTab() {
 
                 {/* Country outlines — Natural Earth 110m */}
                 {WORLD_COUNTRY_PATHS.map((d, i) => (
-                  <path key={`c-${i}`} d={d} fill="#4a2540" fillOpacity={0.25} stroke="#2A1F18" strokeWidth="0.3" strokeOpacity={0.3} />
+                  <path key={`c-${i}`} d={d} fill="#2c2216" fillOpacity={0.25} stroke="#2A1F18" strokeWidth="0.3" strokeOpacity={0.3} />
                 ))}
 
                 {/* ── Country labels (always visible) ── */}
@@ -6753,7 +6753,7 @@ export default function MapsTab() {
                   return (
                     <g key={`line-${li}`}>
                       {/* Visible line */}
-                      <path d={pathD} fill="none" stroke={isHovered ? "#fff" : isRelevant ? line.color : "#4a2540"}
+                      <path d={pathD} fill="none" stroke={isHovered ? "#fff" : isRelevant ? line.color : "#2c2216"}
                         strokeWidth={isHovered ? "3" : isRelevant ? (advancedMode ? "1.5" : "2.2") : "0.8"}
                         strokeOpacity={isHovered ? 1 : isRelevant ? (advancedMode ? 0.7 : 0.85) : 0.15}
                         strokeDasharray={line.style === "dashed" ? "4 3" : undefined} />
@@ -7579,7 +7579,7 @@ export default function MapsTab() {
                   <ul className="flex flex-col gap-2 mb-5">
                     {members.map((m) => (
                       <li key={m.id} className="flex items-center gap-3 rounded-xl px-4 py-2.5" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                        <span className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0" style={{ background: "rgba(184,160,210,0.18)", color: "var(--lavender)" }}>{m.name.charAt(0).toUpperCase()}</span>
+                        <span className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0" style={{ background: "rgba(169, 182, 217,0.18)", color: "var(--lavender)" }}>{m.name.charAt(0).toUpperCase()}</span>
                         <div className="flex-1 min-w-0">
                           <p className="text-foreground text-sm font-medium truncate">{m.name}</p>
                           <p className="text-muted text-xs capitalize">{m.relationship}{m.big_three ? ` · ${SIGN_FULL[m.big_three.sun]} Sun` : ""}</p>
