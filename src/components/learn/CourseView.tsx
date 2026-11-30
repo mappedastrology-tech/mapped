@@ -73,7 +73,7 @@ export default function CourseView({ courseId }: { courseId: string }) {
           }}
         >
           <div className="relative mx-auto mb-3" style={{ width: 74, height: 74 }}>
-            <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: `radial-gradient(circle at 40% 34%, ${accent}59, ${accent}26 60%, rgba(11,7,18,0) 82%)` }} />
+            <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: `radial-gradient(circle at 40% 34%, ${accent}59, ${accent}26 60%, rgba(14, 12, 10,0) 82%)` }} />
             {domainCover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={domainCover} alt="" aria-hidden="true" style={{ position: "absolute", left: 16, top: 16, width: 42, height: 42, objectFit: "contain" }} />

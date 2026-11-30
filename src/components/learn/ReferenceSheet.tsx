@@ -61,7 +61,7 @@ export default function ReferenceSheet({ entry, onClose, onOpenEntry }: { entry:
           {/* Icon orb + title */}
           <div className="text-center pt-1">
             <div className="relative mx-auto" style={{ width: 96, height: 96 }}>
-              <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: `radial-gradient(circle at 42% 36%, ${accent}66, ${accent}33 60%, rgba(11,7,18,0) 84%)` }} />
+              <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: `radial-gradient(circle at 42% 36%, ${accent}66, ${accent}33 60%, rgba(14, 12, 10,0) 84%)` }} />
               {entry.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={entry.image} alt="" aria-hidden="true" loading="lazy" style={{ position: "absolute", inset: 18, width: 60, height: 60, objectFit: "contain", filter: "drop-shadow(0 4px 9px rgba(0,0,0,0.5))" }} />

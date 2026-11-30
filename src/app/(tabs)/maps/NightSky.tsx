@@ -335,7 +335,7 @@ export default function NightSky({
   const tap = (fn: () => void) => () => { if (moved.current <= 14) fn(); };
 
   const fabBtn: React.CSSProperties = {
-    width: 46, height: 46, borderRadius: 999, background: "rgba(20,16,28,.6)", border: "1px solid rgba(201,169,97,.25)",
+    width: 46, height: 46, borderRadius: 999, background: "rgba(26, 22, 18,.6)", border: "1px solid rgba(201,169,97,.25)",
     backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 6px 18px rgba(0,0,0,.4)", color: "#c9a961",
   };
 
@@ -423,7 +423,7 @@ export default function NightSky({
             <button key={person.id} onClick={tap(() => onSelectPerson(person.id))} style={{ position: "absolute", left: person.x, top: person.y, transform: "translate(-50%,-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, background: "none", border: "none", cursor: "pointer", color: "inherit", animation: `ns-drift ${5 + (i % 4)}s ease-in-out infinite` }}>
               <span style={{ position: "relative", width: 38, height: 38, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <span style={{ position: "absolute", inset: -6, borderRadius: 999, background: `radial-gradient(circle, ${person.color}99, ${person.color}22 60%, transparent 74%)` }} />
-                <span style={{ position: "relative", width: 30, height: 30, borderRadius: 999, background: "rgba(10,7,16,.6)", border: `1px solid ${person.color}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, color: person.color }}>
+                <span style={{ position: "relative", width: 30, height: 30, borderRadius: 999, background: "rgba(14, 12, 10,.6)", border: `1px solid ${person.color}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, color: person.color }}>
                   {person.name.charAt(0).toUpperCase()}
                 </span>
               </span>
@@ -444,7 +444,7 @@ export default function NightSky({
           >
             <span style={{ position: "relative", width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <span style={{ position: "absolute", inset: -7, borderRadius: 999, background: `radial-gradient(circle, ${PLACES_COLOR}99, ${PLACES_COLOR}2e 60%, transparent 74%)` }} />
-              <span style={{ position: "relative", width: 32, height: 32, borderRadius: 999, background: "rgba(10,7,16,.6)", border: `1px solid ${PLACES_COLOR}`, display: "flex", alignItems: "center", justifyContent: "center", color: PLACES_COLOR }}>
+              <span style={{ position: "relative", width: 32, height: 32, borderRadius: 999, background: "rgba(14, 12, 10,.6)", border: `1px solid ${PLACES_COLOR}`, display: "flex", alignItems: "center", justifyContent: "center", color: PLACES_COLOR }}>
                 <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z" /></svg>
               </span>
             </span>
@@ -475,7 +475,7 @@ export default function NightSky({
             placeholder={`Find any of your ${nodes.length} stars…`}
             style={{
               width: "100%", padding: "10px 14px", minHeight: 44, borderRadius: 999,
-              background: "rgba(20,16,28,.72)", border: "1px solid rgba(201,169,97,.3)",
+              background: "rgba(26, 22, 18,.72)", border: "1px solid rgba(201,169,97,.3)",
               backdropFilter: "blur(8px)", color: "#f0e6d2", fontFamily: "var(--font-ui)", fontSize: 13,
               outline: "none", boxShadow: "0 6px 18px rgba(0,0,0,.4)",
             }}
@@ -486,7 +486,7 @@ export default function NightSky({
             {q ? `${matches.length} ${matches.length === 1 ? "match" : "matches"} for ${query}` : ""}
           </p>
           {matches.length > 0 && (
-            <ul style={{ listStyle: "none", margin: "6px 0 0", padding: 6, borderRadius: 14, background: "rgba(20,16,28,.92)", border: "1px solid rgba(201,169,97,.22)", backdropFilter: "blur(8px)", boxShadow: "0 10px 26px rgba(0,0,0,.5)" }}>
+            <ul style={{ listStyle: "none", margin: "6px 0 0", padding: 6, borderRadius: 14, background: "rgba(26, 22, 18,.92)", border: "1px solid rgba(201,169,97,.22)", backdropFilter: "blur(8px)", boxShadow: "0 10px 26px rgba(0,0,0,.5)" }}>
               {matches.map((n) => (
                 <li key={`${n.group}-${n.id}`}>
                   <button
@@ -502,7 +502,7 @@ export default function NightSky({
             </ul>
           )}
           {q && matches.length === 0 && (
-            <p style={{ margin: "6px 0 0", padding: "9px 12px", borderRadius: 12, background: "rgba(20,16,28,.92)", border: "1px solid rgba(201,169,97,.22)", color: "#cdbfa6", fontFamily: "var(--font-ui)", fontSize: 12.5 }}>
+            <p style={{ margin: "6px 0 0", padding: "9px 12px", borderRadius: 12, background: "rgba(26, 22, 18,.92)", border: "1px solid rgba(201,169,97,.22)", color: "#cdbfa6", fontFamily: "var(--font-ui)", fontSize: 12.5 }}>
               Nobody and nowhere by that name yet.
             </p>
           )}
@@ -525,7 +525,7 @@ export default function NightSky({
       {/* Add person (with category menu) */}
       <div style={{ position: "absolute", right: 16, bottom: 84, zIndex: 36 }}>
         {addOpen && (
-          <div style={{ position: "absolute", right: 0, bottom: 60, width: 210, borderRadius: 16, background: "rgba(18,12,28,.96)", border: "1px solid rgba(201,169,97,.22)", boxShadow: "0 14px 40px rgba(0,0,0,.5)", overflow: "hidden" }}>
+          <div style={{ position: "absolute", right: 0, bottom: 60, width: 210, borderRadius: 16, background: "rgba(22, 18, 14,.96)", border: "1px solid rgba(201,169,97,.22)", boxShadow: "0 14px 40px rgba(0,0,0,.5)", overflow: "hidden" }}>
             {ADD_OPTIONS.map((o) => (
               <button key={o.cat} onClick={() => { setAddOpen(false); onAdd(o.cat); }} style={{ display: "block", width: "100%", textAlign: "left", padding: "11px 14px", background: "none", border: "none", borderBottom: "1px solid rgba(232,223,196,.08)", cursor: "pointer", color: "#e8dfc4" }}>
                 <span style={{ fontSize: 13, fontWeight: 600, display: "block" }}>{o.label}</span>
@@ -540,7 +540,7 @@ export default function NightSky({
       </div>
 
       {/* Hint pill */}
-      <div style={{ position: "absolute", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 34, display: "flex", alignItems: "center", gap: 7, padding: "7px 14px", borderRadius: 999, background: "rgba(20,16,28,.55)", border: "1px solid rgba(232,223,196,.12)", backdropFilter: "blur(8px)", pointerEvents: "none" }}>
+      <div style={{ position: "absolute", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 34, display: "flex", alignItems: "center", gap: 7, padding: "7px 14px", borderRadius: 999, background: "rgba(26, 22, 18,.55)", border: "1px solid rgba(232,223,196,.12)", backdropFilter: "blur(8px)", pointerEvents: "none" }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9a8662" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" /></svg>
         <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, color: "#b8a886", letterSpacing: ".02em" }}>Drag to roam · pinch to zoom · tap a star</span>
       </div>

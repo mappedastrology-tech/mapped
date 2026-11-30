@@ -289,7 +289,7 @@ export default function WebLanding() {
             <Link key={f.title} href={signedOutHref(f.href)} className="mp-card-lift" style={{ display: "block", borderRadius: 22, overflow: "hidden", background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 20px var(--shadow)", color: "inherit" }}>
               <div style={{ position: "relative", height: 186, overflow: "hidden", background: "radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--brass) 9%, transparent), transparent 70%)" }}>
                 {f.render()}
-                <span className="mp-night" style={{ position: "absolute", top: 14, left: 14, fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", padding: "6px 11px", borderRadius: 999, background: "rgba(11,7,18,0.5)", backdropFilter: "blur(6px)" }}>{f.tag}</span>
+                <span className="mp-night" style={{ position: "absolute", top: 14, left: 14, fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", padding: "6px 11px", borderRadius: 999, background: "rgba(14, 12, 10,0.5)", backdropFilter: "blur(6px)" }}>{f.tag}</span>
               </div>
               <div style={{ padding: "22px 22px 24px" }}>
                 <h3 style={{ fontFamily: "var(--deco)", fontSize: 24, fontWeight: 500, margin: "0 0 8px", color: "var(--fg)" }}>{f.title}</h3>

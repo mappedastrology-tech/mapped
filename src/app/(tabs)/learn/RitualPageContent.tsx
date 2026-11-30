@@ -1377,12 +1377,12 @@ export default function RitualPageContent() {
           onClick={() => toggleSaved(dailySuggestion.id)}
           aria-label={savedRituals.includes(dailySuggestion.id) ? "Remove ritual from saved" : "Save ritual for later"}
           className="active:scale-95 transition-transform"
-          style={{ position: "absolute", top: 16, right: 16, zIndex: 3, width: 38, height: 38, borderRadius: "50%", border: "none", cursor: "pointer", background: "rgba(15,8,20,0.4)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center" }}
+          style={{ position: "absolute", top: 16, right: 16, zIndex: 3, width: 38, height: 38, borderRadius: "50%", border: "none", cursor: "pointer", background: "rgba(18, 15, 12,0.4)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center" }}
         >
           <HeartIcon filled={savedRituals.includes(dailySuggestion.id)} />
         </button>
 
-        <div className="absolute left-0 right-0 bottom-0" style={{ padding: "22px 24px 24px", background: "linear-gradient(180deg,transparent 0%,rgba(20,10,26,0.5) 32%,rgba(20,10,26,0.92) 100%)" }}>
+        <div className="absolute left-0 right-0 bottom-0" style={{ padding: "22px 24px 24px", background: "linear-gradient(180deg,transparent 0%,rgba(24, 19, 14,0.5) 32%,rgba(24, 19, 14,0.92) 100%)" }}>
           <p className="text-[9.5px] uppercase font-bold mb-2" style={{ letterSpacing: "0.2em", color: "#e0c488" }}>{contextLine}</p>
           <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 30, fontWeight: 500, lineHeight: 1.05, letterSpacing: "-0.01em", margin: "0 0 6px", color: "#f6efdc" }}>
             {dailySuggestion.title}
