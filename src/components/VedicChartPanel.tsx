@@ -73,7 +73,7 @@ function SouthIndianChart({ vedic, division }: { vedic: VedicDetails; division: 
             if (r === 1 && c === 1) {
               return (
                 <div key="centre" className="flex flex-col items-center justify-center text-center px-2" style={{ gridRow: "2 / span 2", gridColumn: "2 / span 2" }}>
-                  <span style={{ fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--foreground)" }}>
+                  <span style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 17, color: "var(--foreground)" }}>
                     {division === "D1" ? "Rasi" : "Navamsa"}
                   </span>
                   <span className="text-[9px] tracking-[0.2em] uppercase mt-1" style={{ color: "var(--foreground-faint)" }}>
@@ -152,7 +152,7 @@ export default function VedicChartPanel({ vedic, now: nowProp }: { vedic: VedicD
           Ayanamsa {formatDegreesMinutes(vedic.ayanamsaDegrees)} at your birth · {HOUSE_SYSTEM_LABELS[vedic.houseSystem]} houses · {NODE_TYPE_LABELS[vedic.nodeType].toLowerCase()} for Rahu &amp; Ketu
         </p>
         {moon && (
-          <p className="mt-3" style={{ fontFamily: "var(--font-heading)", fontSize: 19, color: "var(--foreground)" }}>
+          <p className="mt-3" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 19, color: "var(--foreground)" }}>
             Moon in {moon.nakshatra}, pada {moon.pada}
             <span className="block text-[11px] mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-muted)" }}>
               Your birth nakshatra (janma nakshatra), ruled by {moon.nakshatraLord}
@@ -227,7 +227,7 @@ export default function VedicChartPanel({ vedic, now: nowProp }: { vedic: VedicD
           <>
             {dasha.current && (
               <div className="mt-2">
-                <p style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--foreground)" }}>
+                <p style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 20, color: "var(--foreground)" }}>
                   {dasha.current.maha.lord} · {dasha.current.antar.lord}
                 </p>
                 <p className="text-[11px] mt-0.5" style={{ color: "var(--foreground-muted)" }}>

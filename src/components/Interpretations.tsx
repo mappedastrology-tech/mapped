@@ -169,7 +169,7 @@ export default function Interpretations({ name, bigThree, onLoaded, signedIn }: 
             <div className="flex items-center gap-3 mb-3">
               <span
                 className={`text-${color} text-xl`}
-                style={{ fontFamily: "var(--font-heading)" }}
+                style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
               >
                 {icon}
               </span>

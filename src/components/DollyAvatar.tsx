@@ -33,7 +33,7 @@ export default function DollyAvatar({
         height: size,
         background:
           "radial-gradient(circle at 34% 30%, #e9ecfa 0%, #b9bfe0 32%, #6d6aa0 74%, #3c3564 100%)",
-        boxShadow: "inset -4px -5px 10px rgba(30,20,50,0.5)",
+        boxShadow: "inset -4px -5px 10px rgba(44, 34, 22,0.5)",
         animation: float ? "dl-orb 5s ease-in-out infinite" : undefined,
       }}
     >

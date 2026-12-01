@@ -448,7 +448,7 @@ export default function ProfilePageContent() {
             />
           </div>
 
-          <h1 className="mt-[14px]" style={{ fontFamily: "var(--font-heading)", fontSize: 42, fontWeight: 500, lineHeight: 1.05, letterSpacing: "0.01em", color: "var(--foreground)" }}>
+          <h1 className="mt-[14px]" style={{ fontFamily: "var(--font-serif)", fontSize: 42, fontWeight: 400, lineHeight: 1.05, letterSpacing: "0.01em", color: "var(--foreground)" }}>
             {resonance.primary.name}
           </h1>
           <p className="mt-[10px] italic" style={{ fontFamily: "var(--font-display)", fontSize: 17, color: "var(--foreground-secondary)" }}>
@@ -967,7 +967,7 @@ function ReadSheet({ detail, onClose }: { detail: ReadDetail; onClose: () => voi
           </div>
         )}
         <p className="text-[9px] font-bold uppercase" style={{ letterSpacing: "0.2em", color: "var(--brass)" }}>{detail.kind}</p>
-        <h3 className="mt-1" style={{ fontFamily: "var(--font-heading)", fontSize: 30, fontWeight: 500, lineHeight: 1.1, color: "var(--foreground)" }}>
+        <h3 className="mt-1" style={{ fontFamily: "var(--font-serif)", fontSize: 30, fontWeight: 400, lineHeight: 1.1, color: "var(--foreground)" }}>
           {detail.title}
         </h3>
         <p className="text-[13px] italic mt-1.5" style={{ color: "var(--brass)" }}>{detail.tagline}</p>

@@ -73,7 +73,7 @@ export default function CourseView({ courseId }: { courseId: string }) {
           }}
         >
           <div className="relative mx-auto mb-3" style={{ width: 74, height: 74 }}>
-            <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: `radial-gradient(circle at 40% 34%, ${accent}59, ${accent}26 60%, rgba(11,7,18,0) 82%)` }} />
+            <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: `radial-gradient(circle at 40% 34%, ${accent}59, ${accent}26 60%, rgba(14, 12, 10,0) 82%)` }} />
             {domainCover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={domainCover} alt="" aria-hidden="true" style={{ position: "absolute", left: 16, top: 16, width: 42, height: 42, objectFit: "contain" }} />
@@ -177,10 +177,10 @@ export default function CourseView({ courseId }: { courseId: string }) {
                       aria-label={`Lesson ${i + 1}: ${lesson.title}${done ? " (completed)" : current ? " (in progress)" : ""}`}
                     >
                       {current && (
-                        <span className="mb-2 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold" style={{ background: "var(--lib-gold-cta)", color: "#1a1420", letterSpacing: "0.1em", boxShadow: "0 6px 16px -4px rgba(201,169,97,0.6)" }}>START</span>
+                        <span className="mb-2 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold" style={{ background: "var(--lib-gold-cta)", color: "#1a1612", letterSpacing: "0.1em", boxShadow: "0 6px 16px -4px rgba(201,169,97,0.6)" }}>START</span>
                       )}
                       {done ? (
-                        <span className="flex items-center justify-center text-[19px]" style={{ width: 50, height: 50, borderRadius: "50%", color: "#1a1420", background: "var(--lib-gold-cta)", boxShadow: "0 6px 18px -4px rgba(212,184,120,0.5), 0 0 0 4px rgba(201,169,97,0.1)" }} aria-hidden="true">✓</span>
+                        <span className="flex items-center justify-center text-[19px]" style={{ width: 50, height: 50, borderRadius: "50%", color: "#1a1612", background: "var(--lib-gold-cta)", boxShadow: "0 6px 18px -4px rgba(212,184,120,0.5), 0 0 0 4px rgba(201,169,97,0.1)" }} aria-hidden="true">✓</span>
                       ) : current ? (
                         <span className="flex items-center justify-center text-[25px]" style={{ width: 60, height: 60, borderRadius: "50%", color: "var(--brass-light)", background: "var(--lib-card)", boxShadow: "0 0 0 3px var(--brass-light), 0 0 24px -2px rgba(201,169,97,0.6)" }} aria-hidden="true">{course.icon}</span>
                       ) : (

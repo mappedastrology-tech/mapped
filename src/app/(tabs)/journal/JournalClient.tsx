@@ -708,9 +708,9 @@ function JournalPage() {
         <div ref={composeScrollRef} className="flex-1 overflow-y-auto px-4 pt-4 pb-8 relative z-[1]">
           {/* Date */}
           <div className="flex items-baseline gap-3 mb-4 px-1">
-            <span style={{ fontFamily: "var(--font-heading)", fontSize: 46, fontWeight: 600, lineHeight: 1, color: "var(--foreground)" }}>{composeDate.day}</span>
+            <span style={{ fontFamily: "var(--font-serif)", fontSize: 46, fontWeight: 400, lineHeight: 1, color: "var(--foreground)" }}>{composeDate.day}</span>
             <div>
-              <div style={{ fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--foreground)" }}>{composeDate.month}</div>
+              <div style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 17, color: "var(--foreground)" }}>{composeDate.month}</div>
               <div className="text-[12px]" style={{ color: "var(--foreground-muted)" }}>{composeDate.weekday} &middot; {composeDate.year}</div>
               {composeMoonLabel && (
                 <div className="inline-flex items-center gap-1.5 mt-1 text-[11.5px]" style={{ color: "var(--foreground-muted)" }}>
@@ -751,7 +751,7 @@ function JournalPage() {
               placeholder={`Give ${timeWord} a title…`}
               aria-label="Entry title"
               className="w-full bg-transparent outline-none pb-3.5"
-              style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)", borderBottom: "0.5px solid var(--border-card)" }}
+              style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)", borderBottom: "0.5px solid var(--border-card)" }}
             />
             {!composeTitle && (
               <div className="flex flex-wrap gap-1.5 mt-2.5">
@@ -790,7 +790,7 @@ function JournalPage() {
             {currentPrompt && (
               <div style={{ borderLeft: "2px solid var(--journal-accent)", padding: "0 0 0 12px", margin: "2px 0 16px" }}>
                 <div className="text-[10px] uppercase font-bold" style={{ letterSpacing: "0.16em", color: "var(--journal-accent)", marginBottom: 6 }}>Tonight&rsquo;s prompt</div>
-                <p style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontStyle: "italic", fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{currentPrompt.text}</p>
+                <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{currentPrompt.text}</p>
                 <div className="flex gap-3 mt-2">
                   {promptCycleCount < 2 && <button onClick={cyclePrompt} className="text-[11px]" style={{ color: "var(--journal-accent)" }}>Different prompt</button>}
                   <button onClick={goFreeWrite} className="text-[11px] text-muted">Write something else</button>
@@ -955,7 +955,7 @@ function JournalPage() {
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--journal-on-accent)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><path d="M12 19v3" /></svg>
                   </div>
                 </div>
-                <div style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--foreground)" }}>Listening&hellip;</div>
+                <div style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 20, color: "var(--foreground)" }}>Listening&hellip;</div>
                 <div className="text-[12px]" style={{ color: "var(--foreground-muted)" }}>Speak naturally &mdash; tap stop when you&rsquo;re done.</div>
               </div>
               <div className="flex items-center justify-center gap-[5px] mb-[22px]" style={{ height: 44 }}>
@@ -1003,8 +1003,8 @@ function JournalPage() {
         {burnStage === "gone" && (
           <div className="jt-overlay fixed inset-0 z-[80] flex flex-col items-center justify-center px-10 text-center" style={{ background: "#0a0604" }}>
             <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(110% 68% at 50% 46%, rgba(96,44,18,0.55), transparent 62%)", animation: "jt-glowfade 2.4s ease-out both" }} />
-            <div className="relative" style={{ fontFamily: "var(--font-script)", fontSize: 40, lineHeight: 1.08, color: "#e8965a", marginBottom: 16, animation: "jt-fade-in 1.3s ease-out 0.45s both" }}>You are released.</div>
-            <p className="relative m-0 mb-10" style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontStyle: "italic", fontSize: 17, lineHeight: 1.5, color: "#d8ceb6", maxWidth: 270, textWrap: "pretty", animation: "jt-fade-in 1.3s ease-out 0.85s both" }}>Carried off with the smoke. Nothing was kept, and nothing is owed.</p>
+            <div className="relative" style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 36, lineHeight: 1.1, color: "#d9b96e", marginBottom: 16, animation: "jt-fade-in 1.3s ease-out 0.45s both" }}>You are released.</div>
+            <p className="relative m-0 mb-10" style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 17, lineHeight: 1.5, color: "#d8ceb6", maxWidth: 270, textWrap: "pretty", animation: "jt-fade-in 1.3s ease-out 0.85s both" }}>Carried off with the smoke. Nothing was kept, and nothing is owed.</p>
             <div className="relative flex flex-col gap-3 w-full" style={{ maxWidth: 260, animation: "jt-fade-in 1.2s ease-out 1.4s both" }}>
               <button onClick={resetBurn} className="w-full py-3.5 rounded-full text-[12px] font-bold uppercase" style={{ letterSpacing: "0.1em", border: "0.5px solid rgba(255,180,120,0.28)", background: "transparent", color: "#e8b48a" }}>Write another</button>
               <button onClick={closeCompose} className="w-full py-3.5 rounded-full text-[12px] font-bold uppercase" style={{ letterSpacing: "0.1em", border: "none", background: "rgba(255,240,220,0.08)", color: "#b78d63" }}>Done</button>
@@ -1064,9 +1064,9 @@ function JournalPage() {
         <div className="flex-1 overflow-y-auto px-4 pt-4 pb-10">
           {/* Date */}
           <div className="flex items-baseline gap-3 mb-4 px-1">
-            <span style={{ fontFamily: "var(--font-heading)", fontSize: 46, fontWeight: 600, lineHeight: 1, color: "var(--foreground)" }}>{entryDate.getDate()}</span>
+            <span style={{ fontFamily: "var(--font-serif)", fontSize: 46, fontWeight: 400, lineHeight: 1, color: "var(--foreground)" }}>{entryDate.getDate()}</span>
             <div>
-              <div style={{ fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--foreground)" }}>{eMonth}</div>
+              <div style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 17, color: "var(--foreground)" }}>{eMonth}</div>
               <div className="text-[12px]" style={{ color: "var(--foreground-muted)" }}>{eWeekday} &middot; {entryDate.getFullYear()}</div>
               {moonLabel && (
                 <div className="inline-flex items-center gap-1.5 mt-1 text-[11.5px]" style={{ color: "var(--foreground-muted)" }}>
@@ -1080,7 +1080,7 @@ function JournalPage() {
           {/* WRITING SHEET (read-only) */}
           <div className="rounded-[20px] p-[20px_18px] mb-5" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)", boxShadow: "0 10px 34px -20px rgba(0,0,0,0.55)" }}>
             {selectedEntry.title && (
-              <p className="pb-3.5 mb-4" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)", borderBottom: "0.5px solid var(--border-card)" }}>{selectedEntry.title}</p>
+              <p className="pb-3.5 mb-4" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)", borderBottom: "0.5px solid var(--border-card)" }}>{selectedEntry.title}</p>
             )}
             {selectedEntry.image && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -1088,7 +1088,7 @@ function JournalPage() {
             )}
             {selectedEntry.prompt_text && (
               <div style={{ borderLeft: "2px solid var(--journal-accent)", padding: "0 0 0 12px", margin: "2px 0 16px" }}>
-                <p style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontStyle: "italic", fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{selectedEntry.prompt_text}</p>
+                <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 400, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{selectedEntry.prompt_text}</p>
               </div>
             )}
             {editingEntry ? (
@@ -1210,7 +1210,7 @@ function JournalPage() {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
               </button>
               <div className="min-w-0">
-                <div style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)", lineHeight: 1 }}>All entries</div>
+                <div style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)", lineHeight: 1 }}>All entries</div>
                 <div className="text-[11.5px] mt-[3px]" style={{ color: "var(--foreground-muted)" }}>{allFiltered.length} {allFiltered.length === 1 ? "entry" : "entries"}</div>
               </div>
             </div>
@@ -1240,14 +1240,14 @@ function JournalPage() {
             ) : order.map((month) => (
               <div key={month}>
                 <div className="flex items-baseline justify-between mt-4 mb-3">
-                  <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 17, fontWeight: 500, color: "var(--foreground)", margin: 0 }}>{month.replace(/ \d{4}$/, "")}</h3>
+                  <h3 style={{ fontFamily: "var(--font-serif)", fontSize: 17, fontWeight: 400, color: "var(--foreground)", margin: 0 }}>{month.replace(/ \d{4}$/, "")}</h3>
                   <span className="text-[11px]" style={{ letterSpacing: "0.04em", color: "var(--foreground-faint)" }}>{byMonth[month].length} {byMonth[month].length === 1 ? "entry" : "entries"}</span>
                 </div>
                 <div className="flex flex-col gap-[11px]">
                   {byMonth[month].map((f) => (
                     <button key={f.key} onClick={() => { if (f.entry) openEntry(f.entry); }} className="flex gap-3.5 p-[15px] rounded-2xl text-left" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
                       <div className="shrink-0 w-11 text-center">
-                        <div style={{ fontFamily: "var(--font-heading)", fontSize: 22, fontWeight: 600, color: "var(--foreground)", lineHeight: 1 }}>{f.date.getDate()}</div>
+                        <div style={{ fontFamily: "var(--font-serif)", fontSize: 22, fontWeight: 400, color: "var(--foreground)", lineHeight: 1 }}>{f.date.getDate()}</div>
                         <div className="text-[10px] uppercase mt-0.5" style={{ letterSpacing: "0.08em", color: "var(--foreground-muted)" }}>{f.date.toLocaleDateString("en-US", { weekday: "short" })}</div>
                       </div>
                       <div className="flex-1 min-w-0 pl-[13px]" style={{ borderLeft: `0.5px solid ${cardBd}` }}>
@@ -1329,8 +1329,8 @@ function JournalPage() {
         {/* Header */}
         <div className="flex items-start justify-between mb-5">
           <div>
-            <p style={{ fontFamily: "var(--font-script)", fontSize: 32, lineHeight: 1, color: "var(--journal-accent)", margin: "0 0 2px" }}>Your reflections,</p>
-            <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 36, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1, color: "var(--foreground)" }}>Journal</h1>
+            <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 26, lineHeight: 1.1, color: "var(--brass)", margin: "0 0 4px" }}>Your reflections,</p>
+            <h1 style={{ fontFamily: "var(--font-serif)", fontSize: 36, fontWeight: 400, letterSpacing: "-0.01em", lineHeight: 1, color: "var(--foreground)" }}>Journal</h1>
           </div>
           {streak > 0 && (
             <span className="flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-full" style={{ background: "color-mix(in srgb, var(--journal-accent) 14%, transparent)", border: "1px solid color-mix(in srgb, var(--journal-accent) 40%, transparent)" }}>
@@ -1348,7 +1348,7 @@ function JournalPage() {
               border: d.isToday ? "none" : `0.5px solid ${cardBd}`,
             }}>
               <span className="text-[10px] font-semibold" style={{ color: d.isToday ? "var(--journal-on-accent)" : "var(--foreground-muted)" }}>{d.dow}</span>
-              <span style={{ fontFamily: "var(--font-heading)", fontSize: 17, fontWeight: 600, color: d.isToday ? "var(--journal-on-accent)" : "var(--foreground)" }}>{d.num}</span>
+              <span style={{ fontFamily: "var(--font-serif)", fontSize: 17, fontWeight: 400, color: d.isToday ? "var(--journal-on-accent)" : "var(--foreground)" }}>{d.num}</span>
               <span className="w-[5px] h-[5px] rounded-full" style={{ background: d.type ? (d.isToday ? "var(--journal-on-accent)" : TYPE_COLOR[d.type]) : "transparent" }} />
             </div>
           ))}
@@ -1362,7 +1362,7 @@ function JournalPage() {
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8z" /></svg>
               </div>
               <div className="min-w-0">
-                <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--foreground)", lineHeight: 1.1 }}>{monthCount} bright {monthCount === 1 ? "day" : "days"} this month</div>
+                <div style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 18, color: "var(--foreground)", lineHeight: 1.1 }}>{monthCount} bright {monthCount === 1 ? "day" : "days"} this month</div>
                 <div className="text-[12.5px] mt-1" style={{ lineHeight: 1.5, color: "var(--foreground-secondary)" }}>Your reflections have leaned toward the light lately — keep the practice going.</div>
               </div>
             </div>
@@ -1392,7 +1392,7 @@ function JournalPage() {
               )}
             </div>
           )}
-          <p style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontWeight: 500, fontSize: 22, fontStyle: "italic", lineHeight: 1.4, color: "var(--foreground)", margin: "0 0 20px", position: "relative", textWrap: "pretty" }}>{promptText}</p>
+          <p style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, fontStyle: "italic", lineHeight: 1.4, color: "var(--foreground)", margin: "0 0 20px", position: "relative", textWrap: "pretty" }}>{promptText}</p>
           <button onClick={startCompose} className="w-full py-[15px] rounded-full text-[12.5px] font-bold uppercase" style={{ letterSpacing: "0.1em", background: "var(--journal-accent)", color: "var(--journal-on-accent)", border: "none" }}>Begin writing</button>
         </div>
 
@@ -1406,7 +1406,7 @@ function JournalPage() {
               <div className="w-[38px] h-[38px] rounded-full flex items-center justify-center mb-3.5" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: "0.5px solid var(--border-card)" }}>
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke={c.color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{c.icon}</svg>
               </div>
-              <div style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)", marginBottom: 3 }}>{c.title}</div>
+              <div style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 16, color: "var(--foreground)", marginBottom: 3 }}>{c.title}</div>
               <div className="text-[11.5px]" style={{ color: "var(--foreground-muted)" }}>{c.sub}</div>
             </button>
           ))}
@@ -1416,7 +1416,7 @@ function JournalPage() {
         <div className="rounded-[22px] p-[20px_18px] mb-4" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
           <div className="flex items-center justify-between mb-4">
             <div>
-              <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--foreground)", lineHeight: 1 }}>Your month</div>
+              <div style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 18, color: "var(--foreground)", lineHeight: 1 }}>Your month</div>
               <div className="text-[11.5px] mt-[3px]" style={{ color: "var(--foreground-muted)" }}>{monthEntryCount} {monthEntryCount === 1 ? "night" : "nights"} kept in {monthName}</div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -1457,12 +1457,12 @@ function JournalPage() {
 
         {/* STATS RING */}
         <div className="rounded-[22px] p-[22px_20px] mb-6" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-          <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--foreground)", marginBottom: 2 }}>Your journal, so far</div>
+          <div style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 18, color: "var(--foreground)", marginBottom: 2 }}>Your journal, so far</div>
           <div className="text-[11.5px] mb-5" style={{ color: "var(--foreground-muted)" }}>Every night you&rsquo;ve kept the practice</div>
           <div className="flex items-center justify-center mb-[22px]">
             <div className="relative w-[186px] h-[186px] rounded-full" style={{ background: `conic-gradient(from -90deg, ${ringStops})` }}>
               <div className="absolute rounded-full flex flex-col items-center justify-center" style={{ inset: 15, background: cardBg }}>
-                <div style={{ fontFamily: "var(--font-heading)", fontSize: 52, fontWeight: 600, lineHeight: 1, color: "var(--foreground)" }}>{totalKept}</div>
+                <div style={{ fontFamily: "var(--font-serif)", fontSize: 52, fontWeight: 400, lineHeight: 1, color: "var(--foreground)" }}>{totalKept}</div>
                 <div className="text-[10.5px] uppercase mt-1.5" style={{ letterSpacing: "0.1em", color: "var(--foreground-muted)" }}>Entries kept</div>
               </div>
             </div>
@@ -1483,7 +1483,7 @@ function JournalPage() {
 
         {/* RECENT */}
         <div className="flex items-baseline justify-between mb-3">
-          <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 18, fontWeight: 500, color: "var(--foreground)", margin: 0 }}>Recent</h3>
+          <h3 style={{ fontFamily: "var(--font-serif)", fontSize: 18, fontWeight: 400, color: "var(--foreground)", margin: 0 }}>Recent</h3>
           {feed.length > 0 && (
             <button onClick={() => { setAllFilter("all"); setView("all"); }} className="text-[11.5px] font-semibold" style={{ letterSpacing: "0.02em", color: "var(--journal-accent)" }}>
               All entries &rsaquo;
@@ -1499,7 +1499,7 @@ function JournalPage() {
             {recent.map((f) => (
               <button key={f.key} onClick={() => { if (f.entry) openEntry(f.entry); }} className="flex gap-3.5 p-[15px] rounded-2xl text-left" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
                 <div className="shrink-0 w-11 text-center">
-                  <div style={{ fontFamily: "var(--font-heading)", fontSize: 22, fontWeight: 600, color: "var(--foreground)", lineHeight: 1 }}>{f.date.getDate()}</div>
+                  <div style={{ fontFamily: "var(--font-serif)", fontSize: 22, fontWeight: 400, color: "var(--foreground)", lineHeight: 1 }}>{f.date.getDate()}</div>
                   <div className="text-[10px] uppercase mt-0.5" style={{ letterSpacing: "0.08em", color: "var(--foreground-muted)" }}>{f.date.toLocaleDateString("en-US", { month: "short" })}</div>
                 </div>
                 <div className="flex-1 min-w-0 pl-[13px]" style={{ borderLeft: `0.5px solid ${cardBd}` }}>

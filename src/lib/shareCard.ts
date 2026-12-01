@@ -70,7 +70,7 @@ export async function generateShareCard(data: ShareCardData): Promise<Blob> {
 
   // ─── Headline ───
   ctx.textAlign = "left";
-  ctx.font = "600 48px Georgia, 'Times New Roman', serif";
+  ctx.font = "400 48px 'Instrument Serif', Georgia, serif";
   ctx.fillStyle = "rgba(243, 232, 214, 0.95)";
   ctx.letterSpacing = "0px";
   const headlineLines = wrapText(ctx, data.headline, W - PAD * 2, 48);
@@ -90,7 +90,7 @@ export async function generateShareCard(data: ShareCardData): Promise<Blob> {
   y += 35;
 
   // ─── Horoscope body ───
-  ctx.font = "400 28px Georgia, 'Times New Roman', serif";
+  ctx.font = "400 28px 'DM Sans', system-ui, sans-serif";
   ctx.fillStyle = "rgba(243, 232, 214, 0.8)";
   const bodyLines = wrapText(ctx, data.horoscope, W - PAD * 2, 28);
   const maxBodyLines = 12;
@@ -118,7 +118,7 @@ export async function generateShareCard(data: ShareCardData): Promise<Blob> {
   ctx.letterSpacing = "3px";
   ctx.fillText("VIBES", vibesX + 20, y + 30);
   ctx.letterSpacing = "0px";
-  ctx.font = "400 22px Georgia, 'Times New Roman', serif";
+  ctx.font = "400 22px 'DM Sans', system-ui, sans-serif";
   ctx.fillStyle = "rgba(243, 232, 214, 0.75)";
   data.vibes.slice(0, 4).forEach((v, i) => {
     ctx.fillText(`+ ${v}`, vibesX + 20, y + 62 + i * 32);
@@ -131,7 +131,7 @@ export async function generateShareCard(data: ShareCardData): Promise<Blob> {
   ctx.letterSpacing = "3px";
   ctx.fillText("AVOID", avoidX + 20, y + 30);
   ctx.letterSpacing = "0px";
-  ctx.font = "400 22px Georgia, 'Times New Roman', serif";
+  ctx.font = "400 22px 'DM Sans', system-ui, sans-serif";
   ctx.fillStyle = "rgba(243, 232, 214, 0.5)";
   data.avoid.slice(0, 4).forEach((a, i) => {
     ctx.fillText(`- ${a}`, avoidX + 20, y + 62 + i * 32);
@@ -255,10 +255,10 @@ export async function generateReadingShareCard(data: ReadingShareCardData): Prom
 
   // ─── Deep plum-to-navy gradient background ───
   const bg = ctx.createLinearGradient(0, 0, W * 0.3, H);
-  bg.addColorStop(0, "#0e0a14");
+  bg.addColorStop(0, "#14110e");
   bg.addColorStop(0.4, "#1a1028");
   bg.addColorStop(0.7, "#0f0e1a");
-  bg.addColorStop(1, "#0e0a14");
+  bg.addColorStop(1, "#14110e");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
@@ -296,7 +296,7 @@ export async function generateReadingShareCard(data: ReadingShareCardData): Prom
   ctx.fill();
   ctx.beginPath();
   ctx.arc(cx + 12, ringY - 5, 28, 0, Math.PI * 2);
-  ctx.fillStyle = "#0e0a14";
+  ctx.fillStyle = "#14110e";
   ctx.fill();
 
   // ─── Decorative dots along top and bottom ───
@@ -391,7 +391,7 @@ export async function generateReadingShareCard(data: ReadingShareCardData): Prom
     }
 
     ctx.textAlign = "center";
-    ctx.font = "400 46px Georgia, 'Times New Roman', serif";
+    ctx.font = "400 46px 'Instrument Serif', Georgia, serif";
     ctx.fillStyle = "rgba(232, 223, 196, 0.96)";
     ctx.fillText(card.reversed ? `${card.name}  ↓` : card.name, cx, y);
     y += 44;
@@ -406,7 +406,7 @@ export async function generateReadingShareCard(data: ReadingShareCardData): Prom
     }
 
     if (card.meaning) {
-      ctx.font = "400 27px Georgia, 'Times New Roman', serif";
+      ctx.font = "400 27px 'DM Sans', system-ui, sans-serif";
       ctx.fillStyle = "rgba(232, 223, 196, 0.72)";
       ctx.textAlign = "left";
       const lines = wrapText(ctx, card.meaning, W - PAD * 2, 27).slice(0, 8);
@@ -453,7 +453,7 @@ export async function generateReadingShareCard(data: ReadingShareCardData): Prom
     }
 
     // Card name
-    ctx.font = "400 32px Georgia, 'Times New Roman', serif";
+    ctx.font = "400 32px 'Instrument Serif', Georgia, serif";
     ctx.fillStyle = "rgba(232, 223, 196, 0.9)";
     const nameStr = card.reversed ? `${card.name}  ↓` : card.name;
     ctx.fillText(nameStr, PAD, y);
@@ -461,7 +461,7 @@ export async function generateReadingShareCard(data: ReadingShareCardData): Prom
 
     // Reversed label
     if (card.reversed) {
-      ctx.font = "italic 18px Georgia, 'Times New Roman', serif";
+      ctx.font = "italic 400 18px 'Instrument Serif', Georgia, serif";
       ctx.fillStyle = "rgba(201, 169, 97, 0.4)";
       ctx.fillText("reversed", PAD, y + 18);
       y += 22;
@@ -491,7 +491,7 @@ export async function generateReadingShareCard(data: ReadingShareCardData): Prom
 
   if (data.cards.length > maxCards) {
     y += 10;
-    ctx.font = "italic 20px Georgia, 'Times New Roman', serif";
+    ctx.font = "italic 400 20px 'Instrument Serif', Georgia, serif";
     ctx.fillStyle = "rgba(232, 223, 196, 0.3)";
     ctx.textAlign = "center";
     ctx.fillText(`+ ${data.cards.length - maxCards} more cards`, cx, y);
@@ -615,7 +615,7 @@ export async function generatePalmShareCard(data: PalmShareCardData): Promise<Bl
   y += 60;
 
   // Person name
-  ctx.font = "600 56px Georgia, 'Times New Roman', serif";
+  ctx.font = "400 56px 'Instrument Serif', Georgia, serif";
   ctx.fillStyle = "rgba(243, 232, 214, 0.96)";
   ctx.letterSpacing = "0px";
   ctx.fillText(data.personName, W / 2, y);
@@ -640,7 +640,7 @@ export async function generatePalmShareCard(data: PalmShareCardData): Promise<Bl
   // Summary
   ctx.textAlign = "left";
   ctx.letterSpacing = "0px";
-  ctx.font = "400 30px Georgia, 'Times New Roman', serif";
+  ctx.font = "400 30px 'Instrument Serif', Georgia, serif";
   ctx.fillStyle = "rgba(243, 232, 214, 0.85)";
   const summaryLines = wrapText(ctx, data.summary, W - PAD * 2, 30).slice(0, 7);
   for (const line of summaryLines) {
@@ -656,7 +656,7 @@ export async function generatePalmShareCard(data: PalmShareCardData): Promise<Bl
     ctx.fillStyle = "rgba(200, 140, 100, 0.85)";
     ctx.fillText(h.title, PAD, y);
     y += 38;
-    ctx.font = "400 25px Georgia, 'Times New Roman', serif";
+    ctx.font = "400 25px 'DM Sans', system-ui, sans-serif";
     ctx.fillStyle = "rgba(243, 232, 214, 0.7)";
     const hl = wrapText(ctx, h.text, W - PAD * 2, 25).slice(0, 2);
     for (const line of hl) {

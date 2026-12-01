@@ -3799,7 +3799,7 @@ export default function MapsTab() {
         </button>
 
         <div className="text-center mb-4">
-          <h2 className="text-2xl text-foreground mb-1" style={{ fontFamily: "var(--font-heading)" }}>
+          <h2 className="text-2xl text-foreground mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
             You
           </h2>
           {userChart?.bigThree && (
@@ -3886,7 +3886,7 @@ export default function MapsTab() {
                     {selfTransitData.transitPlanets.filter(p => p.name !== "Moon").map(tp => (
                       <div key={tp.name} className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="text-muted text-sm w-5 text-center" style={{ fontFamily: "var(--font-heading)" }}>
+                          <span className="text-muted text-sm w-5 text-center" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             {PLANET_SYMBOLS[tp.name] || ""}
                           </span>
                           <span className="text-secondary text-xs">{tp.name}</span>
@@ -3959,7 +3959,7 @@ export default function MapsTab() {
                     <>
                       {major.length > 0 && (
                         <div className="mb-6">
-                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-heading)" }}>
+                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             Major transits
                           </h2>
                           <p className="text-muted text-xs mb-3">Slow-moving planets — these themes last weeks to years</p>
@@ -4097,7 +4097,7 @@ export default function MapsTab() {
 
                       {minor.length > 0 && (
                         <div className="mb-6">
-                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-heading)" }}>
+                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             Current activations
                           </h2>
                           <p className="text-muted text-xs mb-3">Faster-moving planets — these set the day-to-day tone</p>
@@ -4243,7 +4243,7 @@ export default function MapsTab() {
                         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
                       </button>
                       <div className="text-center">
-                        <span className="text-foreground text-lg font-medium" style={{ fontFamily: "var(--font-heading)" }}>{selfSolarYear}</span>
+                        <span className="text-foreground text-lg font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>{selfSolarYear}</span>
                         <p className="text-muted text-[10px] uppercase tracking-widest">solar return</p>
                       </div>
                       <button
@@ -4323,7 +4323,7 @@ export default function MapsTab() {
                     <div className="space-y-3 mb-6">
                       {yearSummary.themes.map((theme, i) => (
                         <div key={i} className="rounded-xl border border-foreground/15 bg-surface/25 px-4 py-3.5">
-                          <p className="text-foreground text-sm font-medium mb-1.5" style={{ fontFamily: "var(--font-heading)" }}>
+                          <p className="text-foreground text-sm font-medium mb-1.5" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             {theme.heading}
                           </p>
                           <p className="text-muted text-xs leading-relaxed">
@@ -4457,7 +4457,7 @@ export default function MapsTab() {
             {!overlapPersonId && (
               <div className="text-center py-16">
                 <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-card/45 flex items-center justify-center">
-                  <span className="text-2xl" style={{ fontFamily: "var(--font-heading)" }}>{"\u263D\uFE0E"}</span>
+                  <span className="text-2xl" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>{"\u263D\uFE0E"}</span>
                 </div>
                 <p className="text-muted text-sm mb-1">Choose someone from your map</p>
                 <p className="text-muted text-xs">
@@ -4491,7 +4491,7 @@ export default function MapsTab() {
                 <div className="flex items-center justify-center gap-4 mb-8">
                   <div className="flex flex-col items-center">
                     <div className="w-12 h-12 rounded-full bg-terracotta/12 border border-terracotta/30 flex items-center justify-center mb-1">
-                      <span className="text-terracotta text-lg" style={{ fontFamily: "var(--font-heading)" }}>{"\u2609\uFE0E"}</span>
+                      <span className="text-terracotta text-lg" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>{"\u2609\uFE0E"}</span>
                     </div>
                     <span className="text-muted text-[10px]">You</span>
                   </div>
@@ -4516,7 +4516,7 @@ export default function MapsTab() {
                       <div key={i} className={`rounded-xl border ${bgTone} px-5 py-5`}>
                         <div className="flex items-center gap-2 mb-3">
                           <span className="text-base">{card.icon}</span>
-                          <h3 className={`text-sm font-medium ${headlineColor}`} style={{ fontFamily: "var(--font-heading)" }}>
+                          <h3 className={`text-sm font-medium ${headlineColor}`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             {card.headline}
                           </h3>
                         </div>
@@ -4608,7 +4608,7 @@ export default function MapsTab() {
           <p className="text-muted text-xs uppercase tracking-widest mb-2">
             {selected.relationship}
           </p>
-          <h2 className="text-2xl text-foreground mb-1" style={{ fontFamily: "var(--font-heading)" }}>
+          <h2 className="text-2xl text-foreground mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
             {selected.name}
           </h2>
           {bt && (
@@ -4753,7 +4753,7 @@ export default function MapsTab() {
                       />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-3xl font-bold text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+                      <span className="text-3xl font-bold text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                         {compat.score}
                       </span>
                       <span className="text-muted text-[10px] uppercase tracking-wider">/ 100</span>
@@ -4815,7 +4815,7 @@ export default function MapsTab() {
                 {/* Strengths — expandable accordions */}
                 {compat.strengths.length > 0 && (
                   <div className="mb-5">
-                    <h2 className="text-foreground text-base font-medium mb-3" style={{ fontFamily: "var(--font-heading)" }}>
+                    <h2 className="text-foreground text-base font-medium mb-3" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                       Strengths
                     </h2>
                     <div className="flex flex-col gap-2">
@@ -4870,7 +4870,7 @@ export default function MapsTab() {
                 {/* Growth areas — expandable accordions */}
                 {compat.challenges.length > 0 && (
                   <div className="mb-6">
-                    <h2 className="text-foreground text-base font-medium mb-3" style={{ fontFamily: "var(--font-heading)" }}>
+                    <h2 className="text-foreground text-base font-medium mb-3" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                       Growth areas
                     </h2>
                     <div className="flex flex-col gap-2">
@@ -4925,7 +4925,7 @@ export default function MapsTab() {
                 {syn.themes.length > 0 && (
                   <div className="mb-6">
                     <div className="flex items-center gap-2 mb-3">
-                      <h2 className="text-foreground text-base font-medium" style={{ fontFamily: "var(--font-heading)" }}>
+                      <h2 className="text-foreground text-base font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                         Your themes
                       </h2>
                       <InfoTip term="Theme Scores" explanation="Each theme is scored 0-100 based on how tight the aspects are between your charts, which planets are involved, and how many connections exist. Tighter orbs and heavier planets (Sun, Moon, Venus) score higher. The tier label shows how strongly the theme shows up: Defining (80+), Strong (65-79), Present (50-64), Subtle (35-49), Background (under 35)." />
@@ -4948,14 +4948,14 @@ export default function MapsTab() {
                                   />
                                 </svg>
                                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                  <span className="text-base font-bold text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+                                  <span className="text-base font-bold text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                                     {themeScore}
                                   </span>
                                 </div>
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between mb-1">
-                                  <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
+                                  <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                                     {theme.title}
                                   </p>
                                   <InfoTip term={intensity.label} explanation={intensity.desc} />
@@ -4972,7 +4972,7 @@ export default function MapsTab() {
 
                 {/* All Aspects — timeline-style individual accordions */}
                 <div className="border-t border-foreground/15 pt-4 mb-2">
-                  <h2 className="text-foreground text-base font-medium mb-3" style={{ fontFamily: "var(--font-heading)" }}>
+                  <h2 className="text-foreground text-base font-medium mb-3" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                     All aspects ({syn.crossAspects.length})
                   </h2>
                   <div className="flex flex-col gap-2">
@@ -5051,7 +5051,7 @@ export default function MapsTab() {
                           />
                         </svg>
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                          <span className="text-3xl font-bold text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+                          <span className="text-3xl font-bold text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             {compat.score}
                           </span>
                           <span className="text-muted text-[10px] uppercase tracking-wider">/ 100</span>
@@ -5085,7 +5085,7 @@ export default function MapsTab() {
                 {filteredThemes.length > 0 && (
                   <>
                     <div className="flex items-center gap-2 mb-3">
-                      <h2 className="text-lg text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+                      <h2 className="text-lg text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                         Themes
                       </h2>
                       <InfoTip term="Theme Scores" explanation="Each theme is scored 0-100 based on how tight the aspects are between your charts, which planets are involved, and how many connections exist. Tighter orbs and heavier planets (Sun, Moon, Venus) score higher. The tier label shows how strongly the theme shows up: Defining (80+), Strong (65-79), Present (50-64), Subtle (35-49), Background (under 35)." />
@@ -5108,14 +5108,14 @@ export default function MapsTab() {
                                   />
                                 </svg>
                                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                  <span className="text-base font-bold text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+                                  <span className="text-base font-bold text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                                     {themeScore}
                                   </span>
                                 </div>
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between mb-1">
-                                  <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
+                                  <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                                     {sanitizePlatonicText(theme.title)}
                                   </p>
                                   <InfoTip term={intensity.label} explanation={intensity.desc} />
@@ -5133,7 +5133,7 @@ export default function MapsTab() {
                 {syn.fatedContacts.length > 0 && (
                   <div className="mb-6">
                     <div className="flex items-center gap-2 mb-3">
-                      <h2 className="text-lg text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+                      <h2 className="text-lg text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                         Meaningful contacts
                       </h2>
                       <InfoTip term="Meaningful Contacts" explanation="Contacts involving the Lunar Nodes, the Vertex, Saturn, Pluto, Chiron, or Black Moon Lilith between your charts — the points astrologers watch for bonds that feel like more than chance. Each is tagged by the kind of contact it is — Significant, Familiar, Lasting, Deep, Healing, or Shadow — and ranked by how strongly it shows up. They describe what a bond can bring up, not where it has to go." />
@@ -5177,7 +5177,7 @@ export default function MapsTab() {
 
                 {/* Non-partner aspects — same timeline accordion style */}
                 <div className="mb-6">
-                  <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-heading)" }}>
+                  <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                     All aspects
                   </h2>
                   <div className="flex flex-col gap-2">
@@ -5310,7 +5310,7 @@ export default function MapsTab() {
                   <div className="flex-1 h-px bg-foreground/10" />
                 </div>
 
-                <h2 className="text-xl text-foreground mb-4" style={{ fontFamily: "var(--font-heading)" }}>
+                <h2 className="text-xl text-foreground mb-4" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                   {selected.name}&rsquo;s Placements
                 </h2>
 
@@ -5339,7 +5339,7 @@ export default function MapsTab() {
                     return (
                       <div className="rounded-xl border bg-card/50 border-foreground/15 flex items-center justify-between py-3 px-4">
                         <div className="flex items-center gap-3">
-                          <span className={`text-lg ${risingColor}`} style={{ fontFamily: "var(--font-heading)" }}>AC</span>
+                          <span className={`text-lg ${risingColor}`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>AC</span>
                           <span className="text-foreground text-sm font-medium">Rising</span>
                         </div>
                         <span className={`text-sm font-medium ${risingColor}`}>
@@ -5355,7 +5355,7 @@ export default function MapsTab() {
 
                 {selected.special_points && selected.special_points.length > 0 && (
                   <>
-                    <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-heading)" }}>
+                    <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                       Special Points
                     </h2>
                     <div className="flex flex-col gap-2 mb-6">
@@ -5379,7 +5379,7 @@ export default function MapsTab() {
                 {/* ─── Natal Aspects (accordion style) ─── */}
                 {selected.aspects && (selected.aspects as { p1Name: string; p2Name: string; aspect: string; orbit: number }[]).length > 0 && (
                   <>
-                    <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-heading)" }}>
+                    <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                       Natal Aspects
                     </h2>
                     <div className="flex flex-col gap-2 mb-6">
@@ -5469,7 +5469,7 @@ export default function MapsTab() {
                     {transitData.transitPlanets.filter(p => p.name !== "Moon").map(tp => (
                       <div key={tp.name} className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="text-muted text-sm w-5 text-center" style={{ fontFamily: "var(--font-heading)" }}>
+                          <span className="text-muted text-sm w-5 text-center" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             {PLANET_SYMBOLS[tp.name] || ""}
                           </span>
                           <span className="text-secondary text-xs">{tp.name}</span>
@@ -5501,7 +5501,7 @@ export default function MapsTab() {
                     <>
                       {major.length > 0 && (
                         <div className="mb-6">
-                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-heading)" }}>
+                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             Major transits
                           </h2>
                           <p className="text-muted text-xs mb-3">Slow-moving planets — these themes last weeks to years</p>
@@ -5644,7 +5644,7 @@ export default function MapsTab() {
 
                       {minor.length > 0 && (
                         <div className="mb-6">
-                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-heading)" }}>
+                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             Current activations
                           </h2>
                           <p className="text-muted text-xs mb-3">Faster-moving planets — these set the day-to-day tone</p>
@@ -5867,7 +5867,7 @@ export default function MapsTab() {
                         <div key={idx} className="rounded-xl border border-foreground/15 bg-card/35 px-4 py-4">
                           <h3
                             className="text-foreground text-sm font-medium mb-2"
-                            style={{ fontFamily: "var(--font-heading)" }}
+                            style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
                           >
                             {theme.heading}
                           </h3>
@@ -5999,7 +5999,7 @@ export default function MapsTab() {
                         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
                       </button>
                       <div className="text-center">
-                        <span className="text-foreground text-lg font-medium" style={{ fontFamily: "var(--font-heading)" }}>{solarReturnYear}</span>
+                        <span className="text-foreground text-lg font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>{solarReturnYear}</span>
                         <p className="text-muted text-[10px] uppercase tracking-widest">solar return</p>
                       </div>
                       <button
@@ -6066,7 +6066,7 @@ export default function MapsTab() {
                     <div className="space-y-3 mb-6">
                       {yearSummary.themes.map((theme, i) => (
                         <div key={i} className="rounded-xl border border-foreground/15 bg-surface/25 px-4 py-3.5">
-                          <p className="text-foreground text-sm font-medium mb-1.5" style={{ fontFamily: "var(--font-heading)" }}>
+                          <p className="text-foreground text-sm font-medium mb-1.5" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             {theme.heading}
                           </p>
                           <p className="text-muted text-xs leading-relaxed">
@@ -6169,7 +6169,7 @@ export default function MapsTab() {
             onClick={(e) => { if (e.target === e.currentTarget) { setShowAddForm(false); setEditingConnectionId(null); } }}>
             <div className="w-full max-w-lg max-h-[85vh] rounded-t-2xl border border-foreground/18 bg-background animate-slide-up flex flex-col">
               <div className="flex items-center justify-between p-5 pb-2 flex-shrink-0">
-                <h3 className="text-lg text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+                <h3 className="text-lg text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                   {editingConnectionId ? "Edit info" : "Add a person"}
                 </h3>
                 <button onClick={() => { setShowAddForm(false); setEditingConnectionId(null); }} aria-label="Close" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-muted hover:text-foreground transition-colors">
@@ -6242,7 +6242,7 @@ export default function MapsTab() {
         </button>
 
         <div className="text-center mb-8">
-          <h2 className="text-2xl text-foreground mb-2" style={{ fontFamily: "var(--font-heading)" }}>
+          <h2 className="text-2xl text-foreground mb-2" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
             Family Analysis
           </h2>
           <p className="text-muted text-sm">
@@ -6255,7 +6255,7 @@ export default function MapsTab() {
           <div key={pi} className="mb-8">
             {/* Parent header */}
             <div className="flex items-center gap-3 mb-1">
-              <h2 className="text-lg text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+              <h2 className="text-lg text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                 {parent.name}
               </h2>
               <span className="text-muted text-xs">{parent.role}</span>
@@ -6350,7 +6350,7 @@ export default function MapsTab() {
         {/* Sibling Notes */}
         {familyAnalysis.siblingNotes.length > 0 && (
           <div className="mb-8">
-            <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-heading)" }}>
+            <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
               Sibling dynamics
             </h2>
             <div className="flex flex-col gap-3">
@@ -6466,7 +6466,7 @@ export default function MapsTab() {
         </button>
 
         <div className="text-center mb-6">
-          <h2 className="text-2xl text-foreground mb-1" style={{ fontFamily: "var(--font-heading)" }}>
+          <h2 className="text-2xl text-foreground mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
             Your Map
           </h2>
           <p className="text-muted text-sm">
@@ -6532,7 +6532,7 @@ export default function MapsTab() {
         {/* ─── Server-side calculation unavailable ─── */}
         {!astroLoading && astroError && (
           <div className="text-center py-12 px-4">
-            <p className="text-muted text-base mb-2" style={{ fontFamily: "var(--font-heading)" }}>Something went wrong</p>
+            <p className="text-muted text-base mb-2" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>Something went wrong</p>
             <p className="text-muted text-sm leading-relaxed">
               We couldn&apos;t load your astrocartography map right now. Please check your birth details and try again.
               If the problem continues, try signing out and back in.
@@ -6652,7 +6652,7 @@ export default function MapsTab() {
 
                 {/* Country outlines — Natural Earth 110m */}
                 {WORLD_COUNTRY_PATHS.map((d, i) => (
-                  <path key={`c-${i}`} d={d} fill="#4a2540" fillOpacity={0.25} stroke="#2A1F18" strokeWidth="0.3" strokeOpacity={0.3} />
+                  <path key={`c-${i}`} d={d} fill="#2c2216" fillOpacity={0.25} stroke="#2A1F18" strokeWidth="0.3" strokeOpacity={0.3} />
                 ))}
 
                 {/* ── Country labels (always visible) ── */}
@@ -6753,7 +6753,7 @@ export default function MapsTab() {
                   return (
                     <g key={`line-${li}`}>
                       {/* Visible line */}
-                      <path d={pathD} fill="none" stroke={isHovered ? "#fff" : isRelevant ? line.color : "#4a2540"}
+                      <path d={pathD} fill="none" stroke={isHovered ? "#fff" : isRelevant ? line.color : "#2c2216"}
                         strokeWidth={isHovered ? "3" : isRelevant ? (advancedMode ? "1.5" : "2.2") : "0.8"}
                         strokeOpacity={isHovered ? 1 : isRelevant ? (advancedMode ? 0.7 : 0.85) : 0.15}
                         strokeDasharray={line.style === "dashed" ? "4 3" : undefined} />
@@ -6868,7 +6868,7 @@ export default function MapsTab() {
             {/* ─── Lines Near You (Advanced mode) ─── */}
             {advancedMode && astroNearby && astroNearby.length > 0 && (
               <div className="mb-8">
-                <h2 className="text-foreground text-base font-medium mb-2" style={{ fontFamily: "var(--font-heading)" }}>
+                <h2 className="text-foreground text-base font-medium mb-2" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                   Lines Near {cityName ? cityName.split(",")[0] : "You"}
                 </h2>
                 <p className="text-muted text-xs mb-4">
@@ -6960,7 +6960,7 @@ export default function MapsTab() {
             {/* ─── Crossings (Advanced mode) ─── */}
             {advancedMode && astroParans.length > 0 && (
               <div className="mb-8">
-                <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-heading)" }}>
+                <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                   Crossings
                 </h2>
                 <p className="text-muted text-xs mb-1.5">
@@ -7160,7 +7160,7 @@ export default function MapsTab() {
 
             {/* ═══ LIFE TIMELINE ═══ */}
             <div className="mb-8">
-              <h2 className="text-foreground text-base font-medium mb-2" style={{ fontFamily: "var(--font-heading)" }}>
+              <h2 className="text-foreground text-base font-medium mb-2" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                 Your Life Timeline
               </h2>
               <p className="text-muted text-xs mb-4">
@@ -7338,7 +7338,7 @@ export default function MapsTab() {
               {/* Add location form */}
               {showTimelineForm ? (
                 <div className="rounded-xl border border-ink/20 bg-ink/5 px-4 py-4 mb-3">
-                  <p className="text-foreground text-sm font-medium mb-3" style={{ fontFamily: "var(--font-heading)" }}>
+                  <p className="text-foreground text-sm font-medium mb-3" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                     Add a place you&rsquo;ve lived
                   </p>
 
@@ -7477,7 +7477,7 @@ export default function MapsTab() {
             onClick={(e) => { if (e.target === e.currentTarget) setShowCityPicker(false); }}>
             <div className="w-full max-w-lg rounded-2xl border border-foreground/18 bg-background p-5 pb-6 animate-slide-up shadow-xl">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-lg text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+                <h3 className="text-lg text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                   Change your city
                 </h3>
                 <button onClick={() => setShowCityPicker(false)} aria-label="Close" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-muted hover:text-foreground transition-colors">
@@ -7566,7 +7566,7 @@ export default function MapsTab() {
             onClick={(e) => { if (e.target === e.currentTarget) setShowFamilyPanel(false); }}>
             <div className="w-full max-w-lg max-h-[85vh] rounded-t-2xl border border-foreground/18 bg-background animate-slide-up flex flex-col">
               <div className="flex items-center justify-between p-5 pb-2 flex-shrink-0">
-                <h3 className="text-lg text-foreground" style={{ fontFamily: "var(--font-heading)" }}>Origin Family</h3>
+                <h3 className="text-lg text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>Origin Family</h3>
                 <button onClick={() => setShowFamilyPanel(false)} aria-label="Close" className="text-muted hover:text-foreground transition-colors">
                   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" d="M18 6L6 18M6 6l12 12" /></svg>
                 </button>
@@ -7579,7 +7579,7 @@ export default function MapsTab() {
                   <ul className="flex flex-col gap-2 mb-5">
                     {members.map((m) => (
                       <li key={m.id} className="flex items-center gap-3 rounded-xl px-4 py-2.5" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                        <span className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0" style={{ background: "rgba(184,160,210,0.18)", color: "var(--lavender)" }}>{m.name.charAt(0).toUpperCase()}</span>
+                        <span className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0" style={{ background: "rgba(169, 182, 217,0.18)", color: "var(--lavender)" }}>{m.name.charAt(0).toUpperCase()}</span>
                         <div className="flex-1 min-w-0">
                           <p className="text-foreground text-sm font-medium truncate">{m.name}</p>
                           <p className="text-muted text-xs capitalize">{m.relationship}{m.big_three ? ` · ${SIGN_FULL[m.big_three.sun]} Sun` : ""}</p>
@@ -7618,7 +7618,7 @@ export default function MapsTab() {
           onClick={(e) => { if (e.target === e.currentTarget) { setShowAddForm(false); setEditingConnectionId(null); } }}>
           <div className="w-full max-w-lg max-h-[85vh] rounded-t-2xl border border-foreground/18 bg-background animate-slide-up flex flex-col">
             <div className="flex items-center justify-between p-5 pb-2 flex-shrink-0">
-              <h3 className="text-lg text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+              <h3 className="text-lg text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                 {editingConnectionId ? "Edit info" : "Add a person"}
               </h3>
               <button onClick={() => { setShowAddForm(false); setEditingConnectionId(null); }} aria-label="Close form" className="text-muted hover:text-foreground transition-colors">
@@ -7683,7 +7683,7 @@ export default function MapsTab() {
           onClick={(e) => { if (e.target === e.currentTarget) setShowCityPicker(false); }}>
           <div className="w-full max-w-lg rounded-t-2xl border border-foreground/18 bg-background p-5 pb-8 animate-slide-up">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-lg text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+              <h3 className="text-lg text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                 Set your city
               </h3>
               <button onClick={() => setShowCityPicker(false)} aria-label="Close city picker" className="text-muted hover:text-foreground transition-colors">

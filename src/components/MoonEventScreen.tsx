@@ -139,7 +139,7 @@ export default function MoonEventScreen({ onClose, onStartRitual }: MoonEventScr
     // Change meta theme-color to match dark background
     const meta = document.querySelector('meta[name="theme-color"]');
     const prevColor = meta?.getAttribute("content") || "#f0e6d2";
-    if (meta) meta.setAttribute("content", "#0e0a14");
+    if (meta) meta.setAttribute("content", "#14110e");
 
     // Change status bar style for iOS PWA
     const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
@@ -211,7 +211,7 @@ export default function MoonEventScreen({ onClose, onStartRitual }: MoonEventScr
       aria-label="Moon event"
       className="fixed inset-0 z-[60] overflow-y-auto"
       style={{
-        background: "#0e0a14",
+        background: "#14110e",
         color: "#fff",
         paddingTop: "env(safe-area-inset-top)",
       }}
@@ -242,7 +242,7 @@ export default function MoonEventScreen({ onClose, onStartRitual }: MoonEventScr
           <p className="text-[9px] tracking-[0.25em] uppercase mb-1.5" style={{ opacity: 0.4 }}>
             ✦ {isEclipse ? (kind === "full" ? "Lunar Eclipse" : "Solar Eclipse") : (kind === "full" ? "Full Moon" : "New Moon")} ✦
           </p>
-          <h1 className="text-[28px] font-bold mb-1" style={{ fontFamily: "Georgia, serif" }}>
+          <h1 className="text-[28px] font-bold mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
             {moonName === "Full Moon" || moonName === "New Moon" ? moonName : `The ${moonName}`}
           </h1>
           <p className="text-[13px]" style={{ opacity: 0.5 }}>
@@ -377,7 +377,7 @@ export default function MoonEventScreen({ onClose, onStartRitual }: MoonEventScr
               <p className="text-[9px] tracking-[0.2em] uppercase mb-2" style={{ opacity: 0.3 }}>
                 {moonRitual.duration} · {moonRitual.steps.length} steps
               </p>
-              <h3 className="text-[18px] font-bold mb-1" style={{ fontFamily: "Georgia, serif" }}>
+              <h3 className="text-[18px] font-bold mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                 {moonRitual.title}
               </h3>
               <p className="text-[12px] leading-[1.5]" style={{ opacity: 0.5 }}>

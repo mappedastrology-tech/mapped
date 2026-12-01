@@ -45,7 +45,7 @@ export default function GlobalError({
         </div>
 
         <div style={{ maxWidth: "360px" }}>
-          <p style={{ fontSize: "18px", marginBottom: "8px", fontFamily: "Georgia, serif" }}>
+          <p style={{ fontSize: "18px", marginBottom: "8px", fontFamily: "'Instrument Serif', Georgia, serif" }}>
             Something went sideways
           </p>
           <p style={{ fontSize: "14px", opacity: 0.6, marginBottom: "32px", lineHeight: 1.6 }}>

@@ -153,7 +153,7 @@ export default function ShareCard({
       {/* ── Hidden card for capture ── */}
       <div
         ref={cardRef}
-        style={{ display: "none", width: 390, fontFamily: "var(--font-heading)" }}
+        style={{ display: "none", width: 390, fontFamily: "var(--font-serif)", fontWeight: 400 }}
       >
         <div
           style={{
@@ -209,7 +209,7 @@ export default function ShareCard({
               style={{
                 textAlign: "center",
                 fontSize: 13,
-                color: "#4a2540",
+                color: "#2c2216",
                 marginBottom: 4,
                 fontStyle: "italic",
               }}

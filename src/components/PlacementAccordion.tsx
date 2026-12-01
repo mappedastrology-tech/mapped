@@ -168,10 +168,10 @@ export default function PlacementAccordion({
                    active:scale-[0.99] transition-all"
       >
         <div className="flex items-center gap-3">
-          <span className={`text-lg ${color}`} style={{ fontFamily: "var(--font-heading)" }}>
+          <span className={`text-lg ${color}`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
             {planetSymbol}
           </span>
-          <span className="text-[16px] placement-card-text" style={{ fontFamily: "var(--font-heading)" }}>
+          <span className="text-[16px] placement-card-text" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
             {planetName}
             {retrograde && (
               <span className="text-lavender text-xs ml-1">R</span>
@@ -258,7 +258,7 @@ export default function PlacementAccordion({
                   </span>
                   <h3
                     className={`text-xl ${color} mb-3`}
-                    style={{ fontFamily: "var(--font-heading)" }}
+                    style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
                   >
                     {planetName} in {signFull}
                   </h3>

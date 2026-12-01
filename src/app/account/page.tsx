@@ -549,8 +549,8 @@ function BirthTimeSettingsSection() {
   // Token, not a class: --sage as text measured 3.50:1 on the dark card.
   const badgeColors: Record<string, string> = {
     exact: "var(--sage-bright)",
-    approximate: "var(--amber, #c9881f)",
-    rectified: "var(--amber, #c9881f)",
+    approximate: "var(--amber, #c9a961)",
+    rectified: "var(--amber, #c9a961)",
     unknown: "var(--foreground-muted)",
   };
 

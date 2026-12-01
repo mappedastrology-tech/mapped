@@ -113,7 +113,7 @@ export default function PlacementDetail({ planet, sign, house, onClose }: Placem
           <div className="flex items-center gap-3 mb-6 pt-2">
             <span
               className={`text-${accent} text-2xl`}
-              style={{ fontFamily: "var(--font-heading)" }}
+              style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
             >
               {PLANET_SYMBOLS[planet] || "?"}
             </span>

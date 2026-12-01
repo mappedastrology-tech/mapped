@@ -34,7 +34,7 @@ function OpenAppContent() {
 
   return (
     <main className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-4">
-      <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 24, color: "var(--foreground)" }}>
+      <h1 style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 24, color: "var(--foreground)" }}>
         All set
       </h1>
       <p className="text-[14px] leading-[1.6] max-w-xs" style={{ color: "var(--foreground-secondary)" }}>

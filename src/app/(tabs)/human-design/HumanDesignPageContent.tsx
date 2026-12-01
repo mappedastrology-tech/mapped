@@ -170,7 +170,7 @@ export default function HumanDesignPageContent() {
         <button
           onClick={() => router.push("/chart/new")}
           className="px-8 py-3 rounded-full font-semibold text-sm tracking-wide active:scale-[0.98] transition-all"
-          style={{ backgroundColor: "var(--brass)", color: "#1a1420" }}
+          style={{ backgroundColor: "var(--brass)", color: "#1a1612" }}
         >
           Add my birth details
         </button>
@@ -194,7 +194,7 @@ export default function HumanDesignPageContent() {
         <p className="text-[9px] tracking-[0.28em] uppercase font-bold" style={{ color: "var(--brass)" }}>
           Your design
         </p>
-        <p className="mt-1.5" style={{ fontFamily: "var(--font-script)", fontSize: 50, lineHeight: 1, color: "var(--foreground)" }}>
+        <p className="mt-1.5" style={{ fontFamily: "var(--font-script)", fontSize: 50, lineHeight: 1.2, color: "var(--brass-name)" }}>
           {firstName || "You"}
         </p>
         {birthLine && (
@@ -283,7 +283,7 @@ export default function HumanDesignPageContent() {
       {/* ── CENTERS TAB ── */}
       {pageTab === "centers" && (
         <>
-          <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>
+          <p className="mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)" }}>
             Your nine centers
           </p>
           <p className="text-[12.5px] leading-relaxed mb-4" style={{ color: "var(--foreground-muted)" }}>
@@ -319,7 +319,7 @@ export default function HumanDesignPageContent() {
       {/* ── GATES TAB ── */}
       {pageTab === "gates" && (
         <>
-          <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>
+          <p className="mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)" }}>
             Your channels
           </p>
           <p className="text-[12.5px] leading-relaxed mb-4" style={{ color: "var(--foreground-muted)" }}>
@@ -340,7 +340,7 @@ export default function HumanDesignPageContent() {
                   <div className="px-4 py-3" style={{ background: "rgba(201,169,97,0.06)", borderBottom: "0.5px solid var(--border-card)" }}>
                     <div className="flex items-center gap-2.5">
                       <span className="text-[11px] font-bold tracking-[0.04em]" style={{ color: "var(--brass)" }}>{ch.gates[0]} — {ch.gates[1]}</span>
-                      {cc && <span style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)" }}>{cc.name}</span>}
+                      {cc && <span style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 16, color: "var(--foreground)" }}>{cc.name}</span>}
                     </div>
                     <p className="text-[10.5px] mt-1" style={{ color: "var(--foreground-muted)" }}>
                       {CENTER_NAMES[ch.centers[0]]} ↔ {CENTER_NAMES[ch.centers[1]]}
@@ -354,7 +354,7 @@ export default function HumanDesignPageContent() {
             })}
           </div>
 
-          <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>
+          <p className="mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)" }}>
             Signature gates
           </p>
           <p className="text-[12.5px] leading-relaxed mb-3.5" style={{ color: "var(--foreground-muted)" }}>
@@ -374,7 +374,7 @@ export default function HumanDesignPageContent() {
                     >
                       {num}
                     </span>
-                    <span style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)" }}>
+                    <span style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 16, color: "var(--foreground)" }}>
                       {g.name.replace(/^Gate \d+ — /, "")}
                     </span>
                     {center && (
@@ -493,7 +493,7 @@ function GradientCard({ glyph, kicker, title, body, chips }: { glyph: string; ki
         <span className="text-[22px]" style={{ color: "var(--gold-on-dark)", fontFamily: GLYPH_FONT }}>{glyph}</span>
         <span>
           <span className="block text-[9px] tracking-[0.2em] uppercase font-bold" style={{ color: "var(--gold-on-dark)" }}>{kicker}</span>
-          <span className="block mt-0.5" style={{ fontFamily: "var(--font-heading)", fontSize: 19, color: "#f0e6d2" }}>{title}</span>
+          <span className="block mt-0.5" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 19, color: "#f0e6d2" }}>{title}</span>
         </span>
       </div>
       <p className="text-[13px] leading-[1.7] m-0" style={{ color: "rgba(240,230,210,0.82)" }}>{body}</p>
@@ -515,7 +515,7 @@ function MechCard({ kicker, title, meta, body, accent }: { kicker: string; title
     <div className="rounded-[15px] px-[17px] py-[15px]" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)", borderLeft: `2.5px solid ${accent}` }}>
       <span className="inline-block text-[8.5px] tracking-[0.16em] uppercase font-bold mb-[7px]" style={{ color: accent }}>{kicker}</span>
       <div className="flex items-baseline gap-2.5 flex-wrap mb-1.5">
-        <span style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)", lineHeight: 1.2 }}>{title}</span>
+        <span style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 16, color: "var(--foreground)", lineHeight: 1.2 }}>{title}</span>
         {meta && <span className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>{meta}</span>}
       </div>
       <p className="text-[13px] leading-[1.65] m-0" style={{ color: "var(--foreground-secondary)" }}>{body}</p>
@@ -537,7 +537,7 @@ function CenterRow({
           style={defined ? { background: color, border: `1.4px solid ${color}` } : { background: "transparent", border: "1.4px solid var(--foreground-faint)" }}
         />
         <span className="flex-1 min-w-0">
-          <span className="block" style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)", lineHeight: 1.15 }}>{name}</span>
+          <span className="block" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 16, color: "var(--foreground)", lineHeight: 1.15 }}>{name}</span>
           <span className="block text-[11px] mt-0.5" style={{ color: "var(--foreground-muted)" }}>{meta}</span>
         </span>
         <span
@@ -554,7 +554,7 @@ function CenterRow({
           <p className="text-[9px] tracking-[0.2em] uppercase font-semibold mb-1.5" style={{ color: "var(--foreground-faint)" }}>
             {defined ? "A defined center" : "An open center"}
           </p>
-          <p className="mb-[11px]" style={{ fontFamily: "var(--font-heading)", fontSize: 21, color }}>
+          <p className="mb-[11px]" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 21, color }}>
             {defined ? "Defined" : "Open"} {name}
           </p>
           <p className="text-[14px] leading-[1.7]" style={{ color: "var(--foreground)" }}>{heroBody}</p>

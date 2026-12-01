@@ -238,7 +238,7 @@ export default function ChartResult() {
             <div className="flex items-center gap-3">
               <span
                 className={`text-lg ${elementColor(planet.sign)}`}
-                style={{ fontFamily: "var(--font-heading)" }}
+                style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
               >
                 {PLANET_SYMBOLS[planet.name] || "?"}
               </span>

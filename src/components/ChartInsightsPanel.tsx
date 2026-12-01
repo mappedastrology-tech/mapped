@@ -410,7 +410,7 @@ function InsightSection({
         >
           <span
             className="flex-1 min-w-0 text-balance"
-            style={{ fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--foreground)" }}
+            style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 17, color: "var(--foreground)" }}
           >
             {title}
           </span>
@@ -491,7 +491,7 @@ function InsightCard({ tone, eyebrow, title, subtitle, children }: {
       {/* 19, not 21: ten of these down a phone screen in a display face at
           21px is the "shouting" part of the complaint. */}
       <div style={{ marginBottom: 10, lineHeight: 1.25 }}>
-        <span style={{ fontFamily: "var(--font-heading)", fontSize: 19, color: "var(--insight-ink)" }}>{title}</span>
+        <span style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 19, color: "var(--insight-ink)" }}>{title}</span>
         {subtitle ? <span style={{ marginLeft: 8, fontSize: 13, color: "var(--insight-muted)" }}>{subtitle}</span> : null}
       </div>
       {/* 1.72 line height and a measure capped near 58 characters — the band

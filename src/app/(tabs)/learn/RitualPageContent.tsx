@@ -1292,11 +1292,11 @@ export default function RitualPageContent() {
           sentence under the title moves off --foreground-muted, which at
           13.5px on this background was the faintest text on the screen.
         */}
-        <p style={{ fontFamily: "var(--font-script)", fontSize: 30, lineHeight: 1.25, color: "var(--brass)", margin: "0 0 4px" }}>
+        <p style={{ fontFamily: "var(--font-heading)", fontSize: 16, letterSpacing: "0.14em", textTransform: "uppercase", lineHeight: 1.25, color: "var(--brass)", margin: "0 0 6px" }}>
           {ritualGreeting},
         </p>
-        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 40, fontWeight: 400, letterSpacing: "0.04em", lineHeight: 1.05, margin: "0 0 10px", color: "var(--foreground)" }}>
-          {firstName ?? "Seeker"} <span style={{ fontFamily: "var(--font-script)", fontSize: 24, color: "var(--brass)" }}>☾</span>
+        <h1 style={{ fontFamily: firstName ? "var(--font-script)" : "var(--font-heading)", fontSize: firstName ? 46 : 40, fontWeight: 400, lineHeight: 1.2, margin: "0 0 10px", color: firstName ? "var(--brass-name)" : "var(--foreground)" }}>
+          {firstName ?? "Seeker"} <span style={{ fontFamily: "var(--font-ui)", fontSize: 22, color: "var(--brass)" }}>☾</span>
         </h1>
         <p className="text-[14.5px] leading-[1.55]" style={{ color: "var(--foreground-secondary)" }}>
           Small rituals for whatever you&rsquo;re calling in — matched to tonight&rsquo;s moon.
@@ -1377,12 +1377,12 @@ export default function RitualPageContent() {
           onClick={() => toggleSaved(dailySuggestion.id)}
           aria-label={savedRituals.includes(dailySuggestion.id) ? "Remove ritual from saved" : "Save ritual for later"}
           className="active:scale-95 transition-transform"
-          style={{ position: "absolute", top: 16, right: 16, zIndex: 3, width: 38, height: 38, borderRadius: "50%", border: "none", cursor: "pointer", background: "rgba(15,8,20,0.4)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center" }}
+          style={{ position: "absolute", top: 16, right: 16, zIndex: 3, width: 38, height: 38, borderRadius: "50%", border: "none", cursor: "pointer", background: "rgba(18, 15, 12,0.4)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center" }}
         >
           <HeartIcon filled={savedRituals.includes(dailySuggestion.id)} />
         </button>
 
-        <div className="absolute left-0 right-0 bottom-0" style={{ padding: "22px 24px 24px", background: "linear-gradient(180deg,transparent 0%,rgba(20,10,26,0.5) 32%,rgba(20,10,26,0.92) 100%)" }}>
+        <div className="absolute left-0 right-0 bottom-0" style={{ padding: "22px 24px 24px", background: "linear-gradient(180deg,transparent 0%,rgba(24, 19, 14,0.5) 32%,rgba(24, 19, 14,0.92) 100%)" }}>
           <p className="text-[9.5px] uppercase font-bold mb-2" style={{ letterSpacing: "0.2em", color: "#e0c488" }}>{contextLine}</p>
           <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 30, fontWeight: 500, lineHeight: 1.05, letterSpacing: "-0.01em", margin: "0 0 6px", color: "#f6efdc" }}>
             {dailySuggestion.title}
@@ -1393,7 +1393,7 @@ export default function RitualPageContent() {
           <button
             onClick={() => setExpandedRitual(expandedRitual === dailySuggestion.id ? null : dailySuggestion.id)}
             className="w-full active:scale-[0.98] transition-transform"
-            style={{ padding: 15, borderRadius: 99, border: "none", cursor: "pointer", background: "#e0c488", color: "#1a1420", fontSize: 13, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}
+            style={{ padding: 15, borderRadius: 99, border: "none", cursor: "pointer", background: "#e0c488", color: "#1a1612", fontSize: 13, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}
           >
             Begin tonight&rsquo;s ritual
           </button>
@@ -1517,7 +1517,7 @@ export default function RitualPageContent() {
                     <span className="text-[10px] font-bold tracking-[0.02em]" style={{ color: "var(--terracotta)" }}>{r.duration || "5 min"}</span>
                   </span>
                   <span className="flex-1 min-w-0 px-4 py-3.5 flex flex-col justify-center">
-                    <span className="block" style={{ fontFamily: "var(--font-heading)", fontSize: 17, lineHeight: 1.15, color: "var(--foreground)" }}>{r.title}</span>
+                    <span className="block" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 17, lineHeight: 1.15, color: "var(--foreground)" }}>{r.title}</span>
                     <span className="block text-[12.5px] mt-0.5" style={{ lineHeight: 1.4, color: "var(--foreground-muted)" }}>{r.description.split(".")[0]}.</span>
                   </span>
                   <span className="self-center text-[20px] px-4 shrink-0" style={{ color: "var(--foreground-faint)", transform: expandedQuick === r.id ? "rotate(90deg)" : "none", transition: "transform .2s" }}>›</span>

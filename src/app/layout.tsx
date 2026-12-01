@@ -61,7 +61,7 @@ export const viewport: Viewport = {
    * focus. The fix for that is the input's font-size (>= 16px), not taking
    * zoom away from everyone.
    */
-  themeColor: "#0e0a14",
+  themeColor: "#14110e",
   /**
    * The keyboard must push the layout up, not sit on top of it.
    *
@@ -85,10 +85,10 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
-        {/* Typography system:
-             Bodoni Moda — primary display/header (Palmore-like retro condensed)
-             Playfair Display — secondary header (Il Dolce book-cover serif)
-             DM Sans — body text (clean modern sans-serif) */}
+        {/* Typography system (brand, Nov 2026): Le Jour Serif for short caps,
+             Le Jour Script for a person's name, Instrument Serif for headlines,
+             Bodoni Moda for the one-line almanac caption, DM Sans for reading.
+             See the type tokens in globals.css. */}
         {/* PWA — allows "Add to Home Screen" on mobile */}
         <link rel="manifest" href="/manifest.json" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -108,11 +108,10 @@ export default function RootLayout({
         */}
         <link rel="preload" as="font" type="font/woff2" href="/fonts/le-jour-serif.woff2" crossOrigin="anonymous" />
         <link rel="preload" as="font" type="font/woff2" href="/fonts/le-jour-script.woff2" crossOrigin="anonymous" />
-        <link rel="preload" as="font" type="font/woff2" href="/fonts/js-chanok-normal.woff2" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;0,6..96,700;0,6..96,800;0,6..96,900;1,6..96,400;1,6..96,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Noto+Sans+Symbols+2&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&family=Noto+Sans+Symbols+2&display=swap"
           rel="stylesheet"
         />
       </head>

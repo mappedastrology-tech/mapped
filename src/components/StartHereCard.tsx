@@ -53,7 +53,7 @@ export default function StartHereCard() {
           <p className="text-[9px] tracking-[0.25em] uppercase font-medium" style={{ color: "#c9a961" }}>
             New here?
           </p>
-          <p className="text-[18px] mt-1" style={{ fontFamily: "var(--font-heading)", color: "#f0e6d2" }}>
+          <p className="text-[18px] mt-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "#f0e6d2" }}>
             Start with these
           </p>
         </div>

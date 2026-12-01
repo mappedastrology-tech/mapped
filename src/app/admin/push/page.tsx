@@ -91,7 +91,7 @@ export default function AdminPushPage() {
         </p>
 
         {/* ── Preview, drawn the way the phone draws it ── */}
-        <div className="mt-6 rounded-2xl px-4 py-3 shadow-lg" style={{ background: "rgba(40,36,48,0.92)", color: "#f2eee6" }}>
+        <div className="mt-6 rounded-2xl px-4 py-3 shadow-lg" style={{ background: "rgba(44, 38, 32,0.92)", color: "#f2eee6" }}>
           <div className="flex items-center justify-between text-[11px] tracking-wide uppercase" style={{ color: "#b9b2c6" }}>
             <span className="flex items-center gap-1.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -158,7 +158,7 @@ export default function AdminPushPage() {
                 className="rounded-lg px-3 py-2.5 text-[13px] font-medium"
                 style={{
                   background: audience === a ? "var(--brass)" : "var(--background-card)",
-                  color: audience === a ? "#1a1420" : "var(--foreground)",
+                  color: audience === a ? "#1a1612" : "var(--foreground)",
                 }}
               >
                 {a === "me" ? "Just me" : everyoneLabel}
@@ -181,7 +181,7 @@ export default function AdminPushPage() {
           onClick={send}
           disabled={!check.ok || result.kind === "sending"}
           className="mt-5 w-full rounded-lg px-4 py-3 text-[14px] font-semibold disabled:opacity-40"
-          style={{ background: confirming ? "var(--terracotta, #b76b48)" : "var(--brass)", color: "#1a1420" }}
+          style={{ background: confirming ? "var(--terracotta, #b76b48)" : "var(--brass)", color: "#1a1612" }}
         >
           {result.kind === "sending"
             ? "Sending…"

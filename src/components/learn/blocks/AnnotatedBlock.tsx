@@ -27,7 +27,7 @@ export default function AnnotatedBlock({ prompt, instructions, image, pins }: { 
 
       {/* diagram */}
       <div className="relative mx-auto mt-3" style={{ width: 248, height: 248, maxWidth: "100%" }}>
-        <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "radial-gradient(circle at 50% 46%, rgba(201,169,97,0.12), rgba(11,7,18,0) 70%)" }} />
+        <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "radial-gradient(circle at 50% 46%, rgba(201,169,97,0.12), rgba(14, 12, 10,0) 70%)" }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={image} alt={prompt} loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", filter: "drop-shadow(0 8px 22px rgba(0,0,0,0.5))" }} />
         {pins.map((p, i) => {

@@ -41,7 +41,7 @@ export default function NmOrbit({
   return (
     <div
       className="relative mx-auto"
-      style={{ width: 300, maxWidth: "92vw", borderRadius: 26, padding: "14px 12px 20px", background: "#4a2540", boxShadow: "0 8px 22px rgba(0,0,0,0.34)" }}
+      style={{ width: 300, maxWidth: "92vw", borderRadius: 26, padding: "14px 12px 20px", background: "#2c2216", boxShadow: "0 8px 22px rgba(0,0,0,0.34)" }}
     >
       <style>{`
         @keyframes nm-spin { from { transform:rotate(0deg) } to { transform:rotate(360deg) } }
@@ -99,7 +99,7 @@ export default function NmOrbit({
       </svg>
 
       <div className="text-center mt-1.5">
-        <p className="m-0" style={{ fontFamily: "var(--font-heading)", fontSize: 23, color: "#f0e6d2" }}>{title}</p>
+        <p className="m-0" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 23, color: "#f0e6d2" }}>{title}</p>
         <p className="mt-1" style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.03em", color: "rgba(232,223,196,0.62)" }}>{subtitle}</p>
       </div>
     </div>
