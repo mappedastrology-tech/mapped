@@ -209,7 +209,7 @@ export default function ShareCard({
               style={{
                 textAlign: "center",
                 fontSize: 13,
-                color: "#4a2540",
+                color: "#2C2216",
                 marginBottom: 4,
                 fontStyle: "italic",
               }}

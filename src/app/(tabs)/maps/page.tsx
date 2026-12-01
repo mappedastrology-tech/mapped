@@ -6652,7 +6652,7 @@ export default function MapsTab() {
 
                 {/* Country outlines — Natural Earth 110m */}
                 {WORLD_COUNTRY_PATHS.map((d, i) => (
-                  <path key={`c-${i}`} d={d} fill="#4a2540" fillOpacity={0.25} stroke="#2A1F18" strokeWidth="0.3" strokeOpacity={0.3} />
+                  <path key={`c-${i}`} d={d} fill="#2C2216" fillOpacity={0.25} stroke="#2A1F18" strokeWidth="0.3" strokeOpacity={0.3} />
                 ))}
 
                 {/* ── Country labels (always visible) ── */}
@@ -6753,7 +6753,7 @@ export default function MapsTab() {
                   return (
                     <g key={`line-${li}`}>
                       {/* Visible line */}
-                      <path d={pathD} fill="none" stroke={isHovered ? "#fff" : isRelevant ? line.color : "#4a2540"}
+                      <path d={pathD} fill="none" stroke={isHovered ? "#fff" : isRelevant ? line.color : "#2C2216"}
                         strokeWidth={isHovered ? "3" : isRelevant ? (advancedMode ? "1.5" : "2.2") : "0.8"}
                         strokeOpacity={isHovered ? 1 : isRelevant ? (advancedMode ? 0.7 : 0.85) : 0.15}
                         strokeDasharray={line.style === "dashed" ? "4 3" : undefined} />
