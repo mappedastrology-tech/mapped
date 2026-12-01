@@ -398,7 +398,7 @@ export const chakrasFoundations: Course = {
               { glyph: "🟢", name: "Heart", meta: "Anahata · centre of chest", accent: "#6a9a4a", blurb: "Love and compassion — the bridge between lower and upper centres." },
               { glyph: "🔵", name: "Throat", meta: "Vishuddha · throat", accent: "#2e86c1", blurb: "Voice, truth and expression — speaking and being heard." },
               { glyph: "🟣", name: "Third Eye", meta: "Ajna · brow", accent: "#6c5ce7", blurb: "Insight, intuition and imagination. Seeing clearly within." },
-              { glyph: "⚪", name: "Crown", meta: "Sahasrara · top of head", accent: "#b8a0d2", blurb: "Connection to the whole — meaning, awareness and the transpersonal." },
+              { glyph: "⚪", name: "Crown", meta: "Sahasrara · top of head", accent: "#9AA6C8", blurb: "Connection to the whole — meaning, awareness and the transpersonal." },
             ] },
             { kind: "text", text: "Traditional practices to work with the chakras fall into a few families: breath, sound, movement, and focused attention. None of them require believing in a literal spinning wheel to be worth doing." },
             { kind: "table", headers: ["Family", "Example practice", "What you actually do"], rows: [

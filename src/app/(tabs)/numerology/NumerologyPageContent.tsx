@@ -400,7 +400,7 @@ export default function NumerologyPageContent() {
             {/* CYCLES TAB */}
             {pageTab === "cycles" && (
               <>
-                <div className="rounded-[20px] p-5 mb-5" style={{ background: "#4a2540", border: "0.5px solid rgba(201,169,97,0.16)" }}>
+                <div className="rounded-[20px] p-5 mb-5" style={{ background: "#2C2216", border: "0.5px solid rgba(201,169,97,0.16)" }}>
                   <div className="flex items-center gap-3.5">
                     <span
                       className="shrink-0 flex items-center justify-center"

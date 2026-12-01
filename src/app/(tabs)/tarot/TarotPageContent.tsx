@@ -1017,7 +1017,7 @@ export default function TarotTab() {
               key={spread.id}
               onClick={() => { setPendingSpreadId(spread.id); setQuestion(""); setView("intention"); }}
               className="w-full text-left flex items-center gap-4 active:scale-[0.99]"
-              style={{ borderRadius: 18, background: "#4a2540", border: "1px solid rgba(201,169,97,0.16)", padding: "15px 16px", boxShadow: "0 6px 22px rgba(0,0,0,0.28)", transition: "border-color .18s, transform .15s" }}
+              style={{ borderRadius: 18, background: "#2C2216", border: "1px solid rgba(201,169,97,0.16)", padding: "15px 16px", boxShadow: "0 6px 22px rgba(0,0,0,0.28)", transition: "border-color .18s, transform .15s" }}
             >
               {/* position diagram */}
               <span className="shrink-0 flex items-center justify-center gap-1" style={{ width: 62, height: 44 }}>
@@ -1037,7 +1037,7 @@ export default function TarotTab() {
           <button
             onClick={() => { setPendingSpreadId("freestyle"); setQuestion(""); setView("intention"); }}
             className="w-full text-left flex items-center gap-4 active:scale-[0.99]"
-            style={{ borderRadius: 18, background: "#4a2540", border: "1px solid rgba(201,169,97,0.16)", padding: "15px 16px", boxShadow: "0 6px 22px rgba(0,0,0,0.28)", transition: "border-color .18s, transform .15s" }}
+            style={{ borderRadius: 18, background: "#2C2216", border: "1px solid rgba(201,169,97,0.16)", padding: "15px 16px", boxShadow: "0 6px 22px rgba(0,0,0,0.28)", transition: "border-color .18s, transform .15s" }}
           >
             <span className="shrink-0 flex items-center justify-center" style={{ width: 62, height: 44 }}>
               <span style={slotStyle({ transform: "rotate(-11deg)" })} />
@@ -1077,7 +1077,7 @@ export default function TarotTab() {
           <p className="text-[11.5px] mt-1" style={{ color: "var(--foreground-muted)" }}>{cardCount}{deckName}</p>
         </div>
 
-        <div className="mt-4" style={{ padding: "13px 16px", borderRadius: 14, background: "#4a2540", border: "1px solid rgba(201,169,97,0.16)" }}>
+        <div className="mt-4" style={{ padding: "13px 16px", borderRadius: 14, background: "#2C2216", border: "1px solid rgba(201,169,97,0.16)" }}>
           <p className="text-[8px] tracking-[0.22em] uppercase font-bold" style={{ color: "var(--brass)", margin: "0 0 6px" }}>About this spread</p>
           <p className="text-[12px]" style={{ lineHeight: 1.6, margin: 0, color: "rgba(240,230,210,0.7)" }}>{guide}</p>
         </div>
@@ -1095,7 +1095,7 @@ export default function TarotTab() {
           /* 16px exactly: below it, tapping this field makes iOS zoom the whole
              page in and stay there — which is why opening a spread left the
              reading too big to see without pinching back out. */
-          style={{ boxSizing: "border-box", padding: "14px 15px", borderRadius: 14, background: "#4a2540", border: "1px solid rgba(201,169,97,0.16)", color: "#f0e6d2", fontFamily: "inherit", fontSize: 16, lineHeight: 1.5 }}
+          style={{ boxSizing: "border-box", padding: "14px 15px", borderRadius: 14, background: "#2C2216", border: "1px solid rgba(201,169,97,0.16)", color: "#f0e6d2", fontFamily: "inherit", fontSize: 16, lineHeight: 1.5 }}
         />
 
         <button
@@ -1199,7 +1199,7 @@ export default function TarotTab() {
                     style={{
                       background: isOracleDeck
                         ? "linear-gradient(135deg, #f0e6d2, #e8dcc4)"
-                        : "linear-gradient(135deg, #1f1730, #2a2030, #1f1730)",
+                        : "linear-gradient(135deg, #1A1612, #2a2030, #1A1612)",
                       boxShadow: Math.abs(angle) < 8 ? "0 0 12px rgba(201,168,76,0.1)" : "none",
                     }}
                   >
@@ -1521,7 +1521,7 @@ export default function TarotTab() {
                       </div>
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center p-1"
-                        style={{ background: `linear-gradient(145deg, ${suitColor}11, #0e0a14)` }}>
+                        style={{ background: `linear-gradient(145deg, ${suitColor}11, #14110E)` }}>
                         {dc.reversed && <span className="absolute top-0.5 right-1 text-[7px] text-muted">↓R</span>}
                         <span className="text-[7px] text-muted mb-0.5">{dc.card.arcana === "major" ? romanNumeral(dc.card.number) : dc.card.suit}</span>
                         <span className="text-[9px] text-foreground text-center leading-tight px-0.5"
@@ -1779,7 +1779,7 @@ export default function TarotTab() {
                     style={{
                       background: isOracleDeck
                         ? "linear-gradient(135deg, #f0e6d2, #e8dcc4)"
-                        : Math.abs(angle) < 8 ? "linear-gradient(135deg, #2a2030, #3d3040, #2a2030)" : "linear-gradient(135deg, #1f1730, #2a2030, #1f1730)",
+                        : Math.abs(angle) < 8 ? "linear-gradient(135deg, #2a2030, #3d3040, #2a2030)" : "linear-gradient(135deg, #1A1612, #2a2030, #1A1612)",
                       boxShadow: Math.abs(angle) < 8 ? "0 0 12px rgba(201,168,76,0.1)" : "none",
                     }}
                   >
@@ -1867,12 +1867,12 @@ function SmallCard({ dc, onTap }: { dc: DrawnCard; onTap: () => void }) {
         style={{ transformStyle: "preserve-3d", transform: dc.revealed ? "rotateY(180deg)" : "rotateY(0deg)" }}
       >
         <div className="absolute inset-0 rounded-lg border border-foreground/20 flex items-center justify-center"
-          style={{ backfaceVisibility: "hidden", background: "linear-gradient(135deg, #1f1730, #2a2030, #1f1730)" }}
+          style={{ backfaceVisibility: "hidden", background: "linear-gradient(135deg, #1A1612, #2a2030, #1A1612)" }}
         >
           <span className="text-muted text-[10px]">?</span>
         </div>
         <div className="absolute inset-0 rounded-lg border flex flex-col items-center justify-center p-1"
-          style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", borderColor: suitColor, background: `linear-gradient(145deg, ${suitColor}11, #0e0a14)` }}
+          style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", borderColor: suitColor, background: `linear-gradient(145deg, ${suitColor}11, #14110E)` }}
         >
           {dc.reversed && <span className="absolute top-0.5 right-0.5 text-[6px] text-muted">↓R</span>}
           <span className="text-[8px] text-foreground text-center leading-tight px-0.5"
@@ -1921,7 +1921,7 @@ function DeckRow({ tag, name, sub, count, covers, gradient, onClick }: {
     <button
       onClick={onClick}
       className="w-full text-left active:scale-[0.99] transition-transform"
-      style={{ border: "0.5px solid rgba(201,169,97,0.16)", borderRadius: 22, background: "#4a2540", padding: "18px 18px 18px 16px", display: "flex", alignItems: "center", gap: 22, boxShadow: "0 6px 22px rgba(0,0,0,0.34)" }}
+      style={{ border: "0.5px solid rgba(201,169,97,0.16)", borderRadius: 22, background: "#2C2216", padding: "18px 18px 18px 16px", display: "flex", alignItems: "center", gap: 22, boxShadow: "0 6px 22px rgba(0,0,0,0.34)" }}
     >
       <span className="shrink-0 relative block" style={{ width: 132, height: 150 }}>
         {covers.length > 0 ? (

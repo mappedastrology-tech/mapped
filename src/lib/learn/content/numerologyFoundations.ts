@@ -86,7 +86,7 @@ export const numerologyFoundations: Course = {
               { glyph: "6", name: "The Nurturer", meta: "Caring · responsible", accent: "#c0398a", blurb: "Home, love and service. Devoted to family and community." },
               { glyph: "7", name: "The Seeker", meta: "Analytical · spiritual", accent: "#6c5ce7", blurb: "Introspection, study and wisdom. Drawn to mystery and truth." },
               { glyph: "8", name: "The Powerhouse", meta: "Ambitious · capable", accent: "#a8842c", blurb: "Authority, money and achievement — the number of material mastery." },
-              { glyph: "9", name: "The Humanitarian", meta: "Compassionate · wise", accent: "#b8a0d2", blurb: "Completion, idealism and giving. Holds a broad, selfless view." },
+              { glyph: "9", name: "The Humanitarian", meta: "Compassionate · wise", accent: "#9AA6C8", blurb: "Completion, idealism and giving. Holds a broad, selfless view." },
             ] },
             { kind: "sort", prompt: "Active vs receptive numbers", instructions: "In numerology, odd numbers are active (yang); even are receptive (yin). Sort them", groups: [
               { name: "Active (odd)", accent: "#c9881f", items: ["1", "3", "5", "7", "9"] },

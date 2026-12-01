@@ -61,7 +61,7 @@ export const viewport: Viewport = {
    * focus. The fix for that is the input's font-size (>= 16px), not taking
    * zoom away from everyone.
    */
-  themeColor: "#0e0a14",
+  themeColor: "#14110E",
   /**
    * The keyboard must push the layout up, not sit on top of it.
    *
@@ -108,7 +108,7 @@ export default function RootLayout({
         */}
         <link rel="preload" as="font" type="font/woff2" href="/fonts/le-jour-serif.woff2" crossOrigin="anonymous" />
         <link rel="preload" as="font" type="font/woff2" href="/fonts/le-jour-script.woff2" crossOrigin="anonymous" />
-        <link rel="preload" as="font" type="font/woff2" href="/fonts/js-chanok-normal.woff2" crossOrigin="anonymous" />
+        <link rel="preload" as="font" type="font/woff2" href="/fonts/instrument-serif-400.woff2" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
