@@ -798,6 +798,11 @@
      --font-body (Georgia, for reading) and from the display faces, which are
      all-caps titling fonts and wrong for anything a user has to scan. */
   --font-ui: "DM Sans", system-ui, -apple-system, sans-serif;
+  /* The home greeting stays exactly as Taylor loves it: JS Chanok spaced caps
+     and the Georgia moon line under her name. Don't fold these into the
+     display/body tokens. */
+  --font-greeting: 'JS Chanok', 'Bodoni Moda', Georgia, serif;
+  --font-greeting-line: Georgia, 'Times New Roman', serif;
 }
 
 body {

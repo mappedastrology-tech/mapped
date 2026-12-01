@@ -798,7 +798,7 @@ export default function HomeTab() {
           <h1 className="flex flex-col items-center" style={{ color: "var(--foreground)" }}>
             <span
               className="text-[32px] leading-[1.1] tracking-[0.14em] uppercase"
-              style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+              style={{ fontFamily: "var(--font-greeting)", fontWeight: 400 }}
             >
               {greeting}.
             </span>
@@ -813,7 +813,7 @@ export default function HomeTab() {
           </h1>
           <p
             className="text-[12px] tracking-[0.08em] mt-2"
-            style={{ fontFamily: "var(--font-body)", color: "var(--foreground)", opacity: 0.72 }}
+            style={{ fontFamily: "var(--font-greeting-line)", color: "var(--foreground)", opacity: 0.72 }}
           >
             {moon.label.toLowerCase()} · moon in {currentMoonSign.full.toLowerCase()}
           </p>
