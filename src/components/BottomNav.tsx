@@ -4,7 +4,7 @@
  * BottomNav — dark forest green constant navigation bar.
  *
  * 6 tabs: Home, Almanac, Chart, Tarot, Maps, Dolly.
- * Background is #1a2818 in both day and night modes — it's a constant.
+ * Background is ink (#14110E) in both day and night modes — it's a constant.
  * Active item in brass with brass icon, inactive in muted cream.
  *
  * Tarot lives here in the bottom nav. Ritual (the moon-work hub at /learn)
@@ -107,7 +107,7 @@ export default function BottomNav() {
       // aria-hidden too: a hidden nav must not still be the next thing a
       // screen reader or a Tab press finds under the keyboard.
       aria-hidden={keyboardOpen || undefined}
-      style={{ backgroundColor: "#1a2818", display: keyboardOpen ? "none" : undefined }}
+      style={{ backgroundColor: "#14110E", display: keyboardOpen ? "none" : undefined }}
     >
       {/* First-visit strip introducing Dolly. In flow above the tabs — never an
           overlay — with a pointer sitting in the tab row's top padding so it
