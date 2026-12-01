@@ -1344,7 +1344,7 @@ export default function DollyTab() {
   if (aiConsent === "declined") {
     return (
       <main className="flex-1 flex flex-col items-center justify-center text-center px-8 gap-3">
-        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>
+        <h1 style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)" }}>
           Dolly is switched off
         </h1>
         <p className="text-[14px] leading-[1.6] max-w-xs" style={{ color: "var(--foreground-secondary)" }}>
@@ -1402,7 +1402,7 @@ export default function DollyTab() {
             </button>
             <h1
               className="text-lg text-foreground"
-              style={{ fontFamily: "var(--font-heading)" }}
+              style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
             >
               Chats
             </h1>
@@ -1698,7 +1698,7 @@ export default function DollyTab() {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <h1 className="truncate" style={{ fontFamily: "var(--font-heading)", fontSize: 24, fontWeight: 500, letterSpacing: "0.04em", color: "var(--foreground)" }}>DOLLY</h1>
+            <h1 className="truncate" style={{ fontFamily: "var(--font-serif)", fontSize: 24, fontWeight: 400, letterSpacing: "0.04em", color: "var(--foreground)" }}>DOLLY</h1>
             {/*
               This was a glowing green dot. A green dot beside a name, next to
               a portrait, means one thing to everyone who has used a messaging

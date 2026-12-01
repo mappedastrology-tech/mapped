@@ -1517,7 +1517,7 @@ export default function RitualPageContent() {
                     <span className="text-[10px] font-bold tracking-[0.02em]" style={{ color: "var(--terracotta)" }}>{r.duration || "5 min"}</span>
                   </span>
                   <span className="flex-1 min-w-0 px-4 py-3.5 flex flex-col justify-center">
-                    <span className="block" style={{ fontFamily: "var(--font-heading)", fontSize: 17, lineHeight: 1.15, color: "var(--foreground)" }}>{r.title}</span>
+                    <span className="block" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 17, lineHeight: 1.15, color: "var(--foreground)" }}>{r.title}</span>
                     <span className="block text-[12.5px] mt-0.5" style={{ lineHeight: 1.4, color: "var(--foreground-muted)" }}>{r.description.split(".")[0]}.</span>
                   </span>
                   <span className="self-center text-[20px] px-4 shrink-0" style={{ color: "var(--foreground-faint)", transform: expandedQuick === r.id ? "rotate(90deg)" : "none", transition: "transform .2s" }}>›</span>

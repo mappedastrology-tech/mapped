@@ -494,7 +494,7 @@ export default function TarotTab() {
   const dollySaveModal = dollySave ? (
     <div onClick={() => setDollySave(null)} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 440, margin: 12, borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: 20, boxShadow: "0 12px 40px rgba(0,0,0,0.4)" }}>
-        <p style={{ fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--foreground)", margin: "0 0 6px" }}>Save this reading?</p>
+        <p style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 17, color: "var(--foreground)", margin: "0 0 6px" }}>Save this reading?</p>
         <p style={{ fontSize: 13, lineHeight: 1.5, color: "var(--foreground-muted)", margin: "0 0 16px" }}>Save it to your history before you take it to Dolly, so you can come back to it later.</p>
         <div style={{ display: "flex", gap: 10 }}>
           <button onClick={() => { const c = dollySave.card; handleSaveReading(); setDollySave(null); navigateDolly(c); }} style={{ flex: 1, padding: "11px 0", borderRadius: 12, background: "var(--brass)", color: "#1a1020", border: "none", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Save &amp; continue</button>
@@ -536,7 +536,7 @@ export default function TarotTab() {
 
         {/* Card header */}
         <div className="text-center mb-4">
-          <h1 className="text-xl text-foreground mb-1" style={{ fontFamily: "var(--font-heading)" }}>
+          <h1 className="text-xl text-foreground mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
             {oCard.animal}
           </h1>
           <span className="text-xs tracking-widest uppercase text-terracotta/70">{oCard.keyword}</span>
@@ -648,7 +648,7 @@ export default function TarotTab() {
 
         {/* Card header */}
         <div className="flex items-center justify-between mb-3">
-          <h1 className="text-xl text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
+          <h1 className="text-xl text-foreground" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
             {card.name}
             {reversed && <span className="text-muted text-sm ml-2">(Reversed)</span>}
           </h1>
@@ -872,7 +872,7 @@ export default function TarotTab() {
                         className="w-full flex items-center justify-between p-3.5 active:bg-foreground/5 transition-colors"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-foreground text-sm font-medium truncate" style={{ fontFamily: "var(--font-heading)" }}>
+                          <span className="text-foreground text-sm font-medium truncate" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             {reading.spreadName}
                           </span>
                           <span className="text-muted text-[10px] flex-shrink-0">
@@ -1002,7 +1002,7 @@ export default function TarotTab() {
           <span className="text-[8.5px] tracking-[0.2em] uppercase font-bold" style={{ color: "var(--brass)" }}>
             {isOracleDeck ? "Oracle" : "Tarot"} deck
           </span>
-          <p className="mt-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 26, color: "var(--foreground)" }}>
+          <p className="mt-1.5" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 26, color: "var(--foreground)" }}>
             {isOracleDeck ? (activeOracleDeck?.name || getOracleDeck(selectedDeck)?.name || "Oracle") : "Classic Tarot"}
           </p>
           <button onClick={() => setView("decks")} className="mt-2 text-[11px] underline underline-offset-2" style={{ color: "var(--foreground-faint)" }}>
@@ -1026,7 +1026,7 @@ export default function TarotTab() {
                 ))}
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block" style={{ fontFamily: "var(--font-heading)", fontSize: 17, lineHeight: 1.1, color: "#f0e6d2" }}>{spread.name}</span>
+                <span className="block" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 17, lineHeight: 1.1, color: "#f0e6d2" }}>{spread.name}</span>
                 <span className="block text-[11.5px] mt-0.5" style={{ lineHeight: 1.4, color: "rgba(240,230,210,0.58)" }}>{spread.cardCount} {spread.cardCount === 1 ? "card" : "cards"} · {spread.description}</span>
               </span>
               <span className="shrink-0" style={{ color: "rgba(240,230,210,0.4)", fontSize: 20 }}>›</span>
@@ -1045,7 +1045,7 @@ export default function TarotTab() {
               <span style={slotStyle({ transform: "rotate(-2deg)", marginLeft: -6 })} />
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block" style={{ fontFamily: "var(--font-heading)", fontSize: 17, lineHeight: 1.1, color: "#f0e6d2" }}>Fanned</span>
+              <span className="block" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 17, lineHeight: 1.1, color: "#f0e6d2" }}>Fanned</span>
               <span className="block text-[11.5px] mt-0.5" style={{ lineHeight: 1.4, color: "rgba(240,230,210,0.58)" }}>No rules — swipe the arc and pick the cards that call to you.</span>
             </span>
             <span className="shrink-0" style={{ color: "rgba(240,230,210,0.4)", fontSize: 20 }}>›</span>
@@ -1073,7 +1073,7 @@ export default function TarotTab() {
 
         <div className="flex flex-col items-center text-center pt-4 pb-2">
           <span className="text-[8.5px] tracking-[0.24em] uppercase font-bold" style={{ color: "var(--brass)" }}>Your reading</span>
-          <p className="mt-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 30, color: "var(--foreground)" }}>{name}</p>
+          <p className="mt-1.5" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 30, color: "var(--foreground)" }}>{name}</p>
           <p className="text-[11.5px] mt-1" style={{ color: "var(--foreground-muted)" }}>{cardCount}{deckName}</p>
         </div>
 
@@ -1134,7 +1134,7 @@ export default function TarotTab() {
 
         {/* Position indicator */}
         <div className="text-center mb-3">
-          <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
+          <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
             {pos?.name || `Card ${currentPickPos + 1}`}
           </p>
           <p className="text-muted text-[10px] mt-0.5">{pos?.description}</p>
@@ -1241,7 +1241,7 @@ export default function TarotTab() {
           <p className="text-[8.5px] tracking-[0.2em] uppercase font-bold text-center" style={{ color: "var(--brass)" }}>
             {activeOracleDeck?.name || "Oracle"}
           </p>
-          <h1 className="text-center mt-1 mb-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 24, color: "var(--foreground)" }}>
+          <h1 className="text-center mt-1 mb-1.5" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 24, color: "var(--foreground)" }}>
             {selectedSpread.name}
           </h1>
           <p className="text-muted text-xs text-center mb-4">
@@ -1314,7 +1314,7 @@ export default function TarotTab() {
 
           {allRevealed && (
             <div className="mt-8 pt-6 border-t border-foreground/10">
-              <h2 className="text-foreground text-base mb-4" style={{ fontFamily: "var(--font-heading)" }}>
+              <h2 className="text-foreground text-base mb-4" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                 Your Reading
               </h2>
               <div className="space-y-4">
@@ -1337,7 +1337,7 @@ export default function TarotTab() {
                           <p className="text-muted text-[9px] uppercase tracking-[0.2em] font-bold mb-0.5">
                             {pos?.name || `Card ${i + 1}`}
                           </p>
-                          <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
+                          <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                             {oc.card.animal}
                           </p>
                           <p className="text-muted text-[11px] mt-1">{oc.card.keyword}</p>
@@ -1455,7 +1455,7 @@ export default function TarotTab() {
         <p className="text-[8.5px] tracking-[0.2em] uppercase font-bold text-center" style={{ color: "var(--brass)" }}>
           Classic Tarot
         </p>
-        <h1 className="text-center mt-1 mb-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 24, color: "var(--foreground)" }}>
+        <h1 className="text-center mt-1 mb-1.5" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 24, color: "var(--foreground)" }}>
           {selectedSpread.name}
         </h1>
         <p className="text-muted text-xs text-center mb-4">
@@ -1539,7 +1539,7 @@ export default function TarotTab() {
 
         {allRevealed && (
           <div className="mt-8 pt-6 border-t border-foreground/10">
-            <h2 className="text-foreground text-base mb-4" style={{ fontFamily: "var(--font-heading)" }}>
+            <h2 className="text-foreground text-base mb-4" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
               Your Reading
             </h2>
             <div className="space-y-4">
@@ -1575,7 +1575,7 @@ export default function TarotTab() {
                         <p className="text-muted text-[9px] uppercase tracking-[0.2em] font-bold mb-0.5">
                           {pos?.name || `Card ${i + 1}`}
                         </p>
-                        <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
+                        <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                           {dc.card.name}{dc.reversed ? " (Reversed)" : ""}
                         </p>
                         <p className="text-muted text-[11px] mt-1">
@@ -1732,7 +1732,7 @@ export default function TarotTab() {
           <span className="text-lg">‹</span> Back
         </button>
 
-        <h1 className="text-lg text-foreground text-center mb-1" style={{ fontFamily: "var(--font-heading)" }}>Fanned</h1>
+        <h1 className="text-lg text-foreground text-center mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>Fanned</h1>
         <p className="text-muted text-[10px] text-center mb-2">Swipe or drag through the deck · Tap cards that call to you · {totalPicked} picked</p>
         {question && (
           <p className="text-center mx-auto -mt-1 mb-2" style={{ fontFamily: "var(--font-ui)", fontSize: 16, lineHeight: 1.45, maxWidth: 280, color: "var(--brass)" }}>&ldquo;{question}&rdquo;</p>

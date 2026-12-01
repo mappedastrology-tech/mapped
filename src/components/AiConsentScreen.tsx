@@ -85,7 +85,7 @@ export default function AiConsentScreen({
         <h1
           id="ai-consent-title"
           className="mb-3"
-          style={{ fontFamily: "var(--font-heading)", fontSize: 26, lineHeight: 1.2, color: "var(--foreground)" }}
+          style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 26, lineHeight: 1.2, color: "var(--foreground)" }}
         >
           Before Dolly reads your chart
         </h1>

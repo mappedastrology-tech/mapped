@@ -175,7 +175,7 @@ function EventRow({
         </span>
         <span
           className="block text-[16px] font-medium truncate"
-          style={{ color: "#f0e6d2", fontFamily: "var(--font-heading)" }}
+          style={{ color: "#f0e6d2", fontFamily: "var(--font-serif)", fontWeight: 400 }}
         >
           {title}
         </span>

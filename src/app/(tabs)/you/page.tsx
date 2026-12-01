@@ -1619,7 +1619,7 @@ export default function YouTab() {
           >
             <SignPlate sign={sign} size={64} tile className="mx-auto" />
             <span className="block leading-none mt-0.5" style={{ fontSize: 15, color: "var(--brass)" }}>{glyph}</span>
-            <span className="block mt-1" style={{ fontFamily: "var(--font-heading)", fontSize: 19, letterSpacing: "0.03em", color: "var(--foreground)" }}>{SIGN_NAMES[sign] || sign}</span>
+            <span className="block mt-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 19, letterSpacing: "0.03em", color: "var(--foreground)" }}>{SIGN_NAMES[sign] || sign}</span>
             <span className="block mt-1 text-[8.5px] tracking-[0.2em] uppercase font-semibold" style={{ color: "var(--foreground-faint)" }}>{label}</span>
           </div>
         ))}
@@ -1712,7 +1712,7 @@ export default function YouTab() {
       {!unknownTime && chartRuler && (
         <div className="rounded-xl px-4 py-4 mb-8" style={{ backgroundColor: "var(--plum)", border: "0.5px solid rgba(201, 169, 97, 0.2)" }}>
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-lg" style={{ fontFamily: "var(--font-heading)", color: "var(--gold-on-dark)" }}>
+            <span className="text-lg" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "var(--gold-on-dark)" }}>
               {PLANET_SYMBOLS[chartRuler.planet] || "?"}
             </span>
             <span className="text-[9px] tracking-[0.25em] uppercase font-medium" style={{ color: "var(--gold-on-dark)" }}>
@@ -1725,7 +1725,7 @@ export default function YouTab() {
           </div>
           <h3
             className="text-lg mb-2"
-            style={{ fontFamily: "var(--font-heading)", color: "#f0e6d2" }}
+            style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "#f0e6d2" }}
           >
             {chartRuler.planet} in {SIGN_FULL[chartRuler.rulerSign] || chartRuler.rulerSign}
             {chartRuler.coRuler && (
@@ -1774,7 +1774,7 @@ export default function YouTab() {
             className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
           >
             <div className="flex items-center gap-3">
-              <span className="text-amber text-lg" style={{ fontFamily: "var(--font-heading)" }}>
+              <span className="text-amber text-lg" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                 {sectLight.sectLight === "Sun" ? "☉" : "☽"}
               </span>
               <div>
@@ -1798,7 +1798,7 @@ export default function YouTab() {
             <div className="px-4 pb-4 border-t" style={{ borderColor: "var(--border-card)" }}>
               <h3
                 className="text-lg placement-card-text mt-3 mb-2"
-                style={{ fontFamily: "var(--font-heading)" }}
+                style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
               >
                 {sectLight.sect === "day" ? "Day" : "Night"} chart · {sectLight.sectLight} in {SIGN_FULL[sectLight.sectLightSign] || sectLight.sectLightSign}
               </h3>
@@ -1822,7 +1822,7 @@ export default function YouTab() {
             className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
           >
             <div className="flex items-center gap-3">
-              <span className="text-lavender text-lg" style={{ fontFamily: "var(--font-heading)" }}>
+              <span className="text-lavender text-lg" style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                 {PLANET_SYMBOLS[lordOfTheYear.lordPlanet] || "★"}
               </span>
               <div>
@@ -1846,7 +1846,7 @@ export default function YouTab() {
             <div className="px-4 pb-4 border-t" style={{ borderColor: "var(--border-card)" }}>
               <h3
                 className="text-lg placement-card-text mt-3 mb-2"
-                style={{ fontFamily: "var(--font-heading)" }}
+                style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
               >
                 {lordOfTheYear.lordPlanet} · {ORDINAL[lordOfTheYear.profectionHouse] || lordOfTheYear.profectionHouse + "th"} house year
               </h3>
@@ -1871,7 +1871,7 @@ export default function YouTab() {
       {/* Planetary placements — accordion style */}
       <h2
         className="text-xl text-foreground mb-1"
-        style={{ fontFamily: "var(--font-heading)" }}
+        style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
       >
         Your placements
       </h2>
@@ -1915,7 +1915,7 @@ export default function YouTab() {
               className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
             >
               <div className="flex items-center gap-3">
-                <span className={`text-lg ${elementColor(effectiveBigThree.rising)}`} style={{ fontFamily: "var(--font-heading)" }}>ASC</span>
+                <span className={`text-lg ${elementColor(effectiveBigThree.rising)}`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>ASC</span>
                 <span className="placement-card-text text-sm font-medium">Rising Sign</span>
               </div>
               <div className="flex items-center gap-2">
@@ -1940,7 +1940,7 @@ export default function YouTab() {
                         <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest">Your Rising Sign</span>
                         <InfoTip term="Rising Sign" explanation="Your Rising sign (or Ascendant) is the sign that was on the eastern horizon when you were born. It's your first impression, your physical energy, and the lens through which you experience life. It's arguably the most personal point in your chart." />
                       </div>
-                      <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-heading)" }}>
+                      <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                         {SIGN_FULL[effectiveBigThree.rising] || effectiveBigThree.rising} Rising
                       </h3>
                       <p className="placement-card-text text-[15px] leading-relaxed mb-5">{r.summary}</p>
@@ -1978,7 +1978,7 @@ export default function YouTab() {
               className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
             >
               <div className="flex items-center gap-3">
-                <span className={`text-lg ${elementColor(midheaven.sign)}`} style={{ fontFamily: "var(--font-heading)" }}>MC</span>
+                <span className={`text-lg ${elementColor(midheaven.sign)}`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>MC</span>
                 <span className="placement-card-text text-sm font-medium">Midheaven</span>
               </div>
               <div className="flex items-center gap-2">
@@ -2003,7 +2003,7 @@ export default function YouTab() {
                         <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest">Your Midheaven</span>
                         <InfoTip term="Midheaven" explanation="Your Midheaven (MC) is the highest point in your chart — it represents your career path, public reputation, and what you're known for in the world." />
                       </div>
-                      <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-heading)" }}>
+                      <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                         Midheaven in {SIGN_FULL[midheaven.sign] || midheaven.sign}
                       </h3>
                       <p className="placement-card-text text-[15px] leading-relaxed mb-5">{mc.summary}</p>
@@ -2040,7 +2040,7 @@ export default function YouTab() {
                 className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
               >
                 <div className="flex items-center gap-3">
-                  <span className={`text-lg ${elementColor(chiron.sign)}`} style={{ fontFamily: "var(--font-heading)" }}>{"\u26B7"}</span>
+                  <span className={`text-lg ${elementColor(chiron.sign)}`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>{"\u26B7"}</span>
                   <span className="placement-card-text text-sm font-medium">Chiron</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2071,7 +2071,7 @@ export default function YouTab() {
                           <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest">The Wounded Healer</span>
                           <InfoTip term="Chiron" explanation="Chiron is the 'wounded healer' — it shows your deepest wound and, paradoxically, the area where you become the greatest healer for others. It's not something to fix; it's something to work with." />
                         </div>
-                        <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-heading)" }}>
+                        <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                           Chiron in {SIGN_FULL[chiron.sign] || chiron.sign}
                         </h3>
                         <p className="placement-card-text text-[15px] leading-relaxed mb-5">{ch.wound}</p>
@@ -2120,7 +2120,7 @@ export default function YouTab() {
                 className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
               >
                 <div className="flex items-center gap-3">
-                  <span className={`text-lg ${elementColor(northNode.sign)}`} style={{ fontFamily: "var(--font-heading)" }}>{"\u260A"}</span>
+                  <span className={`text-lg ${elementColor(northNode.sign)}`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>{"\u260A"}</span>
                   <span className="placement-card-text text-sm font-medium">Nodal Axis</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2209,7 +2209,7 @@ export default function YouTab() {
                 className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
               >
                 <div className="flex items-center gap-3">
-                  <span className={`text-lg ${elementColor(lilith.sign)}`} style={{ fontFamily: "var(--font-heading)" }}>{"⚸"}</span>
+                  <span className={`text-lg ${elementColor(lilith.sign)}`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>{"⚸"}</span>
                   <span className="placement-card-text text-sm font-medium">Black Moon Lilith</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2234,7 +2234,7 @@ export default function YouTab() {
                           <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest">The Dark Feminine</span>
                           <InfoTip term="Black Moon Lilith" explanation="Lilith represents your wild, untamed energy — the parts of you that society tried to suppress. It shows where you were shamed, what you buried, and the raw power you reclaim when you stop apologizing for who you are." />
                         </div>
-                        <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-heading)" }}>
+                        <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                           Lilith in {SIGN_FULL[lilith.sign] || lilith.sign}
                         </h3>
                         <p className="placement-card-text text-[15px] leading-relaxed mb-5">{li.shadow}</p>
@@ -2293,7 +2293,7 @@ export default function YouTab() {
           <div className="flex items-center gap-3 mb-2">
             <h2
               className="text-xl text-foreground"
-              style={{ fontFamily: "var(--font-heading)" }}
+              style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
             >
               Your tensions
             </h2>
@@ -2316,7 +2316,7 @@ export default function YouTab() {
                 <div className="px-4 py-3 bg-foreground/[0.03] border-b border-foreground/15">
                   <p
                     className="text-foreground text-base font-medium"
-                    style={{ fontFamily: "var(--font-heading)" }}
+                    style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
                   >
                     {c.theme}
                   </p>
@@ -2363,7 +2363,7 @@ export default function YouTab() {
             <div className="flex items-center gap-3 mb-2">
               <h2
                 className="text-xl text-foreground"
-                style={{ fontFamily: "var(--font-heading)" }}
+                style={{ fontFamily: "var(--font-serif)", fontWeight: 400 }}
               >
                 Your aspects
               </h2>

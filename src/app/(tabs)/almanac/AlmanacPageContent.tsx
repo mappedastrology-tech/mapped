@@ -424,7 +424,7 @@ function ActivityDetailView({
           >
             <span
               className="text-[24px] font-bold leading-none tabular-nums"
-              style={{ fontFamily: "var(--font-heading)", color: accentColor }}
+              style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: accentColor }}
             >
               {detail.score.toFixed(1)}
             </span>
@@ -1124,10 +1124,10 @@ export default function AlmanacPageContent() {
           </p>
           <h1
             style={{
-              fontFamily: "var(--font-heading)",
+              fontFamily: "var(--font-serif)",
               fontSize: 40,
               fontWeight: 400,
-              letterSpacing: "0.04em",
+              letterSpacing: "0.01em",
               lineHeight: 1.02,
               color: "var(--foreground)",
             }}
@@ -1278,10 +1278,10 @@ export default function AlmanacPageContent() {
               </p>
               <p
                 style={{
-                  fontFamily: "var(--font-heading)",
+                  fontFamily: "var(--font-serif)",
                   fontSize: 21,
                   fontWeight: 400,
-                  letterSpacing: "0.02em",
+                  letterSpacing: "0.01em",
                   lineHeight: 1.25,
                   color: "var(--lib-on-plum)",
                   margin: "0 0 12px",
@@ -1367,10 +1367,10 @@ export default function AlmanacPageContent() {
               <>
                 <h3
                   style={{
-                    fontFamily: "var(--font-heading)",
+                    fontFamily: "var(--font-serif)",
                     fontSize: 21,
                     fontWeight: 400,
-                    letterSpacing: "0.06em",
+                    letterSpacing: "0.01em",
                     margin: "10px 0 0",
                     color: "var(--foreground)",
                   }}
@@ -1479,10 +1479,10 @@ export default function AlmanacPageContent() {
               </p>
               <p
                 style={{
-                  fontFamily: "var(--font-heading)",
+                  fontFamily: "var(--font-serif)",
                   fontSize: 21,
                   fontWeight: 400,
-                  letterSpacing: "0.02em",
+                  letterSpacing: "0.01em",
                   lineHeight: 1.25,
                   color: "var(--lib-on-plum)",
                   margin: "0 0 12px",
@@ -1701,10 +1701,10 @@ export default function AlmanacPageContent() {
               <>
                 <h3
                   style={{
-                    fontFamily: "var(--font-heading)",
+                    fontFamily: "var(--font-serif)",
                     fontSize: 21,
                     fontWeight: 400,
-                    letterSpacing: "0.06em",
+                    letterSpacing: "0.01em",
                     margin: "10px 0 0",
                     color: "var(--foreground)",
                   }}
@@ -1897,7 +1897,7 @@ export default function AlmanacPageContent() {
 
         {/* ━━━ GOOD FOR TODAY ━━━ */}
         <div>
-          <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground)" }}>
+          <h3 style={{ fontFamily: "var(--font-serif)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground)" }}>
             GOOD FOR TODAY
             <InfoTip text="Activities the current Moon sign and phase support today. Tap any line for the full why, the best window, and how it hits your chart." />
           </h3>
@@ -1922,7 +1922,7 @@ export default function AlmanacPageContent() {
 
         {/* ━━━ HOLD OFF ON ━━━ */}
         <div>
-          <h3 className="mb-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: "0 0 6px", color: "var(--foreground)" }}>
+          <h3 className="mb-1.5" style={{ fontFamily: "var(--font-serif)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: "0 0 6px", color: "var(--foreground)" }}>
             HOLD OFF ON
             <InfoTip text="Activities the sky discourages today — better to wait. Tap any line to see why." />
           </h3>
@@ -1945,7 +1945,7 @@ export default function AlmanacPageContent() {
         {/* ━━━ YOUR DAY — the categories this person tracks, read from the real sky ━━━ */}
         <section aria-labelledby="your-day-heading">
           <div className="flex items-baseline justify-between gap-3">
-            <h3 id="your-day-heading" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground)" }}>
+            <h3 id="your-day-heading" style={{ fontFamily: "var(--font-serif)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground)" }}>
               YOUR DAY
               <InfoTip text="Each score starts at 5 and adds what is really in today's sky for that kind of thing: the sign and dignity of its planet (Venus for love, Mercury for communication, Mars for the body), retrogrades, the Moon's sign and phase, the void-of-course Moon, and the exact aspects of the day. Tap a line to see the configurations behind it." />
             </h3>
@@ -2181,7 +2181,7 @@ export default function AlmanacPageContent() {
                   border: "1px solid color-mix(in srgb, var(--sage) 30%, transparent)",
                 }}
               >
-                <span className="text-[23px] font-bold leading-none tabular-nums" style={{ fontFamily: "var(--font-heading)", color: "var(--sage)" }}>
+                <span className="text-[23px] font-bold leading-none tabular-nums" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "var(--sage)" }}>
                   {plantingCal.todayVerdict.score}
                 </span>
                 <span className="text-[9px] leading-none mt-0.5" style={{ color: "var(--foreground-muted)" }}>/ 10</span>

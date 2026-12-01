@@ -357,7 +357,7 @@ export default function NumerologyPageContent() {
             {/* CORE TAB */}
             {pageTab === "core" && (
               <>
-                <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>Your core numbers</p>
+                <p className="mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)" }}>Your core numbers</p>
                 <p className="text-[12.5px] leading-relaxed mb-4" style={{ color: "var(--foreground-muted)" }}>
                   Five numbers do most of the work in a chart — two from your birth date, three from the letters of your name. Tap any one to read it.
                 </p>
@@ -385,7 +385,7 @@ export default function NumerologyPageContent() {
 
                 {callouts.length > 0 && (
                   <>
-                    <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>Debts &amp; master numbers</p>
+                    <p className="mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)" }}>Debts &amp; master numbers</p>
                     <p className="text-[12.5px] leading-relaxed mb-3.5" style={{ color: "var(--foreground-muted)" }}>
                       Special numbers that surface as your figures reduce — each raises the stakes of the number it sits inside.
                     </p>
@@ -404,7 +404,7 @@ export default function NumerologyPageContent() {
                   <div className="flex items-center gap-3.5">
                     <span
                       className="shrink-0 flex items-center justify-center"
-                      style={{ width: 58, height: 58, borderRadius: "50%", fontFamily: "var(--font-heading)", fontSize: 30, color: "var(--brass)", background: "rgba(201,169,97,0.1)", border: "1px solid rgba(201,169,97,0.4)" }}
+                      style={{ width: 58, height: 58, borderRadius: "50%", fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 30, color: "var(--brass)", background: "rgba(201,169,97,0.1)", border: "1px solid rgba(201,169,97,0.4)" }}
                     >
                       {profile.personalYear}
                     </span>
@@ -413,13 +413,13 @@ export default function NumerologyPageContent() {
                         Personal Year · {now.getFullYear()}
                         <InfoTip term="Personal Year" explanation={getConceptInfo("personalYear")} />
                       </span>
-                      <span className="block mt-0.5" style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "#f0e6d2" }}>{getArchetype(profile.personalYear)?.title || `Year ${profile.personalYear}`}</span>
+                      <span className="block mt-0.5" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 20, color: "#f0e6d2" }}>{getArchetype(profile.personalYear)?.title || `Year ${profile.personalYear}`}</span>
                     </span>
                   </div>
                   <p className="text-[13px] mt-3.5" style={{ lineHeight: 1.7, color: "rgba(240,230,210,0.82)" }}>{getMeaning("personalYear", profile.personalYear)}</p>
                 </div>
 
-                <p className="mb-1 flex items-center" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>
+                <p className="mb-1 flex items-center" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)" }}>
                   Pinnacles &amp; challenges
                   <InfoTip
                     term="Pinnacles & challenges"
@@ -441,7 +441,7 @@ export default function NumerologyPageContent() {
             {/* NAME TAB */}
             {pageTab === "name" && (
               <>
-                <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>Your name in numbers</p>
+                <p className="mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 22, color: "var(--foreground)" }}>Your name in numbers</p>
                 <p className="text-[12.5px] leading-relaxed mb-3.5" style={{ color: "var(--foreground-muted)" }}>
                   Each letter carries a number, 1 through 9. Add the vowels for your Soul Urge, the consonants for your Personality, and all of them for your Expression.
                 </p>
@@ -465,7 +465,7 @@ export default function NumerologyPageContent() {
                             className="flex flex-col items-center"
                             style={{ width: 38, padding: "7px 0 5px", borderRadius: 9, background: l.vowel ? "rgba(212,161,58,0.18)" : "var(--background-card)", border: `0.5px solid ${l.vowel ? "rgba(212,161,58,0.4)" : "var(--border-card)"}` }}
                           >
-                            <span style={{ fontFamily: "var(--font-heading)", fontSize: 19, lineHeight: 1, color: "var(--foreground)" }}>{l.c}</span>
+                            <span style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 19, lineHeight: 1, color: "var(--foreground)" }}>{l.c}</span>
                             <span className="mt-1 text-[11px] font-bold" style={{ color: l.vowel ? "var(--brass)" : "var(--foreground-muted)" }}>{l.n}</span>
                           </span>
                         ))}
@@ -501,7 +501,7 @@ export default function NumerologyPageContent() {
 
                 {/* ── Married / chosen name comparison ── */}
                 <div className="mt-8 pt-5" style={{ borderTop: "1px solid var(--border-card)" }}>
-                  <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--foreground)" }}>Married or chosen name</p>
+                  <p className="mb-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 20, color: "var(--foreground)" }}>Married or chosen name</p>
                   <p className="text-[12.5px] leading-relaxed mb-3.5" style={{ color: "var(--foreground-muted)" }}>
                     Your birth name is your blueprint. A name you take on later — married or chosen — layers a new energy over it. Your Life Path never changes, but the name numbers can. Add one to see what shifts.
                   </p>
@@ -540,7 +540,7 @@ export default function NumerologyPageContent() {
                                 <span className="flex items-center gap-2 shrink-0">
                                   <span className="text-[15px] font-bold tabular-nums" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-muted)" }}>{r.a}</span>
                                   <span style={{ color: "var(--foreground-faint)" }}>→</span>
-                                  <span className="text-[18px] font-bold tabular-nums" style={{ fontFamily: "var(--font-heading)", color: changed ? "var(--brass)" : "var(--foreground-muted)" }}>{r.b}</span>
+                                  <span className="text-[18px] font-bold tabular-nums" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: changed ? "var(--brass)" : "var(--foreground-muted)" }}>{r.b}</span>
                                 </span>
                               </div>
                               {changed ? (
@@ -601,7 +601,7 @@ function NmCoreCard({
       <div className="flex items-center gap-[13px] px-4 py-[13px] cursor-pointer" onClick={onToggle}>
         <span
           className="shrink-0 flex items-center justify-center"
-          style={{ width: 40, height: 40, borderRadius: "50%", fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--brass)", background: "var(--background)", border: "1px solid var(--border-card)" }}
+          style={{ width: 40, height: 40, borderRadius: "50%", fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 20, color: "var(--brass)", background: "var(--background)", border: "1px solid var(--border-card)" }}
         >
           {num}
         </span>
@@ -618,7 +618,7 @@ function NmCoreCard({
               i
             </span>
           </span>
-          <span className="block" style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)", lineHeight: 1.2, marginTop: 1 }}>{title}</span>
+          <span className="block" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 16, color: "var(--foreground)", lineHeight: 1.2, marginTop: 1 }}>{title}</span>
         </span>
         {badge && (
           <span className="shrink-0 text-[8px] tracking-[0.08em] uppercase font-bold px-2 py-1 rounded-full" style={{ color: "var(--amber, #d4a13a)", background: "rgba(212,161,58,0.12)", border: "0.5px solid rgba(212,161,58,0.3)" }}>{badge}</span>
@@ -662,10 +662,10 @@ function NmCallout({ num, kicker, title, body }: { num: number; kicker: string; 
   return (
     <div className="rounded-[15px] px-[17px] py-[15px]" style={{ border: "0.5px solid rgba(212,161,58,0.28)", background: "linear-gradient(165deg, rgba(212,161,58,0.10), var(--background-card))", borderLeft: "2.5px solid var(--amber, #d4a13a)" }}>
       <div className="flex items-center gap-2.5 mb-1.5">
-        <span className="shrink-0 flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: "50%", fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--amber, #d4a13a)", background: "rgba(212,161,58,0.12)", border: "1px solid rgba(212,161,58,0.35)" }}>{num}</span>
+        <span className="shrink-0 flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: "50%", fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 17, color: "var(--amber, #d4a13a)", background: "rgba(212,161,58,0.12)", border: "1px solid rgba(212,161,58,0.35)" }}>{num}</span>
         <span>
           <span className="block text-[8.5px] tracking-[0.16em] uppercase font-bold" style={{ color: "var(--amber, #d4a13a)" }}>{kicker}</span>
-          <span className="block" style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)", marginTop: 1 }}>{title}</span>
+          <span className="block" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 16, color: "var(--foreground)", marginTop: 1 }}>{title}</span>
         </span>
       </div>
       <p className="text-[13px] leading-[1.65]" style={{ color: "var(--foreground-secondary)" }}>{body}</p>
@@ -705,11 +705,11 @@ function NmStage({
           </div>
           <div className="flex gap-5">
             <span className="flex items-baseline gap-1.5">
-              <span style={{ fontFamily: "var(--font-heading)", fontSize: 26, color: "var(--brass)", lineHeight: 1 }}>{stage.pinnacle}</span>
+              <span style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 26, color: "var(--brass)", lineHeight: 1 }}>{stage.pinnacle}</span>
               <span className="text-[9px] tracking-[0.1em] uppercase" style={{ color: "var(--foreground-muted)" }}>Pinnacle</span>
             </span>
             <span className="flex items-baseline gap-1.5">
-              <span style={{ fontFamily: "var(--font-heading)", fontSize: 26, color: "var(--foreground-secondary)", lineHeight: 1 }}>{stage.challenge}</span>
+              <span style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 26, color: "var(--foreground-secondary)", lineHeight: 1 }}>{stage.challenge}</span>
               <span className="text-[9px] tracking-[0.1em] uppercase" style={{ color: "var(--foreground-muted)" }}>Challenge</span>
             </span>
           </div>
@@ -744,9 +744,9 @@ function NmNameResult({
   return (
     <div className="rounded-[14px] overflow-hidden" style={{ border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}>
       <button onClick={onToggle} className="w-full flex items-center gap-[13px] px-4 py-[13px] text-left" style={{ border: "none", background: "none", cursor: "pointer" }}>
-        <span className="shrink-0 flex items-center justify-center" style={{ width: 40, height: 40, borderRadius: "50%", fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--brass)", background: "var(--background)", border: "1px solid var(--border-card)" }}>{num}</span>
+        <span className="shrink-0 flex items-center justify-center" style={{ width: 40, height: 40, borderRadius: "50%", fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 20, color: "var(--brass)", background: "var(--background)", border: "1px solid var(--border-card)" }}>{num}</span>
         <span className="flex-1 min-w-0">
-          <span className="block" style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)", lineHeight: 1.15 }}>{title}</span>
+          <span className="block" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: 16, color: "var(--foreground)", lineHeight: 1.15 }}>{title}</span>
           <span className="block text-[10.5px] mt-0.5" style={{ color: "var(--foreground-muted)" }}>{from}</span>
         </span>
         <span className="shrink-0 text-[11px]" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>{math}</span>

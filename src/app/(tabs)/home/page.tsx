@@ -844,7 +844,7 @@ export default function HomeTab() {
                   <p className="text-[10px] uppercase tracking-[0.2em] font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>
                     {moon.illumination}% illuminated · {planetaryDay.planet}&apos;s day
                   </p>
-                  <p className="text-[20px] font-medium mt-1" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>
+                  <p className="text-[20px] font-medium mt-1" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "var(--foreground-on-card)" }}>
                     {moon.emoji} {moon.label}
                   </p>
                 </div>
@@ -921,7 +921,7 @@ export default function HomeTab() {
                      style={{ color: "rgba(255,255,255,0.4)", fontFamily: "var(--font-ui)" }}>
                     Tonight
                   </p>
-                  <p className="text-[18px] font-medium" style={{ color: "#f0e6d2", fontFamily: "var(--font-heading)" }}>
+                  <p className="text-[18px] font-medium" style={{ color: "#f0e6d2", fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                     {title}
                   </p>
                 </div>
@@ -993,7 +993,7 @@ export default function HomeTab() {
                      style={{ color: "rgba(255,255,255,0.4)", fontFamily: "var(--font-ui)" }}>
                     Today · {todaysSolarEvent.dayType}
                   </p>
-                  <p className="text-[18px] font-medium" style={{ color: "#f0e6d2", fontFamily: "var(--font-heading)" }}>
+                  <p className="text-[18px] font-medium" style={{ color: "#f0e6d2", fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                     {todaysSolarEvent.name}
                   </p>
                 </div>
@@ -1044,7 +1044,7 @@ export default function HomeTab() {
                   <p className="text-[11px] uppercase tracking-[0.12em] mb-0.5" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "var(--font-ui)" }}>
                     In the sky now
                   </p>
-                  <p className="text-[18px] font-medium" style={{ color: "#f0e6d2", fontFamily: "var(--font-heading)" }}>
+                  <p className="text-[18px] font-medium" style={{ color: "#f0e6d2", fontFamily: "var(--font-serif)", fontWeight: 400 }}>
                     {head.planet} Retrograde in {head.sign}
                   </p>
                 </div>
@@ -1098,7 +1098,7 @@ export default function HomeTab() {
             <>
               <h2
                 className="text-[20px] leading-[1.3] tracking-[0.04em] mb-4"
-                style={{ fontFamily: "var(--font-heading)", fontWeight: 500, color: "#f0e6d2" }}
+                style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "#f0e6d2" }}
               >
                 {horoscope.headline}
               </h2>
@@ -1308,7 +1308,7 @@ export default function HomeTab() {
               >
                 {/* Face gated on hydration so the per-account card never flashes the unsalted draw */}
                 <FlipCard revealed={cardStateHydrated && tarotRevealed} back={CARD_BACK_IMAGE} face={tarotFaceSrc} faceAlt={dailyTarot.name} />
-                <p className="text-center mt-3.5" style={{ color: "#f0e6d2", fontFamily: "var(--font-heading)", fontSize: tarotRevealed ? 15 : 12, opacity: tarotRevealed ? 1 : 0.65 }}>
+                <p className="text-center mt-3.5" style={{ color: "#f0e6d2", fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: tarotRevealed ? 15 : 12, opacity: tarotRevealed ? 1 : 0.65 }}>
                   {cardStateHydrated && tarotRevealed ? dailyTarot.name : "Tap to pull"}
                 </p>
                 {cardStateHydrated && tarotRevealed && (
@@ -1357,7 +1357,7 @@ export default function HomeTab() {
                 style={{ width: "60%", background: "none", border: "none", padding: 0, cursor: "pointer" }}
               >
                 <FlipCard revealed={cardStateHydrated && oracleRevealed} back={ORACLE_BACK} face={dailyOracle.image} faceAlt={dailyOracle.animal} />
-                <p className="text-center mt-3.5" style={{ color: "#f0e6d2", fontFamily: "var(--font-heading)", fontSize: oracleRevealed ? 15 : 12, opacity: oracleRevealed ? 1 : 0.65 }}>
+                <p className="text-center mt-3.5" style={{ color: "#f0e6d2", fontFamily: "var(--font-serif)", fontWeight: 400, fontSize: oracleRevealed ? 15 : 12, opacity: oracleRevealed ? 1 : 0.65 }}>
                   {cardStateHydrated && oracleRevealed ? dailyOracle.animal : "Tap to pull"}
                 </p>
                 {cardStateHydrated && oracleRevealed && (
@@ -1703,7 +1703,7 @@ export default function HomeTab() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Planetary Day</p>
-                <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{planetaryDay.planet}&apos;s Day</p>
+                <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "var(--foreground-on-card)" }}>{planetaryDay.planet}&apos;s Day</p>
                 <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{planetaryDay.energy}</p>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === "planetary-day" ? "rotate(90deg)" : "none" }}>
@@ -1758,7 +1758,7 @@ export default function HomeTab() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Moon Sign</p>
-                <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{currentMoonSign.full}</p>
+                <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "var(--foreground-on-card)" }}>{currentMoonSign.full}</p>
                 <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{moon.illumination}% illuminated · {currentMoonSign.degree}&deg;</p>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === "moon-sign" ? "rotate(90deg)" : "none" }}>
@@ -1807,7 +1807,7 @@ export default function HomeTab() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Nakshatra</p>
-                <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{nakshatra.name}</p>
+                <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "var(--foreground-on-card)" }}>{nakshatra.name}</p>
                 <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{nakshatra.quality}</p>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === "nakshatra" ? "rotate(90deg)" : "none" }}>
@@ -1865,7 +1865,7 @@ export default function HomeTab() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>{item!.event.kind === "full" ? "Full moon" : "New moon"}</p>
-                    <p className="text-[16px] font-medium truncate" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{item!.event.label}</p>
+                    <p className="text-[16px] font-medium truncate" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "var(--foreground-on-card)" }}>{item!.event.label}</p>
                     <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{formatMoonDate(item!.event.date)} · {daysPhrase(item!.event.daysUntil)}</p>
                   </div>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === cardId ? "rotate(90deg)" : "none" }}>
@@ -1937,7 +1937,7 @@ export default function HomeTab() {
                   )}
                   <div className="flex-1 min-w-0">
                     <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>{horizonEyebrow(event.category, event.tradition)}</p>
-                    <p className="text-[16px] font-medium truncate" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{event.name}</p>
+                    <p className="text-[16px] font-medium truncate" style={{ fontFamily: "var(--font-serif)", fontWeight: 400, color: "var(--foreground-on-card)" }}>{event.name}</p>
                     <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{event.daysUntil === 0 ? "today" : event.daysUntil === 1 ? "tomorrow" : `in ${event.daysUntil} days`}</p>
                   </div>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === cardId ? "rotate(90deg)" : "none" }}>
