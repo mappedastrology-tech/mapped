@@ -45,6 +45,8 @@ _clips = {}
 def load_clip(path):
     if path in _clips:
         return _clips[path]
+    while len(_clips) >= 2:  # keep memory low: only the two most recent clips stay decoded
+        _clips.pop(next(iter(_clips)))
     pr = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate',
                          '-of', 'csv=p=0', path], capture_output=True, text=True)
     w, h, r = pr.stdout.strip().split(',')[:3]
