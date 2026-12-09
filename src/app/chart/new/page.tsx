@@ -242,12 +242,16 @@ function NewChart() {
         >
           &larr; back
         </button>
-        <button
-          onClick={() => router.push("/account?mode=signin")}
-          className="text-amber text-sm hover:text-amber/80 transition-colors font-medium"
-        >
-          Already have an account? <span className="underline">Sign in</span>
-        </button>
+        {/* Editing means they're already signed in; the sign-in link only
+            confused them there. */}
+        {!isEdit && (
+          <button
+            onClick={() => router.push("/account?mode=signin")}
+            className="text-amber text-sm hover:text-amber/80 transition-colors font-medium"
+          >
+            Already have an account? <span className="underline">Sign in</span>
+          </button>
+        )}
       </div>
 
       {/* Page heading */}

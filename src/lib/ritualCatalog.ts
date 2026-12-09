@@ -2935,8 +2935,8 @@ const MEDITATIONS: CatalogRitual[] = [
     difficulty: "Intermediate",
     toolsNeeded: [],
     affirmation: "I am midwifing my own becoming.",
-    afterInstructions: "Especially powerful during identity transitions, Saturn return, and big age thresholds (30, 40, 50). The promise is the practice — follow through on it this week.",
-    bestTiming: "Identity transitions, Saturn return, before big risks",
+    afterInstructions: "Especially good when you\u2019re becoming someone new: a big birthday (30, 40, 50), the late-twenties reckoning astrologers call your Saturn return, or any season when who you were stops fitting. The promise is the practice — follow through on it this week.",
+    bestTiming: "When you\u2019re becoming someone new, around a big birthday, or before a big risk",
     tone: "Mystical",
   },
 ];
