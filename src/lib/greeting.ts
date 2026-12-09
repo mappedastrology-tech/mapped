@@ -29,3 +29,12 @@ export function firstNameOf(name: string | null | undefined): string | null {
   const first = (name || "").trim().split(/\s+/)[0];
   return first ? first : null;
 }
+
+/** Script size for the name under the greeting: 54px for short names, smaller as names get longer. */
+export function greetingNameSize(name: string): number {
+  const n = [...name].length;
+  if (n <= 8) return 54;
+  if (n <= 11) return 46;
+  if (n <= 14) return 40;
+  return 34;
+}

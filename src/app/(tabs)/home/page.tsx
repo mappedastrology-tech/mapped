@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSheetDismiss } from "@/lib/useSheetDismiss";
 import { supabase } from "@/lib/supabase";
-import { greetingFor } from "@/lib/greeting";
+import { greetingFor, greetingNameSize } from "@/lib/greeting";
 import { buildFallbackHoroscope } from "@/lib/fallbackHoroscope";
 import { authedFetch } from "@/lib/authedFetch";
 import { usePaywall } from "@/hooks/usePaywall";
@@ -108,6 +108,7 @@ import { getTodaysMoonEvent, getTodaysSolarEvent } from "@/lib/celestialCalendar
 import { getCurrentMoonSign, getCurrentPlanetSign, getActiveRetrogrades } from "@/lib/astro/currentSky";
 import { chartSystemFromRow, transitParams } from "@/lib/astro/vedic/system";
 import { FORCE_HOROSCOPE_KEY } from "@/lib/chartSystemSync";
+
 
 interface DailyHoroscope {
   headline: string;
@@ -804,9 +805,19 @@ export default function HomeTab() {
               {greeting}.
             </span>
             {firstName && (
+              /* A long name must never run off the screen or into the greeting.
+                 The script face is wide, so the size steps down with length,
+                 the line height leaves room for its tall loops, and a name
+                 with no spaces may still wrap rather than overflow. */
               <span
-                className="text-[54px] leading-[1.0] -mt-1"
-                style={{ fontFamily: "var(--font-script)", fontWeight: 400, color: "var(--brass)" }}
+                className="leading-[1.18] mt-1 max-w-full px-4 text-center"
+                style={{
+                  fontFamily: "var(--font-script)",
+                  fontWeight: 400,
+                  color: "var(--brass)",
+                  fontSize: greetingNameSize(firstName),
+                  overflowWrap: "anywhere",
+                }}
               >
                 {firstName}
               </span>
