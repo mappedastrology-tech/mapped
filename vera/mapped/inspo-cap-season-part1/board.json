@@ -1,0 +1,200 @@
+{
+ "scenes": [
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "frost-fence-dawn",
+    "darken": 0.35
+   },
+   "dur": 3,
+   "note": "frost on the ranch fence at dawn",
+   "src": "library",
+   "text": {
+    "style": "title",
+    "text": "capricorn season / for every sign, part 1. / read your sun / and your *rising*."
+   }
+  },
+  {
+   "bg": {
+    "kind": "constellation",
+    "sign": "capricorn"
+   },
+   "dur": 4,
+   "note": "capricorn constellation drawing in",
+   "src": "free",
+   "text": {
+    "big": "capricorn season starts monday, december 21.",
+    "style": "screen",
+    "y": 520
+   }
+  },
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "woodpile-shed",
+    "darken": 0.45
+   },
+   "dur": 5,
+   "note": "a finished woodpile by the shed",
+   "src": "library",
+   "text": {
+    "big": "capricorn is the sign of long-term work, responsibility and finishing what you start.",
+    "style": "screen",
+    "y": 520
+   }
+  },
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "mountain-goat-ledge",
+    "darken": 0.5
+   },
+   "dur": 5,
+   "note": "goat climbing a steep ledge",
+   "src": "library",
+   "text": {
+    "big": "wherever it lands in your life, that area gets more serious for the next month.",
+    "style": "screen",
+    "y": 520
+   }
+  },
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "sunrise-left-horizon"
+   },
+   "dur": 5,
+   "note": "sunrise on the left horizon",
+   "src": "library",
+   "text": {
+    "big": "your rising sign is the line on the far left of your chart, marked asc.",
+    "style": "screen",
+    "y": 1420
+   }
+  },
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "desk-planner-window",
+    "darken": 0.45
+   },
+   "dur": 5,
+   "note": "a desk and planner by the window",
+   "src": "library",
+   "text": {
+    "big": "aries: capricorn lands in your work and reputation.",
+    "label": "aries",
+    "small": "this is where you get serious about your goals, and people notice who follows through.",
+    "style": "screen",
+    "y": 520
+   }
+  },
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "train-window-snow",
+    "darken": 0.45
+   },
+   "dur": 5,
+   "note": "winter fields past a train window",
+   "src": "library",
+   "text": {
+    "big": "taurus: capricorn lands in travel and big ideas.",
+    "label": "taurus",
+    "small": "this is where a vague wish needs a plan, like a trip you book or a class you finish.",
+    "style": "screen",
+    "y": 520
+   }
+  },
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "envelopes-counter",
+    "darken": 0.45
+   },
+   "dur": 5,
+   "note": "envelopes and a calculator on the counter",
+   "src": "library",
+   "text": {
+    "big": "gemini: capricorn lands in shared money.",
+    "label": "gemini",
+    "small": "this is where you sort out who owes what and get the split written down.",
+    "style": "screen",
+    "y": 520
+   }
+  },
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "mugs-porch-rail",
+    "darken": 0.45
+   },
+   "dur": 5,
+   "note": "two mugs on the porch rail",
+   "src": "library",
+   "text": {
+    "big": "cancer: capricorn lands in your partnerships.",
+    "label": "cancer",
+    "small": "this is where you work out what you and one other person each owe the other.",
+    "style": "screen",
+    "y": 520
+   }
+  },
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "bed-alarm-morning",
+    "darken": 0.35
+   },
+   "dur": 5,
+   "note": "a made bed and an alarm clock",
+   "src": "library",
+   "text": {
+    "big": "leo: capricorn lands in your daily routines.",
+    "label": "leo",
+    "small": "this is where small habits you repeat start to matter more than big plans.",
+    "style": "screen",
+    "y": 520
+   }
+  },
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "tickets-rose-seat",
+    "darken": 0.2,
+    "from": 3.8
+   },
+   "dur": 5,
+   "note": "ticket stubs and a rose on a seat",
+   "src": "library",
+   "text": {
+    "big": "virgo: capricorn lands in fun and romance.",
+    "label": "virgo",
+    "small": "this is where you decide what is actually worth your free time.",
+    "style": "screen",
+    "y": 520
+   }
+  },
+  {
+   "bg": {
+    "kind": "glyphs",
+    "signs": [
+     "libra",
+     "scorpio",
+     "sagittarius",
+     "capricorn",
+     "aquarius",
+     "pisces"
+    ]
+   },
+   "dur": 4.5,
+   "note": "symbols for libra through pisces",
+   "src": "free",
+   "text": {
+    "big": "follow for part 2 tomorrow, which covers libra through pisces.",
+    "style": "screen",
+    "y": 1420
+   }
+  }
+ ]
+}
