@@ -2212,6 +2212,10 @@ function AccountPage() {
   const [changingPassword, setChangingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [passwordSuccess, setPasswordSuccess] = useState(false);
+  // Which sign-in methods this account has. Google and Apple accounts have no
+  // password, so "Password ••••••••  Change" was showing a password that did
+  // not exist.
+  const [socialProvider, setSocialProvider] = useState<string | null>(null);
 
   // Delete account state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -2257,6 +2261,14 @@ function AccountPage() {
         setUserId(session.user.id);
         setEmail(session.user.email || null);
         setUserName(session.user.user_metadata?.name || null);
+        {
+          const providers: string[] =
+            (session.user.app_metadata?.providers as string[] | undefined) ??
+            (session.user.app_metadata?.provider ? [session.user.app_metadata.provider as string] : []);
+          const social = providers.find((p) => p === "google" || p === "apple");
+          const hasPassword = providers.includes("email") || session.user.user_metadata?.has_password === true;
+          setSocialProvider(social && !hasPassword ? social : null);
+        }
         try {
           const profile = await loadChartSystemPreference(session.user.id);
           // The chart row is what the user actually sees. People who picked
@@ -2418,7 +2430,10 @@ function AccountPage() {
 
     setChangingPassword(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      // has_password: Supabase doesn't list a password added to a Google or
+      // Apple account as a sign-in method, so remember it ourselves.
+      const { error } = await supabase.auth.updateUser({ password: newPassword, data: { has_password: true } });
+      if (!error) setSocialProvider(null);
       if (error) throw error;
       setPasswordSuccess(true);
       setNewPassword("");
@@ -2637,7 +2652,7 @@ function AccountPage() {
                   onClick={() => setShowChangePassword(true)}
                   className="-mr-3 -my-3.5 px-3 py-3.5 text-xs text-terracotta/70 hover:text-terracotta transition-colors"
                 >
-                  Change
+                  {socialProvider ? "Add one" : "Change"}
                 </button>
               )}
             </div>
@@ -2694,7 +2709,13 @@ function AccountPage() {
                 </div>
               </div>
             ) : (
-              <p className="text-foreground text-sm">••••••••</p>
+              socialProvider ? (
+                <p className="text-muted text-sm">
+                  You sign in with {socialProvider === "apple" ? "Apple" : "Google"}, so there&rsquo;s no password on this account. Add one if you&rsquo;d also like to sign in with your email.
+                </p>
+              ) : (
+                <p className="text-foreground text-sm">••••••••</p>
+              )
             )}
           </div>
 
