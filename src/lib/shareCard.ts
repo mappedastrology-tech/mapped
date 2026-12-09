@@ -256,7 +256,7 @@ export async function generateReadingShareCard(data: ReadingShareCardData): Prom
   // ─── Deep plum-to-navy gradient background ───
   const bg = ctx.createLinearGradient(0, 0, W * 0.3, H);
   bg.addColorStop(0, "#14110E");
-  bg.addColorStop(0.4, "#1a1028");
+  bg.addColorStop(0.4, "#1D1813");
   bg.addColorStop(0.7, "#0f0e1a");
   bg.addColorStop(1, "#14110E");
   ctx.fillStyle = bg;

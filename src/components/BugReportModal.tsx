@@ -214,7 +214,7 @@ export default function BugReportModal({
         {phase === "success" ? (
           <div className="py-8 text-center">
             <div className="mx-auto mb-3 w-10 h-10 rounded-full bg-sage/15 flex items-center justify-center">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--sage, #7a8b6f)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--sage, #7A8AB8)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M20 6L9 17l-5-5" />
               </svg>
             </div>

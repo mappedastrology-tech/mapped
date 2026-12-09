@@ -169,7 +169,7 @@ export default function HumanDesignPageContent() {
         <button
           onClick={() => router.push("/chart/new")}
           className="px-8 py-3 rounded-full font-semibold text-sm tracking-wide active:scale-[0.98] transition-all"
-          style={{ backgroundColor: "var(--brass)", color: "#1a1420" }}
+          style={{ backgroundColor: "var(--brass)", color: "#1D1813" }}
         >
           Add my birth details
         </button>
@@ -265,7 +265,7 @@ export default function HumanDesignPageContent() {
             <GradientCard glyph={"\u2725\uFE0E"} kicker="Your profile" title={`${hd.profile} · ${hd.profileName}`} body={pc?.description ?? ""} chips={hd.profileName.split(" / ")} />
           </div>
           <div className="flex flex-col gap-[9px] mb-2">
-            <MechCard kicker="Signature" title={hd.signature} body={tc?.signatureDetail ?? ""} accent={isLight ? "#5d7d3c" : "#7ba055"} />
+            <MechCard kicker="Signature" title={hd.signature} body={tc?.signatureDetail ?? ""} accent={isLight ? "#34467A" : "#9AA6C8"} />
             <MechCard kicker="Not-self theme" title={hd.notSelf} body={tc?.notSelfDetail ?? ""} accent={isLight ? "var(--hold)" : "#cf7a5f"} />
             <MechCard kicker="Definition" title={hd.definitionName} body={definitionBlurb(hd.definition)} accent="var(--brass)" />
             <MechCard
@@ -487,7 +487,7 @@ function ActivationColumn({ title, tone, activations }: { title: string; tone: "
 
 function GradientCard({ glyph, kicker, title, body, chips }: { glyph: string; kicker: string; title: string; body: string; chips?: string[] }) {
   return (
-    <div className="rounded-[20px] p-5" style={{ background: "#342440", border: "0.5px solid rgba(201,169,97,0.16)" }}>
+    <div className="rounded-[20px] p-5" style={{ background: "#2C2216", border: "0.5px solid rgba(201,169,97,0.16)" }}>
       <div className="flex items-center gap-[11px] mb-3">
         <span className="text-[22px]" style={{ color: "var(--gold-on-dark)", fontFamily: GLYPH_FONT }}>{glyph}</span>
         <span>

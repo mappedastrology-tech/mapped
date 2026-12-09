@@ -613,7 +613,7 @@ function ActivityDetailView({
           <button
             onClick={onClose}
             className="w-full rounded-full py-3.5 text-[14px] font-semibold active:scale-[0.99] transition-transform"
-            style={{ background: "var(--brass)", color: "#1a1420" }}
+            style={{ background: "var(--brass)", color: "#1D1813" }}
           >
             Got it
           </button>

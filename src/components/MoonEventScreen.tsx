@@ -54,7 +54,7 @@ function MoonVisual({ kind }: { kind: "full" | "new" }) {
         style={{
           background: kind === "full"
             ? "radial-gradient(circle, rgba(255,250,230,0.18) 0%, rgba(255,250,230,0.05) 50%, transparent 70%)"
-            : "radial-gradient(circle, rgba(100,80,160,0.12) 0%, rgba(80,60,140,0.04) 50%, transparent 70%)",
+            : "radial-gradient(circle, rgba(74,92,140,0.12) 0%, rgba(61,79,125,0.04) 50%, transparent 70%)",
         }}
       />
       <MoonPhaseIcon
@@ -360,7 +360,7 @@ export default function MoonEventScreen({ onClose, onStartRitual }: MoonEventScr
             style={{
               background: kind === "full"
                 ? "linear-gradient(135deg, #c46a45, #a85a38)"
-                : "linear-gradient(135deg, #5a4a8a, #4a3a7a)",
+                : "linear-gradient(135deg, #3D4F7D, #34467A)",
               color: "#FFF8F0",
             }}
           >

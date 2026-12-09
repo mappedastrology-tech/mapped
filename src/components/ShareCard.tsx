@@ -255,10 +255,10 @@ export default function ShareCard({
                   width: 72,
                   height: 72,
                   borderRadius: "50%",
-                  border: `3px solid ${score >= 70 ? "#5a7a3a" : score >= 50 ? "#c9a961" : "#5a1f1a"}`,
+                  border: `3px solid ${score >= 70 ? "var(--sage)" : score >= 50 ? "#c9a961" : "#5a1f1a"}`,
                   fontSize: 24,
                   fontWeight: 700,
-                  color: score >= 70 ? "#5a7a3a" : score >= 50 ? "#c9a961" : "#5a1f1a",
+                  color: score >= 70 ? "var(--sage)" : score >= 50 ? "#c9a961" : "#5a1f1a",
                 }}
               >
                 {score}

@@ -859,7 +859,7 @@ export default function HomeTab() {
 
               {/* Best for / Avoid */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl p-3" style={{ backgroundColor: "rgba(106,140,106,0.12)", border: "1px solid rgba(106,140,106,0.25)" }}>
+                <div className="rounded-xl p-3" style={{ backgroundColor: "rgba(122,138,184,0.12)", border: "1px solid rgba(122,138,184,0.25)" }}>
                   <p className="text-[9px] uppercase tracking-[0.2em] font-bold mb-1.5" style={{ color: "var(--sage)" }}>Good for</p>
                   {a.bestFor.map((item: string, i: number) => (
                     <p key={i} className="text-[13px] leading-snug" style={{ color: "var(--foreground-on-card)" }}>+ {item}</p>
@@ -895,8 +895,8 @@ export default function HomeTab() {
               className="relative rounded-2xl px-5 py-5 mb-8 overflow-hidden"
               style={{
                 background: isNew
-                  ? "linear-gradient(135deg, #1a1528 0%, #14110E 100%)"
-                  : "linear-gradient(135deg, #2a1f0e 0%, #1a1528 100%)",
+                  ? "linear-gradient(135deg, #181F30 0%, #14110E 100%)"
+                  : "linear-gradient(135deg, #2a1f0e 0%, #181F30 100%)",
                 border: "1px solid rgba(255,255,255,0.08)",
               }}
             >
@@ -959,7 +959,7 @@ export default function HomeTab() {
           const warm = todaysSolarEvent.kind === "winter-solstice"
             ? "linear-gradient(135deg, #161334 0%, #0a0a18 100%)"
             : "linear-gradient(135deg, #3a2410 0%, #1f1408 100%)";
-          const accent = todaysSolarEvent.kind === "winter-solstice" ? "#cbb6ff" : "#e0a458";
+          const accent = todaysSolarEvent.kind === "winter-solstice" ? "#B4BDD8" : "#e0a458";
           return (
             <div className="relative rounded-2xl px-5 py-5 mb-8 overflow-hidden"
               style={{ background: warm, border: "1px solid rgba(255,255,255,0.08)" }}>
@@ -1024,7 +1024,7 @@ export default function HomeTab() {
           return (
             <div
               className="relative rounded-2xl px-5 py-5 mb-8 overflow-hidden"
-              style={{ background: "linear-gradient(135deg, #241528 0%, #14110E 100%)", border: "1px solid rgba(255,255,255,0.08)" }}
+              style={{ background: "linear-gradient(135deg, #221C16 0%, #14110E 100%)", border: "1px solid rgba(255,255,255,0.08)" }}
             >
               <button
                 type="button"
@@ -1039,7 +1039,7 @@ export default function HomeTab() {
               </button>
 
               <div className="flex items-center gap-3 mb-3">
-                <span className="text-[26px]" style={{ color: "#c9a9d4" }} aria-hidden="true">℞</span>
+                <span className="text-[26px]" style={{ color: "#B4BDD8" }} aria-hidden="true">℞</span>
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.12em] mb-0.5" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "var(--font-ui)" }}>
                     In the sky now
@@ -1067,7 +1067,7 @@ export default function HomeTab() {
                   router.push("/dolly");
                 }}
                 className="text-[12px] tracking-[0.06em] px-4 py-2 rounded-full active:scale-95 transition-transform"
-                style={{ background: "rgba(201,169,212,0.18)", color: "#c9a9d4", border: "1px solid rgba(201,169,212,0.28)", fontFamily: "var(--font-display)" }}
+                style={{ background: "rgba(180,189,216,0.18)", color: "#B4BDD8", border: "1px solid rgba(180,189,216,0.28)", fontFamily: "var(--font-display)" }}
                 aria-label="Ask Dolly about this retrograde"
               >
                 Ask Dolly what it means for you →
@@ -1147,7 +1147,7 @@ export default function HomeTab() {
         {horoscope && horoscopeStatus === "done" && (
           <div className="grid grid-cols-2 gap-3 mb-8">
             {/* Lean in */}
-            <div className="rounded-2xl px-4 py-5" style={{ backgroundColor: "#2d4029" }}>
+            <div className="rounded-2xl px-4 py-5" style={{ backgroundColor: "#1E2740" }}>
               <p
                 className="text-[9px] tracking-[0.25em] uppercase font-medium mb-3"
                 style={{ color: "#c9a961" }}
@@ -1205,7 +1205,7 @@ export default function HomeTab() {
           }}
           className="w-full rounded-full py-3.5 mb-4 flex items-center justify-center gap-2
                      active:scale-[0.97] transition-all"
-          style={{ backgroundColor: todayHasEntry ? "#2d4a3e" : "#c9a961", color: todayHasEntry ? "#a8c4b0" : "#1a1815" }}
+          style={{ backgroundColor: todayHasEntry ? "#24304A" : "#c9a961", color: todayHasEntry ? "#C9D0E4" : "#1a1815" }}
         >
           {todayHasEntry ? (
             <>
@@ -1269,7 +1269,7 @@ export default function HomeTab() {
         </p>
         <div
           className="rounded-[22px] px-[18px] pt-[18px] pb-[22px] mb-4"
-          style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #15101c))", border: "0.5px solid rgba(201,169,97,0.16)" }}
+          style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #1A1612))", border: "0.5px solid rgba(201,169,97,0.16)" }}
         >
           {/* Deck chooser — Tarot / Oracle */}
           <div className="flex gap-1.5 p-1 rounded-xl mb-[18px]" style={{ background: "rgba(0,0,0,0.22)" }}>
@@ -1427,9 +1427,9 @@ export default function HomeTab() {
 
             {/* Save pull */}
             {pullSaved === "tarot" ? (
-              <div className="flex items-center justify-center gap-2 py-2 rounded-full" style={{ backgroundColor: "rgba(90,122,58,0.2)", border: "0.5px solid rgba(90,122,58,0.4)" }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5a7a3a" strokeWidth="2" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-                <span className="text-[11px] font-medium" style={{ color: "#5a7a3a" }}>Saved</span>
+              <div className="flex items-center justify-center gap-2 py-2 rounded-full" style={{ backgroundColor: "rgba(122,138,184,0.2)", border: "0.5px solid rgba(122,138,184,0.4)" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+                <span className="text-[11px] font-medium" style={{ color: "var(--sage)" }}>Saved</span>
               </div>
             ) : savingPull === "tarot" ? (
               <div className="rounded-xl p-3 space-y-2.5" style={{ backgroundColor: "rgba(0,0,0,0.25)" }}>
@@ -1577,9 +1577,9 @@ export default function HomeTab() {
             </div>
             {/* Save pull */}
             {pullSaved === "oracle" ? (
-              <div className="flex items-center justify-center gap-2 py-2 rounded-full" style={{ backgroundColor: "rgba(90,122,58,0.2)", border: "0.5px solid rgba(90,122,58,0.4)" }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5a7a3a" strokeWidth="2" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-                <span className="text-[11px] font-medium" style={{ color: "#5a7a3a" }}>Saved</span>
+              <div className="flex items-center justify-center gap-2 py-2 rounded-full" style={{ backgroundColor: "rgba(122,138,184,0.2)", border: "0.5px solid rgba(122,138,184,0.4)" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+                <span className="text-[11px] font-medium" style={{ color: "var(--sage)" }}>Saved</span>
               </div>
             ) : savingPull === "oracle" ? (
               <div className="rounded-xl p-3 space-y-2.5" style={{ backgroundColor: "rgba(0,0,0,0.25)" }}>
@@ -1728,7 +1728,7 @@ export default function HomeTab() {
                     <p className="text-[12px] italic mt-1" style={{ color: "var(--foreground-on-card-muted)" }}>{ctx.howToUseColor}</p>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-xl p-2.5" style={{ backgroundColor: "rgba(45, 64, 41, 0.15)" }}>
+                    <div className="rounded-xl p-2.5" style={{ backgroundColor: "rgba(46, 59, 94, 0.15)" }}>
                       <p className="text-[9px] uppercase tracking-[0.18em] font-bold mb-1" style={{ color: "var(--sage)" }}>Good for</p>
                       {ctx.doToday.map((item, i) => (
                         <p key={i} className="text-[12px] leading-snug" style={{ color: "var(--foreground-on-card)" }}>+ {item}</p>
@@ -1777,7 +1777,7 @@ export default function HomeTab() {
                     <p className="text-[12px] italic mt-1" style={{ color: "var(--foreground-on-card-muted)" }}>{a.weatherLore}</p>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-xl p-2.5" style={{ backgroundColor: "rgba(45, 64, 41, 0.15)" }}>
+                    <div className="rounded-xl p-2.5" style={{ backgroundColor: "rgba(46, 59, 94, 0.15)" }}>
                       <p className="text-[9px] uppercase tracking-[0.18em] font-bold mb-1" style={{ color: "var(--sage)" }}>Good for</p>
                       {a.bestFor.map((item, i) => (
                         <p key={i} className="text-[12px] leading-snug" style={{ color: "var(--foreground-on-card)" }}>+ {item}</p>
@@ -1802,7 +1802,7 @@ export default function HomeTab() {
               onClick={() => toggleFolder("nakshatra")}
               className="w-full px-4 py-4 flex items-center gap-3.5 text-left active:scale-[0.98] transition-all"
             >
-              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: "#2d4029" }}>
+              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: "#1E2740" }}>
                 <span className="text-[16px]" style={{ color: "#f0e6d2" }}>{"✦︎"}</span>
               </div>
               <div className="flex-1 min-w-0">
@@ -1849,7 +1849,7 @@ export default function HomeTab() {
           {/* Moon events */}
           {[
             nextMoons.nextFull ? { event: nextMoons.nextFull, sheetKind: "next-full-moon" as const, color: "var(--plum)" } : null,
-            nextMoons.nextNew ? { event: nextMoons.nextNew, sheetKind: "next-new-moon" as const, color: "#2d4029" } : null,
+            nextMoons.nextNew ? { event: nextMoons.nextNew, sheetKind: "next-new-moon" as const, color: "#1E2740" } : null,
           ].filter(Boolean).sort((a, b) => a!.event.daysUntil - b!.event.daysUntil).map((item) => {
             const cardId = `moon-${item!.event.kind}`;
             const isToday = item!.event.daysUntil === 0;

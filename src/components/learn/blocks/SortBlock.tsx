@@ -161,7 +161,7 @@ export default function SortBlock({ prompt, instructions, groups }: { prompt: st
   }
 
   const hintColor =
-    tone === "correct" ? "var(--sage-bright)"
+    tone === "correct" ? "var(--correct)"
     : tone === "wrong" ? "#c98a7a"
     : sel ? "var(--brass-light)"
     : "var(--lib-muted)";

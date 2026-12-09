@@ -257,7 +257,7 @@ export function FeedbackPanel({ correct, children }: { correct: boolean; childre
         className="uppercase"
         style={{
           fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700,
-          letterSpacing: "0.2em", color: correct ? "var(--sage-bright)" : "#c98a7a",
+          letterSpacing: "0.2em", color: correct ? "var(--correct)" : "#c98a7a",
           marginBottom: 6,
         }}
       >

@@ -39,7 +39,7 @@ export default function FlipBlock({ prompt, instructions, cards, back }: {
     <div style={{ borderRadius: 18, padding: 16, background: "var(--lib-card)", border: "1px solid var(--lib-card-border)", boxShadow: "var(--lib-card-shadow)" }}>
       <p className="text-[9px] uppercase font-semibold text-center" style={{ letterSpacing: "0.2em", color: "var(--brass)" }}>Tap to reveal</p>
       <p className="text-[17px] text-center mt-1.5" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--lib-ink)" }}>{prompt}</p>
-      <p className="text-[12px] text-center mt-2" style={{ color: turned === cards.length ? "var(--sage-bright)" : "var(--lib-muted)", transition: "color .2s ease" }}>
+      <p className="text-[12px] text-center mt-2" style={{ color: turned === cards.length ? "var(--correct)" : "var(--lib-muted)", transition: "color .2s ease" }}>
         {turned === cards.length ? "All turned — nicely done" : instructions ?? `${turned} of ${cards.length} turned`}
       </p>
 
@@ -50,7 +50,7 @@ export default function FlipBlock({ prompt, instructions, cards, back }: {
             <button key={i} onClick={() => flip(i)} aria-label={isFlipped ? c.name : `Card ${i + 1}, tap to reveal`} style={{ perspective: 820, height: 182 }} className="active:scale-[0.98] transition-transform">
               <div style={{ position: "relative", width: "100%", height: "100%", transformStyle: "preserve-3d", transition: "transform 0.6s cubic-bezier(.2,.7,.2,1)", transform: isFlipped ? "rotateY(180deg)" : "none" }}>
                 {/* back */}
-                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", borderRadius: 11, overflow: "hidden", background: "radial-gradient(circle at 50% 32%, #3a2550, #1A1612 70%)", boxShadow: "0 10px 22px -10px rgba(0,0,0,0.7), inset 0 0 0 0.5px rgba(201,169,97,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", borderRadius: 11, overflow: "hidden", background: "radial-gradient(circle at 50% 32%, #26314F, #1A1612 70%)", boxShadow: "0 10px 22px -10px rgba(0,0,0,0.7), inset 0 0 0 0.5px rgba(201,169,97,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {back ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={back} alt="" aria-hidden="true" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />

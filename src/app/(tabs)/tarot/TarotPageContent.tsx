@@ -497,7 +497,7 @@ export default function TarotTab() {
         <p style={{ fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--foreground)", margin: "0 0 6px" }}>Save this reading?</p>
         <p style={{ fontSize: 13, lineHeight: 1.5, color: "var(--foreground-muted)", margin: "0 0 16px" }}>Save it to your history before you take it to Dolly, so you can come back to it later.</p>
         <div style={{ display: "flex", gap: 10 }}>
-          <button onClick={() => { const c = dollySave.card; handleSaveReading(); setDollySave(null); navigateDolly(c); }} style={{ flex: 1, padding: "11px 0", borderRadius: 12, background: "var(--brass)", color: "#1a1020", border: "none", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Save &amp; continue</button>
+          <button onClick={() => { const c = dollySave.card; handleSaveReading(); setDollySave(null); navigateDolly(c); }} style={{ flex: 1, padding: "11px 0", borderRadius: 12, background: "var(--brass)", color: "#1D1813", border: "none", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Save &amp; continue</button>
           <button onClick={() => { const c = dollySave.card; setDollySave(null); navigateDolly(c); }} style={{ flex: 1, padding: "11px 0", borderRadius: 12, background: "transparent", color: "var(--foreground-muted)", border: "0.5px solid var(--border-card)", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Skip</button>
         </div>
       </div>
@@ -1208,7 +1208,7 @@ export default function TarotTab() {
                     style={{
                       background: isOracleDeck
                         ? "linear-gradient(135deg, #f0e6d2, #e8dcc4)"
-                        : "linear-gradient(135deg, #1A1612, #2a2030, #1A1612)",
+                        : "linear-gradient(135deg, #1A1612, #2C2216, #1A1612)",
                       boxShadow: Math.abs(angle) < 8 ? "0 0 12px rgba(201,168,76,0.1)" : "none",
                     }}
                   >
@@ -1788,7 +1788,7 @@ export default function TarotTab() {
                     style={{
                       background: isOracleDeck
                         ? "linear-gradient(135deg, #f0e6d2, #e8dcc4)"
-                        : Math.abs(angle) < 8 ? "linear-gradient(135deg, #2a2030, #3d3040, #2a2030)" : "linear-gradient(135deg, #1A1612, #2a2030, #1A1612)",
+                        : Math.abs(angle) < 8 ? "linear-gradient(135deg, #2C2216, #3A2E22, #2C2216)" : "linear-gradient(135deg, #1A1612, #2C2216, #1A1612)",
                       boxShadow: Math.abs(angle) < 8 ? "0 0 12px rgba(201,168,76,0.1)" : "none",
                     }}
                   >
@@ -1876,7 +1876,7 @@ function SmallCard({ dc, onTap }: { dc: DrawnCard; onTap: () => void }) {
         style={{ transformStyle: "preserve-3d", transform: dc.revealed ? "rotateY(180deg)" : "rotateY(0deg)" }}
       >
         <div className="absolute inset-0 rounded-lg border border-foreground/20 flex items-center justify-center"
-          style={{ backfaceVisibility: "hidden", background: "linear-gradient(135deg, #1A1612, #2a2030, #1A1612)" }}
+          style={{ backfaceVisibility: "hidden", background: "linear-gradient(135deg, #1A1612, #2C2216, #1A1612)" }}
         >
           <span className="text-muted text-[10px]">?</span>
         </div>
@@ -1947,7 +1947,7 @@ function DeckRow({ tag, name, sub, count, covers, gradient, onClick }: {
             />
           ))
         ) : (
-          <span style={{ position: "absolute", inset: 8, borderRadius: 10, background: gradient || "#2a1e3d", border: "0.5px solid rgba(154,115,34,0.4)" }} />
+          <span style={{ position: "absolute", inset: 8, borderRadius: 10, background: gradient || "#1E2740", border: "0.5px solid rgba(154,115,34,0.4)" }} />
         )}
       </span>
       <span className="flex-1 min-w-0">

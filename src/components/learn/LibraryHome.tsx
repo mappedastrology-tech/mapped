@@ -310,7 +310,7 @@ export default function LibraryHome() {
             style={{
               marginTop: 18, padding: "26px 22px 22px", borderRadius: 26,
               background: "var(--plum)", border: "1px solid rgba(201,169,97,0.4)",
-              boxShadow: "0 10px 26px -10px rgba(40,15,35,0.55)",
+              boxShadow: "0 10px 26px -10px rgba(20,17,14,0.55)",
             }}
           >
             <LevelGauge
@@ -326,7 +326,7 @@ export default function LibraryHome() {
                   className="lib-press flex items-center justify-center"
                   style={{
                     marginTop: 18, padding: 16, borderRadius: 16,
-                    background: "var(--lib-gold-cta)", color: "#1a1420", gap: 8,
+                    background: "var(--lib-gold-cta)", color: "#1D1813", gap: 8,
                   }}
                 >
                   <span style={{ fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 800, letterSpacing: "0.02em" }}>

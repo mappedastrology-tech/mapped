@@ -282,9 +282,9 @@ function RitualToolsSection() {
             className="flex items-center gap-2.5 p-3 rounded-xl text-left transition-all"
             style={{
               minHeight: 44,
-              backgroundColor: myTools[tool.id] ? "var(--tag-green-bg, rgba(74,124,89,0.12))" : "var(--background, #faf5ef)",
+              backgroundColor: myTools[tool.id] ? "var(--tag-green-bg, rgba(46,59,94,0.12))" : "var(--background, #faf5ef)",
               border: myTools[tool.id]
-                ? "1.5px solid var(--sage-strong, #4a7c59)"
+                ? "1.5px solid var(--sage-strong, #34467A)"
                 : "1px solid var(--border, rgba(0,0,0,0.08))",
             }}
           >
@@ -298,7 +298,7 @@ function RitualToolsSection() {
               aria-hidden="true"
               className="ml-auto w-7 h-4 rounded-full flex items-center px-0.5 shrink-0 transition-all"
               style={{
-                backgroundColor: myTools[tool.id] ? "var(--sage-strong, #4a7c59)" : "transparent",
+                backgroundColor: myTools[tool.id] ? "var(--sage-strong, #34467A)" : "transparent",
                 // An outline on the off state, so the track is visible at all
                 // on the cream canvas rather than being a blank rectangle.
                 border: myTools[tool.id] ? "1px solid transparent" : "1px solid var(--foreground-muted)",
@@ -686,9 +686,9 @@ function AlmanacPrefsSection() {
             className="flex items-center gap-3 p-3.5 rounded-xl text-left transition-all"
             style={{
               minHeight: 44,
-              backgroundColor: prefs[opt.id] ? "var(--tag-green-bg, rgba(74,124,89,0.12))" : "var(--background, #faf5ef)",
+              backgroundColor: prefs[opt.id] ? "var(--tag-green-bg, rgba(46,59,94,0.12))" : "var(--background, #faf5ef)",
               border: prefs[opt.id]
-                ? "1.5px solid var(--sage-strong, #4a7c59)"
+                ? "1.5px solid var(--sage-strong, #34467A)"
                 : "1px solid var(--border, rgba(0,0,0,0.08))",
             }}
           >
@@ -703,7 +703,7 @@ function AlmanacPrefsSection() {
               aria-hidden="true"
               className="w-7 h-4 rounded-full flex items-center px-0.5 shrink-0 transition-all"
               style={{
-                backgroundColor: prefs[opt.id] ? "var(--sage-strong, #4a7c59)" : "transparent",
+                backgroundColor: prefs[opt.id] ? "var(--sage-strong, #34467A)" : "transparent",
                 border: prefs[opt.id] ? "1px solid transparent" : "1px solid var(--foreground-muted)",
                 justifyContent: prefs[opt.id] ? "flex-end" : "flex-start",
               }}
@@ -1545,7 +1545,7 @@ function SubscriptionSection() {
             been told it would. */}
         {onTrial && (
           <p className="text-[11.5px] leading-relaxed mb-3 px-3 py-2 rounded-lg"
-             style={{ backgroundColor: "var(--sage-soft, rgba(140,160,120,0.12))", color: "var(--foreground-on-card, inherit)", fontFamily: "var(--font-ui)" }}>
+             style={{ backgroundColor: "rgba(122,138,184,0.12)", color: "var(--foreground-on-card, inherit)", fontFamily: "var(--font-ui)" }}>
             Dolly is on us for your first {TRIAL_DAYS} days —{" "}
             <strong>{trialDaysLeft} {trialDaysLeft === 1 ? "day" : "days"} left</strong>.
             After that she lives in Mapped+.
