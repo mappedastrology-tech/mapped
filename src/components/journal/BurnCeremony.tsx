@@ -172,9 +172,10 @@ export default function BurnCeremony({ text, title, onBurnt, onCancel }: Props) 
     const { w, h, dpr } = sizeRef.current;
     const ctx = canvas.getContext("2d")!;
 
-    // Burn field at 1/3 resolution: lower = burns first. Bottom edge first,
-    // ragged by noise, with a slight lean so it doesn't rise like a curtain.
-    const fw = Math.max(40, Math.round(w / 3)), fh = Math.max(60, Math.round(h / 3));
+    // Burn field at half resolution (smoothed when drawn): lower = burns
+    // first. Bottom edge first, ragged by noise, with a slight lean so it
+    // doesn't rise like a curtain.
+    const fw = Math.max(60, Math.round(w / 2)), fh = Math.max(90, Math.round(h / 2));
     const noise = makeNoise(fw, fh, Math.floor(Math.random() * 1e9));
     const field = new Float32Array(fw * fh);
     const lean = Math.random() < 0.5 ? -0.12 : 0.12;
@@ -205,9 +206,10 @@ export default function BurnCeremony({ text, title, onBurnt, onCancel }: Props) 
         const o = i * 4;
         if (d < 0) { kImg.data[o + 3] = 0; tImg.data[o + 3] = 0; continue; }
         kImg.data[o] = kImg.data[o + 1] = kImg.data[o + 2] = 255; kImg.data[o + 3] = 255;
-        if (d < 0.025) { // glowing edge
-          tImg.data[o] = 255; tImg.data[o + 1] = 120 + d * 3000; tImg.data[o + 2] = 30; tImg.data[o + 3] = 255;
-          if (edge.length < 400) edge.push(i);
+        if (d < 0.022) { // glowing edge: a hot thin core fading to deep orange
+          const c = d / 0.022; // 0 at the burning lip, 1 at the char
+          tImg.data[o] = 255 - c * 40; tImg.data[o + 1] = 205 - c * 130; tImg.data[o + 2] = 120 - c * 100; tImg.data[o + 3] = 255;
+          if (edge.length < 600) edge.push(i);
         } else if (d < 0.09) { // char
           const a = 1 - (d - 0.025) / 0.065;
           tImg.data[o] = 38; tImg.data[o + 1] = 22; tImg.data[o + 2] = 12; tImg.data[o + 3] = Math.round(235 * a);
@@ -230,8 +232,8 @@ export default function BurnCeremony({ text, title, onBurnt, onCancel }: Props) 
       ctx.drawImage(tint, 0, 0, canvas.width, canvas.height);
       // soft glow along the edge
       ctx.globalCompositeOperation = "lighter";
-      ctx.filter = "blur(6px)";
-      ctx.globalAlpha = 0.55;
+      ctx.filter = "blur(8px)";
+      ctx.globalAlpha = 0.4;
       ctx.drawImage(tint, 0, 0, canvas.width, canvas.height);
       ctx.filter = "none";
       ctx.globalAlpha = 1;
@@ -243,7 +245,7 @@ export default function BurnCeremony({ text, title, onBurnt, onCancel }: Props) 
         const i = edge[Math.floor(Math.random() * edge.length)];
         const ex = (i % fw) * sx, ey = Math.floor(i / fw) * sy;
         embers.push({ x: ex, y: ey, vx: (Math.random() - 0.5) * 22, vy: -(40 + Math.random() * 70), life: 0, max: 0.8 + Math.random() * 1.2, r: 0.8 + Math.random() * 1.8 });
-        if (Math.random() < 0.35) smoke.push({ x: ex, y: ey, vy: -(18 + Math.random() * 20), r: 10 + Math.random() * 16, life: 0, max: 1.6 + Math.random() * 1.2 });
+        if (Math.random() < 0.2) smoke.push({ x: ex, y: ey, vy: -(18 + Math.random() * 20), r: 10 + Math.random() * 16, life: 0, max: 1.6 + Math.random() * 1.2 });
       }
       for (let i = smoke.length - 1; i >= 0; i--) {
         const s = smoke[i]; s.life += dt; s.y += s.vy * dt; s.r += 14 * dt;
