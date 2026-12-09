@@ -58,7 +58,18 @@ function VerifyContent() {
       // Check if we're now logged in
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
-        // If there's a chart in sessionStorage, save it
+        /**
+         * If onboarding handed over a chart, save it now.
+         *
+         * This used to swallow a failed save and go to /home. The tab layout
+         * then bounced the new account to /onboarding, which could land on
+         * the birth-data screen with empty fields — the person had made an
+         * account, their chart was nowhere, and nothing said why.
+         *
+         * Now a failed save goes back to onboarding with the chart still kept,
+         * so the account step (which shows "Signed in as …") can retry it and
+         * show a real error if it fails again.
+         */
         const stored = sessionStorage.getItem("chartResult");
         if (stored) {
           try {
@@ -66,11 +77,21 @@ function VerifyContent() {
             const { saveChart } = await import("@/lib/saveChart");
             await saveChart(session.user.id, chartData);
             sessionStorage.removeItem("chartResult");
-          } catch {
-            // Chart save failed — not blocking
+          } catch (err) {
+            console.error("[auth/verify] chart save failed", err);
+            router.replace("/onboarding");
+            return;
           }
         }
-        router.replace("/home");
+
+        // A brand-new account has not finished onboarding; go straight there
+        // instead of flashing /home and being bounced.
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("onboarding_completed")
+          .eq("id", session.user.id)
+          .maybeSingle();
+        router.replace(profile && profile.onboarding_completed === false ? "/onboarding" : "/home");
       } else {
         router.replace("/welcome?mode=signin");
       }
