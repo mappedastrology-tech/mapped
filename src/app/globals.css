@@ -582,7 +582,8 @@
 
   /* Pinned dark in light mode too — see the dark block above. */
   --lib-plum-island: #2C2216;
-  --sage-bright: #9AA6C8;
+  /* Dark enough to read on cream (7.3:1); the old lime #9cc46a was 1.7:1. */
+  --sage-bright: #34467A;
   /* Right answers in lessons stay green; the old sage pair moved to night blue. */
   --correct: #9cc46a;
   --lib-gauge-from: #c9a961;
