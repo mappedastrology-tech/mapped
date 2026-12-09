@@ -1022,7 +1022,7 @@ export default function AlmanacPageContent() {
 
   // ── Formatted values ──────────────────────────────────────────────────────
   // "New Moon in Scorpio", not "New Moon Moon in Scorpio" (the full and new labels already end in Moon).
-  const skyLine = `${/Moon$/.test(sky.moonPhase.label) ? sky.moonPhase.label : `${sky.moonPhase.label} Moon`} in ${sky.moonSign} · ${Math.round(sky.moonPhase.illumination)}% · Sun in ${sky.sunSign}${sky.voidOfCourseMoon ? " · Moon void of course" : ""}`;
+  const skyLine = `${/Moon$/.test(sky.moonPhase.label) ? sky.moonPhase.label : `${sky.moonPhase.label} Moon`} in ${sky.moonSign} · ${Math.round(sky.moonPhase.illumination)}% · Sun in ${sky.sunSign}${sky.voidOfCourseMoon ? " · quiet Moon" : ""}`;
   const dayOfWeek = today.toLocaleDateString("en-US", { weekday: "long" }).toUpperCase();
   const dateLabel = today.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const moonPhaseLabel = sky.moonPhase.label;
@@ -1055,17 +1055,17 @@ export default function AlmanacPageContent() {
     const phase = sky.moonPhase;
     const isWaxing = phase.phase.startsWith("waxing") || phase.phase === "new" || phase.phase === "first-quarter";
     const elementDescriptions: Record<string, string> = {
-      fire: "energy is high and instincts are sharp — trust quick decisions today",
-      water: "emotional intelligence is running the show — feelings are data, not noise",
-      earth: "practical moves land well today — tangible progress over abstract planning",
-      air: "communication channels are open — words carry more weight than usual",
+      fire: "people move fast today, so trust your quick decisions",
+      water: "feelings sit close to the surface today, so listen to yours, because they're telling you something useful",
+      earth: "practical jobs go well today, so pick one you can actually finish",
+      air: "conversations go further than usual today, so say what you've been meaning to say",
     };
     const phaseNote = isWaxing
-      ? "The waxing phase adds momentum to anything you start."
-      : "The waning phase supports clearing out what's not working.";
+      ? "The Moon is growing, which makes this a good stretch for starting things."
+      : "The Moon is shrinking, which makes this a good stretch for finishing and clearing out.";
     // Capitalised: it starts a sentence after the full stop.
-    const desc = elementDescriptions[element] || "balanced energy today";
-    return `${sky.moonSign} Moon with ${ruler.planet} ruling the day. ${desc.charAt(0).toUpperCase()}${desc.slice(1)}. ${phaseNote}`;
+    const desc = elementDescriptions[element] || "nothing pulls hard in one direction today";
+    return `The Moon is in ${sky.moonSign}, and today is ${ruler.planet}'s day. ${desc.charAt(0).toUpperCase()}${desc.slice(1)}. ${phaseNote}`;
   }, [transitData, sky]);
 
   // "Your day": one real-sky reading per tracked category (almanacCategories).
@@ -1865,10 +1865,10 @@ export default function AlmanacPageContent() {
               className="text-[9px] font-bold px-1.5 py-0.5 shrink-0"
               style={{ letterSpacing: "0.05em", borderRadius: 5, background: "color-mix(in srgb, var(--brass) 18%, transparent)", color: "var(--brass)" }}
             >
-              V/C
+              Quiet Moon
             </span>
             <span className="text-[11.5px]" style={{ lineHeight: 1.4, color: "var(--foreground-muted)" }}>
-              {sky.voidOfCourseMoon.summary} — traditionally a pause before it enters {sky.voidOfCourseMoon.nextSign}.
+              {sky.voidOfCourseMoon.summary.replace(/^Moon void of course/, "The Moon goes quiet")}. It&rsquo;s a quiet stretch before the Moon moves into {sky.voidOfCourseMoon.nextSign}: good for routine, and better to save fresh starts until after.
               <InfoTip text="Void-of-Course Moon: from the Moon's last exact major aspect (conjunction, sextile, square, trine or opposition to any planet, Sun through Pluto) until it enters the next sign. Tradition treats it as a pause, associated with routine more than fresh starts." />
             </span>
           </div>
