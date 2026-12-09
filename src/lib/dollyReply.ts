@@ -119,8 +119,12 @@ function sanitize(raw: unknown): DollyMeta | null {
 export function parseDollyReply(raw: string): ParsedReply {
   const lead = raw.trimStart();
 
-  // Not JSON: it's prose, and we know that from the first character.
-  if (!lead.startsWith("{")) return { meta: null, body: raw, metaPending: false };
+  // Not JSON: it's prose, and we know that from the first character. The
+  // model occasionally puts an empty meta line at the END instead (seen on a
+  // reply written in Spanish, Dec 9 2026); never show a stray "{}".
+  if (!lead.startsWith("{")) {
+    return { meta: null, body: raw.replace(/\n\s*\{\s*\}\s*$/, ""), metaPending: false };
+  }
 
   const nl = lead.indexOf("\n");
   // The meta line hasn't closed yet. Withhold it — a half-written JSON object
@@ -149,7 +153,7 @@ export function parseDollyReply(raw: string): ParsedReply {
 
 /** Signs that a reply is pointing someone to crisis help. */
 const CRISIS_REPLY =
-  /\b988\b|findahelpline|crisis (?:line|lifeline|text line)|suicide (?:&|and) crisis|domestic violence hotline|emergency services|\b911\b/i;
+  /\b988\b|findahelpline|crisis (?:line|lifeline|text line)|suicide (?:&|and) crisis|domestic violence hotline|emergency services|\b911\b|\b999\b|\b112\b|samaritans|116 123|lifeline|helpline/i;
 
 /**
  * The prose alone — for anything that consumes a reply as text rather than
