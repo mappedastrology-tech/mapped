@@ -803,25 +803,6 @@ export default function TarotTab() {
             covers={["major-0", "major-8", "major-13"].map((id) => getCardImagePath(id)!).filter(Boolean)}
             onClick={() => { setSelectedDeck("classic-tarot"); setPendingSpreadId(null); setQuestion(""); setView("spreads"); }}
           />
-          {/* Oracle decks are sold in the Deck Store — playable when owned,
-              otherwise shown locked with a path to the store. */}
-          {ORACLE_DECK_REGISTRY.map((deck) => {
-            const isOwned = ownedStoreDecks.includes(deck.id);
-            return (
-              <DeckRow
-                key={deck.id}
-                tag={isOwned ? `Oracle · ${deck.cardCount} cards` : `Oracle · ${deck.cardCount} cards · In the Deck Store`}
-                name={deck.name}
-                sub={isOwned ? deck.description : `${deck.description.split(".")[0]}. Tap to see the cards and unlock it.`}
-                count={`${deck.cardCount} cards`}
-                covers={[0, 1, 2].map((i) => deck.cards[Math.min(i, deck.cards.length - 1)]?.image || `/oracle/${deck.id}/${i + 1}.webp`)}
-                onClick={() => {
-                  if (isOwned) { setSelectedDeck(deck.id); setPendingSpreadId(null); setQuestion(""); setView("spreads"); }
-                  else setDeckTab("store");
-                }}
-              />
-            );
-          })}
           {oracleDecks.filter((d) => d.purchased).map((deck) => (
             <DeckRow
               key={deck.id}
@@ -834,6 +815,34 @@ export default function TarotTab() {
               onClick={() => { setSelectedDeck(deck.id); setPendingSpreadId(null); setQuestion(""); setView("spreads"); }}
             />
           ))}
+          {/* Oracle decks are sold in the Deck Store — playable when owned,
+              otherwise shown locked with a path to the store. */}
+          {/* Owned decks first; decks they don't have yet sit under their own
+              heading so "My Decks" doesn't read as if they already own them. */}
+          {[...ORACLE_DECK_REGISTRY].sort((a, b) => Number(ownedStoreDecks.includes(b.id)) - Number(ownedStoreDecks.includes(a.id))).map((deck, i, arr) => {
+            const isOwned = ownedStoreDecks.includes(deck.id);
+            const firstUnowned = !isOwned && (i === 0 || ownedStoreDecks.includes(arr[i - 1].id));
+            return (
+              <div key={deck.id} className="flex flex-col gap-4">
+              {firstUnowned && (
+                <p className="mt-3 mb-0 text-[11px] uppercase font-semibold" style={{ letterSpacing: "0.14em", color: "var(--foreground-muted)" }}>
+                  Not in your collection yet
+                </p>
+              )}
+              <DeckRow
+                tag={isOwned ? `Oracle · ${deck.cardCount} cards` : `Oracle · ${deck.cardCount} cards · In the Deck Store`}
+                name={deck.name}
+                sub={isOwned ? deck.description : `${deck.description.split(".")[0]}. Tap to see the cards and unlock it.`}
+                count={`${deck.cardCount} cards`}
+                covers={[0, 1, 2].map((i) => deck.cards[Math.min(i, deck.cards.length - 1)]?.image || `/oracle/${deck.id}/${i + 1}.webp`)}
+                onClick={() => {
+                  if (isOwned) { setSelectedDeck(deck.id); setPendingSpreadId(null); setQuestion(""); setView("spreads"); }
+                  else setDeckTab("store");
+                }}
+              />
+              </div>
+            );
+          })}
         </div>
 
         {/* ─── Past Readings (hidden while browsing the store) ─── */}

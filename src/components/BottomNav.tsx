@@ -146,6 +146,8 @@ export default function BottomNav() {
             <Link
               key={tab.name}
               href={tab.href}
+              aria-label={tab.name}
+              aria-current={isActive ? "page" : undefined}
               onClick={() => {
                 // Dispatch reset event so pages can clear their sub-view state
                 window.dispatchEvent(new CustomEvent("nav:tab-tap", { detail: tab.href }));
@@ -154,6 +156,7 @@ export default function BottomNav() {
               className="flex flex-col items-center gap-0.5 py-1.5 px-2 min-w-[44px] transition-all duration-200"
             >
               <span
+                aria-hidden
                 className="text-[18px] leading-none transition-all duration-200"
                 style={{ color: isActive ? "#c9a961" : "rgba(240, 230, 210, 0.62)" }}
               >

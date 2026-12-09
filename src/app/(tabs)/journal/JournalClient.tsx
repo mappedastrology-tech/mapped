@@ -60,7 +60,7 @@ type View = "home" | "compose" | "entry" | "patterns" | "all";
 // across the home feed, calendar, stats ring, and the All-entries archive.
 type EntryType = "ritual" | "tarot" | "prompt" | "heavy";
 const TYPE_COLOR: Record<EntryType, string> = { ritual: "var(--type-ritual)", tarot: "var(--type-tarot)", prompt: "var(--type-prompt)", heavy: "var(--type-heavy)" };
-const TYPE_LABEL: Record<EntryType, string> = { ritual: "From your ritual", tarot: "From your Tarot pull", prompt: "From your horoscope", heavy: "Free writing" };
+const TYPE_LABEL: Record<EntryType, string> = { ritual: "From your ritual", tarot: "From your Tarot pull", prompt: "From a prompt", heavy: "Free writing" };
 
 // Time-of-day word so the title prompt matches when the user is actually writing.
 function currentTimeWord(): string {
@@ -637,7 +637,10 @@ function JournalPage() {
   const classifyEntry = useCallback((e: JournalEntry): EntryType => {
     const pid = (e.prompt_id || "").toLowerCase();
     const pt = (e.prompt_text || e.prompt || "").toLowerCase();
-    if (pid.includes("tarot") || pt.includes("card")) return "tarot";
+    // "(free write)" is what a prompt-less entry stores; it used to count as
+    // a prompt answer, so free writing was filed under the horoscope.
+    if (pt === "(free write)") return "heavy";
+    if (pid.includes("tarot") || pt.includes("tarot")) return "tarot";
     if (pid.includes("ritual") || pt.includes("ritual")) return "ritual";
     if (e.prompt_id || e.prompt_text || e.prompt) return "prompt";
     return "heavy";
@@ -790,7 +793,7 @@ function JournalPage() {
             {/* Prompt */}
             {currentPrompt && (
               <div style={{ borderLeft: "2px solid var(--journal-accent)", padding: "0 0 0 12px", margin: "2px 0 16px" }}>
-                <div className="text-[10px] uppercase font-bold" style={{ letterSpacing: "0.16em", color: "var(--journal-accent)", marginBottom: 6 }}>Tonight&rsquo;s prompt</div>
+                <div className="text-[10px] uppercase font-bold" style={{ letterSpacing: "0.16em", color: "var(--journal-accent)", marginBottom: 6 }}>Today&rsquo;s prompt</div>
                 <p style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontStyle: "italic", fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{currentPrompt.text}</p>
                 <div className="flex gap-3 mt-2">
                   {promptCycleCount < 2 && <button onClick={cyclePrompt} className="text-[11px]" style={{ color: "var(--journal-accent)" }}>Different prompt</button>}
@@ -1190,7 +1193,7 @@ function JournalPage() {
       byMonth[key].push(f);
     });
     const filterChips: ("all" | EntryType)[] = ["all", "ritual", "tarot", "prompt", "heavy"];
-    const chipLabel: Record<string, string> = { all: "All", ritual: "Ritual", tarot: "Tarot", prompt: "Horoscope", heavy: "Free" };
+    const chipLabel: Record<string, string> = { all: "All", ritual: "Ritual", tarot: "Tarot", prompt: "Prompt", heavy: "Free" };
     const cardBg = "var(--background-card)", cardBd = "var(--border-card)";
     return (
       <main className="jt-overlay min-h-full flex flex-col" style={{ animation: "jt-push 0.28s cubic-bezier(0.22,1,0.36,1)" }}>
@@ -1366,7 +1369,7 @@ function JournalPage() {
           <div aria-hidden className="absolute pointer-events-none" style={{ top: -40, right: -30, width: 150, height: 150, borderRadius: "50%", background: "radial-gradient(circle, color-mix(in srgb, var(--journal-accent) 14%, transparent), transparent 68%)" }} />
           <div className="flex items-center gap-1.5 mb-3 relative">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /><circle cx="12" cy="12" r="3.4" /></svg>
-            <span className="text-[10px] uppercase font-bold" style={{ letterSpacing: "0.16em", color: "var(--journal-accent)" }}>Tonight&rsquo;s prompt</span>
+            <span className="text-[10px] uppercase font-bold" style={{ letterSpacing: "0.16em", color: "var(--journal-accent)" }}>Today&rsquo;s prompt</span>
           </div>
           {(heroCardName || composeMoonSign) && (
             <div className="flex flex-wrap gap-2 mb-[15px] relative">
@@ -1438,7 +1441,7 @@ function JournalPage() {
             })}
           </div>
           <div className="flex flex-wrap gap-3.5 mt-[18px] pt-4" style={{ borderTop: `0.5px solid ${cardBd}` }}>
-            {([["Ritual", "ritual"], ["Tarot", "tarot"], ["Horoscope", "prompt"]] as [string, EntryType][]).map(([label, t]) => (
+            {([["Ritual", "ritual"], ["Tarot", "tarot"], ["Prompt", "prompt"]] as [string, EntryType][]).map(([label, t]) => (
               <div key={t} className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full" style={{ background: TYPE_COLOR[t] }} />
                 <span className="text-[10.5px]" style={{ color: "var(--foreground-muted)" }}>{label}</span>
@@ -1463,7 +1466,7 @@ function JournalPage() {
             {ringOrder.map((t) => (
               <div key={t} className="flex items-center gap-3">
                 <span className="w-[9px] h-[9px] rounded-full shrink-0" style={{ background: TYPE_COLOR[t] }} />
-                <span className="text-[13.5px] flex-1" style={{ color: "var(--foreground-secondary)" }}>{TYPE_LABEL[t].replace("From your ", "From your ").replace("ritual", "rituals").replace("Tarot pull", "Tarot pulls")}</span>
+                <span className="text-[13.5px] flex-1" style={{ color: "var(--foreground-secondary)" }}>{TYPE_LABEL[t].replace("ritual", "rituals").replace("Tarot pull", "Tarot pulls").replace("From a prompt", "From prompts")}</span>
                 <div className="w-[88px] h-[5px] rounded-full overflow-hidden" style={{ background: "color-mix(in srgb, var(--foreground) 6%, transparent)" }}>
                   <div className="h-full rounded-full" style={{ width: `${totalKept ? Math.round((counts[t] / totalKept) * 100) : 0}%`, background: TYPE_COLOR[t] }} />
                 </div>
