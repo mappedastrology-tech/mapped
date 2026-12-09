@@ -59,7 +59,7 @@ function elementColor(sign: string): string {
   if (["Ari", "Leo", "Sag"].includes(sign)) return "#5a1f1a";
   if (["Tau", "Vir", "Cap"].includes(sign)) return "#5a7a3a";
   if (["Gem", "Lib", "Aqu"].includes(sign)) return "#c9a961";
-  return "#B8A0D2";
+  return "#9AA6C8";
 }
 
 interface Planet {

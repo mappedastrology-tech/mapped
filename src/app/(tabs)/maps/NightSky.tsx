@@ -22,7 +22,7 @@ export interface SkyPerson {
 
 const GROUP_META: Record<string, { label: string; color: string; angle: number }> = {
   circle: { label: "Partner", color: "#c98a7a", angle: -90 },       // top
-  origin: { label: "Origin Family", color: "#B8A0D2", angle: 148 }, // lower-left
+  origin: { label: "Origin Family", color: "#9AA6C8", angle: 148 }, // lower-left
   friend: { label: "Friends", color: "#6a9a4a", angle: 32 },        // lower-right
 };
 const GROUP_ORDER = ["circle", "origin", "friend"];
