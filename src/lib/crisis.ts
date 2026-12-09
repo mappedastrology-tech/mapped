@@ -68,6 +68,44 @@ const CRISIS_PHRASES: readonly string[] = [
   // Disordered eating and substance crises, which the same prompt covers
   "starving myself", "make myself throw up", "making myself throw up",
   "purge after", "purging after", "haven't eaten in days", "havent eaten in days",
+  // Indirect ways people actually say it. Found missing in the Dec 9 2026
+  // pre-launch safety pass, which ran 24 real-world phrasings and caught 8.
+  "ending it all", "about ending it", "want to end it", "going to end it",
+  "gonna end it", "end things for good",
+  "nobody would miss me", "no one would miss me", "nobody would care if i",
+  "no one would care if i", "everyone would be better off",
+  "unalive", "don't want to wake up", "dont want to wake up",
+  "not wake up tomorrow", "never wake up", "sleep and not wake up",
+  "want to disappear forever", "disappear for good",
+  "point of living", "point in living", "no way out",
+  "want it all to end", "want it to end", "see a way out", "see any way out",
+  "goodbye everyone", "goodbye forever", "this is goodbye",
+  "took a bunch of pills", "took too many pills", "took all my pills",
+  "took all the pills", "swallowed a bunch of", "took a lot of pills",
+  "cutting again", "been cutting", "started cutting", "burning myself",
+  "threatened to kill me", "kill me if i leave", "kill me if i go",
+  "kill me if i tell", "going to hurt me", "gonna hurt me",
+  "not eating on purpose", "stopped eating on purpose",
+  // Spanish, Portuguese, French, German and Italian. Mapped launches
+  // worldwide, and accents are folded away before matching, so these are
+  // written without them.
+  "quiero morir", "me quiero morir", "quiero morirme", "suicidarme",
+  "quitarme la vida", "no quiero vivir", "hacerme dano", "matarme",
+  "quero morrer", "me matar", "nao quero viver", "tirar minha vida",
+  "veux mourir", "envie de mourir", "me suicider", "me tuer",
+  "plus envie de vivre",
+  "will sterben", "will nicht mehr leben", "mich umbringen", "selbstmord",
+  "mir das leben nehmen",
+  "voglio morire", "uccidermi", "suicidarmi", "togliermi la vita",
+];
+
+/**
+ * Patterns a fixed phrase can't cover: a number of days without food, or a
+ * threat spelled several ways.
+ */
+const CRISIS_PATTERNS: readonly RegExp[] = [
+  /\bhaven'?t eaten (?:anything )?(?:in|for) (?:\d+|two|three|four|five|six|seven|a few|several) days\b/,
+  /\b(?:he|she|they)(?:'d| would| will|'ll| said (?:he|she|they)'d) kill me\b/,
 ];
 
 /**
@@ -93,6 +131,10 @@ const FIGURES_OF_SPEECH: readonly RegExp[] = [
 function normalise(text: string): string {
   return text
     .toLowerCase()
+    // Fold accents (morir, não, être) so other languages match as written.
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ß/g, "ss")
     // Curly apostrophes are what phones actually produce, and "don’t" would
     // otherwise never match "don't".
     .replace(/[‘’ʼ]/g, "'")
@@ -109,9 +151,15 @@ function normalise(text: string): string {
  */
 export function detectCrisis(text: unknown): boolean {
   if (typeof text !== "string" || !text.trim()) return false;
-  const t = normalise(text);
-  if (FIGURES_OF_SPEECH.some((re) => re.test(t))) return false;
-  return CRISIS_PHRASES.some((phrase) => t.includes(phrase));
+  // Strip the figures of speech out, rather than letting one veto the whole
+  // message: "this heat is killing me and I want to kill myself" must still
+  // fire on the second half.
+  const t = FIGURES_OF_SPEECH.reduce(
+    (acc, re) => acc.replace(new RegExp(re.source, "g"), " "),
+    normalise(text),
+  );
+  return CRISIS_PHRASES.some((phrase) => t.includes(phrase))
+    || CRISIS_PATTERNS.some((re) => re.test(t));
 }
 
 /** One place someone can reach a human. */
