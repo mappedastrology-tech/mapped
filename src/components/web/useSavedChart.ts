@@ -14,6 +14,7 @@
  * values.
  */
 
+import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { firstNameOf } from "@/lib/greeting";
@@ -50,7 +51,7 @@ export function useSavedChart(): SavedChart {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         userId = session?.user?.id ?? null;
-        accountName = (session?.user?.user_metadata?.name as string | undefined) ?? null;
+        accountName = chosenNameOf(session?.user);
         if (userId) {
           const { data: row } = await supabase
             .from("charts")

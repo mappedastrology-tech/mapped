@@ -77,6 +77,10 @@ function VerifyContent() {
             const { saveChart } = await import("@/lib/saveChart");
             await saveChart(session.user.id, chartData);
             sessionStorage.removeItem("chartResult");
+            // The name typed in onboarding, not the one Google or Apple sent.
+            if (chartData?.name && !session.user.user_metadata?.preferred_name) {
+              await supabase.auth.updateUser({ data: { preferred_name: String(chartData.name).trim() } });
+            }
           } catch (err) {
             console.error("[auth/verify] chart save failed", err);
             router.replace("/onboarding");

@@ -15,6 +15,7 @@
  * regenerates or costs credits.
  */
 
+import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -112,8 +113,7 @@ export default function ProfilePageContent() {
           try { localStorage.setItem(PHOTO_KEY, acctPhoto); } catch { /* ignore */ }
         }
         metaName =
-          (session.user.user_metadata?.full_name as string | undefined) ||
-          (session.user.user_metadata?.name as string | undefined) || "";
+          chosenNameOf(session.user) || "";
         const { data } = await supabase
           .from("charts")
           .select("name, birth_date, birth_time, latitude, longitude, unknown_time, timezone, big_three, planets, special_points")

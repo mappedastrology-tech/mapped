@@ -13,6 +13,7 @@
  * saved to local storage (instant) and synced to Supabase (across devices).
  */
 
+import { chosenNameOf } from "@/lib/chosenName";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { authedFetch } from "@/lib/authedFetch";
@@ -141,9 +142,7 @@ export default function PalmistryTab() {
         if (!session?.user) return;
         setUserId(session.user.id);
         const metaName =
-          (session.user.user_metadata?.full_name as string | undefined) ||
-          (session.user.user_metadata?.name as string | undefined) ||
-          "";
+          chosenNameOf(session.user) || "";
         if (metaName) setUserName(metaName);
         if (!metaName) {
           const { data } = await supabase

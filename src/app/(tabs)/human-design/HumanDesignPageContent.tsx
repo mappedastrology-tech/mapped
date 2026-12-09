@@ -8,6 +8,7 @@
  * Reached from the hamburger menu at /human-design.
  */
 
+import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -87,9 +88,7 @@ export default function HumanDesignPageContent() {
       let metaName = "";
       if (session?.user) {
         metaName =
-          (session.user.user_metadata?.full_name as string | undefined) ||
-          (session.user.user_metadata?.name as string | undefined) ||
-          "";
+          chosenNameOf(session.user) || "";
         const { data } = await supabase
           .from("charts")
           .select("name, birth_date, birth_time, latitude, longitude, unknown_time, city_name, timezone")

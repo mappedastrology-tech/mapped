@@ -473,7 +473,7 @@ export default function OnboardingPage() {
         const { data, error: e } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { name: name.trim() } },
+          options: { data: { name: name.trim(), preferred_name: name.trim() } },
         });
         if (e) {
           if (
@@ -551,6 +551,10 @@ export default function OnboardingPage() {
           await saveChart(userId, result as any);
         }
         sessionStorage.removeItem("chartResult");
+        // Remember the name they typed, so every screen uses it rather than
+        // the name Google or Apple sent (see lib/chosenName).
+        const typed = (name.trim() || result.name || "").trim();
+        if (typed) await supabase.auth.updateUser({ data: { preferred_name: typed } });
         // Save birth time precision data
         await supabase.from("profiles").update({
           birth_time_precision: timePrecision,

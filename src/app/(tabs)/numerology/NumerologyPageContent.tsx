@@ -8,6 +8,7 @@
  * Core, Cycles, and Name. Reached from the hamburger menu at /numerology.
  */
 
+import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -88,9 +89,7 @@ export default function NumerologyPageContent() {
       if (session?.user) {
         setUserId(session.user.id);
         metaName =
-          (session.user.user_metadata?.full_name as string | undefined) ||
-          (session.user.user_metadata?.name as string | undefined) ||
-          "";
+          chosenNameOf(session.user) || "";
         const { data } = await supabase
           .from("charts")
           .select("name, birth_date")
