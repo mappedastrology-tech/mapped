@@ -3,12 +3,12 @@
   {
    "bg": {
     "kind": "clip",
-    "clip": "bird-on-ranch-fence",
-    "darken": 0.3
+    "clip": "stock-tank-steam",
+    "darken": 0.35
    },
    "dur": 3,
-   "note": "a bird on Taylor's ranch fence",
-   "src": "library",
+   "note": "steam off the stock tank on a frosty morning",
+   "src": "new",
    "text": {
     "style": "title",
     "text": "capricorn season / for every sign, part 2. / read your sun / and your *rising*."
@@ -17,14 +17,14 @@
   },
   {
    "bg": {
-    "clip": "bird-on-ranch-fence",
-    "darken": 0.3,
-    "kind": "clip"
+    "kind": "clip",
+    "clip": "frost-fence-rail",
+    "darken": 0.35
    },
    "cut": true,
    "dur": 4,
-   "note": "same shot continues",
-   "src": "library",
+   "note": "frost melting on a fence rail",
+   "src": "new",
    "text": {
     "style": "screen",
     "y": 520,
@@ -33,14 +33,14 @@
   },
   {
    "bg": {
-    "clip": "big-sur-waves",
-    "darken": 0.35,
-    "kind": "clip"
+    "kind": "clip",
+    "clip": "winter-grass-hill",
+    "darken": 0.35
    },
    "cut": true,
    "dur": 4,
-   "note": "waves below the cliffs at big sur",
-   "src": "library",
+   "note": "wind in the dry grass on a hillside",
+   "src": "new",
    "text": {
     "style": "screen",
     "y": 520,
@@ -49,14 +49,14 @@
   },
   {
    "bg": {
-    "clip": "clouds-over-fence",
-    "darken": 0.35,
-    "kind": "clip"
+    "kind": "clip",
+    "clip": "cedars-wind-gray",
+    "darken": 0.35
    },
    "cut": true,
-   "dur": 5,
-   "note": "clouds over the fence",
-   "src": "library",
+   "dur": 4.5,
+   "note": "cedars bending in a cold wind",
+   "src": "new",
    "text": {
     "style": "screen",
     "y": 520,
@@ -65,15 +65,14 @@
   },
   {
    "bg": {
-    "clip": "ranch-meadow-oaks",
-    "darken": 0.3,
     "kind": "clip",
-    "from": 1.2
+    "clip": "sunrise-far-left-field",
+    "darken": 0.35
    },
    "cut": true,
-   "dur": 5,
-   "note": "the meadow and oaks",
-   "src": "library",
+   "dur": 4.5,
+   "note": "the sun coming up at the far left of a winter field",
+   "src": "new",
    "text": {
     "style": "screen",
     "y": 520,
@@ -82,14 +81,14 @@
   },
   {
    "bg": {
-    "clip": "woodpile-shed",
-    "darken": 0.45,
-    "kind": "clip"
+    "kind": "clip",
+    "clip": "ranch-house-porch-dusk",
+    "darken": 0.45
    },
    "cut": true,
    "dur": 5,
-   "note": "firewood stacked by the shed",
-   "src": "library",
+   "note": "a lit ranch house porch at dusk",
+   "src": "new",
    "text": {
     "style": "screen",
     "y": 520,
@@ -100,14 +99,14 @@
   },
   {
    "bg": {
-    "clip": "lit-path-night",
-    "darken": 0.45,
-    "kind": "clip"
+    "kind": "clip",
+    "clip": "mailbox-gravel-road",
+    "darken": 0.45
    },
    "cut": true,
    "dur": 5,
-   "note": "a lit path at night",
-   "src": "library",
+   "note": "a mailbox on a gravel county road",
+   "src": "new",
    "text": {
     "style": "screen",
     "y": 520,
@@ -118,14 +117,14 @@
   },
   {
    "bg": {
-    "clip": "envelopes-counter",
-    "darken": 0.45,
-    "kind": "clip"
+    "kind": "clip",
+    "clip": "coin-jar-windowsill",
+    "darken": 0.45
    },
    "cut": true,
-   "dur": 5,
-   "note": "envelopes and a calculator on the counter",
-   "src": "library",
+   "dur": 4.5,
+   "note": "a jar of coins on the kitchen windowsill",
+   "src": "new",
    "text": {
     "style": "screen",
     "y": 520,
@@ -136,14 +135,14 @@
   },
   {
    "bg": {
-    "clip": "mountain-goat-ledge",
-    "darken": 0.45,
-    "kind": "clip"
+    "kind": "clip",
+    "clip": "limestone-hill-trail",
+    "darken": 0.45
    },
    "cut": true,
    "dur": 5,
-   "note": "a mountain goat climbing a ledge",
-   "src": "library",
+   "note": "a limestone trail up a hill",
+   "src": "new",
    "text": {
     "style": "screen",
     "y": 520,
@@ -154,14 +153,14 @@
   },
   {
    "bg": {
-    "clip": "armchair-rainy-window",
-    "darken": 0.45,
-    "kind": "clip"
+    "kind": "clip",
+    "clip": "porch-swing-dusk",
+    "darken": 0.45
    },
    "cut": true,
-   "dur": 5,
-   "note": "an empty armchair by a rainy window",
-   "src": "library",
+   "dur": 4.5,
+   "note": "an empty porch swing with a blanket",
+   "src": "new",
    "text": {
     "style": "screen",
     "y": 520,
@@ -172,14 +171,14 @@
   },
   {
    "bg": {
-    "clip": "bluebirds-garden-fence",
-    "darken": 0.45,
-    "kind": "clip"
+    "kind": "clip",
+    "clip": "farm-table-string-lights",
+    "darken": 0.45
    },
    "cut": true,
-   "dur": 5,
-   "note": "bluebirds on the garden fence",
-   "src": "library",
+   "dur": 4.8,
+   "note": "an empty farm table under string lights",
+   "src": "new",
    "text": {
     "style": "screen",
     "y": 520,
@@ -190,23 +189,17 @@
   },
   {
    "bg": {
-    "kind": "glyphs",
-    "signs": [
-     "aries",
-     "taurus",
-     "gemini",
-     "cancer",
-     "leo",
-     "virgo"
-    ]
+    "kind": "clip",
+    "clip": "windmill-sunset",
+    "darken": 0.35
    },
    "dur": 4.5,
-   "note": "symbols for aries through virgo",
-   "src": "free",
+   "note": "a windmill at sunset",
+   "src": "new",
    "text": {
     "big": "aries through virgo are in part 1. which part of your life did it land in?",
     "style": "screen",
-    "y": 1420
+    "y": 520
    },
    "cut": true
   }
