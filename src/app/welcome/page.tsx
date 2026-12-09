@@ -162,7 +162,9 @@ function WelcomePage() {
 
   return (
     <main
-      className="min-h-dvh flex flex-col bg-background px-6"
+      // No background of its own: the body's art shows through, the parchment in
+      // day mode and the felt in night mode, as on the home screen.
+      className="min-h-dvh flex flex-col px-6"
       style={{
         // Interface, not reading: buttons, fields and links in the UI sans.
         // The wordmark, tagline and headings set their own faces below.

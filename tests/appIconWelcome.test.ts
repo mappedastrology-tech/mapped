@@ -33,5 +33,6 @@ test("the welcome screen opens with tonight's moon and the greeting", () => {
   const w = readFileSync("src/app/welcome/page.tsx", "utf8");
   assert.match(w, /<MoonPhaseIcon phase=\{sky\.phase\}/);
   assert.match(w, /\{sky\.greeting\}\./);
+  assert.match(w, /className="min-h-dvh flex flex-col px-6"/);
   assert.match(w, /useEffect\(\(\) => \{\n\s+const now = new Date\(\);\n\s+setSky/);
 });
