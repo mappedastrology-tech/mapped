@@ -139,8 +139,17 @@ export function parseDollyReply(raw: string): ParsedReply {
     return { meta: null, body: raw, metaPending: false };
   }
 
-  return { meta: sanitize(parsed), body: rest, metaPending: false };
+  // A reply that points someone to crisis help carries no chips, links or
+  // suggested follow-ups, whatever the model put in its meta line. Found in
+  // the Dec 9 2026 safety pass: a crisis reply labelled a link to /you
+  // "988 Suicide & Crisis Lifeline" and offered "What do I do with the urge?".
+  const meta = CRISIS_REPLY.test(rest) ? null : sanitize(parsed);
+  return { meta, body: rest, metaPending: false };
 }
+
+/** Signs that a reply is pointing someone to crisis help. */
+const CRISIS_REPLY =
+  /\b988\b|findahelpline|crisis (?:line|lifeline|text line)|suicide (?:&|and) crisis|domestic violence hotline|emergency services|\b911\b/i;
 
 /**
  * The prose alone — for anything that consumes a reply as text rather than
