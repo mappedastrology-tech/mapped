@@ -11,6 +11,7 @@
  *  - Welcome: first-time onboarding
  */
 
+import BurnCeremony from "@/components/journal/BurnCeremony";
 import { Suspense, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -530,9 +531,9 @@ function JournalPage() {
       try { recognitionRef.current?.stop(); } catch { /* */ }
       setIsRecording(false);
       setListening(false);
+      // BurnCeremony shows the page, they hold to light it, and it calls
+      // back when the page has burnt.
       setBurnStage("burning");
-      if (burnTimerRef.current) clearTimeout(burnTimerRef.current);
-      burnTimerRef.current = setTimeout(() => setBurnStage("gone"), 3150);
     } else {
       setView("home");
     }
@@ -974,29 +975,20 @@ function JournalPage() {
           </div>
         )}
 
-        {/* Burn ceremony — candle rises, holds, dims; embers drift up */}
+        {/* Burn ceremony — the written page itself burns (components/journal/BurnCeremony) */}
         {burnStage === "burning" && (
-          <div className="jt-overlay fixed inset-0 z-[70] overflow-hidden pointer-events-none">
-            <div aria-hidden className="absolute inset-0" style={{ background: "#08060a", opacity: 0, animation: "jt-fade-slow 0.9s ease-out forwards" }} />
-            <div aria-hidden className="absolute" style={{ left: "50%", bottom: 14, transform: "translateX(-50%)", width: 138, height: 244, opacity: 0, animation: "jt-candlelife 3s ease-in-out forwards" }}>
-              <div className="absolute" style={{ left: "50%", top: 20, width: 230, height: 230, borderRadius: "50%", background: "radial-gradient(50% 50% at 50% 50%, rgba(255,166,76,0.5), transparent 66%)", animation: "jt-glowpulse 2.6s ease-in-out infinite" }} />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-              width={463}
-              height={815} src="/images/candle.webp" alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transformOrigin: "50% 100%", animation: "jt-candleflick 2.4s ease-in-out infinite", filter: "drop-shadow(0 0 18px rgba(255,150,60,0.32))" }} />
-            </div>
-            <div aria-hidden className="absolute inset-0 overflow-hidden" style={{ opacity: 0, animation: "jt-fade-slow 0.7s ease-out 1.2s both, jt-fade-out 0.7s ease-in 2.4s forwards" }}>
-              {Array.from({ length: 16 }).map((_, i) => {
-                const x = 44 + ((i * 5) % 13);
-                const sz = 1.5 + (i % 3);
-                const dur = 1.6 + (i % 5) * 0.24;
-                const delay = ((i % 8) * 0.16).toFixed(2);
-                const bottom = 188 + (i % 5) * 9;
-                const col = i % 3 ? "#ffcf8a" : "#ff9a3d";
-                return <span key={i} className="absolute rounded-full" style={{ left: `${x}%`, bottom, width: sz, height: sz, background: col, boxShadow: `0 0 ${5 + sz}px 1px rgba(233,112,52,0.8)`, animation: `jt-spark ${dur}s ease-out ${delay}s infinite` }} />;
-              })}
-            </div>
-          </div>
+          <BurnCeremony
+            text={composeText}
+            title={composeTitle}
+            onBurnt={() => {
+              // Gone from memory as well as the screen.
+              setComposeText("");
+              setComposeTitle("");
+              setSelectedMoods([]);
+              setBurnStage("gone");
+            }}
+            onCancel={() => setBurnStage("idle")}
+          />
         )}
 
         {/* Release screen — "You are released." */}
