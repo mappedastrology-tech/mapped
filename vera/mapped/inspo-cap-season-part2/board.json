@@ -1,0 +1,214 @@
+{
+ "scenes": [
+  {
+   "bg": {
+    "kind": "clip",
+    "clip": "bird-on-ranch-fence",
+    "darken": 0.3
+   },
+   "dur": 3,
+   "note": "a bird on Taylor's ranch fence",
+   "src": "library",
+   "text": {
+    "style": "title",
+    "text": "capricorn season / for every sign, part 2. / read your sun / and your *rising*."
+   },
+   "cut": true
+  },
+  {
+   "bg": {
+    "clip": "bird-on-ranch-fence",
+    "darken": 0.3,
+    "kind": "clip"
+   },
+   "cut": true,
+   "dur": 4,
+   "note": "same shot continues",
+   "src": "library",
+   "text": {
+    "style": "screen",
+    "y": 520,
+    "big": "capricorn season starts monday, december 21."
+   }
+  },
+  {
+   "bg": {
+    "clip": "big-sur-waves",
+    "darken": 0.35,
+    "kind": "clip"
+   },
+   "cut": true,
+   "dur": 4,
+   "note": "waves below the cliffs at big sur",
+   "src": "library",
+   "text": {
+    "style": "screen",
+    "y": 520,
+    "big": "capricorn is the sign of long-term work, responsibility and finishing what you start."
+   }
+  },
+  {
+   "bg": {
+    "clip": "clouds-over-fence",
+    "darken": 0.35,
+    "kind": "clip"
+   },
+   "cut": true,
+   "dur": 5,
+   "note": "clouds over the fence",
+   "src": "library",
+   "text": {
+    "style": "screen",
+    "y": 520,
+    "big": "wherever it lands in your life, that area gets more serious for the next month."
+   }
+  },
+  {
+   "bg": {
+    "clip": "ranch-meadow-oaks",
+    "darken": 0.3,
+    "kind": "clip",
+    "from": 1.2
+   },
+   "cut": true,
+   "dur": 5,
+   "note": "the meadow and oaks",
+   "src": "library",
+   "text": {
+    "style": "screen",
+    "y": 520,
+    "big": "your rising sign is the line on the far left of your chart, marked asc."
+   }
+  },
+  {
+   "bg": {
+    "clip": "woodpile-shed",
+    "darken": 0.45,
+    "kind": "clip"
+   },
+   "cut": true,
+   "dur": 5,
+   "note": "firewood stacked by the shed",
+   "src": "library",
+   "text": {
+    "style": "screen",
+    "y": 520,
+    "big": "libra: capricorn lands in your home and family.",
+    "label": "libra",
+    "small": "this is where you finally fix the thing at home you keep putting off."
+   }
+  },
+  {
+   "bg": {
+    "clip": "lit-path-night",
+    "darken": 0.45,
+    "kind": "clip"
+   },
+   "cut": true,
+   "dur": 5,
+   "note": "a lit path at night",
+   "src": "library",
+   "text": {
+    "style": "screen",
+    "y": 520,
+    "big": "scorpio: capricorn lands in how you talk and where you go every week.",
+    "label": "scorpio",
+    "small": "this is where you say the thing plainly and finish the conversations you started."
+   }
+  },
+  {
+   "bg": {
+    "clip": "envelopes-counter",
+    "darken": 0.45,
+    "kind": "clip"
+   },
+   "cut": true,
+   "dur": 5,
+   "note": "envelopes and a calculator on the counter",
+   "src": "library",
+   "text": {
+    "style": "screen",
+    "y": 520,
+    "big": "sagittarius: capricorn lands in your money.",
+    "label": "sagittarius",
+    "small": "this is where you look at what you spend and decide what's actually worth it."
+   }
+  },
+  {
+   "bg": {
+    "clip": "mountain-goat-ledge",
+    "darken": 0.45,
+    "kind": "clip"
+   },
+   "cut": true,
+   "dur": 5,
+   "note": "a mountain goat climbing a ledge",
+   "src": "library",
+   "text": {
+    "style": "screen",
+    "y": 520,
+    "big": "capricorn: it's your season, so capricorn lands on you.",
+    "label": "capricorn",
+    "small": "this is a good month to set the goals you'll keep all year."
+   }
+  },
+  {
+   "bg": {
+    "clip": "armchair-rainy-window",
+    "darken": 0.45,
+    "kind": "clip"
+   },
+   "cut": true,
+   "dur": 5,
+   "note": "an empty armchair by a rainy window",
+   "src": "library",
+   "text": {
+    "style": "screen",
+    "y": 520,
+    "big": "aquarius: capricorn lands in rest and the things you keep to yourself.",
+    "label": "aquarius",
+    "small": "this is where you rest more and finish something quietly before you share it."
+   }
+  },
+  {
+   "bg": {
+    "clip": "bluebirds-garden-fence",
+    "darken": 0.45,
+    "kind": "clip"
+   },
+   "cut": true,
+   "dur": 5,
+   "note": "bluebirds on the garden fence",
+   "src": "library",
+   "text": {
+    "style": "screen",
+    "y": 520,
+    "big": "pisces: capricorn lands in your friends and groups.",
+    "label": "pisces",
+    "small": "this is where you figure out which friendships you want to keep building."
+   }
+  },
+  {
+   "bg": {
+    "kind": "glyphs",
+    "signs": [
+     "aries",
+     "taurus",
+     "gemini",
+     "cancer",
+     "leo",
+     "virgo"
+    ]
+   },
+   "dur": 4.5,
+   "note": "symbols for aries through virgo",
+   "src": "free",
+   "text": {
+    "big": "aries through virgo are in part 1. which part of your life did it land in?",
+    "style": "screen",
+    "y": 1420
+   },
+   "cut": true
+  }
+ ]
+}
