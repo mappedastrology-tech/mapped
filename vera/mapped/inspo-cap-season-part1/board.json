@@ -3,74 +3,81 @@
   {
    "bg": {
     "kind": "clip",
-    "clip": "frost-fence-dawn",
-    "darken": 0.35
+    "clip": "ranch-trailer-pan",
+    "darken": 0.3
    },
    "dur": 3,
-   "note": "frost on the ranch fence at dawn",
+   "note": "Taylor's ranch, trailer under the oaks",
    "src": "library",
    "text": {
     "style": "title",
     "text": "capricorn season / for every sign, part 1. / read your sun / and your *rising*."
-   }
+   },
+   "cut": true
   },
   {
    "bg": {
-    "kind": "constellation",
-    "sign": "capricorn"
+    "kind": "clip",
+    "clip": "ranch-trailer-pan",
+    "darken": 0.3
    },
    "dur": 4,
-   "note": "capricorn constellation drawing in",
+   "note": "same shot continues",
    "src": "free",
    "text": {
     "big": "capricorn season starts monday, december 21.",
     "style": "screen",
     "y": 520
-   }
+   },
+   "cut": true
   },
   {
    "bg": {
     "kind": "clip",
-    "clip": "woodpile-shed",
-    "darken": 0.45
+    "clip": "ranch-trailer-pan",
+    "darken": 0.35
    },
    "dur": 5,
-   "note": "a finished woodpile by the shed",
+   "note": "same shot continues",
    "src": "library",
    "text": {
     "big": "capricorn is the sign of long-term work, responsibility and finishing what you start.",
     "style": "screen",
     "y": 520
-   }
+   },
+   "cut": true
   },
   {
    "bg": {
     "kind": "clip",
-    "clip": "mountain-goat-ledge",
-    "darken": 0.5
+    "clip": "ranch-trailer-pan",
+    "darken": 0.35
    },
    "dur": 5,
-   "note": "goat climbing a steep ledge",
+   "note": "same shot continues",
    "src": "library",
    "text": {
     "big": "wherever it lands in your life, that area gets more serious for the next month.",
     "style": "screen",
     "y": 520
-   }
+   },
+   "cut": true
   },
   {
    "bg": {
     "kind": "clip",
-    "clip": "sunrise-left-horizon"
+    "clip": "oaks-trailer-mower",
+    "darken": 0.3
    },
    "dur": 5,
-   "note": "sunrise on the left horizon",
+   "note": "the oaks, another of Taylor's videos",
    "src": "library",
    "text": {
     "big": "your rising sign is the line on the far left of your chart, marked asc.",
     "style": "screen",
-    "y": 1420
-   }
+    "y": 520
+   },
+   "cut": true
   },
   {
    "bg": {
@@ -87,7 +94,8 @@
     "small": "this is where you get serious about your goals, and people notice who follows through.",
     "style": "screen",
     "y": 520
-   }
+   },
+   "cut": true
   },
   {
    "bg": {
@@ -104,7 +112,8 @@
     "small": "this is where a vague wish needs a plan, like a trip you book or a class you finish.",
     "style": "screen",
     "y": 520
-   }
+   },
+   "cut": true
   },
   {
    "bg": {
@@ -121,7 +130,8 @@
     "small": "this is where you sort out who owes what and get the split written down.",
     "style": "screen",
     "y": 520
-   }
+   },
+   "cut": true
   },
   {
    "bg": {
@@ -138,7 +148,8 @@
     "small": "this is where you work out what you and one other person each owe the other.",
     "style": "screen",
     "y": 520
-   }
+   },
+   "cut": true
   },
   {
    "bg": {
@@ -155,7 +166,8 @@
     "small": "this is where small habits you repeat start to matter more than big plans.",
     "style": "screen",
     "y": 520
-   }
+   },
+   "cut": true
   },
   {
    "bg": {
@@ -173,7 +185,8 @@
     "small": "this is where you decide what is actually worth your free time.",
     "style": "screen",
     "y": 520
-   }
+   },
+   "cut": true
   },
   {
    "bg": {
@@ -194,7 +207,8 @@
     "big": "follow for part 2 tomorrow, which covers libra through pisces.",
     "style": "screen",
     "y": 1420
-   }
+   },
+   "cut": true
   }
  ]
 }

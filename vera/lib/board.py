@@ -59,7 +59,7 @@ def load_clip(path):
 
 def clip_frame(path, t, zoom=1.0):
     arr, fps = load_clip(path)
-    i = max(0, min(len(arr) - 1, int(t * fps)))
+    i = max(0, min(len(arr) - 1, int(t * fps + 1e-6)))
     fr = Image.fromarray(arr[i])
     sc = max(W / fr.width, H / fr.height) * zoom
     im = fr.resize((int(fr.width * sc), int(fr.height * sc)), Image.LANCZOS)
@@ -155,7 +155,7 @@ class Board:
         s = self.sc[k]; b = s.get('bg', {'kind': 'stars'}); lt = t - self.starts[k]; kind = b.get('kind', 'stars')
         if kind == 'clip':
             path, a, frm, speed = self.cliprun[k]
-            im = clip_frame(path, frm + (t - a) * speed, 1.0 + 0.01 * (t - a))
+            im = clip_frame(path, frm + (t - a) * speed, 1.0 if self.sc[k].get('cut') else 1.0 + 0.01 * (t - a))
         elif kind == 'galaxy':
             im = galaxy.render(t, 30).convert('RGBA')
         elif kind == 'numbers':
@@ -205,7 +205,7 @@ class Board:
         k = max(i for i, s0 in enumerate(self.starts) if s0 <= t + 1e-9)
         im = self.text(k, self.bg(k, t), t)
         end = self.starts[k] + float(self.sc[k]['dur'])
-        if k + 1 < len(self.sc) and t > end - 0.3:
+        if k + 1 < len(self.sc) and t > end - 0.3 and not self.sc[k].get('cut'):
             nxt = self.text(k + 1, self.bg(k + 1, end), end)
             im = Image.blend(im, nxt, ease((t - end + 0.3) / 0.3))
         return im
