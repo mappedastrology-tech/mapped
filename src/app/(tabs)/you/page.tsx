@@ -11,6 +11,7 @@
  * Contradiction warnings for conflicting placements.
  */
 
+import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import ChartWheel, { SIGN_NAMES } from "@/components/ChartWheel";
@@ -1183,7 +1184,7 @@ export default function YouTab() {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
         // Grab the user's actual name from their account
-        const metaName = session.user.user_metadata?.name || null;
+        const metaName = chosenNameOf(session.user);
         if (metaName) setAccountName(metaName);
 
         const { data } = await supabase

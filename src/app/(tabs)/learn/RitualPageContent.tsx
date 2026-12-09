@@ -14,6 +14,7 @@
  * All colors use CSS custom properties for light/dark theme support.
  */
 
+import { chosenNameOf } from "@/lib/chosenName";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import {
   getDailyEnergy,
@@ -868,7 +869,7 @@ export default function RitualPageContent() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.user) return;
-        let name: string | null = firstNameOf(session.user.user_metadata?.name);
+        let name: string | null = firstNameOf(chosenNameOf(session.user));
         if (!name) {
           const { data: chart } = await supabase.from("charts").select("name").eq("user_id", session.user.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
           name = firstNameOf(chart?.name);

@@ -13,6 +13,7 @@
  * All celestial elements expand inline with detailed meaning.
  */
 
+import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSheetDismiss } from "@/lib/useSheetDismiss";
@@ -472,7 +473,7 @@ export default function HomeTab() {
         if (session?.user) {
           setCurrentUserId(session.user.id);
           // Prefer the account name (set during sign-up) over the chart subject name
-          const accountName = session.user.user_metadata?.name || null;
+          const accountName = chosenNameOf(session.user);
 
           const { data: profile, error: profileErr } = await supabase
             .from("profiles")

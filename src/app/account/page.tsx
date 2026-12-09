@@ -8,6 +8,7 @@
  * Reset mode: Set a new password after clicking email reset link
  */
 
+import { chosenNameOf } from "@/lib/chosenName";
 import { Suspense, useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -2260,7 +2261,15 @@ function AccountPage() {
       if (session?.user) {
         setUserId(session.user.id);
         setEmail(session.user.email || null);
-        setUserName(session.user.user_metadata?.name || null);
+        {
+          const chosen = chosenNameOf(session.user);
+          if (chosen) setUserName(chosen);
+          else {
+            const { data: c } = await supabase.from("charts").select("name").eq("user_id", session.user.id)
+              .order("created_at", { ascending: false }).limit(1).maybeSingle();
+            setUserName(c?.name || null);
+          }
+        }
         {
           const providers: string[] =
             (session.user.app_metadata?.providers as string[] | undefined) ??
@@ -2348,7 +2357,7 @@ function AccountPage() {
         if (data.user) {
           setUserId(data.user.id);
           setEmail(data.user.email || null);
-          setUserName(data.user.user_metadata?.name || null);
+          setUserName(chosenNameOf(data.user));
           const stored = sessionStorage.getItem("chartResult");
           if (stored) {
             const chartData = JSON.parse(stored);
@@ -2456,7 +2465,8 @@ function AccountPage() {
   async function handleUpdateName(newName: string): Promise<string | null> {
     try {
       const { error } = await supabase.auth.updateUser({
-        data: { name: newName },
+        // preferred_name survives Google/Apple rewriting `name` on sign-in.
+        data: { name: newName, preferred_name: newName },
       });
       if (error) throw error;
       // Also update the profiles table
