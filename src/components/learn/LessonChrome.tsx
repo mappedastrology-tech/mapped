@@ -87,8 +87,8 @@ export function LessonProgressHeader({
 /**
  * Centred eyebrow + screen title.
  *
- * The title is uppercased because --font-display is JS Chanok, which has no
- * lowercase. Mixed-case serif text on these screens uses --font-serif-lib.
+ * The title is set in --font-display (Instrument Serif). Mixed-case serif text
+ * on these screens uses --font-serif-lib.
  */
 export function LessonTitle({
   eyebrow,
@@ -274,7 +274,7 @@ export function FeedbackPanel({ correct, children }: { correct: boolean; childre
 
 export type OptionState = "idle" | "correct" | "wrong" | "dimmed";
 
-/** One answer row. Bodoni, because the text is mixed case. */
+/** One answer row, in the mixed-case reading serif (--font-serif-lib). */
 export function OptionRow({
   state, selected, onClick, children, disabled,
 }: {

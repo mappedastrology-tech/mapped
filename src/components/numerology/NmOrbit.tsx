@@ -29,7 +29,7 @@ export default function NmOrbit({
   const token = (x: number, y: number, t: Token) => (
     <g>
       <circle cx={x} cy={y} r={34} fill="#181F30" stroke="#c9a961" strokeWidth={1.1} strokeOpacity={0.55} />
-      <text x={x} y={y - 6} textAnchor="middle" dominantBaseline="central" fontFamily="Bodoni Moda, serif" fontSize={23} fill="#e8dfc4">
+      <text x={x} y={y - 6} textAnchor="middle" dominantBaseline="central" fontFamily="Instrument Serif, Georgia, serif" fontSize={23} fill="#e8dfc4">
         {t.num}
       </text>
       <text x={x} y={y + 11} textAnchor="middle" dominantBaseline="central" fontSize={6.3} letterSpacing="0.1em" fill={t.master ? "#d4a13a" : "#c9a961"} opacity={0.92}>
@@ -90,7 +90,7 @@ export default function NmOrbit({
         <circle cx="150" cy="150" r="63" fill="url(#nmCenter)" stroke="#c9a961" strokeWidth="1.6" strokeOpacity="0.7" filter="url(#nmGlow)" />
         <circle cx="150" cy="150" r="63" fill="none" stroke="#c9a961" strokeWidth="0.6" strokeOpacity="0.4" />
         <circle cx="150" cy="150" r="55" fill="none" stroke="#c9a961" strokeWidth="0.5" strokeOpacity="0.22" />
-        <text x="150" y="145" textAnchor="middle" dominantBaseline="central" fontFamily="Bodoni Moda, serif" fontWeight="500" fontSize="80" fill="url(#nmNum)">
+        <text x="150" y="145" textAnchor="middle" dominantBaseline="central" fontFamily="Instrument Serif, Georgia, serif" fontWeight="500" fontSize="80" fill="url(#nmNum)">
           {lifePath}
         </text>
         <text x="150" y="198" textAnchor="middle" dominantBaseline="central" fontSize="8.5" letterSpacing="0.26em" fill="#c9a961">
