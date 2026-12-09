@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+@font-face { font-family: 'Instrument Serif'; src: url('/fonts/instrument-serif-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('/fonts/instrument-serif-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+
 /* Hide scrollbar for date wheel and similar horizontal scrollers */
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
@@ -7,7 +10,7 @@
 /*
   Mapped — Design System Color Palette
 
-  NIGHT MODE (default): Near-black canvas (#0e0a14), cream content, plum/forest/oxblood accents.
+  NIGHT MODE (default): Near-black canvas (#14110E), cream content, plum/forest/oxblood accents.
   DAY MODE: Cream canvas (#f5f0e1), dark content, plum/forest accent cards.
 
   Color encodes meaning:
@@ -35,7 +38,7 @@
      in it must also be uppercase; mixed-case serif text (card titles, option
      rows, path node labels, reference names) asks for --font-serif-lib
      instead, which is what this surface used to give everything. */
-  --font-serif-lib: "Bodoni Moda", "Playfair Display", Georgia, serif;
+  --font-serif-lib: "Instrument Serif", Georgia, serif;
   --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
   font-family: var(--font-body);
 
@@ -115,11 +118,11 @@
      a faint halo on near-black. The tile gives that edge something lit to sit
      against. Warmer and lighter than a card on purpose. */
   --sign-plate-tile: rgba(244, 236, 214, 0.11);
-  --background: #0e0a14;
-  --background-card: #2a1f35;
-  --background-card-hover: #352845;
-  --background-elevated: #1a1420;
-  --background-hero: linear-gradient(135deg, #1a1420, #0e0a14);
+  --background: #14110E;
+  --background-card: #221C16;
+  --background-card-hover: #2C251D;
+  --background-elevated: #1A1612;
+  --background-hero: linear-gradient(135deg, #1A1612, #14110E);
 
   /* --card / --soft: aliases, and a rescue.
      Both names belong to the marketing/web shell, where they are defined on
@@ -138,30 +141,30 @@
   /* Dolly's own two bubbles.
      Her bubble is dark plum in BOTH themes by design, so the cream text on it
      is correct everywhere. The reader's bubble was var(--lavender), which is
-     pale in dark but #6a4a90 in light — a dark purple, sitting on cream
+     pale in dark but #3A4A78 in light — a dark purple, sitting on cream
      opposite a dark plum. Two dark bubbles, and the only thing telling you
      who said what was which side of the screen it was on. Light gets a pale
      bubble instead, so the pair reads at a glance in both themes. */
   --dl-you-bg: var(--lavender);
-  --dl-you-ink: #161022;
+  --dl-you-ink: #14110E;
   --dl-you-border: transparent;
   /* Where a line of a reading came from: the chart, the live sky, or a card
      they pulled. Three genuinely different hues — chart was --journal-accent
-     (#b8a4e0) and sky was --lavender (#B8A0D2), which are the same colour to
+     (#C9A961) and sky was --lavender (#9AA6C8), which are the same colour to
      the eye, and card pointed at --rose, a token that is not defined
      anywhere and so always fell through to a hardcoded pink. */
   --dl-src-chart: #c9a961;
-  --dl-src-sky: #B8A0D2;
+  --dl-src-sky: #9AA6C8;
   --dl-src-card: #d99b7a;
 
-  --foreground: #e8dfc4;
+  --foreground: #EDE6D6;
   --foreground-secondary: #c4b8a0;
   --foreground-muted: #988b78;
-  --foreground-faint: #978a76; /* was #807460: 3.41:1 on --background-card (#2a1f35), used for real copy (durations, captions, labels). Now 4.62 on the card, 5.79 on the page. */
+  --foreground-faint: #978a76; /* was #807460: 3.41:1 on --background-card (#221C16), used for real copy (durations, captions, labels). Now 4.62 on the card, 5.79 on the page. */
   --foreground-ghost: #3d3428;
 
   /* Text on dark card backgrounds (light) */
-  --foreground-on-card: #e8dfc4;
+  --foreground-on-card: #EDE6D6;
   --foreground-on-card-muted: #c4b8a0;
   --foreground-on-card-faint: #8a7d6b;
 
@@ -169,21 +172,21 @@
   --brass: #c9a961;
   --brass-light: #d4b878;
   --brass-dark: #a88a40;
-  --plum: #4a2540;
-  --plum-deep: #1f1730;
-  --plum-light: #6a3a60;
+  --plum: #2C2216;
+  --plum-deep: #1A1612;
+  --plum-light: #4A3B2A;
 
   /* Moon-phase glyphs (almanac week strip + lunar calendar) */
-  --moon-lit: #e8dfc4;
-  --moon-shadow: #1a1426;
+  --moon-lit: #EDE6D6;
+  --moon-shadow: #14110E;
   --moon-ring: rgba(201, 169, 97, 0.3);
-  --oxblood: #5a1f1a;
+  --oxblood: #7A3028;
   --oxblood-deep: #4a1a18;
   --oxblood-brick: #3a1a18;
   --oxblood-light: #7a3028;
-  --forest: #2d4029;
-  --forest-dark: #1a2818;
-  --forest-light: #3d5838;
+  --forest: #3E5528;
+  --forest-dark: #263319;
+  --forest-light: #5A7A3A;
   --sage: #5a7a3a;
   --sage-light: #6a8a4a;
   --navy: #1a2548;
@@ -193,27 +196,27 @@
   --terracotta: var(--brass);
   --terracotta-text: #3d2415;
   /* Text ON a brass button — dark ink on light gold, about 8:1. */
-  --on-brass: #1a1420;
+  --on-brass: #1A1612;
   --terracotta-bg: var(--plum-deep);
   --terracotta-light: var(--brass-light);
   --amber: var(--brass);
   --amber-light: var(--brass-light);
   --sage-bg: var(--forest-dark);
-  --lavender: #B8A0D2;
-  --lavender-light: #CDBAE0;
+  --lavender: #9AA6C8;
+  --lavender-light: #B4BDD8;
   --lavender-bg: var(--plum-deep);
 
-  --cream: #f0e6d2;
+  --cream: #EDE6D6;
   --surface: var(--plum-deep);
-  --surface-mid: #2a2030;
+  --surface-mid: #2A231C;
   --rust: var(--oxblood);
   --rust-light: var(--oxblood-light);
-  --ink: #e8dfc4;
-  --paper: #0e0a14;
-  --paper-deep: #1a1420;
+  --ink: #EDE6D6;
+  --paper: #14110E;
+  --paper-deep: #1A1612;
 
-  --border: #2a2030;
-  --border-strong: #3d3040;
+  --border: #2A231C;
+  --border-strong: #3D3428;
   --border-card: rgba(106, 58, 96, 0.5);
   --border-accent: var(--brass);
 
@@ -223,7 +226,7 @@
   --tag-green-text: var(--sage-strong); /* sage-light measured 3.93:1 on --sage-bg and 3.54 on cards; sage-strong 5.35 / 5.41 */
 
   --btn-primary-bg: var(--brass);
-  --btn-primary-text: #1a1420;
+  --btn-primary-text: #1A1612;
   --btn-secondary-bg: var(--plum);
   --btn-secondary-text: var(--cream);
 
@@ -247,7 +250,7 @@
   --dont-accent: var(--brass-light);
 
   /* Chart Insights cards (dark-mode variant of the light accent-card format) */
-  --insight-card: #241b30;
+  --insight-card: #201A14;
   --insight-ink: #efe7d4;
   --insight-body: #d8cebb;
   --insight-muted: #9b8f7c;
@@ -260,8 +263,8 @@
   --hold: #b5654a;
 
   /* Journal accent pair — night lavender fill + dark ink on it */
-  --journal-accent: #b8a4e0;
-  --journal-on-accent: #161022;
+  --journal-accent: #C9A961;
+  --journal-on-accent: #14110E;
 
   /* Journal entry-type palette (ritual / tarot / prompt / heavy) */
   --type-ritual: #9aa2c8;
@@ -272,33 +275,33 @@
 
 /* ═══ NIGHT MODE (explicit — matches :root) ═══ */
 [data-theme="dark"] {
-  --background: #0e0a14;
-  --background-card: #2a1f35;
-  --background-card-hover: #352845;
-  --background-elevated: #1a1420;
-  --background-hero: linear-gradient(135deg, #1a1420, #0e0a14);
+  --background: #14110E;
+  --background-card: #221C16;
+  --background-card-hover: #2C251D;
+  --background-elevated: #1A1612;
+  --background-hero: linear-gradient(135deg, #1A1612, #14110E);
   --card: var(--background-elevated);
   --soft: rgba(255, 255, 255, 0.05);
   /* Dolly's own two bubbles.
      Her bubble is dark plum in BOTH themes by design, so the cream text on it
      is correct everywhere. The reader's bubble was var(--lavender), which is
-     pale in dark but #6a4a90 in light — a dark purple, sitting on cream
+     pale in dark but #3A4A78 in light — a dark purple, sitting on cream
      opposite a dark plum. Two dark bubbles, and the only thing telling you
      who said what was which side of the screen it was on. Light gets a pale
      bubble instead, so the pair reads at a glance in both themes. */
   --dl-you-bg: var(--lavender);
-  --dl-you-ink: #161022;
+  --dl-you-ink: #14110E;
   --dl-you-border: transparent;
   /* Where a line of a reading came from: the chart, the live sky, or a card
      they pulled. Three genuinely different hues — chart was --journal-accent
-     (#b8a4e0) and sky was --lavender (#B8A0D2), which are the same colour to
+     (#C9A961) and sky was --lavender (#9AA6C8), which are the same colour to
      the eye, and card pointed at --rose, a token that is not defined
      anywhere and so always fell through to a hardcoded pink. */
   --dl-src-chart: #c9a961;
-  --dl-src-sky: #B8A0D2;
+  --dl-src-sky: #9AA6C8;
   --dl-src-card: #d99b7a;
 
-  --foreground: #e8dfc4;
+  --foreground: #EDE6D6;
   --foreground-secondary: #c4b8a0;
   --foreground-muted: #988b78;
   --foreground-faint: #978a76; /* see :root */
@@ -307,16 +310,16 @@
   --brass: #c9a961;
   --brass-light: #d4b878;
   --brass-dark: #a88a40;
-  --plum: #4a2540;
-  --plum-deep: #1f1730;
-  --plum-light: #6a3a60;
-  --oxblood: #5a1f1a;
+  --plum: #2C2216;
+  --plum-deep: #1A1612;
+  --plum-light: #4A3B2A;
+  --oxblood: #7A3028;
   --oxblood-deep: #4a1a18;
   --oxblood-brick: #3a1a18;
   --oxblood-light: #7a3028;
-  --forest: #2d4029;
-  --forest-dark: #1a2818;
-  --forest-light: #3d5838;
+  --forest: #3E5528;
+  --forest-dark: #263319;
+  --forest-light: #5A7A3A;
   --sage: #5a7a3a;
   --sage-light: #6a8a4a;
   --navy: #1a2548;
@@ -325,31 +328,31 @@
   --terracotta: var(--brass);
   --terracotta-text: #3d2415;
   /* Text ON a brass button — dark ink on light gold, about 8:1. */
-  --on-brass: #1a1420;
+  --on-brass: #1A1612;
   --terracotta-bg: var(--plum-deep);
   --terracotta-light: var(--brass-light);
   --amber: var(--brass);
   --amber-light: var(--brass-light);
   --sage-bg: var(--forest-dark);
-  --lavender: #B8A0D2;
-  --lavender-light: #CDBAE0;
+  --lavender: #9AA6C8;
+  --lavender-light: #B4BDD8;
   --lavender-bg: var(--plum-deep);
 
-  --cream: #f0e6d2;
+  --cream: #EDE6D6;
   --surface: var(--plum-deep);
-  --surface-mid: #2a2030;
+  --surface-mid: #2A231C;
   --rust: var(--oxblood);
   --rust-light: var(--oxblood-light);
-  --ink: #e8dfc4;
-  --paper: #0e0a14;
-  --paper-deep: #1a1420;
+  --ink: #EDE6D6;
+  --paper: #14110E;
+  --paper-deep: #1A1612;
 
-  --foreground-on-card: #e8dfc4;
+  --foreground-on-card: #EDE6D6;
   --foreground-on-card-muted: #c4b8a0;
   --foreground-on-card-faint: #8a7d6b;
 
-  --border: #2a2030;
-  --border-strong: #3d3040;
+  --border: #2A231C;
+  --border-strong: #3D3428;
   --border-card: rgba(106, 58, 96, 0.5);
   --border-accent: var(--brass);
 
@@ -359,7 +362,7 @@
   --tag-green-text: var(--sage-strong);
 
   --btn-primary-bg: var(--brass);
-  --btn-primary-text: #1a1420;
+  --btn-primary-text: #1A1612;
   --btn-secondary-bg: var(--plum);
   --btn-secondary-text: var(--cream);
 
@@ -375,22 +378,22 @@
   --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 
   /* Learning Library — design-specific surfaces (no existing equivalent) */
-  --lib-plum: #41213a;                    /* raised plum panel */
+  --lib-plum: #2C2216;                    /* raised plum panel */
   --lib-surface: #15101c;                 /* recessed tile / search field */
   --lib-track: rgba(255, 255, 255, 0.07); /* progress tracks, subtle fills */
   --lib-soft: rgba(255, 255, 255, 0.05);  /* faint chips / dividers */
   --lib-orb-text: #281320;                /* number on the bright gold orb */
-  --lib-on-plum: #f0e6d2;                 /* text on always-dark plum surfaces */
+  --lib-on-plum: #EDE6D6;                 /* text on always-dark plum surfaces */
 
   /* Learn redesign surfaces. --lib-page and --lib-card exist so the Library
      can sit on a slightly different cream from the rest of the app in light
      mode (cards need to read as separate objects) without moving the global
      --background. In dark mode they simply track the app. */
-  --lib-page: #0e0a14;                    /* page behind the felt */
+  --lib-page: #14110E;                    /* page behind the felt */
   --lib-card: #1c1526;                    /* raised card surface */
   --lib-card-border: rgba(201, 169, 97, 0.2);
   --lib-card-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-  --lib-ink: #f0e6d2;                     /* primary text on cards */
+  --lib-ink: #EDE6D6;                     /* primary text on cards */
   --lib-body: #c4b8a0;                    /* secondary text */
   --lib-muted: #988b78;                   /* tertiary / captions */
   --lib-rule: rgba(201, 169, 97, 0.1);    /* hairline after section labels */
@@ -399,7 +402,7 @@
 
   /* The info panels stay dark plum in BOTH themes — unlike --lib-plum, which
      becomes lavender in light mode. Separate token so neither has to bend. */
-  --lib-plum-island: #41213a;
+  --lib-plum-island: #2C2216;
 
   /* Gauge fill gradient start, and the hairlines flanking the LEARN wordmark. */
   --lib-gauge-from: #a88a40;
@@ -434,8 +437,8 @@
   --hold: #b5654a;
 
   /* Journal accent pair — night lavender fill + dark ink on it */
-  --journal-accent: #b8a4e0;
-  --journal-on-accent: #161022;
+  --journal-accent: #C9A961;
+  --journal-on-accent: #14110E;
 
   /* Journal entry-type palette (ritual / tarot / prompt / heavy) */
   --type-ritual: #9aa2c8;
@@ -450,11 +453,11 @@
   /* Light theme: the page is already close to the paper the plates were
      painted on, so the tile only needs to read as a surface, not rescue an edge. */
   --sign-plate-tile: rgba(74, 37, 64, 0.05);
-  --background: #f5f0e1;
+  --background: #EDE6D6;
   --background-card: #ffffff;
   --background-card-hover: #f0ebe0;
   --background-elevated: #ffffff;
-  --background-hero: linear-gradient(135deg, #f5f0e1, #ece5d4);
+  --background-hero: linear-gradient(135deg, #EDE6D6, #E4DCC9);
   --card: var(--background-elevated);
   --soft: rgba(74, 37, 64, 0.045);
   --dl-you-bg: #ffffff;
@@ -463,7 +466,7 @@
   /* Darkened for cream. The on-plum chips keep the bright set above, because
      Dolly's bubble is dark plum in BOTH themes. */
   --dl-src-chart: #8a6a1f;
-  --dl-src-sky: #6a4a90;
+  --dl-src-sky: #1A2548;
   --dl-src-card: #a04b3a;
 
   --foreground: #1a1815;
@@ -480,22 +483,22 @@
   --brass: #7e6526;
   --brass-light: #c9a961;
   --brass-dark: #8a7030;
-  --plum: #4a2540;
-  --plum-deep: #3a1830;
-  --plum-light: #6a3a60;
+  --plum: #2C2216;
+  --plum-deep: #1A1612;
+  --plum-light: #4A3B2A;
   --lib-on-plum: #f0e6d2;                 /* text on always-dark plum surfaces (cream in both themes) */
 
   /* Moon-phase glyphs (almanac week strip + lunar calendar) */
   --moon-lit: #e7c573;
   --moon-shadow: #cabfa4;
   --moon-ring: rgba(154, 115, 34, 0.38);
-  --oxblood: #5a1f1a;
+  --oxblood: #7A3028;
   --oxblood-deep: #4a1a18;
   --oxblood-brick: #3a1a18;
   --oxblood-light: #7a3028;
-  --forest: #2d4029;
+  --forest: #3E5528;
   --forest-dark: #1a2818;
-  --forest-light: #3d5838;
+  --forest-light: #5A7A3A;
   /* Deepened for day mode: the old sage (#5a7a3a) was a muddy, low-contrast
      green on the cream page (earth-sign labels, etc). Placement cards remap
      --sage to cream separately, so this only affects on-cream text. */
@@ -514,18 +517,18 @@
   --amber: var(--brass);
   --amber-light: var(--brass-light);
   --sage-bg: #eef5e8;
-  --lavender: #6a4a90;
-  --lavender-light: #8060a8;
-  --lavender-bg: #f0eaf5;
+  --lavender: #1A2548;
+  --lavender-light: #3A4A78;
+  --lavender-bg: #E8E3D5;
 
-  --cream: #f5f0e1;
+  --cream: #EDE6D6;
   --surface: #f0ebe0;
   --surface-mid: #e8e0d0;
   --rust: var(--oxblood);
   --rust-light: var(--oxblood-light);
   --ink: #1a1815;
-  --paper: #f5f0e1;
-  --paper-deep: #ece5d4;
+  --paper: #EDE6D6;
+  --paper-deep: #E4DCC9;
 
   --border: #d8d0c0;
   --border-strong: #c0b8a8;
@@ -538,9 +541,9 @@
   --tag-green-text: var(--sage);
 
   --btn-primary-bg: var(--brass);
-  --btn-primary-text: #f5f0e1;
+  --btn-primary-text: #EDE6D6;
   --btn-secondary-bg: var(--plum);
-  --btn-secondary-text: #f5f0e1;
+  --btn-secondary-text: #EDE6D6;
 
   --modal-overlay: rgba(0, 0, 0, 0.3);
   --modal-bg: #ffffff;
@@ -549,18 +552,18 @@
   --icon-thumb-love: #faf0f0;
   --icon-thumb-sage: #eef5e8;
 
-  --moon-card-bg: linear-gradient(135deg, #f0eaf5, #e8e0f0);
+  --moon-card-bg: linear-gradient(135deg, #E8E3D5, #E2DCCB);
   --moon-card-inner: rgba(0, 0, 0, 0.03);
   --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 
   /* Learning Library — design-specific surfaces (light variants) */
-  --lib-plum: #f0eaf5;                   /* soft lavender panel */
+  --lib-plum: #E8E3D5;                   /* soft lavender panel */
   --lib-surface: #ffffff;                /* recessed tile / search field */
   --lib-track: rgba(0, 0, 0, 0.07);      /* progress tracks, subtle fills */
   --lib-soft: rgba(0, 0, 0, 0.045);      /* faint chips / dividers */
-  --lib-orb-text: #3a1830;               /* number on the bright gold orb */
+  --lib-orb-text: #1A1612;               /* number on the bright gold orb */
 
-  /* Learn redesign surfaces — a lighter cream page than the app's #f5f0e1,
+  /* Learn redesign surfaces — a lighter cream page than the app's #EDE6D6,
      with near-white cards so they separate from it. */
   --lib-page: #f7f2e6;
   --lib-card: #fffdf8;
@@ -574,7 +577,7 @@
   --lib-tile-border: 0.55;
 
   /* Pinned dark in light mode too — see the dark block above. */
-  --lib-plum-island: #41213a;
+  --lib-plum-island: #2C2216;
   --sage-bright: #9cc46a;
   --lib-gauge-from: #c9a961;
   --lib-wordmark-rule: rgba(168, 132, 44, 0.5);
@@ -662,9 +665,9 @@
 [data-theme="light"] .placement-card .text-terracotta\/60 { color: #d4b878 !important; }
 [data-theme="light"] .placement-card .text-amber,
 [data-theme="light"] .placement-card .text-amber\/70 { color: #d4b878 !important; }
-[data-theme="light"] .placement-card .text-lavender { color: #b8a0d2 !important; }
+[data-theme="light"] .placement-card .text-lavender { color: #9AA6C8 !important; }
 [data-theme="light"] .placement-card .text-lavender-light,
-[data-theme="light"] .placement-card .text-lavender-light\/70 { color: #cdbae0 !important; }
+[data-theme="light"] .placement-card .text-lavender-light\/70 { color: #B4BDD8 !important; }
 [data-theme="light"] .placement-card-expanded { background: rgba(255, 255, 255, 0.08); }
 [data-theme="light"] .placement-card-expanded .placement-card-text { color: #f5f0e1; }
 [data-theme="light"] .placement-card-expanded .placement-card-text-secondary { color: #d4c8b0; }
@@ -770,29 +773,36 @@
   only matters at exactly the sizes that were getting it wrong.
 
   Tokens:
-  --font-display:  JS Chanok — big block-caps titles ("RITUAL", "YOUR MAP")
+  --font-display:  Instrument Serif — headlines (was JS Chanok)
   --font-heading:  Le Jour Serif — ALL CAPS. The glyphs are capitals whatever
                    case you type, so this is for titles and labels only, never
                    for a sentence. ("Save this reading?" in a dialog came out
                    as SAVE THIS READING?.) There is no text-transform involved
                    and none to remove — use --font-serif for mixed case.
-  --font-serif:    Bodoni Moda — mixed-case elegant titles
+  --font-serif:    Instrument Serif — mixed-case titles; --font-almanac (Bodoni) only for the small almanac line
   --font-script:   Le Jour Script — name accents, italic emphasis flourishes
   --font-editorial: Le Jour Serif — eyebrow caps, transit headlines
-  --font-body:     Georgia — default body copy (.lib-felt and .mp-web surfaces
+  --font-body:     DM Sans — everything you read (.lib-felt and .mp-web surfaces
                    re-override it to DM Sans for their UI text)
 */
 :root {
-  --font-display: 'JS Chanok', 'Bodoni Moda', 'Playfair Display', Georgia, serif;
+  --font-display: 'Instrument Serif', 'Bodoni Moda', Georgia, serif;
   --font-heading: 'Le Jour Serif', 'Playfair Display', Georgia, serif;
-  --font-serif: 'Bodoni Moda', Georgia, serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  /* Bodoni stays only as the small almanac line (moon phase and the like). */
+  --font-almanac: 'Bodoni Moda', Georgia, serif;
   --font-script: 'Le Jour Script', 'Ahsing', 'Snell Roundhand', cursive;
-  --font-body: Georgia, 'Times New Roman', serif;
+  --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
   --font-editorial: 'Le Jour Serif', 'DM Mono', Georgia, serif;
   /* Interface text — names of things, prices, controls. Distinct from
      --font-body (Georgia, for reading) and from the display faces, which are
      all-caps titling fonts and wrong for anything a user has to scan. */
   --font-ui: "DM Sans", system-ui, -apple-system, sans-serif;
+  /* The home greeting stays exactly as Taylor loves it: JS Chanok spaced caps
+     and the Georgia moon line under her name. Don't fold these into the
+     display/body tokens. */
+  --font-greeting: 'JS Chanok', 'Bodoni Moda', Georgia, serif;
+  --font-greeting-line: Georgia, 'Times New Roman', serif;
 }
 
 body {
@@ -839,7 +849,7 @@ body {
 
 /* Dolly user chat bubble — the lavender bubble is light in dark mode and deep
    purple in light mode, so the text color must flip to stay readable. */
-.dl-user-bubble { color: #161022; }
+.dl-user-bubble { color: #14110E; }
 [data-theme="light"] .dl-user-bubble { color: #f5f0e1; }
 
 /* Respect user preference for reduced motion */
@@ -915,8 +925,8 @@ input, select, textarea {
   /* Placement cards are always dark, so the element accent colors must stay
      bright here even in light theme — otherwise the light-theme dark-purple
      lavender/sage renders as dark-on-dark and the sign text is unreadable. */
-  --lavender: #B8A0D2;
-  --lavender-light: #CDBAE0;
+  --lavender: #9AA6C8;
+  --lavender-light: #B4BDD8;
   /* Earth-sign accent: the green (#8aa860) was muddy and hard to read on the
      deep-plum card, so it's rendered as the same readable cream/white as the
      card body text instead of green. */
@@ -1330,7 +1340,7 @@ input, select, textarea {
    panel .mp-night gives everything inside it the night tokens, so it reads the
    same on either page. */
 .mp-web[data-theme="night"], .mp-web .mp-night {
-  --bg:#0b0712; --bg2:#120c1b; --topbar:rgba(15,10,22,0.82); --card:#15101c; --card2:#1a1426;
+  --bg:#0b0712; --bg2:#120c1b; --topbar:rgba(15,10,22,0.82); --card:#15101c; --card2:#14110E;
   --fg:#e8dfc4; --fg2:#c4b8a0; --muted:#988b78;
   /* --faint was #7a6f5c: 4.04:1 on --bg and 3.79:1 on --card, below AA for
      the small text it is used for (footer links, the uppercase eyebrow
@@ -1452,7 +1462,7 @@ input, select, textarea {
   --pf-soft: rgba(255, 255, 255, 0.04);
   --pf-amber: #d4a13a;
   --pf-glow: rgba(201, 169, 97, 0.16);
-  --pf-plum: #4a2540;
+  --pf-plum: #2C2216;
   --pf-plum-fg: #f0e6d2;
   --pf-plum-soft: rgba(240, 230, 210, 0.62);
 }

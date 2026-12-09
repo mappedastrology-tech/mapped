@@ -139,7 +139,7 @@ export default function MoonEventScreen({ onClose, onStartRitual }: MoonEventScr
     // Change meta theme-color to match dark background
     const meta = document.querySelector('meta[name="theme-color"]');
     const prevColor = meta?.getAttribute("content") || "#f0e6d2";
-    if (meta) meta.setAttribute("content", "#0e0a14");
+    if (meta) meta.setAttribute("content", "#14110E");
 
     // Change status bar style for iOS PWA
     const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
@@ -211,7 +211,7 @@ export default function MoonEventScreen({ onClose, onStartRitual }: MoonEventScr
       aria-label="Moon event"
       className="fixed inset-0 z-[60] overflow-y-auto"
       style={{
-        background: "#0e0a14",
+        background: "#14110E",
         color: "#fff",
         paddingTop: "env(safe-area-inset-top)",
       }}

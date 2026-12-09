@@ -798,7 +798,7 @@ export default function HomeTab() {
           <h1 className="flex flex-col items-center" style={{ color: "var(--foreground)" }}>
             <span
               className="text-[32px] leading-[1.1] tracking-[0.14em] uppercase"
-              style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+              style={{ fontFamily: "var(--font-greeting)", fontWeight: 400 }}
             >
               {greeting}.
             </span>
@@ -813,7 +813,7 @@ export default function HomeTab() {
           </h1>
           <p
             className="text-[12px] tracking-[0.08em] mt-2"
-            style={{ fontFamily: "var(--font-body)", color: "var(--foreground)", opacity: 0.72 }}
+            style={{ fontFamily: "var(--font-greeting-line)", color: "var(--foreground)", opacity: 0.72 }}
           >
             {moon.label.toLowerCase()} · moon in {currentMoonSign.full.toLowerCase()}
           </p>
@@ -883,7 +883,7 @@ export default function HomeTab() {
               className="relative rounded-2xl px-5 py-5 mb-8 overflow-hidden"
               style={{
                 background: isNew
-                  ? "linear-gradient(135deg, #1a1528 0%, #0e0a14 100%)"
+                  ? "linear-gradient(135deg, #1a1528 0%, #14110E 100%)"
                   : "linear-gradient(135deg, #2a1f0e 0%, #1a1528 100%)",
                 border: "1px solid rgba(255,255,255,0.08)",
               }}
@@ -1012,7 +1012,7 @@ export default function HomeTab() {
           return (
             <div
               className="relative rounded-2xl px-5 py-5 mb-8 overflow-hidden"
-              style={{ background: "linear-gradient(135deg, #241528 0%, #0e0a14 100%)", border: "1px solid rgba(255,255,255,0.08)" }}
+              style={{ background: "linear-gradient(135deg, #241528 0%, #14110E 100%)", border: "1px solid rgba(255,255,255,0.08)" }}
             >
               <button
                 type="button"

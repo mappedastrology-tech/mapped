@@ -461,7 +461,7 @@ export default function WebLanding() {
 
       {/* ===== CTA BAND ===== */}
       <section style={{ maxWidth: 1240, margin: "0 auto 96px", padding: "0 32px" }}>
-        <div className="mp-night" style={{ position: "relative", overflow: "hidden", borderRadius: 30, padding: "70px 48px", textAlign: "center", background: "linear-gradient(160deg, var(--hero-plum), #1a1426)", border: "1px solid var(--hair)", boxShadow: "0 20px 60px var(--shadow)" }}>
+        <div className="mp-night" style={{ position: "relative", overflow: "hidden", borderRadius: 30, padding: "70px 48px", textAlign: "center", background: "linear-gradient(160deg, var(--hero-plum), #14110E)", border: "1px solid var(--hair)", boxShadow: "0 20px 60px var(--shadow)" }}>
           <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
             {cStars.map((st, i) => <span key={i} style={st} />)}
           </div>

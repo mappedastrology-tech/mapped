@@ -108,7 +108,7 @@ export default function ChartWheelStar({ planets, houses, aspects, ascendant, mi
 
   return (
     <div className="relative mx-auto" style={{ width: 360, maxWidth: "90vw", aspectRatio: "1" }}>
-      <div className="absolute inset-0 rounded-full overflow-hidden" style={{ background: "#4a2540", boxShadow: "0 8px 22px rgba(0,0,0,0.32), inset 0 0 70px rgba(6,10,22,0.55)" }}>
+      <div className="absolute inset-0 rounded-full overflow-hidden" style={{ background: "#2C2216", boxShadow: "0 8px 22px rgba(0,0,0,0.32), inset 0 0 70px rgba(6,10,22,0.55)" }}>
         <svg viewBox="0 0 460 460" className="absolute inset-0 w-full h-full">
           {/* stars */}
           {STARS.map(([x, y, r, op], i) => (
