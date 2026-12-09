@@ -6,7 +6,7 @@ import LegalShell, { LegalH2 } from "@/components/LegalShell";
  * ⚠️ REVIEW BEFORE LAUNCH (with legal counsel):
  *   - Confirm the operating legal entity name (trade name "Mapped") and, if
  *     required in your market, a mailing address. Owner is based in Medina, TX.
- *   - Confirm the children's minimum age for your markets (13 US / 16 EU).
+ *   - Minimum age is 18 everywhere (decided Dec 9 2026), matching the Terms and the sign-up check.
  *   - Verify each named sub-processor is current.
  * This is a solid, app-specific starting draft — not a substitute for legal advice.
  */
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalShell title="Privacy Policy" updated="June 19, 2026">
+    <LegalShell title="Privacy Policy" updated="December 9, 2026">
       <p>
         This Privacy Policy explains how Mapped (&ldquo;Mapped,&rdquo; &ldquo;we,&rdquo; &ldquo;us&rdquo;) collects,
         uses, and protects your information when you use our astrology app and website (the &ldquo;Service&rdquo;).
@@ -28,8 +28,8 @@ export default function PrivacyPage() {
       <LegalH2>Information we collect</LegalH2>
       <p>
         <strong>Account information.</strong> Your email address, a password (stored only in hashed form by our
-        authentication provider), and your name or display name. If you sign in with Google, we receive basic
-        profile information from that provider.
+        authentication provider), and your name or display name. If you sign in with Google or Apple, we receive basic
+        profile information from that provider (your name and email, or the private relay address Apple gives you).
       </p>
       <p>
         <strong>Birth data.</strong> To calculate your birth chart we collect your birth date, birth time, and
@@ -54,6 +54,11 @@ export default function PrivacyPage() {
         confirms those purchases for us. We never see or store your full card number — these companies handle
         payment details directly and share only limited information (such as what you bought and whether a
         subscription is active) with us.
+      </p>
+      <p>
+        <strong>AI usage records.</strong> For each AI request we record which feature it was, when, and how much
+        it cost, so we can apply the usage limits in our Terms. These records hold counts and costs, not what you
+        wrote.
       </p>
       <p>
         <strong>Technical information.</strong> Like most apps, we and our hosting provider automatically receive
@@ -122,7 +127,7 @@ export default function PrivacyPage() {
         &bull; <strong>Stripe</strong> — subscription and payment processing on the web.<br />
         &bull; <strong>Apple and Google</strong> — payment processing for purchases made in the iPhone and Android apps.<br />
         &bull; <strong>RevenueCat</strong> — confirming in-app purchases and keeping them linked to your account.<br />
-        &bull; <strong>Vercel</strong> — application hosting and content delivery.<br />
+        &bull; <strong>Netlify</strong> — application hosting and content delivery.<br />
         &bull; <strong>OpenStreetMap / Nominatim</strong> — converting a city name you search into coordinates.<br />
         &bull; <strong>Email and push delivery</strong> — to send you transactional messages and, if you opt in,
         push notifications.
@@ -134,9 +139,10 @@ export default function PrivacyPage() {
 
       <LegalH2>Cookies and local storage</LegalH2>
       <p>
-        We use essential cookies and your browser&rsquo;s local storage to keep you signed in and to remember
-        your preferences and cached readings. We do not use third-party advertising or cross-site tracking
-        cookies.
+        We use essential cookies and your device&rsquo;s local storage to keep you signed in and to remember
+        your preferences, cached readings, and copies of things like journal entries so the app works quickly and
+        offline. Signing out of a shared device, or deleting your account, clears them. We do not use third-party
+        advertising or cross-site tracking cookies.
       </p>
 
       <LegalH2>Data retention and deletion</LegalH2>
@@ -161,9 +167,10 @@ export default function PrivacyPage() {
 
       <LegalH2>Children</LegalH2>
       <p>
-        The Service is not intended for children under 13 (or the minimum age required in your country, such as 16
-        in parts of the EU). We do not knowingly collect personal information from children under that age. If you
-        believe a child has provided us information, please contact us and we will delete it.
+        Mapped is for adults 18 and over, everywhere. Sign-up will not create an account for a birth date under 18,
+        and Dolly is told to stop and point anyone who says they are under 18 to a trusted adult. We do not
+        knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us
+        information, please contact us and we will delete it.
       </p>
 
       <LegalH2>Security and international transfers</LegalH2>
@@ -185,7 +192,7 @@ export default function PrivacyPage() {
         <a href="mailto:mappedastrology@gmail.com" className="text-terracotta hover:text-terracotta-light transition-colors">
           mappedastrology@gmail.com
         </a>
-        .
+        , or write to Mapped, 170 Mesa Verde Rd, Medina, TX 78055, USA.
       </p>
     </LegalShell>
   );
