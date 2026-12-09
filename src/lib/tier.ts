@@ -170,11 +170,11 @@ export const FEATURES: FeatureDef[] = [
   // Mapped+ features
   { key: "wizard", minTier: "mid", label: "Ritual Wizard", description: "Create personalized rituals guided by your chart and the current sky." },
   { key: "custom_rituals", minTier: "mid", label: "Custom Rituals", description: "Build and save your own rituals to your daily rotation." },
-  { key: "full_transits", minTier: "mid", label: "Full Transits", description: "See all current transits ranked by how strongly they hit your chart." },
+  { key: "full_transits", minTier: "mid", label: "Everything the sky is doing to you", description: "Every planet movement touching your chart right now, most important first, in plain words." },
   // Moved to Complete. Mapped+ gets one person — your partner — with every
   // depth tool pointed at them; Complete is what opens the whole map.
   { key: "multiple_synastry", minTier: "max", label: "Everyone on your map", description: "Add as many people as you like — family, friends, colleagues — not just one." },
-  { key: "astrocartography", minTier: "mid", label: "Astrocartography", description: "See where your planetary lines cross the globe and what they mean for you there." },
+  { key: "astrocartography", minTier: "mid", label: "Your places on the map", description: "Where in the world your planets are strongest, and what each place tends to bring out in you." },
   // Not "Unlimited Dolly — ask as much as you like", which was false, and not
   // a message count either, which is not a thing a subscription advertises
   // and would invite a comparison nobody benefits from. Non-absolute language
@@ -182,28 +182,28 @@ export const FEATURES: FeatureDef[] = [
   { key: "unlimited_dolly", minTier: "mid", label: "Dolly, every day", description: "Ask about your chart, your timing, the people in your life — and she remembers your past conversations. Usage limits apply." },
   { key: "unlimited_pulls", minTier: "mid", label: "Unlimited Pulls", description: "Pull cards as many times as you want each day." },
   { key: "skeptic_mode", minTier: "mid", label: "Skeptic Mode", description: "See the reasoning and tradition behind every interpretation." },
-  { key: "antiscia", minTier: "mid", label: "Antiscia Contacts", description: "Hidden connections between your chart and another person's." },
+  { key: "antiscia", minTier: "mid", label: "Hidden links between two charts", description: "Quieter connections between your chart and someone else's that most apps never show." },
   { key: "deck_purchase", minTier: "mid", label: "Deck Purchases", description: "Buy additional tarot and oracle decks." },
-  { key: "deep_aspects", minTier: "mid", label: "Deep Aspects", description: "Detailed aspect interpretations with context and examples." },
-  { key: "profection_detail", minTier: "mid", label: "Profection Detail", description: "A deeper look at your current annual profection year." },
+  { key: "deep_aspects", minTier: "mid", label: "How your planets get along", description: "Detailed readings of where the planets in your chart work together or pull against each other, with examples." },
+  { key: "profection_detail", minTier: "mid", label: "Your year in depth", description: "A closer look at the planet in charge of your year, from this birthday to the next, and what it asks of you." },
   { key: "bookmarks", minTier: "mid", label: "Bookmarks", description: "Save your favorite reads to come back to." },
   { key: "push_customization", minTier: "mid", label: "Notification Customization", description: "Fine-tune which notifications you receive and when." },
   // Mapped+ features (formerly split across mid/top)
-  { key: "almuten", minTier: "mid", label: "Almuten Figuris", description: "Your chart's soul ruler — a medieval calculation of the most powerful planet." },
-  { key: "zr_timeline", minTier: "mid", label: "Full ZR Timeline", description: "See every zodiacal releasing chapter of your life, past and future." },
-  { key: "triplicity_lords", minTier: "mid", label: "Triplicity Lords", description: "Three planets that rule different thirds of your life." },
-  { key: "fixed_stars", minTier: "mid", label: "Fixed Star Contacts", description: "Ancient stars that touch your personal planets." },
-  { key: "lots_beyond_fortune", minTier: "mid", label: "Arabic Lots", description: "Calculated points beyond Part of Fortune — Spirit, Eros, Necessity." },
-  { key: "planetary_hour_precision", minTier: "mid", label: "Planetary Hour Precision", description: "Wizard outputs timed to the exact planetary hour." },
+  { key: "almuten", minTier: "mid", label: "Your chart's strongest planet", description: "The one planet with the most say in your chart, worked out the way astrologers did it centuries ago." },
+  { key: "zr_timeline", minTier: "mid", label: "The chapters of your life", description: "A timeline of the big chapters of your life, past and future, and which one you are in now." },
+  { key: "triplicity_lords", minTier: "mid", label: "Three planets for three stages", description: "The planets that look after the early, middle and later parts of your life." },
+  { key: "fixed_stars", minTier: "mid", label: "Bright stars in your chart", description: "Famous stars that sit close to your planets, and what each one adds." },
+  { key: "lots_beyond_fortune", minTier: "mid", label: "Points for luck, purpose and love", description: "Extra points in your chart for luck, purpose, desire and the things you can't avoid." },
+  { key: "planetary_hour_precision", minTier: "mid", label: "Rituals timed to the hour", description: "Ritual times set to the hour of the day that suits each one best." },
   { key: "pdf_export", minTier: "mid", label: "PDF Chart Export", description: "Download your full chart as a formatted PDF." },
-  { key: "composite_charts", minTier: "mid", label: "Composite Charts", description: "The merged chart of a relationship — what you create together." },
+  { key: "composite_charts", minTier: "mid", label: "Your relationship's own chart", description: "One chart for the two of you together, showing what you make as a pair." },
   { key: "unlimited_family", minTier: "max", label: "The full family map", description: "Everyone who matters, mapped together, with the patterns that run between them." },
   { key: "unlimited_wizard", minTier: "mid", label: "Rituals on demand", description: "Create a ritual whenever you need one, shaped to your chart and the current sky. Usage limits apply." },
   { key: "voice_memo_wizard", minTier: "mid", label: "Voice Memo Input", description: "Speak your intention to the wizard instead of typing." },
   { key: "multi_day_rituals", minTier: "mid", label: "Multi-Day Sequences", description: "Rituals that span multiple days as a connected practice." },
   { key: "practice_patterns", minTier: "mid", label: "Practice Patterns", description: "See trends and insights across your ritual practice over time." },
   { key: "multiple_moon_practices", minTier: "mid", label: "Multiple Moon Practices", description: "Run more than one moon practice simultaneously." },
-  { key: "birth_time_rectification", minTier: "mid", label: "Birth Time Rectification", description: "Estimate your birth time from life events and physical traits." },
+  { key: "birth_time_rectification", minTier: "mid", label: "Find your birth time", description: "Don't know your birth time? Work out a likely one from big moments in your life." },
 ];
 
 /* ─── Feature gating utilities ─── */
