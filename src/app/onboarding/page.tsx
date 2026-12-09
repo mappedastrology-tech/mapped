@@ -17,6 +17,7 @@
  */
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import { ageOn, latestAdultBirthDate, MIN_AGE } from "@/lib/age";
 import { useRouter } from "next/navigation";
 import CitySearch, { LocationResult } from "@/components/CitySearch";
 import SignPlate from "@/components/SignPlate";
@@ -369,6 +370,15 @@ export default function OnboardingPage() {
       return;
     }
 
+    // Mapped is 18+. Say so at the door, kindly, rather than letting someone
+    // build a chart and an account the terms then say they can't have.
+    const age = ageOn(birthDate);
+    if (age !== null && age < MIN_AGE) {
+      setError(`Mapped is made for adults ${MIN_AGE} and over, so we can\u2019t set up an account with this birth date. If the date is a typo, fix it and try again.`);
+      requestAnimationFrame(() => { document.getElementById("signup-birthdate")?.focus(); });
+      return;
+    }
+
     setIsSubmitting(true);
     setError("");
 
@@ -527,8 +537,20 @@ export default function OnboardingPage() {
       }
 
       if (userId) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await saveChart(userId, result as any);
+        // After Google or Apple, /auth/verify has usually saved this chart
+        // already. Saving again gave the new account two copies of it.
+        const { data: already } = await supabase
+          .from("charts")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("name", result.name)
+          .eq("birth_date", result.birthDate)
+          .limit(1);
+        if (!already?.length) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await saveChart(userId, result as any);
+        }
+        sessionStorage.removeItem("chartResult");
         // Save birth time precision data
         await supabase.from("profiles").update({
           birth_time_precision: timePrecision,
@@ -926,6 +948,7 @@ export default function OnboardingPage() {
                     value={birthDate}
                     onChange={(e) => setBirthDate(e.target.value)}
                     id="signup-birthdate"
+                    max={latestAdultBirthDate()}
                     autoComplete="bday"
                     aria-label="Birth date"
                     className={inputClass}
