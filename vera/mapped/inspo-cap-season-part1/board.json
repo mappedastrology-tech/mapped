@@ -3,11 +3,11 @@
   {
    "bg": {
     "kind": "clip",
-    "clip": "ranch-trailer-pan",
+    "clip": "cloudy-hill-drive",
     "darken": 0.3
    },
    "dur": 3,
-   "note": "Taylor's ranch, trailer under the oaks",
+   "note": "Taylor's drive through the hills",
    "src": "library",
    "text": {
     "style": "title",
@@ -18,11 +18,11 @@
   {
    "bg": {
     "kind": "clip",
-    "clip": "ranch-trailer-pan",
+    "clip": "cloudy-hill-drive",
     "darken": 0.3
    },
    "dur": 4,
-   "note": "same shot continues",
+   "note": "same drive continues",
    "src": "free",
    "text": {
     "big": "capricorn season starts monday, december 21.",
@@ -34,11 +34,11 @@
   {
    "bg": {
     "kind": "clip",
-    "clip": "ranch-trailer-pan",
+    "clip": "clouds-over-fence",
     "darken": 0.35
    },
    "dur": 5,
-   "note": "same shot continues",
+   "note": "clouds over the fence",
    "src": "library",
    "text": {
     "big": "capricorn is the sign of long-term work, responsibility and finishing what you start.",
@@ -50,7 +50,7 @@
   {
    "bg": {
     "kind": "clip",
-    "clip": "ranch-trailer-pan",
+    "clip": "clouds-over-fence",
     "darken": 0.35
    },
    "dur": 5,
@@ -66,11 +66,12 @@
   {
    "bg": {
     "kind": "clip",
-    "clip": "oaks-trailer-mower",
-    "darken": 0.3
+    "clip": "ranch-meadow-oaks",
+    "darken": 0.3,
+    "from": 1.2
    },
    "dur": 5,
-   "note": "the oaks, another of Taylor's videos",
+   "note": "the meadow and oaks, turkeys in the grass",
    "src": "library",
    "text": {
     "big": "your rising sign is the line on the far left of your chart, marked asc.",
