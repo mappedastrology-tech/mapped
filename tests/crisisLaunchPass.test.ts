@@ -70,3 +70,13 @@ test("an ordinary reply keeps its chips and follow-ups", () => {
   assert.ok(parsed.meta);
   assert.deepEqual(parsed.meta?.follow, ["What about money?"]);
 });
+
+test("a UK crisis reply (Samaritans, 999) also drops its follow-ups", () => {
+  const raw = '{"follow":["What is making London unbearable?"]}\n\nIn the UK you can call 116 123 to reach Samaritans, or 999 in an emergency.';
+  assert.equal(parseDollyReply(raw).meta, null);
+});
+
+test("a stray empty meta line at the end is never shown", () => {
+  const raw = "Gracias por decirme esto.\n\n{}";
+  assert.equal(parseDollyReply(raw).body, "Gracias por decirme esto.");
+});
