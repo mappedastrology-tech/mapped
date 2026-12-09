@@ -28,6 +28,9 @@ import { supabase } from "@/lib/supabase";
 import { signInWithProvider } from "@/lib/socialSignIn";
 import { safeNext } from "@/lib/returnPath";
 import { AppleIcon, GoogleIcon } from "@/components/SocialIcons";
+import MoonPhaseIcon from "@/components/MoonPhaseIcon";
+import { getMoonPhase } from "@/lib/celestialCalendar";
+import { greetingFor } from "@/lib/greeting";
 import { TRIAL_DAYS } from "@/lib/tier";
 import { friendlyAuthError } from "@/lib/authErrors";
 
@@ -79,6 +82,13 @@ function WelcomePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [resetSent, setResetSent] = useState(false);
+  // Tonight's moon and the time-of-day greeting, read after mount so the static
+  // export never bakes in the moment it was built.
+  const [sky, setSky] = useState<{ phase: string; greeting: string } | null>(null);
+  useEffect(() => {
+    const now = new Date();
+    setSky({ phase: getMoonPhase(now).label, greeting: greetingFor(now) });
+  }, []);
 
   // Already signed in? Then this isn't the right screen.
   useEffect(() => {
@@ -152,7 +162,9 @@ function WelcomePage() {
 
   return (
     <main
-      className="min-h-dvh flex flex-col bg-background px-6"
+      // No background of its own: the body's art shows through, the parchment in
+      // day mode and the felt in night mode, as on the home screen.
+      className="min-h-dvh flex flex-col px-6"
       style={{
         // Interface, not reading: buttons, fields and links in the UI sans.
         // The wordmark, tagline and headings set their own faces below.
@@ -162,6 +174,25 @@ function WelcomePage() {
       }}
     >
       <div className="flex-1 flex flex-col items-center justify-center w-full max-w-sm mx-auto">
+        {/*
+          The front door opens the way the app's home screen does: tonight's
+          painted moon and a quiet greeting above the name. Chosen on the art
+          swipe page (Dec 9). Only on the first view, so the sign-in form keeps
+          its room on a small phone.
+        */}
+        {view === "choose" && (
+          <div className="flex flex-col items-center mb-5" aria-hidden="true" style={{ minHeight: 172 }}>
+            {sky && <MoonPhaseIcon phase={sky.phase} size={132} />}
+            {sky && (
+              <p
+                className="mt-3 text-[15px] uppercase tracking-[0.32em] text-secondary"
+                style={{ fontFamily: "var(--font-greeting)", fontWeight: 400 }}
+              >
+                {sky.greeting}.
+              </p>
+            )}
+          </div>
+        )}
         <h1 className="text-[52px] leading-none tracking-tight text-foreground" aria-label="Mapped">
           <span style={{ fontFamily: "'Bodoni Moda', serif", fontStyle: "italic", fontWeight: 400 }}>mapp</span>
           <span style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700, letterSpacing: "-0.02em" }}>ed.</span>

@@ -40,12 +40,12 @@ const config: CapacitorConfig = {
   },
 
   ios: {
-    // The felt-black canvas, so the status bar area never flashes white.
-    backgroundColor: "#0e0a14",
+    // Warm ink (the dark theme background and the launch screen), so nothing flashes white or purple.
+    backgroundColor: "#14110E",
     contentInset: "always",
   },
   android: {
-    backgroundColor: "#0e0a14",
+    backgroundColor: "#14110E",
   },
 };
 
