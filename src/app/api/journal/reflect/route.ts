@@ -1,3 +1,4 @@
+import { SAFETY_RESOURCES, AGE_RULE } from "@/lib/ai/safetyResources";
 import { NextRequest, NextResponse } from "next/server";
 import { clampText, PROMPT_LIMITS } from "@/lib/ai/promptLimits";
 import Anthropic from "@anthropic-ai/sdk";
@@ -85,7 +86,11 @@ ${cadence === "new-year" && chartSummary ? `\nAstrological context for the year:
 
 Do NOT use bullet points or headers. Write in flowing prose.
 
-SAFETY: If the entries suggest the person may be in crisis — thoughts of suicide or self-harm, abuse, a serious eating disorder, or a medical emergency — do not interpret it through astrology or frame it as growth. Gently and warmly acknowledge it and encourage them to reach out for real support (in the US, the 988 Suicide & Crisis Lifeline is available 24/7 by call or text). Care comes before reflection.`;
+SAFETY: If the entries suggest the person may be in crisis — thoughts of suicide or self-harm, abuse, a serious eating disorder, or a medical emergency — do not interpret it through astrology or frame it as growth. Gently and warmly acknowledge it and encourage them to reach out for real support, using the right line below for what they wrote. Care comes before reflection.
+
+${SAFETY_RESOURCES}
+
+${AGE_RULE}`;
 
     const message = await createMessageResilient(anthropic, {
       max_tokens: cadence === "weekly" ? 600 : cadence === "monthly" ? 1000 : 1500,

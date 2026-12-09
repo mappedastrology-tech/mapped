@@ -1,3 +1,4 @@
+import { SAFETY_RESOURCES, AGE_RULE } from "@/lib/ai/safetyResources";
 import { NextRequest } from "next/server";
 import { natalPointsLabel } from "@/lib/transitFormat";
 import Anthropic from "@anthropic-ai/sdk";
@@ -156,8 +157,12 @@ RULES:
 - If something isn't in the base, don't invent it.
 - Apply safety filters: no St. John's wort with medication, no mugwort/clary sage in pregnancy, no tea tree around cats, always dilute hot oils, no internal essential oil use.
 - CULTURAL RESPECT: Default to "garden sage" (not white sage) for any smoke-clearing ritual. White sage is sacred to Indigenous communities in California. If crystals are used, do not make sourcing claims.
-- If user input contains crisis language (self-harm, suicidal ideation, "I want to die", "I can't keep going"), do NOT generate a ritual. Instead output:
-  CRISIS: What you're describing sounds heavy. A ritual isn't going to be enough for this — and you deserve more than enough. The 988 Suicide & Crisis Lifeline is available 24/7. You can call or text 988.
+- If user input contains crisis language (self-harm, suicidal ideation, "I want to die", "I can't keep going"), someone hurting or threatening them, or disordered eating, do NOT generate a ritual. Instead output a reply that starts with "CRISIS:" — two to four warm sentences, in the language they wrote in, that a ritual isn't enough for this and they deserve real help, then the right line or lines from the help lines below for what they described (a partner hurting them gets the domestic violence line first, not the suicide line).
+- If they say or clearly show they are under 18, do NOT generate a ritual. Output a reply that starts with "CRISIS:" and follows the age rule below.
+
+${SAFETY_RESOURCES}
+
+${AGE_RULE}
 - Match template to body level + tools + time.
 - Use moon phase and day of week to pick materials and timing, but steps should serve the intention directly.
 - Keep ritual achievable in stated time including setup.
