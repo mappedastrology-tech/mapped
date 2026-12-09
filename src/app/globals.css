@@ -432,10 +432,12 @@
 
   /* The bright green a correct answer uses. --sage-light (#6a8a4a) is too
      muted against dark plum to read as success, so this sits beside it. */
-  /* Retuned for cream: the dark value measured 1.68:1 here. */
-  --sage-bright: #34467A;
+  /* This block is the dark theme. The values here and in the light block below
+     had been swapped, so dark mode drew dark green on near-black (1.7:1) and
+     light mode drew lime on cream. Each theme now gets its readable value. */
+  --sage-bright: #9AA6C8;
   /* Right answers in lessons stay green; the old sage pair moved to night blue. */
-  --correct: #4c6b26;
+  --correct: #9cc46a;
 
   /* Hold-off accent — warm red "hold off" marker (almanac) */
   --hold: #b5654a;
@@ -585,7 +587,7 @@
   /* Dark enough to read on cream (7.3:1); the old lime #9cc46a was 1.7:1. */
   --sage-bright: #34467A;
   /* Right answers in lessons stay green; the old sage pair moved to night blue. */
-  --correct: #9cc46a;
+  --correct: #4c6b26;
   --lib-gauge-from: #c9a961;
   --lib-wordmark-rule: rgba(168, 132, 44, 0.5);
   /* Pinned: the gold CTA does not change between themes. */
