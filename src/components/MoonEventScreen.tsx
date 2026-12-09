@@ -242,7 +242,7 @@ export default function MoonEventScreen({ onClose, onStartRitual }: MoonEventScr
           <p className="text-[9px] tracking-[0.25em] uppercase mb-1.5" style={{ opacity: 0.4 }}>
             ✦ {isEclipse ? (kind === "full" ? "Lunar Eclipse" : "Solar Eclipse") : (kind === "full" ? "Full Moon" : "New Moon")} ✦
           </p>
-          <h1 className="text-[28px] font-bold mb-1" style={{ fontFamily: "Georgia, serif" }}>
+          <h1 className="text-[28px] font-bold mb-1" style={{ fontFamily: "var(--font-serif)" }}>
             {moonName === "Full Moon" || moonName === "New Moon" ? moonName : `The ${moonName}`}
           </h1>
           <p className="text-[13px]" style={{ opacity: 0.5 }}>
@@ -377,7 +377,7 @@ export default function MoonEventScreen({ onClose, onStartRitual }: MoonEventScr
               <p className="text-[9px] tracking-[0.2em] uppercase mb-2" style={{ opacity: 0.3 }}>
                 {moonRitual.duration} · {moonRitual.steps.length} steps
               </p>
-              <h3 className="text-[18px] font-bold mb-1" style={{ fontFamily: "Georgia, serif" }}>
+              <h3 className="text-[18px] font-bold mb-1" style={{ fontFamily: "var(--font-serif)" }}>
                 {moonRitual.title}
               </h3>
               <p className="text-[12px] leading-[1.5]" style={{ opacity: 0.5 }}>

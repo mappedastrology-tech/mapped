@@ -798,15 +798,15 @@
 */
 :root {
   --font-display: 'Instrument Serif', 'Bodoni Moda', Georgia, serif;
-  --font-heading: 'Le Jour Serif', 'Playfair Display', Georgia, serif;
+  --font-heading: 'Le Jour Serif', Georgia, serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
   /* Bodoni stays only as the small almanac line (moon phase and the like). */
   --font-almanac: 'Bodoni Moda', Georgia, serif;
-  --font-script: 'Le Jour Script', 'Ahsing', 'Snell Roundhand', cursive;
+  --font-script: 'Le Jour Script', 'Snell Roundhand', cursive;
   --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
-  --font-editorial: 'Le Jour Serif', 'DM Mono', Georgia, serif;
+  --font-editorial: 'Le Jour Serif', Georgia, serif;
   /* Interface text — names of things, prices, controls. Distinct from
-     --font-body (Georgia, for reading) and from the display faces, which are
+     --font-body and from the display faces, which are
      all-caps titling fonts and wrong for anything a user has to scan. */
   --font-ui: "DM Sans", system-ui, -apple-system, sans-serif;
   /* The home greeting stays exactly as Taylor loves it: JS Chanok spaced caps
@@ -1282,13 +1282,6 @@ input, select, textarea {
    with no meaningful fallback, so never swapping them in would leave the
    wrong characters on screen permanently. */
 
-@font-face {
-  font-family: 'Ahsing';
-  src: url('/fonts/ahsing-regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: optional;
-}
 
 @font-face {
   font-family: 'Le Jour Serif';
