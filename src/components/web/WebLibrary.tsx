@@ -32,7 +32,7 @@ const SIGNS: { id: string; glyph: string; name: string; el: El }[] = [
 ];
 const BUCKETS: { el: El; name: string; icon: string; note: string; accent: string }[] = [
   { el: "fire", name: "Fire", icon: "▲", note: "Spark, drive, instinct.", accent: "#c97a4a" },
-  { el: "earth", name: "Earth", icon: "◼", note: "Body, patience, form.", accent: "#8a9a5b" },
+  { el: "earth", name: "Earth", icon: "◼", note: "Body, patience, form.", accent: "#7A8AB8" },
   { el: "air", name: "Air", icon: "○", note: "Mind, words, connection.", accent: "#7d9cc0" },
   { el: "water", name: "Water", icon: "▽", note: "Feeling, depth, tides.", accent: "#6f8fb0" },
 ];
@@ -110,7 +110,7 @@ export default function WebLibrary() {
         </div>
 
         {/* ELEMENT GAME */}
-        <div className="mp-night" style={{ borderRadius: 26, overflow: "hidden", border: "1px solid var(--hair)", background: "linear-gradient(165deg, #3a2233, var(--card))", boxShadow: "0 20px 60px var(--shadow)", position: "relative" }}>
+        <div className="mp-night" style={{ borderRadius: 26, overflow: "hidden", border: "1px solid var(--hair)", background: "linear-gradient(165deg, #24304A, var(--card))", boxShadow: "0 20px 60px var(--shadow)", position: "relative" }}>
           <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
           <div style={{ position: "relative", padding: "34px 40px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
             <div>

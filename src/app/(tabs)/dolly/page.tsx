@@ -1816,7 +1816,7 @@ export default function DollyTab() {
             </p>
             <div style={{ display: "flex", gap: 10 }}>
               {/* Brass with its paired ink, like every other primary action.
-                  This was a hardcoded #1a1020 on var(--lavender) — fine in
+                  This was a hardcoded #1D1813 on var(--lavender) — fine in
                   dark (7.9:1) but --lavender flips to #3A4A78 in light, making
                   it dark ink on dark purple at 2.63:1. The same trap as the
                   send button: a token that changes lightness between themes,

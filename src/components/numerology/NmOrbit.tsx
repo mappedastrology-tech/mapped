@@ -28,7 +28,7 @@ export default function NmOrbit({
 }) {
   const token = (x: number, y: number, t: Token) => (
     <g>
-      <circle cx={x} cy={y} r={34} fill="#1c1329" stroke="#c9a961" strokeWidth={1.1} strokeOpacity={0.55} />
+      <circle cx={x} cy={y} r={34} fill="#181F30" stroke="#c9a961" strokeWidth={1.1} strokeOpacity={0.55} />
       <text x={x} y={y - 6} textAnchor="middle" dominantBaseline="central" fontFamily="Bodoni Moda, serif" fontSize={23} fill="#e8dfc4">
         {t.num}
       </text>
@@ -52,9 +52,9 @@ export default function NmOrbit({
       <svg viewBox="0 0 300 300" style={{ width: "100%", height: "auto", display: "block" }} fontFamily="DM Sans, sans-serif">
         <defs>
           <radialGradient id="nmCenter" cx="50%" cy="40%" r="62%">
-            <stop offset="0%" stopColor="#3a2c55" />
-            <stop offset="55%" stopColor="#251a39" />
-            <stop offset="100%" stopColor="#160f22" />
+            <stop offset="0%" stopColor="#2E3B5E" />
+            <stop offset="55%" stopColor="#1E2740" />
+            <stop offset="100%" stopColor="#141A2A" />
           </radialGradient>
           <linearGradient id="nmNum" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#fbf4dc" />

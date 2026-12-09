@@ -215,7 +215,7 @@ export default function NumerologyPageContent() {
         <button
           onClick={() => router.push("/chart/new")}
           className="px-8 py-3 rounded-full font-semibold text-sm tracking-wide active:scale-[0.98] transition-all"
-          style={{ backgroundColor: "var(--brass)", color: "#1a1420" }}
+          style={{ backgroundColor: "var(--brass)", color: "#1D1813" }}
         >
           Add my birth date
         </button>
@@ -581,7 +581,7 @@ function NameInput({ value, onChange, onSave, label }: { value: string; onChange
       <button
         onClick={onSave}
         className="px-4 py-2 rounded-lg text-[12px] font-semibold active:scale-[0.98] transition-all"
-        style={{ backgroundColor: "var(--brass)", color: "#1a1420" }}
+        style={{ backgroundColor: "var(--brass)", color: "#1D1813" }}
       >
         {label}
       </button>

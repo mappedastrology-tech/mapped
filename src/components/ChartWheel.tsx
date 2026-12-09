@@ -57,7 +57,7 @@ const SIGN_ORDER = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag
 
 function elementColor(sign: string): string {
   if (["Ari", "Leo", "Sag"].includes(sign)) return "#5a1f1a";
-  if (["Tau", "Vir", "Cap"].includes(sign)) return "#5a7a3a";
+  if (["Tau", "Vir", "Cap"].includes(sign)) return "var(--sage)";
   if (["Gem", "Lib", "Aqu"].includes(sign)) return "#c9a961";
   return "#9AA6C8";
 }
@@ -108,8 +108,8 @@ export default function ChartWheel({ planets, houses }: ChartWheelProps) {
     return [cx + r * Math.cos(rad), cy - r * Math.sin(rad)];
   }
 
-  const ink = "#1a1420";
-  const inkMed = "#2a2030";
+  const ink = "#1D1813";
+  const inkMed = "#2C2216";
   const axisInk = "#c9a961";
 
   // Resolve planets: keep at true angle, stack radially when close

@@ -34,13 +34,13 @@ export default function ExploreBlock({ prompt, instructions, image, items }: { p
 
       {/* wheel */}
       <div className="relative mx-auto mt-3" style={{ width: SIZE, height: SIZE }}>
-        <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "radial-gradient(circle at 50% 46%, rgba(201,169,97,0.16), rgba(11,7,18,0) 70%)" }} />
+        <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "radial-gradient(circle at 50% 46%, rgba(201,169,97,0.16), rgba(16,13,10,0) 70%)" }} />
         {image && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt="" aria-hidden="true" loading="lazy" style={{ position: "absolute", inset: 22, width: SIZE - 44, height: SIZE - 44, objectFit: "contain", opacity: 0.2, filter: "saturate(0.7) drop-shadow(0 8px 22px rgba(0,0,0,0.55))" }} />
         )}
         {/* center orb */}
-        <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: 72, height: 72, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, color: "var(--foreground)", zIndex: 2, background: `radial-gradient(circle at 42% 36%, ${accent}40, rgba(11,7,18,0.92) 78%)`, boxShadow: `0 0 0 1px ${accent}66, 0 0 26px -6px ${accent}` }} aria-hidden="true">
+        <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: 72, height: 72, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, color: "var(--foreground)", zIndex: 2, background: `radial-gradient(circle at 42% 36%, ${accent}40, rgba(16,13,10,0.92) 78%)`, boxShadow: `0 0 0 1px ${accent}66, 0 0 26px -6px ${accent}` }} aria-hidden="true">
           {cur.glyph}
         </div>
         {/* nodes */}

@@ -6794,7 +6794,7 @@ export default function MapsTab() {
                 {/* Timeline location markers */}
                 {timelineEntries.map((entry) => (
                   <g key={entry.id}>
-                    <circle cx={projX(entry.lng)} cy={projY(entry.lat)} r="2.5" fill="#5a7a3a" stroke="#f0e6d2" strokeWidth="0.6" />
+                    <circle cx={projX(entry.lng)} cy={projY(entry.lat)} r="2.5" fill="var(--sage)" stroke="#f0e6d2" strokeWidth="0.6" />
                     <text x={projX(entry.lng)} y={projY(entry.lat) - 5} textAnchor="middle" fill="#2A1F18" fontSize="4" fontWeight="600">
                       {String(entry.cityName || "").split(",")[0]}
                     </text>
@@ -7579,7 +7579,7 @@ export default function MapsTab() {
                   <ul className="flex flex-col gap-2 mb-5">
                     {members.map((m) => (
                       <li key={m.id} className="flex items-center gap-3 rounded-xl px-4 py-2.5" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                        <span className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0" style={{ background: "rgba(184,160,210,0.18)", color: "var(--lavender)" }}>{m.name.charAt(0).toUpperCase()}</span>
+                        <span className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0" style={{ background: "rgba(180,189,216,0.18)", color: "var(--lavender)" }}>{m.name.charAt(0).toUpperCase()}</span>
                         <div className="flex-1 min-w-0">
                           <p className="text-foreground text-sm font-medium truncate">{m.name}</p>
                           <p className="text-muted text-xs capitalize">{m.relationship}{m.big_three ? ` · ${SIGN_FULL[m.big_three.sun]} Sun` : ""}</p>

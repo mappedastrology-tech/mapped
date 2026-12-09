@@ -1245,7 +1245,7 @@ export default function RitualPageContent() {
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
           <span className="shrink-0 w-10 h-10 rounded-[12px] flex items-center justify-center"
-                style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${accent} 90%, #100810), color-mix(in srgb, ${accent} 66%, #180e18))`, border: `0.5px solid color-mix(in srgb, ${accent} 55%, transparent)` }}>
+                style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${accent} 90%, #110D0B), color-mix(in srgb, ${accent} 66%, #1A1612))`, border: `0.5px solid color-mix(in srgb, ${accent} 55%, transparent)` }}>
             {selectedCategory === null
               ? <span style={{ color: TILE_CREAM, fontSize: 17 }}>{"\u2726\uFE0E"}</span>
               : <RitualIcon name={selectedCategory} size={21} />}
@@ -1363,7 +1363,7 @@ export default function RitualPageContent() {
       {/* ═══ TODAY HERO CARD (moon + tonight's ritual) ═══ */}
       <div
         className="relative overflow-hidden mb-3"
-        style={{ height: 344, borderRadius: 26, background: "linear-gradient(178deg,#43213c 0%,#2a1530 62%,#1d0f24 100%)", border: "0.5px solid rgba(201,169,97,0.18)", boxShadow: "0 16px 38px rgba(0,0,0,0.4)" }}
+        style={{ height: 344, borderRadius: 26, background: "linear-gradient(178deg,#2E3B5E 0%,#1E2740 62%,#141A2A 100%)", border: "0.5px solid rgba(201,169,97,0.18)", boxShadow: "0 16px 38px rgba(0,0,0,0.4)" }}
       >
         {/* starfield + glow */}
         <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
@@ -1378,12 +1378,12 @@ export default function RitualPageContent() {
           onClick={() => toggleSaved(dailySuggestion.id)}
           aria-label={savedRituals.includes(dailySuggestion.id) ? "Remove ritual from saved" : "Save ritual for later"}
           className="active:scale-95 transition-transform"
-          style={{ position: "absolute", top: 16, right: 16, zIndex: 3, width: 38, height: 38, borderRadius: "50%", border: "none", cursor: "pointer", background: "rgba(15,8,20,0.4)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center" }}
+          style={{ position: "absolute", top: 16, right: 16, zIndex: 3, width: 38, height: 38, borderRadius: "50%", border: "none", cursor: "pointer", background: "rgba(17,13,11,0.4)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center" }}
         >
           <HeartIcon filled={savedRituals.includes(dailySuggestion.id)} />
         </button>
 
-        <div className="absolute left-0 right-0 bottom-0" style={{ padding: "22px 24px 24px", background: "linear-gradient(180deg,transparent 0%,rgba(20,10,26,0.5) 32%,rgba(20,10,26,0.92) 100%)" }}>
+        <div className="absolute left-0 right-0 bottom-0" style={{ padding: "22px 24px 24px", background: "linear-gradient(180deg,transparent 0%,rgba(23,19,15,0.5) 32%,rgba(23,19,15,0.92) 100%)" }}>
           <p className="text-[9.5px] uppercase font-bold mb-2" style={{ letterSpacing: "0.2em", color: "#e0c488" }}>{contextLine}</p>
           <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 30, fontWeight: 500, lineHeight: 1.05, letterSpacing: "-0.01em", margin: "0 0 6px", color: "#f6efdc" }}>
             {dailySuggestion.title}
@@ -1394,7 +1394,7 @@ export default function RitualPageContent() {
           <button
             onClick={() => setExpandedRitual(expandedRitual === dailySuggestion.id ? null : dailySuggestion.id)}
             className="w-full active:scale-[0.98] transition-transform"
-            style={{ padding: 15, borderRadius: 99, border: "none", cursor: "pointer", background: "#e0c488", color: "#1a1420", fontSize: 13, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}
+            style={{ padding: 15, borderRadius: 99, border: "none", cursor: "pointer", background: "#e0c488", color: "#1D1813", fontSize: 13, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}
           >
             Begin tonight&rsquo;s ritual
           </button>
@@ -1676,7 +1676,7 @@ export default function RitualPageContent() {
                 }}
                 className="flex items-center gap-3 px-3.5 py-3.5 rounded-[16px] text-left transition-all"
                 style={{
-                  background: `linear-gradient(150deg, color-mix(in srgb, ${accent} 90%, #100810), color-mix(in srgb, ${accent} 66%, #180e18))`,
+                  background: `linear-gradient(150deg, color-mix(in srgb, ${accent} 90%, #110D0B), color-mix(in srgb, ${accent} 66%, #1A1612))`,
                   border: `0.5px solid ${active ? TILE_CREAM : `color-mix(in srgb, ${accent} 55%, transparent)`}`,
                   boxShadow: active
                     ? `0 7px 18px color-mix(in srgb, ${accent} 26%, transparent), inset 0 0 0 1px rgba(246,239,220,0.55)`

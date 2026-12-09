@@ -195,7 +195,7 @@ export default function ReferenceList({ domain, placeholder }: { domain?: LearnD
                   padding: "6px 13px", borderRadius: 999, minHeight: 32,
                   fontFamily: "var(--font-body)", fontSize: 11, fontWeight: 600,
                   background: active ? "var(--lib-gold-cta)" : "var(--lib-card)",
-                  color: active ? "#1a1420" : "var(--lib-body)",
+                  color: active ? "#1D1813" : "var(--lib-body)",
                   border: `0.5px solid color-mix(in srgb, var(--brass) ${active ? 60 : 22}%, transparent)`,
                 }}
               >
