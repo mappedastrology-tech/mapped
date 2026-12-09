@@ -690,33 +690,55 @@ export default function OnboardingPage() {
     boxShadow: "0 8px 20px -6px rgba(180, 81, 40, 0.4), 0 3px 8px -3px rgba(180, 81, 40, 0.25)",
   };
 
-  /* ── headline cards data ── */
+  /* ── headline cards data ──
+     Written for someone who has never opened a birth chart. The first
+     version led with "Your sect light", "Lord of the year" and
+     "house 5", which are the first words a new person read after building
+     a chart. Each card now names the idea in plain words, says what it is,
+     then what it means for them. The full technical summaries are still on
+     the chart page for people who want them. */
+  const HOUSE_PLAIN: Record<string, string> = {
+    "1": "how you come across", "2": "money and what you value", "3": "everyday conversations, siblings and neighbors",
+    "4": "home and family", "5": "romance, fun and making things", "6": "daily routines, work and health habits",
+    "7": "partners and close one-on-one relationships", "8": "shared money, intimacy and big changes",
+    "9": "travel, learning and what you believe", "10": "career and reputation", "11": "friends, groups and hopes",
+    "12": "rest, solitude and what you keep to yourself",
+  };
+  const PLANET_PLAIN: Record<string, string> = {
+    Sun: "your sense of who you are", Moon: "your feelings and what you need to feel safe", Mercury: "how you think and talk",
+    Venus: "love, taste and what you find beautiful", Mars: "your drive, and how you fight", Jupiter: "growth, generosity and luck",
+    Saturn: "discipline, limits and what you build slowly", Uranus: "change and independence", Neptune: "dreams and intuition", Pluto: "power and transformation",
+  };
+  const houseNum = (h: string | null | undefined) => (h ? String(parseInt(String(h), 10)) : "");
+  const where = (h: string | null | undefined) => { const n = houseNum(h); return HOUSE_PLAIN[n] ? `the part of your chart about ${HOUSE_PLAIN[n]}` : ""; };
   const headlineCards = [
     chartRulerInfo
       ? {
-          title: "Your chart ruler",
+          title: "The planet steering your chart",
           planet: chartRulerInfo.planet,
           sign: fullSign(chartRulerInfo.rulerSign),
-          house: chartRulerInfo.rulerHouse || "?",
-          summary: chartRulerInfo.summary,
+          house: where(chartRulerInfo.rulerHouse),
+          summary: `Every chart has one planet in charge of the whole thing, set by your rising sign. Yours is ${chartRulerInfo.planet}, the planet of ${PLANET_PLAIN[chartRulerInfo.planet] || "how you move through life"}. When ${chartRulerInfo.planet} shows up in your daily horoscope, it is talking about you directly.`,
         }
       : null,
     sectInfo
       ? {
-          title: "Your sect light",
+          title: "Your guiding light",
           planet: sectInfo.sectLight,
           sign: fullSign(sectInfo.sectLightSign),
-          house: sectInfo.sectLightHouse || "?",
-          summary: sectInfo.summary,
+          house: where(sectInfo.sectLightHouse),
+          summary: sectInfo.sect === "day"
+            ? "You were born during the day, so the Sun leads your chart. You tend to work things out by doing them, out in the open, and you feel most like yourself when you're moving toward something."
+            : "You were born at night, so the Moon leads your chart. You tend to work things out by feeling them first, on your own time, and you feel most like yourself when your inner life is looked after.",
         }
       : null,
     lordInfo
       ? {
-          title: "Lord of the year",
+          title: "This year's planet",
           planet: lordInfo.lordPlanet,
           sign: fullSign(lordInfo.lordSign),
-          house: lordInfo.lordHouse || "?",
-          summary: lordInfo.summary,
+          house: where(lordInfo.lordHouse),
+          summary: `Each birthday, a different planet takes a turn shaping your year. Until your next birthday it's ${lordInfo.lordPlanet}, the planet of ${PLANET_PLAIN[lordInfo.lordPlanet] || "this year's theme"}. When ${lordInfo.lordPlanet} comes up in your horoscope this year, pay attention, because that's when this year's story moves.`,
         }
       : null,
   ].filter(Boolean) as Array<{
@@ -1660,7 +1682,7 @@ export default function OnboardingPage() {
               {headlineCards.length === 0 && (
                 <p className="text-secondary text-sm leading-relaxed max-w-xs text-center mb-8">
                   Your Sun and Moon are solid &mdash; they barely move in a day, so they hold whether or
-                  not you know your birth hour. Your rising sign, your houses and your sect all need one.
+                  not you know your birth hour. Your rising sign, the twelve areas of life in your chart, and whether you&rsquo;re a day or night chart all need one.
                   If you find it later, add it in Settings and the rest of your chart fills in.
                 </p>
               )}
@@ -1682,7 +1704,7 @@ export default function OnboardingPage() {
                               {card.planet}
                             </p>
                             <p className="text-secondary text-xs mb-3">
-                              in {card.sign} &middot; house {card.house}
+                              in {card.sign}{card.house ? <> &middot; {card.house}</> : null}
                             </p>
                             <p className="text-secondary text-[13px] leading-relaxed">
                               {card.summary}
