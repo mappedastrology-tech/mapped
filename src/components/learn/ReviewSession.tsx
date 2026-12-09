@@ -227,7 +227,7 @@ export default function ReviewSession() {
                   {([
                     ["again", "Again", "rgba(122,48,40,0.16)", "#e0a99a"],
                     ["good", "Good", "rgba(201,169,97,0.14)", "#d4b878"],
-                    ["easy", "Easy", "rgba(90,122,58,0.16)", "var(--sage-bright)"],
+                    ["easy", "Easy", "rgba(90,122,58,0.16)", "var(--correct)"],
                   ] as const).map(([grade, label, bg, fg]) => (
                     <button
                       key={grade}

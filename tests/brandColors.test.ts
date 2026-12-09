@@ -26,7 +26,7 @@ test("theme surfaces, borders and accents are ink, sepia and night blue, not pur
 });
 
 test("forest green is gone from the theme's forest and sage tokens", () => {
-  for (const tok of ["--forest", "--forest-dark", "--forest-light", "--sage", "--sage-light", "--go", "--insight-harmony"]) {
+  for (const tok of ["--forest", "--forest-dark", "--forest-light", "--sage", "--sage-light", "--go", "--insight-harmony", "--sage-strong", "--sage-bright"]) {
     const re = new RegExp(`${tok}:\\s*#([0-9a-fA-F]{6})`, "g");
     for (const m of css.matchAll(re)) {
       const { h, s } = hue(m[1]);
@@ -42,5 +42,12 @@ test("the dark purple-blacks are gone from screens", () => {
     const s = readFileSync(p, "utf8");
     const lines = s.split("\n").filter((l) => banned.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l));
     assert.equal(lines.length, 0, `${p}: ${lines[0]?.trim().slice(0, 120)}`);
+  }
+});
+
+test("lessons keep green for a right answer, on their own token", () => {
+  assert.match(css, /--correct: #[0-9a-fA-F]{6};/);
+  for (const f of ["src/components/learn/LessonChrome.tsx", "src/components/learn/blocks/SortBlock.tsx"]) {
+    assert.match(readFileSync(f, "utf8"), /var\(--correct\)/, f);
   }
 });

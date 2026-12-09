@@ -83,7 +83,7 @@ export default function HdBodyGraph({
         maxWidth: "92vw",
         borderRadius: 26,
         padding: "14px 10px 18px",
-        background: "#342440",
+        background: "#2C2216",
         boxShadow: "0 8px 22px rgba(0,0,0,0.32), inset 0 0 60px rgba(6,10,22,0.5)",
       }}
     >

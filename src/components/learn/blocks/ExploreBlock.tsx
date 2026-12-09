@@ -90,7 +90,7 @@ export default function ExploreBlock({ prompt, instructions, image, items }: { p
         <p className="text-[12.5px] leading-relaxed mt-3" style={{ color: "rgba(240,230,210,0.86)" }}>{cur.blurb}</p>
       </div>
 
-      <p className="text-[11px] text-center mt-3" style={{ color: seen.size === items.length ? "var(--sage-bright)" : "var(--lib-muted)", transition: "color .2s ease" }}>
+      <p className="text-[11px] text-center mt-3" style={{ color: seen.size === items.length ? "var(--correct)" : "var(--lib-muted)", transition: "color .2s ease" }}>
         {seen.size === items.length ? "All explored ✦" : `${seen.size} of ${items.length} explored`}
       </p>
     </div>
