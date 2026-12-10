@@ -23,6 +23,7 @@ import {
   type CelestialEvent,
 } from "@/lib/celestialCalendar";
 import Image from "next/image";
+import { ritualArtSrc } from "@/lib/ritualArt";
 import { greetingFor, firstNameOf } from "@/lib/greeting";
 import { getDailyRituals, type ModalityPrefs } from "@/lib/rituals";
 import {
@@ -89,7 +90,12 @@ const RITUAL_ICON_MAP: Record<string, string> = {
 };
 
 /** Reusable icon component that renders watercolor PNGs from /ritual icons/ */
-function RitualIcon({ name, size = 24, className = "" }: { name: string; size?: number; className?: string }) {
+function RitualIcon({ name, id, size = 24, artSize, className = "" }: { name: string; id?: string; size?: number; artSize?: number; className?: string }) {
+  const art = ritualArtSrc(id);
+  if (art) {
+    const s = artSize ?? size * 2;
+    return <Image src={art} alt="" width={s} height={s} className={className} style={{ objectFit: "contain" }} />;
+  }
   const file = RITUAL_ICON_MAP[name];
   if (!file) return <span style={{ fontSize: size }}>{"✨"}</span>; // fallback sparkle
   return (
@@ -571,7 +577,7 @@ function RitualDetailCard({
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <RitualIcon name={ritual.element} size={20} />
+              <RitualIcon name={ritual.element} id={ritual.id} size={20} artSize={40} />
               <h3 className="text-[14px] font-medium" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground)" }}>{ritual.title}</h3>
             </div>
             <div className="flex items-center gap-2 text-[10px] flex-wrap">
@@ -628,6 +634,11 @@ function RitualDetailCard({
       {isExpanded && (
         <div className="px-4 pb-4 pt-0">
           <div className="pt-3" style={{ borderTop: "1px solid var(--border)" }}>
+            {ritualArtSrc(ritual.id) && (
+              <div className="flex justify-center mb-3">
+                <Image src={ritualArtSrc(ritual.id)!} alt="" width={156} height={156} style={{ objectFit: "contain" }} />
+              </div>
+            )}
             <p className="text-[12px] leading-relaxed mb-4" style={{ color: "var(--foreground-secondary)" }}>{ritual.description}</p>
 
             {/* Tools needed */}
@@ -1317,7 +1328,7 @@ export default function RitualPageContent() {
             }}>
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: "var(--icon-thumb-love)" }}>
-                  <RitualIcon name={ritual.element} size={28} />
+                  <RitualIcon name={ritual.element} id={ritual.id} size={28} artSize={40} />
                 </div>
                 <div className="flex-1">
                   <p className="text-[10px] uppercase tracking-[0.15em] font-bold" style={{ color: "var(--terracotta)" }}>
@@ -1514,7 +1525,7 @@ export default function RitualPageContent() {
                   style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", minHeight: 84, boxShadow: cardShadow }}
                 >
                   <span className="shrink-0 flex flex-col items-center justify-center gap-1.5" style={{ width: 74, background: "color-mix(in srgb, var(--terracotta) 8%, transparent)" }}>
-                    <RitualIcon name={r.element} size={26} />
+                    <RitualIcon name={r.element} id={r.id} size={26} artSize={54} />
                     <span className="text-[10px] font-bold tracking-[0.02em]" style={{ color: "var(--terracotta)" }}>{r.duration || "5 min"}</span>
                   </span>
                   <span className="flex-1 min-w-0 px-4 py-3.5 flex flex-col justify-center">
