@@ -31,6 +31,14 @@ function chakra(e: Omit<ReferenceEntry, "domain">): ReferenceEntry {
   return { domain: "chakras", image, ...e };
 }
 
+/**
+ * The "Out of balance" rows name feelings like anxiety, grief and dissociation.
+ * Read alone they can look like a diagnosis, so every chakra that carries one
+ * also carries this line.
+ */
+const NOT_A_DIAGNOSIS =
+  "A reflective lens from tradition, not a diagnosis. If anxiety, low mood, grief, or feeling detached from yourself lasts or gets in the way of daily life, that's worth taking to a doctor or therapist.";
+
 export const chakraReference: ReferenceEntry[] = [
   chakra({
     id: "chakra-subtle-body",
@@ -65,6 +73,7 @@ export const chakraReference: ReferenceEntry[] = [
       { label: "Out of balance", value: "Anxiety, fear, restlessness, feeling uprooted or insecure; or rigidity and heaviness when overactive." },
       { label: "Supportive practices", value: "Grounding standing poses, mountain and squat postures, walking barefoot on the earth, chanting LAM, working with red stones, and steady rhythmic breath." },
     ],
+    safety: NOT_A_DIAGNOSIS,
     tags: ["red", "earth", "grounding", "survival", "lam", "first chakra"],
   }),
   chakra({
@@ -85,6 +94,7 @@ export const chakraReference: ReferenceEntry[] = [
       { label: "Out of balance", value: "Emotional numbness or volatility, blocked creativity, guilt around pleasure, or dependency and excess." },
       { label: "Supportive practices", value: "Hip-opening poses, flowing movement and dance, creative play, working with the breath in the belly, chanting VAM, and orange stones." },
     ],
+    safety: NOT_A_DIAGNOSIS,
     tags: ["orange", "water", "creativity", "emotion", "pleasure", "vam", "second chakra"],
   }),
   chakra({
@@ -105,6 +115,7 @@ export const chakraReference: ReferenceEntry[] = [
       { label: "Out of balance", value: "Low self-worth, passivity, or — when overactive — control, anger, and domination." },
       { label: "Supportive practices", value: "Core-building and twisting poses, breath of fire (kapalabhati), sun salutations, chanting RAM, and yellow stones." },
     ],
+    safety: NOT_A_DIAGNOSIS,
     tags: ["yellow", "fire", "power", "will", "confidence", "ram", "third chakra"],
   }),
   chakra({
@@ -125,6 +136,7 @@ export const chakraReference: ReferenceEntry[] = [
       { label: "Out of balance", value: "Grief, isolation, defensiveness, or difficulty trusting; or over-giving and loss of boundaries when overactive." },
       { label: "Supportive practices", value: "Chest-opening backbends, loving-kindness (metta) meditation, gratitude practice, balanced breath, chanting YAM, and green or pink stones." },
     ],
+    safety: NOT_A_DIAGNOSIS,
     tags: ["green", "pink", "air", "love", "compassion", "yam", "fourth chakra"],
   }),
   chakra({
@@ -145,6 +157,7 @@ export const chakraReference: ReferenceEntry[] = [
       { label: "Out of balance", value: "Difficulty expressing oneself, fear of speaking, or — when overactive — talking over others and not listening." },
       { label: "Supportive practices", value: "Chanting and mantra, singing, neck and shoulder openers, ujjayi breath, journaling, chanting HAM, and blue stones." },
     ],
+    safety: NOT_A_DIAGNOSIS,
     tags: ["blue", "ether", "space", "communication", "truth", "ham", "fifth chakra"],
   }),
   chakra({
@@ -165,6 +178,7 @@ export const chakraReference: ReferenceEntry[] = [
       { label: "Out of balance", value: "Confusion, lack of clarity, over-reliance on intellect, or — when overactive — overactive imagination and dissociation." },
       { label: "Supportive practices", value: "Trataka (candle gazing), brow-focused meditation, visualization, alternate-nostril breath, chanting OM, and indigo stones." },
     ],
+    safety: NOT_A_DIAGNOSIS,
     tags: ["indigo", "intuition", "insight", "vision", "om", "sixth chakra", "brow"],
   }),
   chakra({
@@ -185,6 +199,7 @@ export const chakraReference: ReferenceEntry[] = [
       { label: "Out of balance", value: "Disconnection, cynicism, or spiritual emptiness; or being ungrounded and 'in the clouds' when overactive." },
       { label: "Supportive practices", value: "Silent meditation, devotional practice, stillness, surrender, chanting OM, and clear or violet stones." },
     ],
+    safety: NOT_A_DIAGNOSIS,
     tags: ["violet", "white", "crown", "consciousness", "unity", "om", "seventh chakra"],
   }),
   chakra({
@@ -195,6 +210,7 @@ export const chakraReference: ReferenceEntry[] = [
     summary:
       "The Earth Star sits below the feet, anchoring the whole energy system into the planet itself. Held as a transpersonal center beneath the root, it deepens grounding and connects the subtle body to the Earth's own field, lending stability and a sense of being held by the ground.",
     fields: [
+      { label: "Origin", value: "A modern New Age addition from the late 20th century, not part of the classical tantric chakra system." },
       { label: "Location", value: "Roughly 30 cm to a metre below the soles of the feet." },
       { label: "Color", value: "Deep brown to black, sometimes magnetic/iridescent earth tones." },
       { label: "Themes", value: "Deep grounding, connection to the Earth, stability, and anchoring of one's energy into the planet." },
@@ -202,6 +218,7 @@ export const chakraReference: ReferenceEntry[] = [
       { label: "Out of balance", value: "Feeling untethered, spacey, or unable to stay present in the body and the world." },
       { label: "Supportive practices", value: "Earthing and walking on the land, visualizing roots descending into the Earth, and grounding stones such as hematite and black tourmaline." },
     ],
+    safety: NOT_A_DIAGNOSIS,
     tags: ["earth star", "grounding", "transpersonal", "below feet", "anchor"],
   }),
   chakra({
@@ -212,6 +229,7 @@ export const chakraReference: ReferenceEntry[] = [
     summary:
       "The Soul Star sits above the crown, the first of the transpersonal centers reaching beyond the body. Held as the seat of the soul and divine connection, it is the gateway through which higher spiritual energy and one's deeper purpose flow down into the system.",
     fields: [
+      { label: "Origin", value: "A modern New Age addition from the late 20th century, not part of the classical tantric chakra system." },
       { label: "Location", value: "Roughly 15 cm to a foot above the crown of the head." },
       { label: "Color", value: "White or magenta, sometimes described as luminous gold." },
       { label: "Themes", value: "Divine connection, the soul's purpose, spiritual download, transcendence, and unconditional love." },
@@ -219,6 +237,7 @@ export const chakraReference: ReferenceEntry[] = [
       { label: "Out of balance", value: "Spiritual bypassing, ungroundedness, or disconnection from a sense of meaning." },
       { label: "Supportive practices", value: "Meditation on the space above the head, devotional and surrender practices, and high-vibration stones such as selenite and clear quartz." },
     ],
+    safety: NOT_A_DIAGNOSIS,
     tags: ["soul star", "transpersonal", "above crown", "soul", "divine"],
   }),
   chakra({
@@ -268,7 +287,7 @@ export const chakraReference: ReferenceEntry[] = [
       { label: "The union", value: "At the crown (Sahasrara), the rising Shakti unites with Shiva (consciousness) — the realization of yoga." },
       { label: "Approach with care", value: "Tradition treats kundalini as powerful and best awakened gradually under experienced guidance, with grounding and patience." },
     ],
-    safety: "Kundalini awakening is traditionally approached slowly and with experienced guidance. Honor grounding, patience, and steady foundations rather than forcing the process.",
+    safety: "Kundalini awakening is traditionally approached slowly and with experienced guidance. Intense kundalini or breathwork practice can stir up panic, insomnia, or feelings of unreality; if you live with psychosis, bipolar disorder, seizures, or trauma, talk to your clinician and work with an experienced teacher rather than alone.",
     tags: ["kundalini", "serpent", "shakti", "awakening", "spine", "tantra"],
   }),
   chakra({

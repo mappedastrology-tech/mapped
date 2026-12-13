@@ -16,7 +16,7 @@ export const crystalReference: ReferenceEntry[] = [
     name: "Clear Quartz",
     aka: ["rock crystal"],
     category: "Quartz family",
-    summary: "Pure silicon dioxide (SiO₂), the colourless, transparent member of the quartz family that crystallises in hexagonal prisms. Traditionally used as the all-purpose 'master healer' for clarity, focus, and amplifying intention.",
+    summary: "Pure silicon dioxide (SiO₂), the colourless, transparent member of the quartz family that grows as six-sided prisms (its crystal system is trigonal). Traditionally used as the all-purpose 'master healer' for clarity, focus, and amplifying intention.",
     fields: [
       { label: "What it is", value: "Pure quartz (silicon dioxide, SiO₂) — colorless and transparent." },
       { label: "Hardness", value: "Mohs 7 — hard and durable" },
@@ -221,6 +221,7 @@ export const crystalReference: ReferenceEntry[] = [
       { label: "Traditionally for", value: "Protection, communication, healing, good fortune." },
       { label: "Care", value: "Porous — keep away from water, oils, and cosmetics, which stain it." },
     ],
+    safety: "Contains copper. Don't soak it in water you'll drink or make elixirs from it.",
     tags: ["blue", "green", "protection", "howlite", "dyed"],
   }),
   crystal({
