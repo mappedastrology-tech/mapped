@@ -1,0 +1,435 @@
+{
+ "note": "Royalty-free tracks from Pixabay (Pixabay Content License: free for commercial use, no credit needed). Only tracks NOT registered with Content ID were taken. Mapped videos use one track each at low volume, never the same track as the previous 5 videos.",
+ "tracks": [
+  {
+   "file": "piano-01-ambient-piano.mp3",
+   "mood": "piano",
+   "title": "Ambient Piano by JonasBlakewood",
+   "sec": 144.1,
+   "page": "https://pixabay.com/music/modern-classical-ambient-piano-626965/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "piano-01-ambient-piano"
+  },
+  {
+   "file": "piano-02-autumn-piano.mp3",
+   "mood": "piano",
+   "title": "Autumn Piano by JonasBlakewood",
+   "sec": 45.0,
+   "page": "https://pixabay.com/music/modern-classical-autumn-piano-626967/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "piano-02-autumn-piano"
+  },
+  {
+   "file": "piano-03-atmospheric-piano.mp3",
+   "mood": "piano",
+   "title": "Atmospheric Piano by JonasBlakewood",
+   "sec": 95.1,
+   "page": "https://pixabay.com/music/modern-classical-atmospheric-piano-626966/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "piano-03-atmospheric-piano"
+  },
+  {
+   "file": "piano-04-emotional-piano.mp3",
+   "mood": "piano",
+   "title": "Emotional Piano by JonasBlakewood",
+   "sec": 61.4,
+   "page": "https://pixabay.com/music/modern-classical-emotional-piano-626969/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "piano-04-emotional-piano"
+  },
+  {
+   "file": "piano-05-calm-ambient-dreamscape.mp3",
+   "mood": "piano",
+   "title": "Calm Ambient Dreamscape by morgan-ambient",
+   "sec": 222.2,
+   "page": "https://pixabay.com/music/ambient-calm-ambient-dreamscape-529861/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "piano-05-calm-ambient-dreamscape"
+  },
+  {
+   "file": "ambient-06-relaxing-ambient.mp3",
+   "mood": "ambient",
+   "title": "Relaxing Ambient by AtlasAudio",
+   "sec": 156.6,
+   "page": "https://pixabay.com/music/ambient-relaxing-ambient-631942/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "ambient-06-relaxing-ambient"
+  },
+  {
+   "file": "ambient-07-calm-music.mp3",
+   "mood": "ambient",
+   "title": "Calm Music by Sub_Clair",
+   "sec": 248.2,
+   "page": "https://pixabay.com/music/ambient-calm-music-637771/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "ambient-07-calm-music"
+  },
+  {
+   "file": "acoustic-08-acoustic-guitar.mp3",
+   "mood": "acoustic",
+   "title": "Acoustic Guitar by tape-echo",
+   "sec": 145.0,
+   "page": "https://pixabay.com/music/ambient-acoustic-guitar-636462/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "acoustic-08-acoustic-guitar"
+  },
+  {
+   "file": "acoustic-09-acoustic-guitar-version-3.mp3",
+   "mood": "acoustic",
+   "title": "Acoustic Guitar Version 3 by tape-echo",
+   "sec": 43.0,
+   "page": "https://pixabay.com/music/ambient-acoustic-guitar-version-3-636465/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "acoustic-09-acoustic-guitar-version-3"
+  },
+  {
+   "file": "lofi-10-lofi-chill-lofi-chill-music.mp3",
+   "mood": "lofi",
+   "title": "Lofi Chill - Lofi Chill Music by JonasBlakewood",
+   "sec": 47.9,
+   "page": "https://pixabay.com/music/lofi-lofi-chill-lofi-chill-music-573480/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "lofi-10-lofi-chill-lofi-chill-music"
+  },
+  {
+   "file": "lofi-11-lofi-chill-vlog-beats.mp3",
+   "mood": "lofi",
+   "title": "Lofi Chill Vlog Beats by alex-morgan",
+   "sec": 145.4,
+   "page": "https://pixabay.com/music/lofi-lofi-chill-vlog-beats-573883/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "lofi-11-lofi-chill-vlog-beats"
+  },
+  {
+   "file": "lofi-12-chillhop-jazz-coffee-shop.mp3",
+   "mood": "lofi",
+   "title": "Chillhop Jazz Coffee Shop by alex-morgan",
+   "sec": 173.3,
+   "page": "https://pixabay.com/music/lofi-chillhop-jazz-coffee-shop-552792/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "lofi-12-chillhop-jazz-coffee-shop"
+  },
+  {
+   "file": "lofi-13-lofi-midnight-club.mp3",
+   "mood": "lofi",
+   "title": "Lofi Midnight Club by alex-morgan",
+   "sec": 137.4,
+   "page": "https://pixabay.com/music/lofi-lofi-midnight-club-568164/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "lofi-13-lofi-midnight-club"
+  },
+  {
+   "file": "lofi-14-lofi-coffee-shop.mp3",
+   "mood": "lofi",
+   "title": "Lofi Coffee Shop by alex-morgan",
+   "sec": 113.9,
+   "page": "https://pixabay.com/music/lofi-lofi-coffee-shop-568150/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "lofi-14-lofi-coffee-shop"
+  },
+  {
+   "file": "dreamy-15-eona-emotional-ambient-pop.mp3",
+   "mood": "dreamy",
+   "title": "EONA - Emotional Ambient Pop by Rockot",
+   "sec": 152.3,
+   "page": "https://pixabay.com/music/beats-eona-emotional-ambient-pop-351436/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "dreamy-15-eona-emotional-ambient-pop"
+  },
+  {
+   "file": "dreamy-16-dreamy-piano-melodies.mp3",
+   "mood": "dreamy",
+   "title": "Dreamy Piano Melodies by Universfield",
+   "sec": 222.9,
+   "page": "https://pixabay.com/music/modern-classical-dreamy-piano-melodies-222593/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "dreamy-16-dreamy-piano-melodies"
+  },
+  {
+   "file": "dreamy-17-ethereal-magic.mp3",
+   "mood": "dreamy",
+   "title": "Ethereal Magic by Rockot",
+   "sec": 290.8,
+   "page": "https://pixabay.com/music/main-title-ethereal-magic-173534/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "dreamy-17-ethereal-magic"
+  },
+  {
+   "file": "cinematic-18-calm-carefree-56sec.mp3",
+   "mood": "cinematic",
+   "title": "Calm - Carefree_56Sec by Folk_Tales",
+   "sec": 56.4,
+   "page": "https://pixabay.com/music/pop-calm-carefree-56sec-610080/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "cinematic-18-calm-carefree-56sec"
+  },
+  {
+   "file": "cinematic-19-calm-carefree.mp3",
+   "mood": "cinematic",
+   "title": "Calm - Carefree by Folk_Tales",
+   "sec": 131.4,
+   "page": "https://pixabay.com/music/pop-calm-carefree-610078/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "cinematic-19-calm-carefree"
+  },
+  {
+   "file": "cinematic-20-calm-carefree-50sec.mp3",
+   "mood": "cinematic",
+   "title": "Calm - Carefree_50Sec by Folk_Tales",
+   "sec": 50.4,
+   "page": "https://pixabay.com/music/pop-calm-carefree-50sec-610081/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "cinematic-20-calm-carefree-50sec"
+  },
+  {
+   "file": "dreamy-21-ambient-ambient-music.mp3",
+   "mood": "dreamy",
+   "title": "Ambient - Ambient Music by AtlasAudio",
+   "sec": 124.1,
+   "page": "https://pixabay.com/music/ambient-ambient-ambient-music-576612/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "dreamy-21-ambient-ambient-music"
+  },
+  {
+   "file": "cinematic-22-calm-carefree-66sec.mp3",
+   "mood": "cinematic",
+   "title": "Calm - Carefree_66Sec by Folk_Tales",
+   "sec": 66.2,
+   "page": "https://pixabay.com/music/pop-calm-carefree-66sec-610079/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "cinematic-22-calm-carefree-66sec"
+  },
+  {
+   "file": "dreamy-23-ambient-ambient-musc.mp3",
+   "mood": "dreamy",
+   "title": "Ambient Ambient Musc by Monume",
+   "sec": 147.7,
+   "page": "https://pixabay.com/music/ambient-ambient-ambient-musc-629852/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "dreamy-23-ambient-ambient-musc"
+  },
+  {
+   "file": "cinematic-24-emotional-cinematic.mp3",
+   "mood": "cinematic",
+   "title": "Emotional Cinematic by AtlasAudio",
+   "sec": 138.9,
+   "page": "https://pixabay.com/music/orchestral-emotional-cinematic-640145/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "cinematic-24-emotional-cinematic"
+  },
+  {
+   "file": "folk-25-acoustic-indie-folk.mp3",
+   "mood": "folk",
+   "title": "Acoustic Indie Folk by JonasBlakewood",
+   "sec": 63.0,
+   "page": "https://pixabay.com/music/folk-acoustic-indie-folk-619515/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "folk-25-acoustic-indie-folk"
+  },
+  {
+   "file": "folk-26-indie-folk-acoustic.mp3",
+   "mood": "folk",
+   "title": "Indie Folk Acoustic by JonasBlakewood",
+   "sec": 51.0,
+   "page": "https://pixabay.com/music/folk-indie-folk-acoustic-619517/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "folk-26-indie-folk-acoustic"
+  },
+  {
+   "file": "folk-27-indie-folk.mp3",
+   "mood": "folk",
+   "title": "Indie Folk by JonasBlakewood",
+   "sec": 43.3,
+   "page": "https://pixabay.com/music/folk-indie-folk-619518/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "folk-27-indie-folk"
+  },
+  {
+   "file": "folk-28-indie-acoustic.mp3",
+   "mood": "folk",
+   "title": "Indie Acoustic by JonasBlakewood",
+   "sec": 83.0,
+   "page": "https://pixabay.com/music/folk-indie-acoustic-619516/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "folk-28-indie-acoustic"
+  },
+  {
+   "file": "folk-29-instrumental-music-acoustic-guitar-no-co.mp3",
+   "mood": "folk",
+   "title": "Instrumental Music Acoustic Guitar (No Copyright) by MiroMaxMusic",
+   "sec": 125.5,
+   "page": "https://pixabay.com/music/acoustic-group-instrumental-music-acoustic-guitar-no-copyright-646095/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "folk-29-instrumental-music-acoustic-guitar-no-co"
+  },
+  {
+   "file": "meditation-30-meditation-flute-no-copyright.mp3",
+   "mood": "meditation",
+   "title": "Meditation Flute (No Copyright) by MiroMaxMusic",
+   "sec": 351.6,
+   "page": "https://pixabay.com/music/meditationspiritual-meditation-flute-no-copyright-643183/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "meditation-30-meditation-flute-no-copyright"
+  },
+  {
+   "file": "meditation-31-meditation-bell.mp3",
+   "mood": "meditation",
+   "title": "Meditation Bell by AtlasAudio",
+   "sec": 330.1,
+   "page": "https://pixabay.com/music/meditationspiritual-meditation-bell-613490/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "meditation-31-meditation-bell"
+  },
+  {
+   "file": "meditation-32-meditation.mp3",
+   "mood": "meditation",
+   "title": "Meditation by AtlasAudio",
+   "sec": 142.1,
+   "page": "https://pixabay.com/music/solo-piano-meditation-621581/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "meditation-32-meditation"
+  },
+  {
+   "file": "meditation-33-crystal-singing-bowl.mp3",
+   "mood": "meditation",
+   "title": "Crystal Singing Bowl by TwoWolvesReiki",
+   "sec": 118.8,
+   "page": "https://pixabay.com/music/meditationspiritual-crystal-singing-bowl-281251/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "meditation-33-crystal-singing-bowl"
+  },
+  {
+   "file": "meditation-34-silent-sanctuary-tibetan-singing-bowls.mp3",
+   "mood": "meditation",
+   "title": "Silent Sanctuary: Tibetan Singing Bowls by MeditativeTiger",
+   "sec": 176.5,
+   "page": "https://pixabay.com/music/meditationspiritual-silent-sanctuary-tibetan-singing-bowls-384687/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "meditation-34-silent-sanctuary-tibetan-singing-bowls"
+  },
+  {
+   "file": "winter-35-winter-sunset.mp3",
+   "mood": "winter",
+   "title": "Winter Sunset by 331music",
+   "sec": 140.7,
+   "page": "https://pixabay.com/music/instrumental-winter-sunset-595462/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "winter-35-winter-sunset"
+  },
+  {
+   "file": "winter-36-angels-we-have-heard-on-high-grand-piano.mp3",
+   "mood": "winter",
+   "title": "Angels We Have Heard on High - Grand Piano - French Christmas Carol by JuliusH",
+   "sec": 209.9,
+   "page": "https://pixabay.com/music/christmas-angels-we-have-heard-on-high-grand-piano-french-christmas-carol-1881/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "winter-36-angels-we-have-heard-on-high-grand-piano"
+  },
+  {
+   "file": "winter-37-christmas-piano.mp3",
+   "mood": "winter",
+   "title": "Christmas Piano by Slowtel",
+   "sec": 148.4,
+   "page": "https://pixabay.com/music/christmas-christmas-piano-644206/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "winter-37-christmas-piano"
+  },
+  {
+   "file": "winter-38-soft-christmas-piano.mp3",
+   "mood": "winter",
+   "title": "Soft Christmas Piano by AliveTunesMusic",
+   "sec": 153.9,
+   "page": "https://pixabay.com/music/modern-classical-soft-christmas-piano-452367/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "winter-38-soft-christmas-piano"
+  },
+  {
+   "file": "upbeat-39-upbeat-folk.mp3",
+   "mood": "upbeat",
+   "title": "Upbeat Folk by Folk_Tales",
+   "sec": 94.9,
+   "page": "https://pixabay.com/music/folk-upbeat-folk-641001/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "upbeat-39-upbeat-folk"
+  },
+  {
+   "file": "upbeat-40-happy-ukulele.mp3",
+   "mood": "upbeat",
+   "title": "Happy Ukulele by BombinSound",
+   "sec": 54.5,
+   "page": "https://pixabay.com/music/happy-childrens-tunes-happy-ukulele-512480/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "upbeat-40-happy-ukulele"
+  },
+  {
+   "file": "upbeat-41-happy-ukulele-version-1.mp3",
+   "mood": "upbeat",
+   "title": "Happy Ukulele Version 1 by BombinSound",
+   "sec": 41.7,
+   "page": "https://pixabay.com/music/happy-childrens-tunes-happy-ukulele-version-1-537785/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "upbeat-41-happy-ukulele-version-1"
+  },
+  {
+   "file": "upbeat-42-happy-ukulele.mp3",
+   "mood": "upbeat",
+   "title": "Happy Ukulele by ElectroAnimals",
+   "sec": 122.1,
+   "page": "https://pixabay.com/music/happy-childrens-tunes-happy-ukulele-600364/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "upbeat-42-happy-ukulele"
+  },
+  {
+   "file": "ambient-43-space.mp3",
+   "mood": "ambient",
+   "title": "Space by Sub_Clair",
+   "sec": 264.1,
+   "page": "https://pixabay.com/music/ambient-space-627616/",
+   "license": "Pixabay Content License",
+   "contentId": false,
+   "id": "ambient-43-space"
+  }
+ ]
+}

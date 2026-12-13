@@ -19,7 +19,8 @@ board.json:
 }
 A clip keeps playing across back-to-back scenes that use the same clip; it is slowed down to fit
 if the scenes run longer than the clip. Scenes crossfade for 0.3s. Video is 1080x1920, 30fps,
-with a silent audio track (Taylor adds sound in the app).
+with a silent audio track, or with a music bed when the board has
+"music": {"track": "<id from music/tracks.json>", "start": 0} (or --music <id>).
 """
 import os, sys, json, math, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -215,6 +216,7 @@ def main():
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument('board'); ap.add_argument('out')
     ap.add_argument('--clips', default=os.path.join(ROOT, 'clips')); ap.add_argument('--preview', default='')
+    ap.add_argument('--music', default='')
     a = ap.parse_args()
     B = Board(json.load(open(a.board)), a.clips)
     if a.preview:
@@ -230,8 +232,20 @@ def main():
     for i in range(int(B.dur * FPS)):
         p.stdin.write(B.frame(i / FPS).convert('RGB').tobytes())
     p.stdin.close(); p.wait()
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-c:v', 'libx264', '-crf', '26', '-preset', 'veryfast', '-c:a', 'copy',
-                    '-movflags', '+faststart', a.out], check=True)
+    bm = json.load(open(a.board)).get('music') or {}
+    if a.music: bm = dict(bm, track=a.music)
+    if bm.get('track'):
+        tid = bm['track']; mf = tid if os.path.exists(tid) else os.path.join(ROOT, 'music', tid + ('' if tid.endswith('.mp3') else '.mp3'))
+        dur = B.dur; vol = float(bm.get('vol', 1.0)); st = float(bm.get('start', 0)); fo = max(0.5, dur - 2.0)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-ss', str(st), '-stream_loop', '-1', '-i', mf,
+                        '-map', '0:v', '-map', '1:a', '-t', str(round(dur, 2)),
+                        '-af', f'loudnorm=I=-17:TP=-1.5:LRA=11,volume={vol},afade=t=in:st=0:d=1.2,afade=t=out:st={fo:.2f}:d=2',
+                        '-c:v', 'libx264', '-crf', '26', '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '160k', '-ar', '44100',
+                        '-movflags', '+faststart', a.out], check=True)
+        print('music', os.path.basename(mf))
+    else:
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-c:v', 'libx264', '-crf', '26', '-preset', 'veryfast', '-c:a', 'copy',
+                        '-movflags', '+faststart', a.out], check=True)
     os.remove(raw); print('done', a.out, round(B.dur, 1), 's')
 
 

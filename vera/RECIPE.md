@@ -26,3 +26,10 @@ Everything here is what we learned making the Dec 4 videos (2027 personal year, 
 
 ## Background job (scheduled task "Mapped HQ: Vera renders videos")
 See the task's own prompt for the step-by-step.
+
+## Music (Taylor, Dec 13 2026)
+Every Mapped video gets a royalty-free music bed so it can post by itself. The library is music/ (Pixabay tracks that are NOT registered with Content ID; Pixabay Content License, no credit needed) and music/tracks.json lists each track's id, mood and length.
+- Pick one track whose mood fits the video (piano, ambient, dreamy, cinematic, meditation and winter for rituals and slow sky posts; lofi, acoustic, folk and upbeat for lists, math and lighter posts).
+- Never use a track that any of the last 5 Mapped videos used (check vera.music on recent concepts), and never one Taylor rejected.
+- Put it on the board as "music": {"track": "<id>"} (add "start": seconds to skip a slow intro). board.py levels it and fades it in and out.
+- Never use popular songs or TikTok/Instagram sounds: Mapped is a business account and those aren't cleared for it.
