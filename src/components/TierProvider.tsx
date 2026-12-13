@@ -18,6 +18,8 @@ import {
   effectiveTier,
   higherTier,
   trialDaysLeft,
+  trialStatus,
+  type TrialStatus,
 } from "@/lib/tier";
 import { getActivePromoTier } from "@/lib/promoCodes";
 import { getProfile, invalidateProfile } from "@/lib/profileCache";
@@ -41,6 +43,12 @@ interface TierContextValue {
    * the trial, so nothing needs to branch on this to decide access.
    */
   trialDaysLeft: number;
+  /**
+   * Trial state for the quiet note on Home and the Dolly tab (TrialNote).
+   * "none" for anyone who pays or holds a promo, so a subscriber inside their
+   * first seven days is never told their trial is running out.
+   */
+  trial: TrialStatus;
 }
 
 const TierContext = createContext<TierContextValue>({
@@ -50,11 +58,13 @@ const TierContext = createContext<TierContextValue>({
   limits: USAGE_LIMITS.free as unknown as Limits,
   refreshTier: async () => {},
   trialDaysLeft: 0,
+  trial: { state: "none" },
 });
 
 export function TierProvider({ children }: { children: ReactNode }) {
   const [tier, setTier] = useState<TierLevel>("free");
   const [trialLeft, setTrialLeft] = useState(0);
+  const [trial, setTrial] = useState<TrialStatus>({ state: "none" });
   const [loading, setLoading] = useState(true);
 
   /**
@@ -81,6 +91,7 @@ export function TierProvider({ children }: { children: ReactNode }) {
       resolvedForRef.current = userId;
       if (!userId) {
         setTier("free");
+        setTrial({ state: "none" });
         setLoading(false);
         return;
       }
@@ -110,6 +121,7 @@ export function TierProvider({ children }: { children: ReactNode }) {
       const paidTier = effectiveTier(profile?.tier, profile?.created_at);
       setTier(higherTier(paidTier, promoTier));
       setTrialLeft(trialDaysLeft(profile?.created_at));
+      setTrial(trialStatus(profile?.tier, profile?.created_at, promoTier));
     } catch {
       setTier("free");
     }
@@ -237,6 +249,7 @@ export function TierProvider({ children }: { children: ReactNode }) {
     limits: getLimits(tier),
     refreshTier: () => fetchTier({ fresh: true }),
     trialDaysLeft: trialLeft,
+    trial,
   };
 
   return <TierContext.Provider value={value}>{children}</TierContext.Provider>;
