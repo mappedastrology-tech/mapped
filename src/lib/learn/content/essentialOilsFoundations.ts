@@ -35,7 +35,7 @@ export const essentialOilsFoundations: Course = {
           estMinutes: 6,
           blocks: [
             { kind: "text", text: "An essential oil is a highly concentrated, volatile extract of a plant's aromatic compounds — the 'essence' of its scent. 'Essential' refers to that essence, not to the oil being necessary or nutritionally essential. Unlike a fixed (fatty) oil such as olive or almond, an essential oil evaporates and leaves no greasy stain; it is really a mixture of dozens to hundreds of small aromatic molecules." },
-            { kind: "text", text: "Most are made by steam distillation; citrus oils are usually cold-pressed from the peel. Because they're concentrated, a tiny amount represents a large quantity of plant material — roughly 1 to several kilograms of rose petals for a single drop of rose oil. That concentration is exactly why oils must be respected and diluted." },
+            { kind: "text", text: "Most are made by steam distillation; citrus oils are usually cold-pressed from the peel. Because they're concentrated, a tiny amount represents a large quantity of plant material — a single drop of rose oil takes a few hundred grams of petals (often quoted as about 60 roses). That concentration is exactly why oils must be respected and diluted." },
             { kind: "callout", tone: "history", title: "An old craft, a modern word", text: "Distillation of aromatic plants is ancient — refined by Persian scholars like Ibn Sina (Avicenna) around 1000 CE. But the word 'aromatherapy' is barely a century old: French chemist René-Maurice Gattefossé coined it in the 1920s after studying lavender oil on burns." },
             { kind: "callout", tone: "evidence", title: "Chemistry, not magic", text: "An oil's effects come from its chemistry: terpenes, esters, aldehydes, phenols and the like. The same molecules that make an oil smell pleasant can also irritate skin, react with sunlight, or harm pets — which is why 'natural' tells you nothing about 'safe.'" },
             { kind: "keyfacts", items: [
@@ -222,7 +222,7 @@ export const essentialOilsFoundations: Course = {
               ["Lavender", "Relaxation, sleep, anxiety", "Modest evidence (inhaled and a standardized oral form) for anxiety/sleep"],
               ["Peppermint", "Alertness, tension headache, nausea", "Some evidence for tension headache and alertness; peppermint capsules (not the oil neat) studied for IBS"],
             ] },
-            { kind: "callout", tone: "evidence", title: "What 'modest evidence' means", text: "Lavender is among the most-studied oils. Inhaled lavender and a standardized oral capsule (Silexan) show small effects on anxiety and sleep quality in some trials. That's genuinely promising for relaxation — but it is symptom support, not a treatment for an anxiety disorder or insomnia diagnosis." },
+            { kind: "callout", tone: "evidence", title: "What 'modest evidence' means", text: "Lavender is among the most-studied oils. Inhaled lavender and a standardized oral capsule (Silexan, a pharmaceutical product made and dosed under controlled conditions, not a bottle of lavender oil) show small effects on anxiety and sleep quality in some trials. That's genuinely promising for relaxation — but it is symptom support, not a treatment for an anxiety disorder or insomnia diagnosis." },
             { kind: "callout", tone: "history", title: "Gattefossé's burn", text: "The founding aromatherapy legend has chemist René-Maurice Gattefossé plunging a burned hand into lavender oil. The story is often embellished, but it cemented lavender as the field's signature oil — and a reminder that anecdotes are where evidence starts, not where it ends." },
             { kind: "callout", tone: "safety", title: "Peppermint caution", text: "Keep peppermint and other menthol-rich oils away from the faces of infants and young children — menthol and 1,8-cineole can slow or affect their breathing. Peppermint is also toxic to cats and a known skin irritant if used too strong (more on both later)." },
             { kind: "keyfacts", items: [
@@ -442,11 +442,12 @@ export const essentialOilsFoundations: Course = {
               ["Thyme (thymol)", "Thymol", "~1.3%"],
               ["Lemongrass", "Citral", "~0.7%"],
             ] },
-            { kind: "callout", tone: "tip", title: "If a hot oil stings", text: "Do not rinse with water — it doesn't mix with oil and can spread it. Instead apply more carrier oil (or whole milk) to dilute and lift it, then gently wipe away. The same trick helps if any oil gets somewhere it shouldn't." },
-            { kind: "callout", tone: "safety", title: "Never apply oils to these areas", text: "Keep essential oils away from the eyes and the delicate skin around them, inside the ears, the nostrils, and other mucous membranes (mouth, genitals). Never put oils in the eyes or ears. If oil gets in an eye, flush with a carrier oil — not water — and seek care if it persists." },
+            { kind: "callout", tone: "tip", title: "If a hot oil stings your skin", text: "Plain water on its own doesn't mix with oil and tends to spread it. Instead, wipe off what you can, smooth on more carrier oil to dilute and lift it, wipe again, then wash the area with mild soap and water. If the skin blisters or the burning doesn't settle, call poison control or a doctor." },
+            { kind: "callout", tone: "safety", title: "Never apply oils to these areas", text: "Keep essential oils away from the eyes and the delicate skin around them, inside the ears, the nostrils, and other mucous membranes (mouth, genitals). Never put oils in the eyes or ears. If oil gets in an eye, poison centers advise rinsing it right away under gently running lukewarm water for 15 minutes, then calling poison control, and seeing a doctor if pain, redness or blurred vision continues." },
             { kind: "keyfacts", items: [
               "Hot oils (cinnamon, clove, oregano, thyme, lemongrass) need very low dilutions.",
-              "To remove a stinging oil, add carrier oil — not water.",
+              "To remove a stinging oil from skin, lift it with carrier oil, then wash with soap and water.",
+              "Oil in an eye: rinse with running water for 15 minutes and call poison control.",
               "Never apply oils to eyes, ears, nostrils, or other mucous membranes.",
             ] },
           ],
@@ -457,8 +458,8 @@ export const essentialOilsFoundations: Course = {
               { id: "c", text: "Is popular this season", correct: false, explanation: "No — 'hot' describes the irritant heat effect." },
             ] },
             { id: "q2", type: "mcq", prompt: "If a hot oil is stinging your skin, you should…", options: [
-              { id: "a", text: "Apply more carrier oil to dilute and lift it off", correct: true, explanation: "Correct — oil dissolves oil; water does not." },
-              { id: "b", text: "Rinse it with water", correct: false, explanation: "Water doesn't mix with oil and can spread it." },
+              { id: "a", text: "Lift it off with more carrier oil, then wash with mild soap and water", correct: true, explanation: "Correct — oil dissolves oil, and soap clears what's left. Plain water alone doesn't." },
+              { id: "b", text: "Splash it with plain water only", correct: false, explanation: "Plain water doesn't mix with oil and can spread it." },
               { id: "c", text: "Add a hotter oil", correct: false, explanation: "That makes it worse." },
             ] },
             { id: "q3", type: "mcq", prompt: "Compared with most oils, hot oils like cinnamon bark need…", options: [
@@ -470,7 +471,7 @@ export const essentialOilsFoundations: Course = {
               { id: "t", text: "True", correct: false, explanation: "Never — keep oils away from eyes, ears, and mucous membranes." },
               { id: "f", text: "False", correct: true, explanation: "Correct — never put oils in eyes or ears." },
             ] },
-            { id: "q5", type: "recall", prompt: "To remove an essential oil that's stinging your skin, you add more ______ oil (not water).", options: [], answer: "carrier", accept: ["carrier", "carrier oil", "fixed", "vegetable", "fatty"], explanation: "Carrier (fatty) oil dilutes and lifts the essential oil; water won't mix with it." },
+            { id: "q5", type: "recall", prompt: "To remove an essential oil that's stinging your skin, you add more ______ oil (not water).", options: [], answer: "carrier", accept: ["carrier", "carrier oil", "fixed", "vegetable", "fatty"], explanation: "Carrier (fatty) oil dilutes and lifts the essential oil; then wash with mild soap and water. Plain water alone won't mix with it. (Eyes are different: rinse an eye with running water.)" },
           ],
         },
         {
@@ -486,7 +487,7 @@ export const essentialOilsFoundations: Course = {
               ["Also risky", "Peppermint, eucalyptus, clove, cinnamon, thyme, oregano, ylang-ylang"],
             ] },
             { kind: "callout", tone: "evidence", title: "Tea tree is a documented danger", text: "Tea tree oil poisoning in cats and dogs is well documented — even a small amount applied to skin or licked has caused tremors, weakness, and collapse. It is one of the clearest examples of 'natural' not meaning 'safe' for animals." },
-            { kind: "callout", tone: "tip", title: "Keep pets safe", text: "Never apply essential oils to pets, don't let them lick or walk through oil, diffuse only in well-ventilated spaces the pet can freely leave, and store oils out of reach. Signs of poisoning — drooling, vomiting, tremors, wobbliness, difficulty breathing, lethargy — mean call a vet or pet poison line immediately and bring the bottle." },
+            { kind: "callout", tone: "tip", title: "Keep pets safe", text: "Never apply essential oils to pets, don't let them lick or walk through oil, and store oils out of reach. If you diffuse, keep it short, in a well-ventilated room the pet can freely leave (or can't get into), with the diffuser where it can't be knocked over. The ASPCA advises not diffusing at all in a home with birds, and skipping diffusers for any pet with a history of breathing problems. Signs of poisoning — drooling, vomiting, tremors, wobbliness, difficulty breathing, lethargy — mean call a vet or pet poison line immediately and bring the bottle." },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Why are cats especially vulnerable to essential oils?", options: [
@@ -520,13 +521,15 @@ export const essentialOilsFoundations: Course = {
           blocks: [
             { kind: "callout", tone: "safety", title: "Extra-careful groups", text: "Pregnancy and breastfeeding, infants and young children, people with asthma or epilepsy, and anyone on medication should be extra cautious — some oils are contraindicated for these groups. When in doubt, check with a doctor or a qualified aromatherapist before use." },
             { kind: "table", headers: ["Group", "Key cautions"], rows: [
-              ["Pregnancy / breastfeeding", "Use sparingly if at all; avoid oils like sage, rosemary, clary sage, and others — check first"],
+              ["Pregnancy / breastfeeding", "Use sparingly if at all; avoid oils like wintergreen, birch, pennyroyal, sage, hyssop, camphor, and others — check first"],
               ["Infants under 2", "Avoid most oils on skin entirely; very gentle, distant diffusion at most"],
               ["Children", "Lower dilutions (≤1%); avoid peppermint, eucalyptus, rosemary near the face"],
               ["Asthma / respiratory", "Strong aromas can trigger bronchospasm — introduce cautiously, ventilate"],
               ["Epilepsy", "Avoid oils high in camphor/eucalyptol (e.g. rosemary, eucalyptus, sage) — possible seizure risk"],
+              ["Blood thinners, aspirin allergy", "Avoid wintergreen and sweet birch (methyl salicylate, an aspirin-like compound); clove may also add to blood thinners"],
             ] },
-            { kind: "callout", tone: "safety", title: "Children aren't small adults", text: "Children have thinner skin, faster absorption, and developing airways. Use the lowest dilutions, prefer gentle oils (like lavender or chamomile, sparingly), keep diffusion light and intermittent, and store every bottle locked away — childhood essential-oil poisonings, often from a swallowed bottle, are a leading cause of calls to poison centers." },
+            { kind: "callout", tone: "safety", title: "Wintergreen and birch: the most dangerous common oils", text: "Wintergreen and sweet birch oils are almost pure methyl salicylate, the same family as aspirin but far more concentrated. A teaspoon swallowed can kill a small child. They also interact with blood thinners and are unsafe with an aspirin allergy or in pregnancy. Most home users are better off not keeping them at all." },
+            { kind: "callout", tone: "safety", title: "Children aren't small adults", text: "Children have thinner skin, faster absorption, and developing airways. Use the lowest dilutions, prefer gentle oils (like lavender or chamomile, sparingly), keep diffusion light and intermittent, and store every bottle locked away, because poison centers get many calls about children swallowing essential oils. If a child swallows any, call poison control right away, even if they seem fine. Don't make them vomit, and have the bottle with you." },
             { kind: "callout", tone: "tip", title: "The honest bottom line", text: "Used sensibly — diluted, ventilated, away from eyes, pets, and vulnerable people — essential oils can be a pleasant support for mood and relaxation. They are not a treatment for disease and never a substitute for medical care. If a symptom is serious or persistent, see a clinician." },
           ],
           quiz: [
@@ -548,6 +551,11 @@ export const essentialOilsFoundations: Course = {
             { id: "q3", type: "true-false", prompt: "When unsure about an oil's safety for a vulnerable group, you should check with a professional first.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — when in doubt, ask." },
               { id: "f", text: "False", correct: false, explanation: "Checking first is the safe choice." },
+            ] },
+            { id: "q5", type: "mcq", prompt: "Which oil is almost pure methyl salicylate, so that a teaspoon swallowed can kill a small child?", options: [
+              { id: "a", text: "Wintergreen", correct: true, explanation: "Correct — wintergreen (and sweet birch) are aspirin-like and among the most dangerous oils to keep at home." },
+              { id: "b", text: "Lavender", correct: false, explanation: "Lavender is one of the gentler oils, though it still shouldn't be swallowed." },
+              { id: "c", text: "Sweet orange", correct: false, explanation: "Sweet orange isn't the methyl salicylate oil; it's wintergreen." },
             ] },
           ],
         },
@@ -661,8 +669,8 @@ export const essentialOilsFoundations: Course = {
       { id: "d", text: "60 drops", correct: false },
     ] },
     { id: "f19", type: "mcq", prompt: "If a 'hot' oil like cinnamon is stinging your skin, you should…", options: [
-      { id: "a", text: "Apply more carrier oil to dilute and lift it", correct: true },
-      { id: "b", text: "Rinse it off with water", correct: false },
+      { id: "a", text: "Lift it with carrier oil, then wash with mild soap and water", correct: true },
+      { id: "b", text: "Splash it with plain water only", correct: false },
       { id: "c", text: "Add another drop of the oil", correct: false },
       { id: "d", text: "Ignore it; the burn is harmless", correct: false },
     ] },
@@ -707,6 +715,18 @@ export const essentialOilsFoundations: Course = {
     { id: "f27", type: "true-false", prompt: "Steam-distilled and FCF (furanocoumarin-free) citrus oils are essentially non-phototoxic.", options: [
       { id: "t", text: "True", correct: true },
       { id: "f", text: "False", correct: false },
+    ] },
+    { id: "f28", type: "mcq", prompt: "If an essential oil gets in someone's eye, poison centers advise…", options: [
+      { id: "a", text: "Rinsing under gently running lukewarm water for 15 minutes, then calling poison control", correct: true },
+      { id: "b", text: "Waiting to see whether it stops stinging", correct: false },
+      { id: "c", text: "Adding a second oil to neutralize it", correct: false },
+      { id: "d", text: "Rubbing the eye to spread it out", correct: false },
+    ] },
+    { id: "f29", type: "mcq", prompt: "Which oil is almost pure methyl salicylate and can be fatal to a small child if swallowed?", options: [
+      { id: "a", text: "Wintergreen", correct: true },
+      { id: "b", text: "Lavender", correct: false },
+      { id: "c", text: "Frankincense", correct: false },
+      { id: "d", text: "Sweet orange", correct: false },
     ] },
   ],
 };

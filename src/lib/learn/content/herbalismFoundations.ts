@@ -94,7 +94,7 @@ export const herbalismFoundations: Course = {
               ["Decoction", "Simmering tough parts (roots, bark, seeds) in water 15–30+ min", "Hard material — ginger root, cinnamon bark, dandelion root"],
               ["Cold infusion", "Steeping in cool water for hours", "Mucilage/demulcent herbs like marshmallow root"],
               ["Tincture", "Extracting a herb in alcohol; concentrated, shelf-stable for years", "Potent or non-water-soluble constituents; precise dosing by drops"],
-              ["Glycerite", "Alcohol-free extract in vegetable glycerin", "Children or alcohol-avoiders (often weaker than tinctures)"],
+              ["Glycerite", "Alcohol-free extract in vegetable glycerin", "Alcohol-avoiders (often weaker than tinctures); for children, only on professional advice"],
               ["Infused oil / salve", "Steeping a herb in oil for topical use", "External use — calendula salve, arnica (external only)"],
               ["Capsule / powder", "Dried, ground herb in a measured dose", "Bitter or bulky herbs; easier consistent dosing"],
               ["Standardized extract", "Concentrated to a set % of a marker compound", "Reproducible dose (e.g. milk thistle standardized to silymarin)"],
@@ -270,7 +270,7 @@ export const herbalismFoundations: Course = {
             { kind: "table", headers: ["Herb", "Use", "What the evidence shows"], rows: [
               ["Ginger", "Nausea (motion, pregnancy, post-op, chemo)", "Good evidence it reduces nausea, including in pregnancy"],
               ["Peppermint", "IBS, indigestion", "Good evidence for enteric-coated oil in IBS; eases cramping"],
-              ["Fennel", "Bloating, infant colic (traditional)", "Limited evidence; carminative tradition"],
+              ["Fennel", "Bloating, infant colic (traditional)", "Limited evidence; carminative tradition (ask a pediatrician before giving any herb to a baby)"],
               ["Artichoke / bitters", "Indigestion, appetite", "Some evidence for functional dyspepsia"],
             ] },
             { kind: "callout", tone: "evidence", title: "Two of the better-evidenced herbs", text: "Multiple trials and reviews support ginger for several kinds of nausea, and enteric-coated peppermint oil for IBS symptoms. These are genuine bright spots — but note the evidence attaches to specific forms and doses, not to 'ginger in general' or 'peppermint anything.'" },
@@ -395,6 +395,7 @@ export const herbalismFoundations: Course = {
               ["Some heart, seizure & immunosuppressant drugs", "Altered levels — loss of control of the condition"],
             ] },
             { kind: "callout", tone: "safety", title: "Serotonin syndrome", text: "Combined with SSRIs, SNRIs, triptans, tramadol, or other serotonergic drugs, St John's wort can cause serotonin syndrome — agitation, rapid heart rate, high temperature, tremor, and in severe cases a medical emergency. This is the opposite risk from the 'reduced effectiveness' interactions: here, effects stack." },
+            { kind: "callout", tone: "safety", title: "Depression deserves a clinician first", text: "Depression is a medical condition, and low mood that lasts for weeks is worth taking to a doctor or therapist before reaching for any herb. They can rule out other causes and talk through every option, including whether St John's wort is sensible for you. It can also tip someone with bipolar disorder into mania. If you're having thoughts of harming yourself, please contact a crisis line or emergency services now rather than self-treating." },
             { kind: "callout", tone: "tip", title: "The takeaway", text: "Never start St John's wort without checking with a pharmacist or doctor about EVERYTHING else you take — including the pill, and including other supplements. And don't stop it abruptly while on interacting medication without guidance, because drug levels can swing the other way when you do." },
             { kind: "keyfacts", items: [
               "St John's wort speeds up CYP3A4 and P-glycoprotein, clearing drugs faster.",
@@ -508,7 +509,7 @@ export const herbalismFoundations: Course = {
               ["St John's wort", "Birth control, SSRIs, many drugs", "Speeds clearance / serotonin effects"],
               ["Ginkgo, garlic, high-dose ginger", "Blood thinners; surgery", "Added bleeding risk"],
               ["Licorice (glycyrrhizin)", "BP & heart meds, diuretics", "Raises BP, lowers potassium"],
-              ["Valerian, kava", "Alcohol, sedatives", "Additive sedation"],
+              ["Valerian, kava", "Alcohol, sedatives", "Additive sedation (kava has also been linked to serious liver injury)"],
               ["Grapefruit (fruit, not herb)", "Statins, some BP/heart drugs", "Blocks CYP3A4 — raises drug levels"],
             ] },
             { kind: "callout", tone: "tip", title: "The safe habit", text: "Before combining any herb with a prescription medication, ask a pharmacist — they can check interactions in seconds, for free. Always tell ALL your doctors which supplements you take, and mention herbs before any surgery or procedure." },
@@ -614,12 +615,14 @@ export const herbalismFoundations: Course = {
               ["Established maker, transparent sourcing", "Imported 'traditional' remedy with unknown contents"],
             ] },
             { kind: "callout", tone: "safety", title: "Highest-risk categories", text: "Products marketed for weight loss, 'sexual enhancement', bodybuilding, and 'detox' are the categories most often found spiked with hidden pharmaceuticals or banned stimulants. Treat dramatic promises in these areas as a danger signal, not a selling point." },
+            { kind: "callout", tone: "safety", title: "Foraging: a wrong ID can kill", text: "Picking your own herbs adds a risk no label can fix: misidentification. Deadly plants have harmless look-alikes. Poison hemlock and water hemlock resemble wild carrot (Queen Anne's lace) and other carrot-family herbs, and foxglove leaves, which can stop a heart, have been mistaken for comfrey. Never take a wild plant internally unless an experienced local expert has confirmed it in person, and skip roadsides and sprayed ground." },
             { kind: "callout", tone: "tip", title: "Practical buying habits", text: "Prefer products with a third-party seal; look for the botanical name and plant part; avoid 'proprietary blends' that hide amounts; be wary of unusually cheap or unusually hyped products; and when in doubt, ask a pharmacist." },
             { kind: "keyfacts", items: [
               "Lightly regulated = label may not match contents; testing has found mislabeling.",
               "Risks: wrong species, heavy metals, pesticides, and hidden prescription drugs.",
               "Third-party seals (USP, NSF, ConsumerLab) are the strongest buyer signal.",
               "Weight-loss, 'enhancement', and 'detox' products are highest-risk for adulteration.",
+              "Foraged plants carry misidentification risk — deadly look-alikes exist.",
             ] },
           ],
           quiz: [
@@ -648,6 +651,10 @@ export const herbalismFoundations: Course = {
             { id: "q5", type: "true-false", prompt: "Because they're 'natural,' herbal products can't be contaminated with heavy metals like lead.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — heavy-metal contamination is a documented problem, especially in some imported products." },
               { id: "f", text: "False", correct: true, explanation: "Correct — natural products can carry lead, arsenic, mercury, pesticides, and more." },
+            ] },
+            { id: "q6", type: "true-false", prompt: "If a wild plant looks like a herb in your field guide, it's safe to make it into a tea.", options: [
+              { id: "t", text: "True", correct: false, explanation: "No — deadly plants like poison hemlock and foxglove have harmless look-alikes. Get an in-person expert ID first." },
+              { id: "f", text: "False", correct: true, explanation: "Correct — misidentification can be fatal; never take a wild plant internally without an expert confirming it." },
             ] },
           ],
         },

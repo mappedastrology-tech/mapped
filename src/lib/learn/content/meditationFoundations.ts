@@ -321,7 +321,7 @@ export const meditationFoundations: Course = {
           blocks: [
             { kind: "sort", prompt: "Sort practices by type", instructions: "Tap a practice, then tap its family", groups: [
               { name: "Focused attention", accent: "#c9881f", items: ["Breath focus", "Mantra", "Candle gazing"] },
-              { name: "Open monitoring", accent: "#2e86c1", items: ["Body scan", "Noting", "Open awareness"] },
+              { name: "Open monitoring", accent: "#2e86c1", items: ["Watching sounds come and go", "Noting", "Open awareness"] },
               { name: "Heart-based", accent: "#c0398a", items: ["Loving-kindness", "Compassion"] },
             ] },
             { kind: "text", text: "Beyond focusing on the breath, two other families of practice are worth knowing:" },
@@ -470,7 +470,7 @@ export const meditationFoundations: Course = {
           blocks: [
             { kind: "table", headers: ["Pattern", "How"], rows: [
               ["Box breathing", "Inhale 4 · hold 4 · exhale 4 · hold 4 — repeat. Steady and grounding."],
-              ["4-7-8", "Inhale 4 · hold 7 · exhale 8 — repeat a few rounds. Strong calming / pre-sleep effect."],
+              ["4-7-8", "Inhale 4 · hold 7 · exhale 8 — repeat a few rounds. Long exhale; popular for winding down before sleep."],
             ] },
             { kind: "text", text: "Both are forms of paced, slow breathing — structure that makes the pace easy to keep. Box breathing's equal sides are steadying and easy to remember; 4-7-8's long exhale tilts strongly toward calm, which is why it's popular before sleep." },
             { kind: "callout", tone: "history", title: "Where they come from", text: "Box breathing (also called 'square breathing') is widely taught in high-pressure settings — it's associated with U.S. Navy SEAL stress-control training — for steadying nerves under load. The 4-7-8 pattern was popularized by physician Andrew Weil, who drew it from yogic prāṇāyāma. Both are simply structured slow breathing." },
