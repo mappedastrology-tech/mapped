@@ -140,7 +140,7 @@ export const astrologyAdvanced: Course = {
           blocks: [
             { kind: "text", text: "A 'return' chart is cast for the exact moment a planet comes back to its precise natal position. It's a full, fresh horoscope — Ascendant, houses, and all — for a defined cycle, layered on top of (not replacing) your natal chart." },
             { kind: "list", items: [
-              "**Solar return** — when the Sun returns to its exact birth degree (around your birthday). The chart for that moment is read as a preview of the year ahead.",
+              "**Solar return** — when the Sun returns to its exact birth degree (around your birthday). Astrologers traditionally read the chart for that moment for the themes of the year ahead. It describes what may be emphasized, not what will happen.",
               "**Lunar return** — when the Moon returns to its natal position (about every 27–28 days), read as the theme of the coming month.",
             ] },
             { kind: "text", text: "Because a return chart has its own Ascendant and house positions, where it's cast matters. The same solar return looks different if you spend your birthday at home versus abroad, which is why some practitioners deliberately travel for a more favorable 'relocated' solar return — a practice as debated as it is popular." },
@@ -155,7 +155,7 @@ export const astrologyAdvanced: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A solar return chart is cast for…", options: [
-              { id: "a", text: "When the Sun returns to its exact birth degree (≈ your birthday)", correct: true, explanation: "Correct — a preview of the year ahead." },
+              { id: "a", text: "When the Sun returns to its exact birth degree (≈ your birthday)", correct: true, explanation: "Correct. Astrologers traditionally read it for the themes of your coming year." },
               { id: "b", text: "Every new moon", correct: false, explanation: "That's unrelated to your solar return." },
               { id: "c", text: "Your half-birthday only", correct: false, explanation: "It's the exact solar return, near your birthday." },
             ] },
@@ -169,9 +169,9 @@ export const astrologyAdvanced: Course = {
               { id: "b", text: "The Sun returns to a different degree elsewhere", correct: false, explanation: "The solar degree is the same everywhere." },
               { id: "c", text: "Your natal chart changes when you travel", correct: false, explanation: "The natal chart never changes." },
             ] },
-            { id: "q4", type: "true-false", prompt: "A solar return chart is read as a preview of the year ahead.", options: [
-              { id: "t", text: "True", correct: true, explanation: "Correct — your personal year chart." },
-              { id: "f", text: "False", correct: false, explanation: "That's exactly how it's used." },
+            { id: "q4", type: "true-false", prompt: "A solar return chart tells you for certain what will happen in the year ahead.", options: [
+              { id: "t", text: "True", correct: false, explanation: "It's traditionally read for the year's themes, which is a lens for reflection, not a fixed prediction." },
+              { id: "f", text: "False", correct: true, explanation: "Correct. Astrologers read it for the themes of your personal year, not for events that are certain to happen." },
             ] },
             { id: "q5", type: "recall", prompt: "Type the word for the type of return chart cast around your birthday each year.", options: [], answer: "solar", accept: ["solar return"], explanation: "The solar return marks the Sun's return to its natal degree — your personal year." },
           ],
@@ -185,6 +185,7 @@ export const astrologyAdvanced: Course = {
             { kind: "text", text: "Profections are an elegant traditional timing method. Each year of life advances the emphasis by one house: your 1st year of life highlights the 1st house, your 2nd the 2nd house, and so on, cycling back to the 1st house every 12 years (ages 0, 12, 24, 36… are all 1st-house years)." },
             { kind: "text", text: "To find your profected house, take your age, divide by 12, and keep the remainder. A remainder of 0 is a 1st-house year, 1 is a 2nd-house year, and so on. The whole point is to spotlight one house — and one ruling planet — for the next twelve months." },
             { kind: "callout", tone: "tip", title: "The 'lord of the year'", text: "Profections count in whole signs: one sign per year from your rising sign. The traditional ruler of the sign you land on becomes the year's 'time-lord' — the planet running the show for those twelve months (Mapped does it this way, whatever house system your chart displays). Transits to it, and its own condition, color the year. It's a simple way to know which area of life and which planet are emphasized." },
+            { kind: "callout", tone: "tradition", title: "Why this uses the older rulers", text: "Profections are a traditional technique built on the seven planets you can see without a telescope, so they use the traditional rulers on purpose. A Scorpio year is run by Mars, an Aquarius year by Saturn, and a Pisces year by Jupiter, even though everywhere else Mapped names Pluto, Uranus, and Neptune first for those signs." },
             { kind: "table", headers: ["Age", "Profected house", "Life area emphasized"], rows: [
               ["0, 12, 24, 36…", "1st", "Self, body, vitality"],
               ["1, 13, 25, 37…", "2nd", "Money, resources, values"],
@@ -192,7 +193,7 @@ export const astrologyAdvanced: Course = {
               ["9, 21, 33, 45…", "10th", "Career, public role"],
             ] },
             { kind: "callout", tone: "history", title: "A Hellenistic staple", text: "Annual profections come from Hellenistic astrology (roughly 2nd century BCE–7th century CE) and were transmitted through Persian and medieval astrologers. They're a cornerstone of the 'time-lord' systems that have been revived by modern traditional astrologers." },
-            { kind: "callout", tone: "tradition", title: "Pairing profections with returns", text: "Classically, the lord of the year is examined in that year's solar return and watched for transits. The profected house tells you the theme; the time-lord's condition and the transits to it are read as how the theme plays out — a layered, structured forecast rather than a single omen." },
+            { kind: "callout", tone: "tradition", title: "Pairing profections with returns", text: "Classically, the lord of the year is examined in that year's solar return and watched for transits. The profected house tells you the theme; the time-lord's condition and the transits to it are read as how the theme may play out. It is a layered reading of the year's themes rather than a single omen." },
             { kind: "keyfacts", items: [
               "Profections advance one house per year of life.",
               "Cycle repeats every 12 years (age mod 12 → house).",

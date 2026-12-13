@@ -206,7 +206,7 @@ export const astrologyReference: ReferenceEntry[] = [
   // ── Key points & angles ──
   point("ascendant", "Ascendant (Rising)", ["rising", "rising sign", "asc", "ascendant"], "Your 'mask' and first impression — needs an exact birth time.", "The sign rising on the eastern horizon at birth. It colors how you approach life and meet the world, and it sets the houses."),
   point("midheaven", "Midheaven (MC)", ["mc", "midheaven"], "Your public role, career, and reputation.", "The highest point of the chart (the 10th-house cusp). It points to vocation, public image, and life direction."),
-  point("north-node", "North Node", ["north node", "true node"], "Your soul's growth direction in this life.", "A point (not a body) marking where the Moon's orbit crosses the ecliptic going north. Traditionally, the qualities you're here to grow toward."),
+  point("north-node", "North Node", ["north node", "true node"], "Traditionally read as the direction you grow in: the qualities that feel unfamiliar but are worth leaning toward.", "A point (not a body) marking where the Moon's orbit crosses the ecliptic going north. Astrologers traditionally read it as the qualities you're growing toward, and some describe it as your soul's direction in this life. You can use it as a compass for growth without taking it as a set path."),
   point("south-node", "South Node", ["south node"], "Your comfort zone and what you're growing beyond.", "Opposite the North Node — gifts and patterns you arrived with that can become a crutch."),
   point("chiron", "Chiron", ["chiron", "wounded healer"], "The 'wounded healer' — your deepest wound and gift.", "A minor body symbolizing a core wound that, once worked with, becomes a source of healing for yourself and others."),
   point("lilith", "Black Moon Lilith", ["lilith", "black moon"], "Your wild, untamed, unapologetic side.", "A calculated point representing raw, suppressed, or reclaimed feminine power — where you refuse to be tamed."),
@@ -317,8 +317,8 @@ export const astrologyReference: ReferenceEntry[] = [
   // ── Chart points & angles ──
   point("descendant", "Descendant (DC)", ["dc", "descendant", "desc"], "What you seek and project in others.", "The western horizon and 7th-house cusp, exactly opposite the Ascendant. It describes the qualities you're drawn to in partners and what you meet through others."),
   point("ic", "Imum Coeli (IC)", ["ic", "imum coeli", "nadir"], "Your roots, home, and innermost self.", "The lowest point of the chart and 4th-house cusp, opposite the Midheaven. It marks your origins, private foundation, and sense of belonging."),
-  point("vertex", "Vertex", ["vertex", "vx"], "A point of fated encounters and turning points.", "A calculated point in the western sky often called a third angle. Contacts to it are associated with fateful meetings and pivotal, destiny-flavoured events."),
-  point("part-of-fortune", "Part of Fortune", ["part of fortune", "pars fortuna", "lot of fortune", "fortuna"], "Where ease, joy, and worldly good fortune flow.", "An Arabic part calculated from the Sun, Moon, and Ascendant. It marks a place of natural well-being, prosperity, and where things come together with grace."),
+  point("vertex", "Vertex", ["vertex", "vx"], "Traditionally read as a point of meaningful meetings and turning points.", "A calculated point in the western sky often called a third angle. Astrologers traditionally link contacts to it with meetings and events that feel fated. It is read as a theme to notice, not a promise that a particular person or event is coming."),
+  point("part-of-fortune", "Part of Fortune", ["part of fortune", "pars fortuna", "lot of fortune", "fortuna"], "Traditionally read as where ease, joy, and good fortune come most naturally.", "An Arabic part calculated from the Sun, Moon, and Ascendant. It is traditionally read as a place of natural well-being and prosperity, where things tend to come together with less strain."),
   point("east-point", "East Point", ["east point", "equatorial ascendant"], "A secondary point of self and identity.", "Also called the Equatorial Ascendant — the sign rising over the eastern horizon at the celestial equator. It acts as a subtle, secondary expression of identity and how others first register you."),
 
   // ── Minor aspects ──
@@ -358,43 +358,43 @@ export const astrologyReference: ReferenceEntry[] = [
 
   // ── Fixed stars ──
   concept("star-regulus", "Regulus", "Fixed star",
-    "Regulus, the heart of the Lion in Leo, is one of the four Royal Stars of Persia. It confers honour, ambition, leadership, and the promise of great success and renown — with the classical caveat that its gifts can be lost through revenge or pride. A star of kings, courage, and high position.",
+    "Regulus, the heart of the Lion in Leo, is one of the four Royal Stars of Persia. Tradition links it with honour, ambition, and leadership, and older texts promised great success and renown to people it touched, with the caveat that pride or revenge could undo those gains. Astrologers today read it as a theme of courage and high aims rather than a guarantee of either success or a fall.",
     [
       { label: "Constellation", value: "Leo — the Lion's heart" },
       { label: "Nature", value: "Royal Star; Mars / Jupiter quality" },
-      { label: "Themes", value: "Honour, leadership, ambition, success, downfall through pride" },
+      { label: "Themes (as traditionally read)", value: "Honour, leadership, ambition, success, downfall through pride" },
     ],
     ["fixed star", "star", "regulus", "royal star"]),
   concept("star-spica", "Spica", "Fixed star",
-    "Spica, the brightest star in Virgo, is one of the most fortunate of all fixed stars. It bestows talent, brilliance, and unexpected blessings — a gift of grace, refinement, and good fortune that often arrives without striving. Associated with the arts, science, and a touch of luck.",
+    "Spica, the brightest star in Virgo, is traditionally counted among the most fortunate of all fixed stars. Tradition links it with talent, brilliance, and unexpected blessings, and with grace and refinement. It is associated with the arts, science, and a touch of luck.",
     [
       { label: "Constellation", value: "Virgo — the ear of wheat" },
       { label: "Nature", value: "Venus / Mars quality; highly benefic" },
-      { label: "Themes", value: "Talent, brilliance, gifts, refinement, good fortune" },
+      { label: "Themes (as traditionally read)", value: "Talent, brilliance, gifts, refinement, good fortune" },
     ],
     ["fixed star", "star", "spica"]),
   concept("star-algol", "Algol", "Fixed star",
-    "Algol, the Demon Star marking the head of Medusa in Perseus, is the most notorious of the fixed stars. It carries raw, intense, and unflinching power — associated with crisis, loss, and the things we'd rather not face, yet also with profound transformation and primal feminine strength for those who can meet it directly.",
+    "Algol, the Demon Star marking the head of Medusa in Perseus, is the most notorious of the fixed stars. Older texts treated it as the most dangerous star in the sky and linked it with crisis and loss. Many astrologers now read it as a theme of intensity, of facing what you'd rather avoid, and of transformation and primal feminine strength. None of that is a prediction that something bad will happen to you.",
     [
       { label: "Constellation", value: "Perseus — the head of Medusa" },
-      { label: "Nature", value: "Saturn / Jupiter quality (per Ptolemy); the most challenging fixed star" },
-      { label: "Themes", value: "Intensity, crisis, loss, raw power, transformation" },
+      { label: "Nature", value: "Saturn / Jupiter quality (per Ptolemy); traditionally considered the most challenging fixed star" },
+      { label: "Themes (as traditionally read)", value: "Intensity, crisis, loss, raw power, transformation" },
     ],
     ["fixed star", "star", "algol", "demon star", "medusa"]),
   concept("star-aldebaran", "Aldebaran", "Fixed star",
-    "Aldebaran, the fiery eye of the Bull in Taurus, is another of the four Royal Stars. It promises courage, integrity, and worldly success — the warrior's star — provided one stays honest and true. Its blessings hold for those who keep their word and falter for those who don't.",
+    "Aldebaran, the fiery eye of the Bull in Taurus, is another of the four Royal Stars. Tradition calls it the warrior's star and links it with courage, integrity, and worldly success. The old texts say its blessings hold for people who keep their word and falter for people who don't, which makes it a star about honesty as much as success.",
     [
       { label: "Constellation", value: "Taurus — the Bull's eye" },
       { label: "Nature", value: "Royal Star; Mars quality" },
-      { label: "Themes", value: "Courage, integrity, success, honour conditional on honesty" },
+      { label: "Themes (as traditionally read)", value: "Courage, integrity, success, honour conditional on honesty" },
     ],
     ["fixed star", "star", "aldebaran", "royal star"]),
   concept("star-antares", "Antares", "Fixed star",
-    "Antares, the red heart of the Scorpion in Scorpio, is the fourth Royal Star and the counterpart of Aldebaran across the sky. Intense and warlike, it grants courage, drive, and passionate ambition — but warns of recklessness, obsession, and self-undoing if its fire is not mastered.",
+    "Antares, the red heart of the Scorpion in Scorpio, is the fourth Royal Star and the counterpart of Aldebaran across the sky. Tradition reads it as intense and warlike, linked with courage, drive, and passionate ambition. The same tradition cautions about recklessness and obsession when that fire runs unchecked, so it is read as a reminder to steer strong drive rather than as a warning of ruin.",
     [
       { label: "Constellation", value: "Scorpius — the Scorpion's heart" },
       { label: "Nature", value: "Royal Star; Mars / Jupiter quality" },
-      { label: "Themes", value: "Intensity, courage, passion, ambition, danger of excess" },
+      { label: "Themes (as traditionally read)", value: "Intensity, courage, passion, ambition, danger of excess" },
     ],
     ["fixed star", "star", "antares", "royal star"]),
 ];

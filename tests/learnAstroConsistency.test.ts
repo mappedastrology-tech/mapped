@@ -44,6 +44,14 @@ test("sign rulers in the Foundations table and the reference follow rulerLabel",
   }
 });
 
+test("the Intermediate chart-ruler table names rulers the same way (modern first)", () => {
+  const table = tables(lesson("astrology-intermediate", "l1-chart-ruler")).find((t) => t.headers.includes("Chart ruler"))!;
+  assert.ok(table, "chart ruler table");
+  for (const [signs, ruler] of table.rows) {
+    for (const sign of signs.split(" / ")) assert.equal(ruler, rulerLabel(sign), `Intermediate table: ${sign}`);
+  }
+});
+
 test("the aspects lesson states the orbs the chart calculates with", () => {
   const text = allText(lesson("astrology-foundations", "l9-the-aspects"));
   const orb = (name: string) => ASPECTS.find(([n]) => n === name)![2];
