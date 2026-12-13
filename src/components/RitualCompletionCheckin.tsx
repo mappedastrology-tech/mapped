@@ -13,6 +13,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useToast } from "@/components/Toast";
+import { completionFromCheckin } from "@/lib/checkinSave";
 import {
   MOOD_PALETTE,
   FIT_RATING_OPTIONS,
@@ -80,6 +81,10 @@ export default function RitualCompletionCheckin({
     } catch { return 1; }
   });
 
+  // Escape does what the corner "Skip" does — save and close (see finish()).
+  const skipBtnRef = useRef<HTMLButtonElement>(null);
+  const savingRef = useRef(false);
+
   // Focus trap for check-in modal
   useEffect(() => {
     if (step === "done") return;
@@ -91,7 +96,7 @@ export default function RitualCompletionCheckin({
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     const trap = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key === 'Escape') { skipBtnRef.current?.click(); return; }
       if (e.key !== 'Tab') return;
       if (e.shiftKey) {
         if (document.activeElement === first) { e.preventDefault(); last?.focus(); }
@@ -102,7 +107,7 @@ export default function RitualCompletionCheckin({
     first?.focus();
     document.addEventListener('keydown', trap);
     return () => document.removeEventListener('keydown', trap);
-  }, [step, onClose]);
+  }, [step]);
 
   function handleMoodSelect(mood: MoodWord) {
     setSelectedMood(mood);
@@ -127,23 +132,29 @@ export default function RitualCompletionCheckin({
     setTimeout(() => setStep(3), 300);
   }
 
-  function handleSubmit() {
-    if (!selectedMood || !fitRating) return;
+  /**
+   * Save the completion with whatever has been answered, and close. Every
+   * way out of the check-in comes through here — the corner "Skip", Escape
+   * and "Save" — so none of them loses the completion.
+   */
+  function finish() {
+    if (savingRef.current) return;
+    savingRef.current = true;
     try {
-      saveCompletion({
+      saveCompletion(completionFromCheckin({
         ritualId,
         ritualTitle,
-        moodWord: selectedMood.word,
-        moodCategory: selectedMood.category,
-        fitRating,
-        journalEntry: journal.trim() || undefined,
         moonPhase,
         zodiacSeason,
         wasRecommendation,
         wasOverride,
         wasUserSearched,
-      });
+        mood: selectedMood,
+        fit: fitRating,
+        journal,
+      }));
     } catch {
+      savingRef.current = false;
       toast.error("Couldn't save — try again");
       return;
     }
@@ -152,10 +163,6 @@ export default function RitualCompletionCheckin({
       onComplete?.();
       onClose();
     }, 1200);
-  }
-
-  function handleSkipJournal() {
-    handleSubmit();
   }
 
   // ─── Done state: warm acknowledgment with streak ─────────────────
@@ -198,7 +205,8 @@ export default function RitualCompletionCheckin({
             {step === 1 ? "Step 1 of 3" : step === 2 ? "Step 2 of 3" : "Step 3 of 3"}
           </p>
           <button
-            onClick={onClose}
+            ref={skipBtnRef}
+            onClick={finish}
             className="text-[12px] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
             style={{ color: "var(--foreground-faint)" }}
           >
@@ -318,24 +326,15 @@ export default function RitualCompletionCheckin({
                 border: "1px solid var(--border)",
               }}
             />
-            <div className="flex gap-3">
-              <button
-                onClick={handleSkipJournal}
-                className="flex-1 py-3 rounded-xl text-[13px] font-medium"
-                style={{ backgroundColor: "var(--background-elevated)", color: "var(--foreground-muted)" }}
-              >
-                {journal.trim() ? "Save" : "Skip"}
-              </button>
-              {journal.trim() && (
-                <button
-                  onClick={handleSubmit}
-                  className="flex-1 py-3 rounded-xl text-[13px] font-medium"
-                  style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
-                >
-                  Save & close
-                </button>
-              )}
-            </div>
+            {/* One button. There used to be "Save" and "Save & close" side
+                by side doing the same thing. */}
+            <button
+              onClick={finish}
+              className="w-full py-3 rounded-xl text-[13px] font-medium"
+              style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+            >
+              Save
+            </button>
           </div>
         )}
       </div>
