@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { QuizQuestion, LessonBlock } from "@/lib/learn/types";
+import type { QuizQuestion } from "@/lib/learn/types";
 import { scoreQuiz, shuffle, isRecallCorrect, answeredCorrectly, type QuizScore } from "@/lib/learn/quiz";
-import LessonBlocks from "./LessonBlocks";
 import { PrimaryPill, FeedbackPanel, OptionRow, type OptionState } from "./LessonChrome";
 
 /**
- * Shared quiz runner. Presents multiple-choice questions one at a time, then any
- * interactive `activities` (sort/flip/wheel/diagram) as the final question(s).
- * Activities aren't graded — they're a hands-on "do" step in the check.
+ * Shared quiz runner. Presents the questions one at a time.
+ *
+ * It used to append a lesson's interactive blocks (sort, match, flip, explore,
+ * diagram) after the questions as unscored "Question N of N". Those blocks
+ * teach — they sit in the lesson where the idea is introduced — so LessonView
+ * now leaves them in place and this runs only the questions.
  */
 export default function Quiz({
   questions,
@@ -17,7 +19,7 @@ export default function Quiz({
   passThreshold,
   title,
   retry = false,
-  activities,
+  showResult = true,
 }: {
   questions: QuizQuestion[];
   onComplete?: (
@@ -31,8 +33,12 @@ export default function Quiz({
   title?: string;
   /** Lesson "quick check" mode: wrong answers let you try again, then reveal. */
   retry?: boolean;
-  /** Interactive blocks shown as the last question(s), after the MCQs. */
-  activities?: LessonBlock[];
+  /**
+   * Show the built-in results card when finished. The final test turns this
+   * off and draws its own, so the score is not shown twice with two
+   * different messages.
+   */
+  showResult?: boolean;
 }) {
   const MAX_TRIES = 2;
 
@@ -48,12 +54,7 @@ export default function Quiz({
   }, [questions]);
   const prepared = useMemo(() => shuffled ?? questions, [shuffled, questions]);
 
-  type PreparedQ = (typeof prepared)[number];
-  type Item = { kind: "q"; q: PreparedQ } | { kind: "activity"; block: LessonBlock };
-  const items: Item[] = [
-    ...prepared.map((q) => ({ kind: "q" as const, q })),
-    ...(activities ?? []).map((block) => ({ kind: "activity" as const, block })),
-  ];
+  const items = prepared;
 
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -72,7 +73,7 @@ export default function Quiz({
   const [missedFirstTry, setMissedFirstTry] = useState<Set<string>>(new Set());
 
   const current = items[index];
-  const q = current?.kind === "q" ? current.q : undefined;
+  const q = current;
   const isRecall = q?.type === "recall";
   const chosen = q ? answers[q.id] : undefined;
   const chosenOpt = q?.options.find((o) => o.id === chosen);
@@ -127,20 +128,22 @@ export default function Quiz({
     }
   }
 
+  if (done && !showResult) return null;
+
   if (done) {
     const score = scoreQuiz(prepared, answers);
     const pct = Math.round(score.fraction * 100);
     const passed = passThreshold != null ? score.fraction >= passThreshold : null;
     const celebrate = passed === true || (passThreshold == null && score.fraction >= 0.8);
     return (
-      <div className="relative rounded-2xl p-6 text-center overflow-hidden" style={{ backgroundColor: "var(--background-card)", border: `1px solid ${celebrate ? "var(--sage)" : "var(--border-card)"}`, boxShadow: "var(--card-shadow)" }}>
+      <div className="relative rounded-2xl p-6 text-center overflow-hidden" style={{ backgroundColor: "var(--background-card)", border: `1px solid ${celebrate ? "var(--correct)" : "var(--border-card)"}`, boxShadow: "var(--card-shadow)" }}>
         {celebrate && (
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             {[
               { l: "12%", t: "18%", d: "0ms", c: "var(--brass)" },
-              { l: "82%", t: "16%", d: "120ms", c: "var(--sage-light)" },
+              { l: "82%", t: "16%", d: "120ms", c: "var(--correct)" },
               { l: "20%", t: "60%", d: "240ms", c: "var(--brass-light)" },
-              { l: "78%", t: "58%", d: "360ms", c: "var(--sage)" },
+              { l: "78%", t: "58%", d: "360ms", c: "var(--correct)" },
               { l: "50%", t: "10%", d: "180ms", c: "var(--brass)" },
             ].map((s, i) => (
               <span key={i} className="absolute text-[12px] animate-ping" style={{ left: s.l, top: s.t, color: s.c, animationDelay: s.d, animationDuration: "1.4s" }}>✦</span>
@@ -150,20 +153,20 @@ export default function Quiz({
         <p className="relative text-[11px] uppercase tracking-widest mb-2" style={{ color: "var(--foreground-muted)" }}>
           {passThreshold != null ? "Result" : "Quiz complete"}
         </p>
-        <p className="relative text-5xl font-bold mb-1 animate-in zoom-in duration-300" style={{ color: celebrate ? "var(--sage-light)" : "var(--foreground)", fontFamily: "var(--font-serif-lib)" }}>{pct}%</p>
+        <p className="relative text-5xl font-bold mb-1 animate-in zoom-in duration-300" style={{ color: celebrate ? "var(--correct)" : "var(--foreground)", fontFamily: "var(--font-serif-lib)" }}>{pct}%</p>
         <p className="relative text-sm mb-3" style={{ color: "var(--foreground-secondary)" }}>
           {score.correct} of {score.total} correct
         </p>
         {passed === true && (
-          <p className="relative text-sm font-semibold" style={{ color: "var(--sage-light)" }}>🎉 Passed — nicely done.</p>
+          <p className="relative text-sm font-semibold" style={{ color: "var(--correct)" }}>🎉 Passed — nicely done.</p>
         )}
         {passed === false && (
-          <p className="relative text-sm font-medium" style={{ color: "var(--terracotta)" }}>
+          <p className="relative text-sm font-medium" style={{ color: "var(--lib-wrong)" }}>
             Not quite — {Math.round((passThreshold ?? 0) * 100)}% needed. Review and try again.
           </p>
         )}
         {passed === null && celebrate && (
-          <p className="relative text-sm font-semibold" style={{ color: "var(--sage-light)" }}>✨ Nicely done!</p>
+          <p className="relative text-sm font-semibold" style={{ color: "var(--correct)" }}>✨ Nicely done!</p>
         )}
       </div>
     );
@@ -183,24 +186,15 @@ export default function Quiz({
         {items.map((it, j) => {
           let bg = "var(--border)";
           if (j === index) bg = "var(--brass)";
-          if (j < index || (j === index && it.kind === "q" && revealed)) {
-            if (it.kind === "q") {
-              const ans = answers[it.q.id];
-              bg = answeredCorrectly(it.q, ans) ? "var(--sage)" : ans ? "var(--oxblood-light)" : "var(--brass)";
-            } else bg = "var(--brass)";
+          if (j < index || (j === index && revealed)) {
+            const ans = answers[it.id];
+            bg = answeredCorrectly(it, ans) ? "var(--correct)" : ans ? "var(--lib-wrong)" : "var(--brass)";
           }
           return <span key={j} className="h-1.5 flex-1 rounded-full transition-colors" style={{ backgroundColor: bg }} />;
         })}
       </div>
 
-      {current.kind === "activity" ? (
-        <>
-          <LessonBlocks blocks={[current.block]} />
-          <div className="mt-4">
-            <PrimaryPill full onClick={advance}>{isLast ? "See result" : "Next question"}</PrimaryPill>
-          </div>
-        </>
-      ) : q && isRecall ? (
+      {q && isRecall ? (
         <>
           <p className="text-[18px] mb-2 leading-snug" style={{ color: "var(--foreground)", fontFamily: "var(--font-serif-lib)" }}>{q.prompt}</p>
           <p className="text-[11px] mb-3" style={{ color: "var(--foreground-muted)" }}>Type your answer — spelling is forgiving.</p>
@@ -214,15 +208,15 @@ export default function Quiz({
             aria-label="Your answer"
             autoComplete="off"
             className="w-full px-4 py-3 rounded-xl text-[15px] outline-none disabled:opacity-90"
-            style={{ backgroundColor: "var(--background-elevated)", border: `1.5px solid ${revealed ? (recallRight ? "var(--sage)" : "var(--oxblood-light)") : "var(--border-card)"}`, color: "var(--foreground)" }}
+            style={{ backgroundColor: "var(--background-elevated)", border: `1.5px solid ${revealed ? (recallRight ? "var(--correct)" : "var(--lib-wrong)") : "var(--border-card)"}`, color: "var(--foreground)" }}
           />
 
           {revealed && (
             <p className="mt-3 text-[13px] leading-relaxed px-1" style={{ color: "var(--foreground-secondary)" }}>
               {recallRight ? (
-                <span style={{ color: "var(--sage-light)", fontWeight: 600 }}>Correct ✓ </span>
+                <span style={{ color: "var(--correct)", fontWeight: 600 }}>Correct ✓ </span>
               ) : (
-                <><span style={{ color: "var(--oxblood-light)", fontWeight: 600 }}>Answer: </span><span style={{ color: "var(--foreground)" }}>{q.answer}</span>. </>
+                <><span style={{ color: "var(--lib-wrong)", fontWeight: 600 }}>Answer: </span><span style={{ color: "var(--foreground)" }}>{q.answer}</span>. </>
               )}
               {q.explanation}
             </p>
@@ -271,7 +265,7 @@ export default function Quiz({
           </div>
 
           {retry && !revealed && wrongPicks.size > 0 && wrongPicks.size < 2 && (
-            <p className="mt-3 text-[13px] font-medium px-1" style={{ color: "#c98a7a" }}>
+            <p className="mt-3 text-[13px] font-medium px-1" style={{ color: "var(--lib-wrong)" }}>
               Not quite — give it another try.
             </p>
           )}
