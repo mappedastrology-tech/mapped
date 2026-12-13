@@ -11,7 +11,8 @@
 #   MAPPED_TEST_PASSWORD  its password
 #   ANTHROPIC_API_KEY     for the rubric grader (cheap model). Optional: without
 #                         it only the text checks run.
-# The Supabase URL and anon key come from the existing repository variables.
+# Plus the repository VARIABLES NEXT_PUBLIC_SUPABASE_URL and
+# NEXT_PUBLIC_SUPABASE_ANON_KEY (public values, used to sign the account in).
 #
 # Each run's full results are kept as the "dolly-eval-results" artifact.
 
@@ -64,6 +65,9 @@ jobs:
         run: |
           if [ -z "$MAPPED_TEST_EMAIL" ] || [ -z "$MAPPED_TEST_PASSWORD" ]; then
             echo "::notice::Dolly eval skipped: add the MAPPED_TEST_EMAIL and MAPPED_TEST_PASSWORD repository secrets to turn it on."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "::notice::Dolly eval skipped: add the NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY repository variables so it can sign in the test account."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
