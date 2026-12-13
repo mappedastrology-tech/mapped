@@ -4,7 +4,7 @@
  * The end-of-lesson moment.
  *
  * What used to be here: a 12px chip reading "Lesson complete · +15 XP". The
- * streak advancing, the daily goal being met, a level turning over — all of it
+ * daily goal being met, a level turning over — all of it
  * happened silently on a screen you had to navigate away to find. That is the
  * one beat in the loop where effort has just been spent and the payoff should
  * land, and it was the quietest part of the app.
@@ -69,7 +69,7 @@ export default function LessonComplete({
       </p>
 
       {summary.perfect ? (
-        <p className="relative text-center text-[12.5px] mt-2 font-semibold" style={{ color: "var(--sage-light)" }}>
+        <p className="relative text-center text-[12.5px] mt-2 font-semibold" style={{ color: "var(--correct)" }}>
           ✦ Flawless — {summary.firstTry.total}/{summary.firstTry.total} first try, +{summary.perfectBonus} bonus
         </p>
       ) : summary.firstTry.total > 0 ? (
@@ -84,7 +84,7 @@ export default function LessonComplete({
           <span className="text-[10px] uppercase tracking-[0.16em] font-semibold" style={{ color: "var(--foreground-muted)" }}>
             Today&rsquo;s goal
           </span>
-          <span className="text-[11.5px] font-semibold" style={{ color: summary.goalProgressAfter >= summary.goalXp ? "var(--sage-light)" : "var(--foreground-secondary)" }}>
+          <span className="text-[11.5px] font-semibold" style={{ color: summary.goalProgressAfter >= summary.goalXp ? "var(--correct)" : "var(--foreground-secondary)" }}>
             {Math.min(summary.goalProgressAfter, summary.goalXp)} / {summary.goalXp} XP
           </span>
         </div>
@@ -93,7 +93,7 @@ export default function LessonComplete({
             className="h-full rounded-full"
             style={{
               width: `${goalPct}%`,
-              background: summary.goalProgressAfter >= summary.goalXp ? "var(--sage)" : accent,
+              background: summary.goalProgressAfter >= summary.goalXp ? "var(--correct)" : accent,
               // Starts at the old value and animates to the new one, so the
               // bar is seen moving rather than just being further along.
               animation: `lc-fill 900ms cubic-bezier(.2,.8,.2,1) both`,
@@ -103,31 +103,21 @@ export default function LessonComplete({
         </div>
         <style>{`@keyframes lc-fill { from { width: var(--lc-from); } }`}</style>
         {summary.goalJustMet && (
-          <p className="text-[12.5px] font-semibold mt-2 text-center" style={{ color: "var(--sage-light)" }}>
+          <p className="text-[12.5px] font-semibold mt-2 text-center" style={{ color: "var(--correct)" }}>
             🎯 Daily goal met — that&rsquo;s today done.
           </p>
         )}
       </div>
 
-      {/* Streak and level, only when they actually changed */}
-      {(summary.streakAdvanced || summary.leveledUp) && (
+      {/* Level, only when it actually changed. (There was a flame "streak
+          extended" card here too; Learn no longer counts unbroken runs.) */}
+      {summary.leveledUp && (
         <div className="relative flex gap-2 mt-4">
-          {summary.streakAdvanced && (
-            <div className="flex-1 rounded-xl px-3 py-2.5 text-center" style={{ background: "rgba(201,169,97,0.12)", border: "0.5px solid var(--brass)" }}>
-              <p className="text-[17px] leading-none">🔥</p>
-              <p className="text-[13px] font-bold mt-1" style={{ color: "var(--foreground)" }}>
-                {summary.streak} day{summary.streak === 1 ? "" : "s"}
-              </p>
-              <p className="text-[10px] mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-                {summary.streak === 1 ? "Streak started" : "Streak extended"}
-              </p>
-            </div>
-          )}
           {summary.leveledUp && (
             <div className="flex-1 rounded-xl px-3 py-2.5 text-center" style={{ background: "rgba(201,169,97,0.12)", border: "0.5px solid var(--brass)" }}>
               <p className="text-[17px] leading-none">⭐</p>
               <p className="text-[13px] font-bold mt-1" style={{ color: "var(--foreground)" }}>Level {summary.level}</p>
-              <p className="text-[10px] mt-0.5" style={{ color: "var(--foreground-muted)" }}>Levelled up</p>
+              <p className="text-[10px] mt-0.5" style={{ color: "var(--foreground-muted)" }}>Leveled up</p>
             </div>
           )}
         </div>

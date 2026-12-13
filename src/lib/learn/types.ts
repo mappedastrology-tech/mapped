@@ -110,6 +110,12 @@ export interface QuizQuestion {
   accept?: string[];
   /** Recall: short note shown after answering. */
   explanation?: string;
+  /**
+   * Final-test questions only: the lesson that teaches this. Optional — when it
+   * is missing, the fail screen works out the lesson from the wording (see
+   * lib/learn/finalTestReview). Set it when the guess would be wrong.
+   */
+  lessonId?: string;
 }
 
 export interface Lesson {

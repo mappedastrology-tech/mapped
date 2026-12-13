@@ -752,6 +752,9 @@ function findSunMoonAspect(aspects: Aspect[]): ChartAnalysis['sunMoonAspect'] {
 // ─── House Markers ─────────────────────────────────────────────────────────────
 
 function findEmptyHouses(planets: Planet[], houses: House[]): number[] {
+  // No houses (an unknown birth time) means nothing can be said about which
+  // are empty. Before this, every untimed chart reported "12 empty houses".
+  if (houses.length === 0) return [];
   const occupied = new Set<number>();
   for (const p of planets) {
     const h = houseToNum(p.house);

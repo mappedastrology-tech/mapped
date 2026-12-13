@@ -16,6 +16,8 @@ import {
   type CustomRitual,
   parseWizardOutput,
   previewWizardStream,
+  isCrisisReply,
+  stripCrisisMarker,
   saveCustomRitual,
   addToWizardHistory,
 } from "@/lib/customRituals";
@@ -276,8 +278,8 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
       }
 
       // Check for crisis response
-      if (fullText.startsWith("CRISIS:")) {
-        setStreamedText(fullText.replace("CRISIS:", "").trim());
+      if (isCrisisReply(fullText)) {
+        setStreamedText(stripCrisisMarker(fullText));
         setStep("crisis");
         return;
       }

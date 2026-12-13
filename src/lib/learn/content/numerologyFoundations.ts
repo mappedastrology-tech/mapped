@@ -40,7 +40,7 @@ export const numerologyFoundations: Course = {
             { kind: "keyfacts", items: [
               "Numerology = symbolic meaning assigned to numbers, a tradition of correspondences.",
               "The core operation is reduction: collapse any number to a single digit 1–9.",
-              "Two main schools: Pythagorean (Western) and Chaldean (older, Babylonian).",
+              "Two main schools: Pythagorean (Western) and Chaldean (named for ancient Babylon).",
               "It's a reflective lens for self-understanding, held lightly.",
             ] },
             { kind: "callout", tone: "safety", title: "Hold it lightly", text: "Numerology is a tool for reflection and self-understanding — never a substitute for medical, legal, or financial advice, and never a reason to make a high-stakes decision. If a reading ever pressures you toward something risky, that's a red flag, not a revelation." },
@@ -191,7 +191,7 @@ export const numerologyFoundations: Course = {
               { id: "t", text: "True", correct: false, explanation: "No — 22 is a master number; keep it." },
               { id: "f", text: "False", correct: true, explanation: "Correct — master numbers aren't reduced." },
             ] },
-            { id: "q5", type: "recall", prompt: "A birth date reduces to month 3, day 7, and year 1. Add and reduce to get the Life Path number.", options: [], answer: "2", accept: ["two"], explanation: "3 + 7 + 1 = 11 — a master number — but the question asks you to add and reduce: 11 → 1+1 = 2. (In a real chart you'd keep the 11.)" },
+            { id: "q5", type: "recall", prompt: "A birth date reduces to month 3, day 7, and year 1. Add them to get the Life Path number.", options: [], answer: "11", accept: ["eleven"], explanation: "3 + 7 + 1 = 11 — a master number, so you keep it. The Life Path is 11, not 2." },
           ],
         },
         {
@@ -302,7 +302,7 @@ export const numerologyFoundations: Course = {
               ["22", "4", "The Master Builder", "Turning big visions into real structures"],
               ["33", "6", "The Master Teacher", "Selfless service, healing, compassion at scale"],
             ] },
-            { kind: "text", text: "Notice the pattern: 11 is a heightened 2, 22 a heightened 4, 33 a heightened 6 — always the even, receptive numbers doubled. Tradition frames master numbers as carrying both the everyday meaning of the reduced digit and a higher 'calling' that's harder to live up to." },
+            { kind: "text", text: "Notice the pattern: 11 is a heightened 2, 22 a heightened 4, 33 a heightened 6 — each one reduces to an even, receptive number. Tradition frames master numbers as carrying both the everyday meaning of the reduced digit and a higher 'calling' that's harder to live up to." },
             { kind: "callout", tone: "tradition", title: "High potential, high pressure", text: "Numerologists often describe master numbers as 'high-voltage': more potential, but also more tension. An 11 is said to feel the pull of a 2 (partnership, sensitivity) amplified to the point of nervous intensity until it's channeled. The doubled digit and its single-digit root are both 'on' at once." },
             { kind: "callout", tone: "tip", title: "When NOT to keep them", text: "Only keep 11, 22, or 33 when they appear as a stage's result or a final total in a real chart. If a quiz or exercise asks you to 'reduce fully to one digit,' then 11 → 2, 22 → 4, 33 → 6. Context decides." },
             { kind: "callout", tone: "evidence", title: "Modern extensions of the master numbers", text: "A few modern numerologists add 44, 55, and beyond as 'master numbers' too. There's no agreed-on tradition for this, and it's a good reminder that numerology is an evolving set of conventions, not a fixed law. Stick to 11/22/33 unless you have a reason not to." },
@@ -397,22 +397,22 @@ export const numerologyFoundations: Course = {
           objective: "Describe how the Chaldean system differs from Pythagorean.",
           estMinutes: 5,
           blocks: [
-            { kind: "text", text: "The older Chaldean system assigns numbers based on a letter's vibration/sound rather than alphabetical order — so the mapping isn't sequential and has to be looked up (for example F=8, G=3, H=5)." },
+            { kind: "text", text: "The Chaldean system assigns numbers based on a letter's vibration/sound rather than alphabetical order — so the mapping isn't sequential and has to be looked up (for example F=8, G=3, H=5)." },
             { kind: "table", headers: ["Feature", "Pythagorean", "Chaldean"], rows: [
-              ["Age", "Modern Western synthesis", "Ancient (Babylonian roots)"],
+              ["Age", "Modern Western synthesis", "Claims ancient (Babylonian) roots; today's chart is 20th-century"],
               ["Letter values", "1–9, alphabetical sequence", "1–8, by sound/vibration"],
               ["Number 9", "Used for letters", "Held sacred — never assigned"],
               ["Ease of use", "Memorizable; do it by hand", "Must be looked up"],
               ["Name used", "Usually the birth name", "Often the name you go by"],
             ] },
             { kind: "callout", tone: "tradition", title: "The big difference: no 9", text: "Chaldean numerology uses only 1–8 for letters. The number 9 is held as 'sacred' and isn't assigned to any letter, because adding 9 to a number and reducing returns the original number — a property that made it feel set apart." },
-            { kind: "callout", tone: "history", title: "Older roots, harder to use", text: "The Chaldean system traces its lineage to ancient Mesopotamia and is considered the older of the two. Its champions argue it's more 'accurate' because it follows sound; its critics note that the non-sequential chart varies between sources, so two practitioners can get different values for the same letter." },
+            { kind: "callout", tone: "history", title: "Older roots, harder to use", text: "The Chaldean system is named for ancient Mesopotamia and is traditionally called the older of the two. The letter chart itself can't be Babylonian, though: it maps the Latin alphabet, which the Babylonians never used, and the version in use today (including Mapped's) was popularized by the palmist Cheiro in the 1920s. Its champions argue it's more 'accurate' because it follows sound; its critics note that the non-sequential chart varies between sources, so two practitioners can get different values for the same letter." },
             { kind: "callout", tone: "culture", title: "Which name it reads", text: "Chaldean practice often favors the name a person is actually known by — the working signature of a life — over the full birth-certificate name, on the logic that a name's vibration is what's spoken aloud day to day." },
             { kind: "keyfacts", items: [
               "Chaldean assigns values by sound, not alphabetical order.",
               "Only 1–8 are used for letters; 9 is reserved as sacred.",
               "The chart is non-sequential and must be looked up.",
-              "It's the older system; Pythagorean is the more common today.",
+              "It's traditionally called the older system; Pythagorean is the more common today.",
             ] },
           ],
           quiz: [
@@ -427,9 +427,9 @@ export const numerologyFoundations: Course = {
               { id: "c", text: "5", correct: false, explanation: "5 is used." },
             ] },
             { id: "q3", type: "mcq", prompt: "Which system is considered the older of the two?", options: [
-              { id: "a", text: "Chaldean", correct: true, explanation: "Correct — it traces to ancient Mesopotamia." },
+              { id: "a", text: "Chaldean", correct: true, explanation: "Correct — tradition calls it the older system and names it for ancient Mesopotamia, though the letter chart in use today dates to the 20th century." },
               { id: "b", text: "Pythagorean", correct: false, explanation: "Pythagorean is the more modern Western synthesis." },
-              { id: "c", text: "They were invented at the same time", correct: false, explanation: "Chaldean is markedly older." },
+              { id: "c", text: "They were invented at the same time", correct: false, explanation: "Tradition treats Chaldean as the older of the two." },
             ] },
             { id: "q4", type: "true-false", prompt: "You can derive Chaldean letter values just from alphabetical position.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — the mapping is non-sequential and must be looked up." },
@@ -502,7 +502,7 @@ export const numerologyFoundations: Course = {
             { kind: "text", text: "Beyond the fixed numbers of your chart, numerology tracks moving cycles. The Personal Year is the most popular: a number from 1 to 9 said to set the theme of each calendar year for you, advancing one step every year and resetting after 9." },
             { kind: "text", text: "To calculate it, reduce your birth month, your birth day, and the current calendar year, then add and reduce. (Note you use the current year, not your birth year — that's what makes it move.)" },
             { kind: "callout", tone: "tip", title: "Worked example — born 15 March, year 2026", text: "Month: 3. Day: 15 → 1+5 = 6. Year: 2026 → 2+0+2+6 = 10 → 1. Add: 3 + 6 + 1 = 10 → 1+0 = 1. Personal Year = 1 — a year of fresh starts." },
-            { kind: "callout", tone: "tip", title: "The same person, one year later — 2027", text: "Month 3, day 6 (from 15), year 2027 → 2+0+2+7 = 11 → 2. Add: 3 + 6 + 2 = 11 → 2. Personal Year = 2 — the cycle has advanced one step toward partnership and patience." },
+            { kind: "callout", tone: "tip", title: "The same person, one year later — 2027", text: "Month 3, day 6 (from 15), year 2027 → 2+0+2+7 = 11 → 2. Add: 3 + 6 + 2 = 11 → 2. Personal Year = 2 — the cycle has advanced one step toward partnership and patience. (Personal Years run 1 to 9, so here a master number is reduced rather than kept.)" },
             { kind: "table", headers: ["Personal Year", "Traditional theme"], rows: [
               ["1", "New beginnings, initiative, planting seeds"],
               ["2", "Patience, partnership, slow growth"],
@@ -766,7 +766,7 @@ export const numerologyFoundations: Course = {
       { id: "d", text: "Master numbers", correct: false },
     ] },
     { id: "f20", type: "mcq", prompt: "The Chaldean system is best described as…", options: [
-      { id: "a", text: "The older system, using values 1–8 by sound", correct: true },
+      { id: "a", text: "The system traditionally called older, using values 1–8 by sound", correct: true },
       { id: "b", text: "A modern, sequential 1–9 chart", correct: false },
       { id: "c", text: "Identical to the Pythagorean system", correct: false },
       { id: "d", text: "Based purely on birth dates", correct: false },

@@ -6,7 +6,7 @@
  * Sections:
  * 1. Date context line (weekday · date · moon phase in sign)
  * 2. Today's Ritual — hero card with personalized suggestion
- * 3. Two side-by-side cards: Tonight's Moon (compact) + Ritual Calendar (date + streak)
+ * 3. Two side-by-side cards: Tonight's Moon (compact) + Ritual Calendar (date + this month's history)
  * 4. Today's Almanac — preview with good-for items
  * 5. Browse All Rituals — catalog with search + pagination
  * 6. Interactive Event Calendar — expands from Ritual Calendar card
@@ -15,7 +15,7 @@
  */
 
 import { chosenNameOf } from "@/lib/chosenName";
-import { useState, useMemo, useEffect, useCallback, useLayoutEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useCallback, useLayoutEffect, useRef, createContext, useContext } from "react";
 import {
   getCustomRituals,
   deleteCustomRitual,
@@ -39,12 +39,18 @@ import {
   RITUAL_CATALOG,
   ALL_RITUALS,
   RITUAL_CATEGORIES,
+  isEverydaySuggestion,
+  findRitual,
+  canonicalRitualId,
   type CatalogRitual,
   type RitualCategory,
 } from "@/lib/ritualCatalog";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import RitualCompletionCheckin from "@/components/RitualCompletionCheckin";
+import ActivityCalendar from "@/components/ActivityCalendar";
+import { getAllCompletions } from "@/lib/feedback";
+import { ritualHistory, type CompletionLike } from "@/lib/practiceHistory";
 import RefreshModal from "@/components/RefreshModal";
 import MoonEventScreen from "@/components/MoonEventScreen";
 import RitualWizard from "@/components/RitualWizard";
@@ -52,6 +58,7 @@ import { useToast } from "@/components/Toast";
 // feedback utils available if needed later
 import { getGoodForToday, getTodaySky } from "@/lib/almanacData";
 import { getCachedLocation, fetchUserLocation, type UserLocation } from "@/lib/userLocation";
+import MoonPracticePrompt from "@/components/firstVisit/MoonPracticePrompt";
 // Theme handled via CSS variables — no useTheme needed here
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -178,7 +185,7 @@ const TOOL_OPTIONS = [
   { id: "rose-quartz", icon: "💗", label: "Rose Quartz", desc: "Love and self-love" },
   { id: "clear-quartz", icon: "🤍", label: "Clear Quartz", desc: "Clarity and amplification" },
   { id: "amethyst", icon: "💜", label: "Amethyst", desc: "Peace and intuition" },
-  { id: "incense", icon: "🪔", label: "Incense", desc: "Frankincense, sandalwood, palo santo" },
+  { id: "incense", icon: "🪔", label: "Incense", desc: "Frankincense, sandalwood, cedar" },
   { id: "crystals-other", icon: "💎", label: "Other Crystals", desc: "Citrine, black tourmaline, selenite, etc." },
   { id: "oils", icon: "💧", label: "Essential Oils", desc: "For anointing and scent" },
   { id: "tarot", icon: "🃏", label: "Tarot / Oracle Deck", desc: "For card-based rituals" },
@@ -564,6 +571,13 @@ function EventCalendar({
 
 // ─── Ritual Card Component ──────────────────────────────────────────────────
 
+/**
+ * Ritual ids finished today. A context rather than a prop because the card is
+ * rendered from six places on this page and every one of them needs it: the
+ * card used to offer "I'm done" again straight after you had finished.
+ */
+const DoneTodayContext = createContext<ReadonlySet<string>>(new Set());
+
 function RitualDetailCard({
   ritual,
   isExpanded,
@@ -578,6 +592,7 @@ function RitualDetailCard({
   variant?: "default" | "featured";
 }) {
   const isFeatured = variant === "featured";
+  const doneToday = useContext(DoneTodayContext).has(ritual.id);
   return (
     <div
       className="rounded-2xl transition-all"
@@ -725,8 +740,28 @@ function RitualDetailCard({
               );
             })()}
 
+            {/* Done today — shown instead of the button once it is logged. */}
+            {onComplete && doneToday && (
+              <div className="mt-5 text-center">
+                <p
+                  className="w-full py-3 rounded-xl text-[13px] font-medium"
+                  role="status"
+                  style={{ backgroundColor: "var(--background-elevated)", color: "var(--foreground-secondary)", border: "1px solid var(--border-card)" }}
+                >
+                  ✓ Done today
+                </p>
+                <button
+                  onClick={() => onComplete(ritual.id, ritual.title)}
+                  className="mt-2 text-[12px] underline underline-offset-2"
+                  style={{ color: "var(--foreground-muted)", minHeight: 44 }}
+                >
+                  Did it again? Log another
+                </button>
+              </div>
+            )}
+
             {/* I'm Done button */}
-            {onComplete && (
+            {onComplete && !doneToday && (
               <button
                 onClick={() => onComplete(ritual.id, ritual.title)}
                 className="mt-5 w-full py-3 rounded-xl text-[13px] font-medium transition-colors"
@@ -904,7 +939,11 @@ export default function RitualPageContent() {
       const saved = localStorage.getItem(SAVED_RITUALS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) setSavedRituals(parsed.filter((id): id is string => typeof id === "string"));
+        if (Array.isArray(parsed)) {
+          // Merged rituals keep working: an old id becomes the ritual it was folded into.
+          const ids = parsed.filter((id): id is string => typeof id === "string").map(canonicalRitualId);
+          setSavedRituals([...new Set(ids)]);
+        }
       }
     } catch {}
   }, []);
@@ -918,7 +957,7 @@ export default function RitualPageContent() {
   };
 
   const savedRitualObjects = useMemo(
-    () => savedRituals.map((id) => ALL_RITUALS.find((r) => r.id === id)).filter((r): r is CatalogRitual => !!r),
+    () => savedRituals.map((id) => findRitual(id)).filter((r): r is CatalogRitual => !!r),
     [savedRituals]
   );
 
@@ -1054,7 +1093,7 @@ export default function RitualPageContent() {
       // Calculate which day they're on
       const startDate = new Date(parsed.startedAt);
       const daysDiff = Math.floor((today.getTime() - startDate.getTime()) / 86400000);
-      return { ...parsed, dayNumber: daysDiff + 1 };
+      return { ...parsed, id: canonicalRitualId(String(parsed.id)), dayNumber: daysDiff + 1 };
     } catch { return null; }
   });
 
@@ -1076,7 +1115,7 @@ export default function RitualPageContent() {
       try {
         const cached = localStorage.getItem(cacheKey);
         if (cached) {
-          const found = ALL_RITUALS.find(r => r.id === cached);
+          const found = findRitual(cached);
           if (found) return found;
         }
         // Clean old days
@@ -1088,7 +1127,11 @@ export default function RitualPageContent() {
         }
       } catch {}
 
-      const pool = toolFilteredCatalog.length > 0 ? toolFilteredCatalog : RITUAL_CATALOG;
+      // Event rituals (solstices, retrogrades, a Saturn return) only make
+      // sense on their day, and the Honey Jar and Freezer are for someone who
+      // has a person in mind — none of them is an arbitrary day's pick.
+      const everyday = (rs: CatalogRitual[]) => rs.filter(isEverydaySuggestion);
+      const pool = toolFilteredCatalog.length > 0 ? everyday(toolFilteredCatalog) : everyday(RITUAL_CATALOG);
       const phaseMatches = pool.filter((r) => r.bestPhases.includes(energy.moonPhase.phase));
       if (phaseMatches.length === 0) return pool[0];
       const pick = phaseMatches[localDayOfYear % phaseMatches.length];
@@ -1126,6 +1169,7 @@ export default function RitualPageContent() {
 
     const pool = toolFilteredCatalog.filter(
       (r) =>
+        isEverydaySuggestion(r) &&
         r.bestPhases.includes(phase) &&
         r.id !== "time-new-moon-intention" &&
         r.id !== "time-full-moon-release" &&
@@ -1169,27 +1213,17 @@ export default function RitualPageContent() {
 
   useEffect(() => { setCatalogPage(0); }, [selectedCategory, searchQuery]);
 
-  // Practice streak (consecutive days with completions)
-  const practiceStreak = useMemo(() => {
-    try {
-      const all = JSON.parse(localStorage.getItem("mapped:completions") || "[]") as { date?: string }[];
-      if (all.length === 0) return 0;
-      const dates = new Set(all.map(c => c.date || "").filter(Boolean));
-      let streak = 0;
-      const d = new Date(today);
-      // Check today or yesterday as starting point
-      const todayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      if (!dates.has(todayKey)) {
-        d.setDate(d.getDate() - 1);
-      }
-      while (true) {
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        if (dates.has(key)) { streak++; d.setDate(d.getDate() - 1); }
-        else break;
-      }
-      return streak;
-    } catch { return 0; }
-  }, [today]);
+  // Ritual history — this month's count, active days, and what is done today.
+  // Read after mount (localStorage) and again whenever a check-in closes, so a
+  // ritual just finished shows as done without a reload. No streak: see
+  // lib/practiceHistory for why the old one never counted, and
+  // lib/activityHistory for why it is a monthly history now.
+  const [ritualLog, setRitualLog] = useState<CompletionLike[]>([]);
+  const refreshRitualLog = useCallback(() => {
+    try { setRitualLog(getAllCompletions()); } catch { setRitualLog([]); }
+  }, []);
+  useEffect(() => { refreshRitualLog(); }, [refreshRitualLog]);
+  const history = useMemo(() => ritualHistory(ritualLog, today), [ritualLog, today]);
 
   const dateStr = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -1365,8 +1399,8 @@ export default function RitualPageContent() {
           ritualTitle={showCheckin.ritualTitle}
           moonPhase={energy.moonPhase.phase}
           zodiacSeason={energy.zodiacSeason.sign}
-          onClose={() => setShowCheckin(null)}
-          onComplete={() => setShowCheckin(null)}
+          onClose={() => { setShowCheckin(null); refreshRitualLog(); }}
+          onComplete={() => { setShowCheckin(null); refreshRitualLog(); }}
         />
       )}
 
@@ -1438,6 +1472,7 @@ export default function RitualPageContent() {
   if (openRitual) {
     const { ritual, customId } = openRitual;
     return (
+      <DoneTodayContext.Provider value={history.doneToday}>
       <main ref={mainRef} className="flex-1 flex flex-col max-w-lg lg:max-w-2xl mx-auto w-full pb-6 px-5 lg:pt-6">
         <div className="flex items-center gap-3 pt-4 pb-3">
           <button
@@ -1478,6 +1513,7 @@ export default function RitualPageContent() {
         )}
         {modals}
       </main>
+      </DoneTodayContext.Provider>
     );
   }
 
@@ -1487,6 +1523,7 @@ export default function RitualPageContent() {
     const accent = INTENTION_ACCENTS[selectedCategory ?? "all"];
     const lockedHere = selectedCategory ? lockedRituals.filter((r) => r.category === selectedCategory).length : lockedRituals.length;
     return (
+      <DoneTodayContext.Provider value={history.doneToday}>
       <main ref={mainRef} className="flex-1 flex flex-col max-w-lg lg:max-w-2xl mx-auto w-full pb-6 px-5 lg:pt-6">
         <div className="flex items-center gap-3 pt-4 pb-3">
           <button
@@ -1516,10 +1553,12 @@ export default function RitualPageContent() {
         {ritualResults}
         {modals}
       </main>
+      </DoneTodayContext.Provider>
     );
   }
 
   return (
+    <DoneTodayContext.Provider value={history.doneToday}>
     <main ref={mainRef} className="flex-1 flex flex-col max-w-lg lg:max-w-2xl mx-auto w-full pb-6 px-5 lg:pt-6">
 
       {/* ═══ GREETING HEADER ═══ */}
@@ -1561,9 +1600,12 @@ export default function RitualPageContent() {
         </p>
       </div>
 
+      {/* The moon-practice question, moved here from onboarding. Shows once. */}
+      <MoonPracticePrompt />
+
       {/* ═══ ACTIVE RITUAL (pinned multi-day practice — shown above today's ritual when active) ═══ */}
       {activeRitual && (() => {
-        const ritual = ALL_RITUALS.find(r => r.id === activeRitual.id);
+        const ritual = findRitual(activeRitual.id);
         if (!ritual) return null;
         return (
           <>
@@ -1834,7 +1876,9 @@ export default function RitualPageContent() {
       {/* ═══ DAY ROW ═══ */}
       <div className="flex items-center justify-between mb-5 pt-2" style={{ borderTop: "1px solid var(--border)" }}>
         <span className="text-[14px] font-medium" style={{ color: "var(--foreground-muted)" }}>
-          {practiceStreak > 0 ? `Day ${practiceStreak}` : "Start your streak"}
+          {history.thisMonth > 0
+            ? `${history.thisMonth} ${history.thisMonth === 1 ? "ritual" : "rituals"} this month`
+            : `No rituals logged yet in ${today.toLocaleDateString("en-US", { month: "long" })}`}
         </span>
       </div>
 
@@ -1884,18 +1928,17 @@ export default function RitualPageContent() {
               {today.toLocaleDateString("en-US", { month: "short" })}
             </span>
           </div>
-          {practiceStreak > 0 ? (
-            <div className="flex items-center gap-1.5">
-              <span className="w-[6px] h-[6px] rounded-full" style={{ backgroundColor: "var(--terracotta)" }} />
-              <span className="text-[11px] font-medium" style={{ color: "var(--foreground-muted)" }}>
-                {practiceStreak} day streak
-              </span>
-            </div>
-          ) : (
-            <p className="text-[11px]" style={{ color: "var(--foreground-faint)" }}>
-              Start your streak
-            </p>
-          )}
+          <ActivityCalendar
+            active={history.activeDays}
+            now={today}
+            color="var(--terracotta)"
+            dot={6}
+            gap={3}
+            label={`Rituals on ${history.daysThisMonth} ${history.daysThisMonth === 1 ? "day" : "days"} this month`}
+          />
+          <p className="text-[11px] font-medium mt-1.5" style={{ color: "var(--foreground-muted)" }}>
+            {history.daysThisMonth} {history.daysThisMonth === 1 ? "day" : "days"} this month
+          </p>
         </button>
       </div>
 
@@ -2000,5 +2043,6 @@ export default function RitualPageContent() {
 
       {modals}
     </main>
+    </DoneTodayContext.Provider>
   );
 }

@@ -83,21 +83,21 @@ export const tarotFoundations: Course = {
           blocks: [
             { kind: "callout", tone: "history", title: "Where it actually began", text: "Tarot began as a card GAME in mid-15th-century northern Italy (called 'tarocchi'). For centuries it was played like any other card game, not used for divination." },
             { kind: "text", text: "The earliest known decks were hand-painted luxuries commissioned by noble families — the surviving Visconti-Sforza cards from Milan, around the 1450s, are the most famous. The trick-taking game spread across Italy and France under names like tarocchi and 'tarot,' and the special trump cards (today's Major Arcana) simply outranked the four ordinary suits in play." },
-            { kind: "text", text: "Divinatory use only appears in the late 1700s, popularized by figures like Antoine Court de Gébelin and the cartomancer 'Etteilla.' The famous deck most people picture — the Rider–Waite–Smith — was published in 1909, illustrated by Pamela Colman Smith and conceived by A. E. Waite." },
+            { kind: "text", text: "Divinatory use is first recorded in the 1700s (a Bologna sheet of card meanings from around 1750) and was popularized in the 1780s by figures like Antoine Court de Gébelin and the cartomancer 'Etteilla.' The famous deck most people picture — the Rider–Waite–Smith — was published in 1909, illustrated by Pamela Colman Smith and conceived by A. E. Waite." },
             { kind: "callout", tone: "history", title: "Busting the Egyptian myth", text: "The popular claim that tarot is an ancient Egyptian 'Book of Thoth' is a myth, invented in the 18th century. There's no evidence linking tarot to ancient Egypt." },
-            { kind: "callout", tone: "tradition", title: "Why the RWS deck took over", text: "Before 1909, most decks drew only abstract pips for the Minor Arcana — just ten cups, ten coins, and so on, like a poker deck. Smith's innovation was a unique illustrated scene on every one of the 56 Minors. Those little pictures made the deck learnable from the images alone, which is why the Rider–Waite–Smith pattern became the worldwide standard." },
+            { kind: "callout", tone: "tradition", title: "Why the RWS deck took over", text: "Before 1909, most decks drew only abstract pips for the Minor Arcana — just ten cups, ten coins, and so on, like a poker deck. Smith's innovation was a unique illustrated scene on every one of the 56 Minors. (One Renaissance deck, the Sola Busca of the 1490s, had done it before, and Smith studied it, but hers was the first to reach a wide audience.) Those little pictures made the deck learnable from the images alone, which is why the Rider–Waite–Smith pattern became the worldwide standard." },
             { kind: "callout", tone: "culture", title: "Credit where it's due", text: "For decades the deck was called simply 'Rider–Waite' after its publisher and author, leaving out the artist who drew every card. Pamela Colman Smith — a working illustrator of Afro-Caribbean and English heritage — was paid a flat fee and largely forgotten. Many readers now say 'Rider–Waite–Smith' (or 'Waite–Smith') to restore her name." },
             { kind: "table", headers: ["Era", "What tarot was"], rows: [
               ["~1440s Italy", "Hand-painted decks; a noble trick-taking game (tarocchi)"],
               ["1500s–1700s", "A popular card game across Italy and France"],
-              ["Late 1700s", "First divinatory use (de Gébelin, Etteilla)"],
+              ["1700s", "First divinatory use (Bologna c. 1750; de Gébelin and Etteilla in the 1780s)"],
               ["1909", "Rider–Waite–Smith deck published, fully illustrated"],
             ] },
             { kind: "keyfacts", items: [
               "Origin: a 15th-century Italian card game, not an occult relic.",
-              "Divination grafted on only in the late 1700s.",
+              "Divination grafted on only in the 1700s.",
               "The 'ancient Egyptian Book of Thoth' story is an 18th-century invention.",
-              "RWS (1909): first deck with a scene on every Minor card.",
+              "RWS (1909): the first widely used deck with a scene on every Minor card.",
             ] },
           ],
           quiz: [
@@ -117,7 +117,7 @@ export const tarotFoundations: Course = {
               { id: "c", text: "Inventing reversals", correct: false, explanation: "Reversals long predate her work." },
             ] },
             { id: "q4", type: "true-false", prompt: "Tarot was used for divination from its very beginning.", options: [
-              { id: "t", text: "True", correct: false, explanation: "No — divination use only began in the late 1700s." },
+              { id: "t", text: "True", correct: false, explanation: "No — divination use only began in the 1700s, about three centuries after the game." },
               { id: "f", text: "False", correct: true, explanation: "Correct — it was a card game first for centuries." },
             ] },
             { id: "q5", type: "true-false", prompt: "There is solid evidence that tarot originated in ancient Egypt.", options: [
@@ -537,13 +537,13 @@ export const tarotFoundations: Course = {
               "**Celtic Cross** — a ten-card spread covering the heart of the matter, challenges, past, future, hopes, and outcome. Powerful, but best once you know the cards.",
             ] },
             { kind: "callout", tone: "tip", title: "Position gives meaning", text: "The same card reads differently by position. The Tower in a 'challenge' spot reads differently than in an 'outcome' spot. Always read the card through the lens of the slot it landed in." },
-            { kind: "text", text: "The classic ten-position Celtic Cross is the most-taught large spread. You don't need to memorize it today — just recognize that each slot frames the next card you turn over." },
+            { kind: "text", text: "The classic ten-position Celtic Cross is the most-taught large spread. You don't need to memorize it today — just recognize that each slot frames the next card you turn over. Books number the first six positions in slightly different orders; this is the order Mapped's Celtic Cross reading uses." },
             { kind: "table", headers: ["#", "Position", "What it frames"], rows: [
               ["1", "The heart of the matter", "The core of the situation"],
               ["2", "The crossing", "The immediate challenge or tension"],
-              ["3", "The foundation", "Roots / the recent past beneath it"],
-              ["4", "The crown", "Goals, ideals, what's consciously hoped for"],
-              ["5", "The past", "What's passing out of the situation"],
+              ["3", "The foundation", "The root beneath the situation"],
+              ["4", "The recent past", "What's passing out of the situation"],
+              ["5", "The crown", "Goals, ideals, the best that could come of it"],
               ["6", "The near future", "What's approaching next"],
               ["7–10", "Self, environment, hopes/fears, outcome", "The reader, outside forces, inner pulls, and where it tends"],
             ] },
