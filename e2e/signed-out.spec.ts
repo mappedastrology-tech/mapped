@@ -49,11 +49,6 @@ test.describe("welcome and onboarding", () => {
   });
 
   test("welcome → Create my chart → birth data form", async ({ page }) => {
-    // KNOWN BUG: the welcome screen saves the step under
-    // "mapped:onboarding-step" but onboarding reads "mapped:onboarding-step-v2",
-    // so "Create my chart" lands on a second greeting instead of the form.
-    // Delete this line with the fix; Playwright fails the run if it starts passing.
-    test.fail(true, "welcome and onboarding use different step keys");
     const w = watch(page);
     await page.goto("/welcome");
     await page.getByRole("button", { name: "Create my chart" }).click();
