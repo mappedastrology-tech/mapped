@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { natalPointsLabel } from "@/lib/transitFormat";
+import { buildConnectionTransits } from "@/lib/dollyConnectionTransits";
 import Anthropic from "@anthropic-ai/sdk";
 import { CLAUDE_MODEL, THINKING_OFF } from "@/lib/aiModel";
 import { PROMPT_LIMITS, clampText, boundHistory } from "@/lib/ai/promptLimits";
@@ -208,6 +209,7 @@ function buildConnectionsSummary(connections: ConnectionContext[]): string {
   return lines.join("\n");
 }
 
+
 const DOLLY_SYSTEM_PROMPT = `You are Dolly, the AI life coach inside Mapped — an astrology app for people who want to understand their life, not just their personality.
 
 ## Who you are
@@ -233,7 +235,7 @@ HOUSE NUMBERS: Each planet line includes a [HOUSE: Nth] tag. When you mention wh
 The user's chart is labeled "Birth Chart" below. Other people's charts appear under "People in their life." NEVER confuse someone else's placements with the user's. If the user asks about a relationship, clearly distinguish between the user's placements and the other person's.
 
 ## What you know
-When they ask about timing ("when should I..."), use their transits.
+When they ask about timing ("when should I..."), use their transits. When they ask how things are going for someone on their map, use that person's transits, listed under "Transits to the people in the user's life." You have them; never say you can only see the user's transits.
 When they ask about relationships, reference their Venus, 7th house, and the other person's chart if available. Always be clear about whose placement is whose.
 When they ask about career, look at their 10th house, MC, Saturn, and current transits to those points.
 When they ask "what should I do," give them a real perspective grounded in their chart — but always remind them that the chart shows patterns, not destiny. They always have agency.
@@ -442,6 +444,12 @@ async function handlePOST(request: NextRequest) {
     // Bounded: a chart per person is not small, and nothing stopped a client
     // sending a hundred of them.
     if (connections?.length) stableParts.push(buildConnectionsSummary(connections.slice(0, PROMPT_LIMITS.connections)));
+    if (connections?.length) {
+      try {
+        const ct = await buildConnectionTransits(connections.slice(0, PROMPT_LIMITS.connections), new Date());
+        if (ct) volatileParts.push(ct);
+      } catch { /* non-fatal: she still has their placements */ }
+    }
 
     // Cross-session memory — what Dolly remembers about this person's life.
     try {
