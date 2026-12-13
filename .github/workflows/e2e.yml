@@ -1,0 +1,62 @@
+# Click-through tests: builds the site, starts it, and drives it with a real
+# browser at a phone width (390px) and a desktop width (1280px). See
+# playwright.config.ts and e2e/.
+#
+# Signed-out pages (welcome, onboarding, every library lesson, legal pages,
+# 404) always run. The signed-in screens run only when these two repository
+# secrets exist, and skip cleanly otherwise:
+#   MAPPED_TEST_EMAIL     email of a dedicated test account (not a real user)
+#   MAPPED_TEST_PASSWORD  its password
+#
+# When a run fails, download the "playwright-report" artifact from the run
+# page and open index.html: each failure has a screenshot and a trace.
+
+name: Click-through tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the site
+        env:
+          # Public by design (the anon key is RLS-gated) — same repository
+          # variables the app-bundle workflow uses. No secrets in the build.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run click-through tests
+        env:
+          MAPPED_TEST_EMAIL: ${{ secrets.MAPPED_TEST_EMAIL }}
+          MAPPED_TEST_PASSWORD: ${{ secrets.MAPPED_TEST_PASSWORD }}
+        run: npx playwright test
+
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 14
