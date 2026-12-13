@@ -32,8 +32,38 @@ test("tarot readings make no pregnancy, job-loss, breakup or disaster forecasts"
 
 test("Death says plainly that it is not about physical death", () => {
   const death = ALL_CARDS.find((c) => c.name === "Death")!;
-  assert.match(death.uprightMeaning, /not physical death/);
+  assert.match(death.uprightMeaning, /not a prediction of anyone's physical death/);
   assert.match(tarotMeanings["major-13"].upright, /not a prediction of anyone's physical death/);
+});
+
+test("each card has one upright and one reversed meaning, shared by every screen", () => {
+  assert.equal(Object.keys(tarotMeanings).length, 78);
+  for (const c of ALL_CARDS) {
+    const m = tarotMeanings[c.id];
+    assert.ok(m, c.id);
+    assert.equal(c.uprightMeaning, m.upright, `${c.id} upright`);
+    assert.equal(c.reversedMeaning, m.reversed, `${c.id} reversed`);
+  }
+});
+
+test("Two of Swords reversed reads the same way in its core, love and career lines", () => {
+  const m = tarotMeanings["swords-2"];
+  assert.match(m.reversed, /stalemate breaking/);
+  assert.match(m.love, /Reversed suggests making the choice or gaining clarity/);
+  assert.match(m.career, /Reversed suggests clarity/);
+});
+
+test("Justice and the Four of Cups don't blame or scold the reader", () => {
+  const text = [tarotMeanings["major-11"], tarotMeanings["cups-4"]].flatMap((m) => Object.values(m)).join(" ");
+  assert.doesNotMatch(text, /exactly what you've earned|getting what you deserve|sulking/i);
+  assert.doesNotMatch(allReadingText().join(" "), /\bkarma\b|soulmate/i);
+});
+
+test("spiritual and advice lines are written per card, not shared filler", () => {
+  for (const field of ["spiritual", "advice"] as const) {
+    const values = Object.values(tarotMeanings).map((m) => m[field]);
+    assert.equal(new Set(values).size, values.length, `duplicate ${field} line`);
+  }
 });
 
 test("Golden Dawn attributions on the majors", () => {
