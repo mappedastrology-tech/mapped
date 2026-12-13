@@ -1509,10 +1509,16 @@ export default function OnboardingPage() {
               <button
                 onClick={goNext}
                 className="px-10 py-3.5 rounded-full font-bold text-sm tracking-wide active:scale-[0.98] transition-all"
-                style={{
-                  backgroundColor: sectInfo?.sect === "day" ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.15)",
-                  color: sectInfo?.sect === "day" ? "#2a1f18" : "#e8e0d4",
-                }}
+                // With no birth time there is no sect, so this screen keeps the
+                // paper background, and the night button (cream text on 15%
+                // white) all but disappeared on it. It gets the normal brass
+                // button instead.
+                style={!sectInfo
+                  ? { ...ctaShadow, ...ctaTextColor, backgroundColor: "var(--brass)" }
+                  : {
+                      backgroundColor: sectInfo.sect === "day" ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.15)",
+                      color: sectInfo.sect === "day" ? "#2a1f18" : "#e8e0d4",
+                    }}
               >
                 Tell me more
               </button>
