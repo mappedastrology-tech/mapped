@@ -30,6 +30,7 @@ import {
   RITUAL_CATALOG,
   ALL_RITUALS,
   RITUAL_CATEGORIES,
+  isEventBound,
   type CatalogRitual,
   type RitualCategory,
 } from "@/lib/ritualCatalog";
@@ -169,7 +170,7 @@ const TOOL_OPTIONS = [
   { id: "rose-quartz", icon: "💗", label: "Rose Quartz", desc: "Love and self-love" },
   { id: "clear-quartz", icon: "🤍", label: "Clear Quartz", desc: "Clarity and amplification" },
   { id: "amethyst", icon: "💜", label: "Amethyst", desc: "Peace and intuition" },
-  { id: "incense", icon: "🪔", label: "Incense", desc: "Frankincense, sandalwood, palo santo" },
+  { id: "incense", icon: "🪔", label: "Incense", desc: "Frankincense, sandalwood, cedar" },
   { id: "crystals-other", icon: "💎", label: "Other Crystals", desc: "Citrine, black tourmaline, selenite, etc." },
   { id: "oils", icon: "💧", label: "Essential Oils", desc: "For anointing and scent" },
   { id: "tarot", icon: "🃏", label: "Tarot / Oracle Deck", desc: "For card-based rituals" },
@@ -992,7 +993,10 @@ export default function RitualPageContent() {
         }
       } catch {}
 
-      const pool = toolFilteredCatalog.length > 0 ? toolFilteredCatalog : RITUAL_CATALOG;
+      // Event rituals (solstices, retrogrades, a Saturn return) only make
+      // sense on their day — never as an arbitrary day's pick.
+      const everyday = (rs: CatalogRitual[]) => rs.filter((r) => !isEventBound(r));
+      const pool = toolFilteredCatalog.length > 0 ? everyday(toolFilteredCatalog) : everyday(RITUAL_CATALOG);
       const phaseMatches = pool.filter((r) => r.bestPhases.includes(energy.moonPhase.phase));
       if (phaseMatches.length === 0) return pool[0];
       const pick = phaseMatches[localDayOfYear % phaseMatches.length];
@@ -1030,6 +1034,7 @@ export default function RitualPageContent() {
 
     const pool = toolFilteredCatalog.filter(
       (r) =>
+        !isEventBound(r) &&
         r.bestPhases.includes(phase) &&
         r.id !== "time-new-moon-intention" &&
         r.id !== "time-full-moon-release" &&
