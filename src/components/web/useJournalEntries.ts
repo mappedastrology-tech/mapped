@@ -5,8 +5,10 @@
  * the same source as the mobile Journal: remote entries are pulled and merged
  * into localStorage first (a no-op offline or signed out), then read back.
  *
- * `streak` counts journal entries and tarot pulls together, exactly like the
- * mobile Journal header, via lib/journalStreak.
+ * `activeDays` / `daysThisMonth` count journal entries and tarot pulls
+ * together, exactly like the mobile Journal header. The screens show days
+ * written this month rather than a streak (see lib/activityHistory); `streak`
+ * is still returned for anything that wants the raw number.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -14,6 +16,7 @@ import { supabase } from "@/lib/supabase";
 import { getLocalEntries, pullJournalEntries, type JournalEntry } from "@/lib/journal";
 import { getTarotHistoryKey } from "@/lib/completionSync";
 import { journalStreak, entryDate } from "@/lib/journalStreak";
+import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
 
 function tarotPullDates(userId: string | null): Date[] {
   try {
@@ -50,6 +53,9 @@ export function useJournalEntries() {
   /** After a save on this screen: re-read the local journal. */
   const refresh = useCallback(() => setEntries(getLocalEntries()), []);
 
-  const streak = journalStreak([...entries.map(entryDate), ...pullDates]);
-  return { loading, entries, streak, refresh };
+  const allDates = [...entries.map(entryDate), ...pullDates];
+  const streak = journalStreak(allDates);
+  const activeDays = activeDaySet(allDates);
+  const daysThisMonth = activeDaysThisMonth(activeDays);
+  return { loading, entries, streak, activeDays, daysThisMonth, refresh };
 }

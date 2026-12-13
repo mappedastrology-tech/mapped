@@ -6,12 +6,25 @@ import { useRouter } from "next/navigation";
 import { buildReviewCards, nextIntervalForGrade, type ReviewCard, type ReviewGrade } from "@/lib/learn/review";
 import { getDueReviews, recordReviewGrade } from "@/lib/learn/reviewStore";
 import { awardXp } from "@/lib/learn/activityStore";
-import { loadEngagement } from "@/lib/learn/engagement";
+import { getWeakPractice } from "@/lib/learn/weakTopics";
 import { XP_REVIEW } from "@/lib/learn/stats";
-import { DOMAINS } from "@/lib/learn/registry";
+import { DOMAINS, getCoursesByDomain } from "@/lib/learn/registry";
+import type { LearnDomain } from "@/lib/learn/types";
 import { LessonProgressHeader, PrimaryPill } from "./LessonChrome";
 
 type Phase = "loading" | "empty" | "taking" | "done";
+
+/**
+ * Which deck this session is.
+ *   "due"  — the spaced-repetition cards that are due today (the default).
+ *   "weak" — practice on the topics the learner is scoring under 70% in,
+ *            whether or not anything is due. This is where the Library home's
+ *            Weak spots card goes; it used to land on the "due" deck and say
+ *            "All caught up" (see lib/learn/weakTopics → weakPracticeLessons).
+ * Read from ?scope= after mount, not with useSearchParams, so the static
+ * export used by the iOS/Android build needs no Suspense boundary here.
+ */
+type Scope = "due" | "weak";
 
 /**
  * Daily review (design frame U).
@@ -34,7 +47,9 @@ export default function ReviewSession() {
   const [cards, setCards] = useState<ReviewCard[]>([]);
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  const [streak, setStreak] = useState(0);
+  const [scope, setScope] = useState<Scope>("due");
+  /** Weak-scope only: the weak topics, for the empty state's wording and links. */
+  const [weakTopics, setWeakTopics] = useState<string[]>([]);
   const [tally, setTally] = useState<Record<ReviewGrade, number>>({ again: 0, good: 0, easy: 0 });
 
   /**
@@ -55,10 +70,14 @@ export default function ReviewSession() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getDueReviews(), loadEngagement()]).then(([due, eng]) => {
+    const wanted: Scope = new URLSearchParams(window.location.search).get("scope") === "weak" ? "weak" : "due";
+    setScope(wanted);
+    const load = wanted === "weak"
+      ? getWeakPractice().then((w) => { if (active) setWeakTopics(w.topics); return w.lessons; })
+      : getDueReviews();
+    load.then((lessons) => {
       if (!active) return;
-      setStreak(eng.stats.streak);
-      const built = buildReviewCards(due);
+      const built = buildReviewCards(lessons);
       if (built.length === 0) { setPhase("empty"); return; }
       setCards(built);
       setPhase("taking");
@@ -120,7 +139,7 @@ export default function ReviewSession() {
           <p className="text-center text-sm py-10" style={{ color: "var(--lib-muted)" }}>Loading your review…</p>
         )}
 
-        {/* Edge state 5 — nothing due. */}
+        {/* Edge state 5 — nothing due / no weak spots to practise. */}
         {phase === "empty" && (
           <div style={{ padding: "48px 24px 0" }} className="text-center">
             <div className="lib-floaty" style={{ fontSize: 44 }} aria-hidden="true">🌙</div>
@@ -128,20 +147,38 @@ export default function ReviewSession() {
               className="uppercase"
               style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 500, letterSpacing: "0.07em", color: "var(--lib-ink)", marginTop: 14 }}
             >
-              All caught up
+              {scope === "weak" ? (weakTopics.length === 0 ? "No weak spots" : "Start with the lessons") : "All caught up"}
             </h2>
             <p style={{ fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.6, color: "var(--lib-body)", marginTop: 10 }}>
-              No cards due — the next batch surfaces tomorrow.
+              {scope === "weak"
+                ? weakTopics.length === 0
+                  ? "Your recent quiz scores are all 70% or higher. When a topic dips below that, practice for it shows up here."
+                  : `Your recent scores in ${weakTopics.map((t) => DOMAINS.find((d) => d.id === t)?.title ?? t).join(", ")} are under 70%, but there are no finished lessons there to practise from yet. Working through the lessons is the way in.`
+                : "No cards due — the next batch surfaces tomorrow."}
             </p>
-            {streak > 0 && (
-              <span
-                className="inline-flex items-center gap-1.5 mt-5 px-4 py-2"
-                style={{ borderRadius: 999, background: "rgba(201,169,97,0.12)" }}
-              >
-                <span className="lib-flame" style={{ fontSize: 14 }} aria-hidden="true">🔥</span>
-                <span style={{ fontFamily: "var(--font-serif-lib)", fontWeight: 700, fontSize: 15, color: "var(--lib-ink)" }}>{streak}</span>
-                <span className="uppercase" style={{ fontFamily: "var(--font-body)", fontSize: 9, letterSpacing: "0.1em", color: "var(--lib-muted)" }}>streak held</span>
-              </span>
+            {scope === "weak" && weakTopics.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-1.5 mt-4">
+                {weakTopics.map((t) => {
+                  const first = getCoursesByDomain(t as LearnDomain).find((c) => c.status === "published");
+                  const meta = DOMAINS.find((d) => d.id === t);
+                  if (!first) return null;
+                  return (
+                    <Link
+                      key={t}
+                      href={`/library/${first.id}`}
+                      className="lib-press"
+                      style={{
+                        padding: "8px 14px", borderRadius: 999, minHeight: 36, display: "inline-flex", alignItems: "center",
+                        fontFamily: "var(--font-serif-lib)", fontSize: 13,
+                        background: "var(--lib-card)", color: "var(--lib-ink)",
+                        border: "0.5px solid color-mix(in srgb, var(--brass) 25%, transparent)",
+                      }}
+                    >
+                      {meta?.title ?? t} lessons →
+                    </Link>
+                  );
+                })}
+              </div>
             )}
             <div className="mt-6 flex justify-center">
               <PrimaryPill onClick={() => router.push("/library")}>Back to Learn</PrimaryPill>
@@ -155,20 +192,13 @@ export default function ReviewSession() {
               progress={(idx + (revealed ? 1 : 0)) / total}
               label={`${idx + 1} / ${total}`}
               onClose={() => router.push("/library")}
-              closeLabel="Leave review"
+              closeLabel={scope === "weak" ? "Leave practice" : "Leave review"}
             />
 
             <div className="text-center" style={{ paddingTop: 18 }}>
               <p className="uppercase" style={{ fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700, letterSpacing: "0.2em", color: "var(--brass)" }}>
-                Daily review
+                {scope === "weak" ? "Weak spots practice" : "Daily review"}
               </p>
-              {streak > 0 && (
-                <span className="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5" style={{ borderRadius: 999, background: "rgba(201,169,97,0.12)" }}>
-                  <span className="lib-flame" style={{ fontSize: 14 }} aria-hidden="true">🔥</span>
-                  <span style={{ fontFamily: "var(--font-serif-lib)", fontWeight: 700, fontSize: 16, color: "var(--lib-ink)" }}>{streak}</span>
-                  <span className="uppercase" style={{ fontFamily: "var(--font-body)", fontSize: 9, letterSpacing: "0.1em", color: "var(--lib-muted)" }}>day streak</span>
-                </span>
-              )}
             </div>
 
             {/* The card. Tapping it reveals, as well as the pill below. */}
@@ -225,9 +255,9 @@ export default function ReviewSession() {
               ) : (
                 <div className="grid grid-cols-3" style={{ gap: 9, marginTop: 18 }}>
                   {([
-                    ["again", "Again", "rgba(122,48,40,0.16)", "#e0a99a"],
-                    ["good", "Good", "rgba(201,169,97,0.14)", "#d4b878"],
-                    ["easy", "Easy", "rgba(90,122,58,0.16)", "var(--correct)"],
+                    ["again", "Again", "var(--lib-wrong-bg)", "var(--lib-wrong)"],
+                    ["good", "Good", "rgba(201,169,97,0.14)", "var(--brass)"],
+                    ["easy", "Easy", "var(--lib-right-bg)", "var(--correct)"],
                   ] as const).map(([grade, label, bg, fg]) => (
                     <button
                       key={grade}
@@ -245,7 +275,9 @@ export default function ReviewSession() {
               <p className="text-center" style={{ fontFamily: "var(--font-body)", fontSize: 11, color: "var(--lib-muted)", marginTop: 14, lineHeight: 1.5 }}>
                 {revealed
                   ? "Rate honestly — it tunes when each card returns."
-                  : `${total} ${total === 1 ? "card" : "cards"} due in today's review.`}
+                  : scope === "weak"
+                    ? `${total} ${total === 1 ? "card" : "cards"} from the topics you're working on.`
+                    : `${total} ${total === 1 ? "card" : "cards"} due in today's review.`}
               </p>
             </div>
           </>
@@ -258,11 +290,10 @@ export default function ReviewSession() {
               className="uppercase"
               style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 500, letterSpacing: "0.07em", color: "var(--lib-ink)", marginTop: 14 }}
             >
-              Review complete
+              {scope === "weak" ? "Practice complete" : "Review complete"}
             </h2>
             <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--lib-body)", marginTop: 10 }}>
               {total} {total === 1 ? "card" : "cards"} reviewed
-              {streak > 0 && ` · streak ${streak} → ${streak + 1}`}
             </p>
 
             <div className="flex justify-center flex-wrap gap-2 mt-5">
@@ -284,7 +315,7 @@ export default function ReviewSession() {
             </div>
 
             <p style={{ fontFamily: "var(--font-body)", fontSize: 11, color: "var(--lib-muted)", marginTop: 16 }}>
-              Next review unlocks tomorrow ✦
+              {scope === "weak" ? "Your ratings tune when these cards come back ✦" : "Next review unlocks tomorrow ✦"}
             </p>
 
             <div className="mt-6 flex justify-center">

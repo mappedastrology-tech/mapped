@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { DOMAINS, ALL_COURSES, getCourse, courseLessons } from "@/lib/learn/registry";
-import { getAllProgress } from "@/lib/learn/progress";
-import { getDueReviewCount } from "@/lib/learn/reviewStore";
-import { loadEngagement, emptyEngagement, type Engagement } from "@/lib/learn/engagement";
-import { getWeakTopics } from "@/lib/learn/weakTopics";
-import type { Course, CourseProgress } from "@/lib/learn/types";
+import { DOMAINS, ALL_COURSES, courseLessons } from "@/lib/learn/registry";
+import { activeDaySet, activeDaysThisMonth, recentDays } from "@/lib/activityHistory";
 import { useTheme } from "@/components/ThemeProvider";
 import { PrimaryPill } from "./LessonChrome";
+import { useLearnHome } from "./useLearnHome";
 
 /**
  * Decorative starfield for the top of the screen, dark mode only.
@@ -41,7 +38,7 @@ const STARS = [
  * rotating by 135° puts that empty quarter at the bottom. The fill is the same
  * arc scaled by progress.
  */
-function LevelGauge({ level, progress, nextLevel }: { level: number; progress: number; nextLevel: number }) {
+export function LevelGauge({ level, progress, nextLevel }: { level: number; progress: number; nextLevel: number }) {
   const ARC = 433.54;
   const CIRC = 578.05;
   const frac = Math.min(1, Math.max(0, progress));
@@ -130,13 +127,13 @@ function SectionLabel({ children, style }: { children: string; style?: React.CSS
 }
 
 /**
- * One of the two brand blocks under the streak strip.
+ * One of the two brand blocks under the history strip.
  *
  * Forest and oxblood keep their colours in both themes — they are brand
  * islands, like .do-block and .dont-block elsewhere in the app, so the cream
  * ink on them stays readable without a light variant.
  */
-function StatBlock({
+export function StatBlock({
   href, eyebrow, eyebrowColor, count, caption, background, border,
 }: {
   href: string; eyebrow: string; eyebrowColor: string; count: number;
@@ -177,68 +174,61 @@ function StatBlock({
   );
 }
 
+/**
+ * Lessons done, days learned this month, and the last seven days as dots.
+ * Shared with the desktop Library page.
+ */
+export function HistoryStrip({
+  lessonsDone, daysThisMonth, active,
+}: { lessonsDone: number; daysThisMonth: number; active: ReadonlySet<string> }) {
+  const week = recentDays(active, 7);
+  return (
+    <div
+      className="flex items-center"
+      style={{
+        marginTop: 12, padding: "12px 16px", borderRadius: 18, gap: 12,
+        background: "var(--lib-card)", border: "1px solid var(--lib-card-border)",
+        boxShadow: "var(--lib-card-shadow)",
+      }}
+    >
+      <span className="flex flex-col" style={{ gap: 3 }}>
+        <span style={{ fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 700, color: "var(--lib-ink)" }}>
+          {lessonsDone} {lessonsDone === 1 ? "lesson" : "lessons"} done
+        </span>
+        <span style={{ fontFamily: "var(--font-body)", fontSize: 11, fontWeight: 500, color: "var(--lib-body)" }}>
+          {daysThisMonth} {daysThisMonth === 1 ? "day" : "days"} learning this month
+        </span>
+      </span>
+      <span style={{ flex: 1 }} />
+      <span
+        className="flex"
+        style={{ gap: 5 }}
+        role="img"
+        aria-label={`Learned on ${week.filter((d) => d.active).length} of the last 7 days`}
+      >
+        {week.map((d) => (
+          <span key={d.key} className="flex flex-col items-center" style={{ gap: 3 }} aria-hidden="true">
+            <span
+              style={{
+                width: 9, height: 9, borderRadius: "50%",
+                background: d.active ? "var(--brass)" : "color-mix(in srgb, var(--brass) 18%, transparent)",
+                boxShadow: d.isToday ? "0 0 0 1.5px color-mix(in srgb, var(--brass) 65%, transparent)" : undefined,
+              }}
+            />
+            <span style={{ fontFamily: "var(--font-body)", fontSize: 8, fontWeight: 600, color: "var(--lib-muted)" }}>{d.label}</span>
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
 /* ── Screen ─────────────────────────────────────────────────────────────── */
 
 export default function LibraryHome() {
   const router = useRouter();
   const { theme } = useTheme();
-  const [progress, setProgress] = useState<Record<string, CourseProgress>>({});
-  const [dueCount, setDueCount] = useState(0);
-  const [weakCount, setWeakCount] = useState(0);
-  // Seeded with the zero state so the hero is present on the first paint. It
-  // used to be gated on the fetch, so it appeared a few hundred ms in and
-  // pushed the whole page down — a 0.38 CLS on its own, where Google calls
-  // anything over 0.25 poor.
-  const [eng, setEng] = useState<Engagement>(() => emptyEngagement());
-
-  useEffect(() => {
-    let active = true;
-    getAllProgress().then((p) => { if (active) setProgress(p); });
-    getDueReviewCount().then((n) => { if (active) setDueCount(n); });
-    loadEngagement().then((e) => { if (active) setEng(e); });
-    getWeakTopics().then((w) => { if (active) setWeakCount(w.length); });
-    return () => { active = false; };
-  }, []);
-
-  /** In-progress, not-yet-certified courses. */
-  const inProgress = useMemo(
-    () =>
-      Object.values(progress)
-        .filter((p) => !p.completedAt && (p.completedLessonIds?.length ?? 0) > 0)
-        .map((p) => ({ p, course: getCourse(p.courseId) }))
-        .filter((x): x is { p: CourseProgress; course: Course } => !!x.course),
-    [progress],
-  );
-
-  /**
-   * The single next step, which the hero's CTA resumes.
-   *
-   * Unchanged from the previous layout — it deep-links to the lesson you
-   * actually need next, never a course you have already finished.
-   */
-  const pathTarget = useMemo(() => {
-    const started = Object.values(progress)
-      .filter((p) => !p.completedAt && (p.completedLessonIds?.length ?? 0) > 0)
-      .map((p) => getCourse(p.courseId))
-      .find((c) => c && c.status === "published");
-    const course =
-      started ??
-      ALL_COURSES.find((c) => c.status === "published" && !progress[c.id]?.completedAt);
-    if (!course) return null;
-    const lessons = courseLessons(course);
-    if (lessons.length === 0) return null;
-    const doneSet = new Set(progress[course.id]?.completedLessonIds ?? []);
-    const doneCount = lessons.filter((l) => doneSet.has(l.id)).length;
-    const ready = doneCount === lessons.length; // all lessons done → final test
-    const nextLesson = lessons.find((l) => !doneSet.has(l.id)) ?? lessons[lessons.length - 1];
-    const href = ready ? `/library/${course.id}/test` : `/library/${course.id}/${nextLesson.id}`;
-    return {
-      course, total: lessons.length, doneCount, nextLesson,
-      started: doneCount > 0, ready, href,
-      // 1-based position of the lesson you are about to do.
-      lessonNumber: Math.min(doneCount + 1, lessons.length),
-    };
-  }, [progress]);
+  const { dueCount, weakCount, eng, target: pathTarget, inProgress, brandNew } = useLearnHome();
 
   /** "Jump back in" shows the in-progress courses OTHER than the hero's. */
   const alsoInProgress = useMemo(
@@ -247,15 +237,7 @@ export default function LibraryHome() {
   );
 
   const s = eng.stats;
-  /**
-   * Edge state 1 — a learner with no history at all.
-   *
-   * A streak of zero and two blocks reading "0" is a discouraging thing to
-   * open an app on, and it tells a newcomer nothing about what those numbers
-   * will mean. One card explaining what is about to start reads better and
-   * takes the same room.
-   */
-  const brandNew = eng.ctx.lessonsCompleted === 0 && inProgress.length === 0 && dueCount === 0;
+  const active = useMemo(() => activeDaySet(s.activeDays), [s.activeDays]);
 
   return (
     <main className="min-h-screen lib-felt">
@@ -379,7 +361,7 @@ export default function LibraryHome() {
                 Your path starts here
               </p>
               <p style={{ fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.6, color: "var(--lib-on-plum)", marginTop: 10 }}>
-                Finish your first lesson and this fills in — a streak, cards to review, and the topics you want more practice on.
+                Finish your first lesson and this fills in — the days you’ve learned, cards to review, and the topics you want more practice on.
               </p>
               {pathTarget && (
                 <div style={{ marginTop: 16 }}>
@@ -389,43 +371,14 @@ export default function LibraryHome() {
             </section>
           ) : (
             <>
-          {/* 4 — Streak strip */}
-            <div
-              className="flex items-center"
-              style={{
-                marginTop: 12, padding: "13px 16px", borderRadius: 18, gap: 9,
-                background: "var(--lib-card)", border: "1px solid var(--lib-card-border)",
-                boxShadow: "var(--lib-card-shadow)",
-              }}
-            >
-              <span className="lib-flame" style={{ fontSize: 19 }} aria-hidden="true">🔥</span>
-              <span
-                style={{
-                  fontFamily: "var(--font-display)", fontSize: 21, lineHeight: 1,
-                  letterSpacing: "0.02em", color: "var(--lib-ink)",
-                }}
-              >
-                {s.streak}
-              </span>
-              <span
-                className="uppercase"
-                style={{
-                  fontFamily: "var(--font-body)", fontSize: 9.5, fontWeight: 700,
-                  letterSpacing: "0.16em", color: "var(--lib-body)",
-                }}
-              >
-                Day streak
-              </span>
-              <span style={{ flex: 1 }} />
-              <span
-                style={{
-                  fontFamily: "var(--font-body)", fontSize: 11.5, fontWeight: 600,
-                  color: "var(--lib-body)", whiteSpace: "nowrap",
-                }}
-              >
-                {eng.ctx.lessonsCompleted} lessons done
-              </span>
-            </div>
+          {/* 4 — History strip. This was a flame and a "day streak" count;
+              Learn keeps the history but no longer asks for an unbroken run
+              (see lib/activityHistory). */}
+            <HistoryStrip
+              lessonsDone={eng.ctx.lessonsCompleted}
+              daysThisMonth={activeDaysThisMonth(active)}
+              active={active}
+            />
 
             {/* 5 — Review due / Weak spots */}
             <div className="grid grid-cols-2" style={{ gap: 12, marginTop: 12 }}>
