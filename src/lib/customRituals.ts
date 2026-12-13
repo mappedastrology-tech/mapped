@@ -237,6 +237,21 @@ export function markHistoryAsSaved(id: string): void {
 
 // ─── Parse wizard output into CustomRitual ─────────────────────────────────────
 
+/**
+ * True when the wizard answered with its crisis reply instead of a ritual.
+ * The model is told to start with "CRISIS:", but a leading newline or a bold
+ * "**CRISIS:**" used to slip past a bare startsWith and get parsed as a
+ * ritual titled "Custom Ritual" — the help lines rendered as steps.
+ */
+export function isCrisisReply(rawText: string): boolean {
+  return /^\s*[*_#>\s]*CRISIS:/.test(rawText);
+}
+
+/** The crisis reply with its marker removed. */
+export function stripCrisisMarker(rawText: string): string {
+  return rawText.replace(/^\s*[*_#>\s]*CRISIS:[*_]*\s*/, "").trim();
+}
+
 export function parseWizardOutput(
   rawText: string,
   inputs: {
@@ -249,7 +264,7 @@ export function parseWizardOutput(
 ): CustomRitual | null {
   try {
     // Check for crisis response
-    if (rawText.startsWith("CRISIS:")) {
+    if (isCrisisReply(rawText)) {
       return null; // Signal to show crisis response instead
     }
 

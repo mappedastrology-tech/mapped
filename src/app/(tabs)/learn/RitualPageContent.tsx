@@ -30,6 +30,9 @@ import {
   RITUAL_CATALOG,
   ALL_RITUALS,
   RITUAL_CATEGORIES,
+  isEverydaySuggestion,
+  findRitual,
+  canonicalRitualId,
   type CatalogRitual,
   type RitualCategory,
 } from "@/lib/ritualCatalog";
@@ -169,7 +172,7 @@ const TOOL_OPTIONS = [
   { id: "rose-quartz", icon: "💗", label: "Rose Quartz", desc: "Love and self-love" },
   { id: "clear-quartz", icon: "🤍", label: "Clear Quartz", desc: "Clarity and amplification" },
   { id: "amethyst", icon: "💜", label: "Amethyst", desc: "Peace and intuition" },
-  { id: "incense", icon: "🪔", label: "Incense", desc: "Frankincense, sandalwood, palo santo" },
+  { id: "incense", icon: "🪔", label: "Incense", desc: "Frankincense, sandalwood, cedar" },
   { id: "crystals-other", icon: "💎", label: "Other Crystals", desc: "Citrine, black tourmaline, selenite, etc." },
   { id: "oils", icon: "💧", label: "Essential Oils", desc: "For anointing and scent" },
   { id: "tarot", icon: "🃏", label: "Tarot / Oracle Deck", desc: "For card-based rituals" },
@@ -830,7 +833,11 @@ export default function RitualPageContent() {
       const saved = localStorage.getItem(SAVED_RITUALS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) setSavedRituals(parsed.filter((id): id is string => typeof id === "string"));
+        if (Array.isArray(parsed)) {
+          // Merged rituals keep working: an old id becomes the ritual it was folded into.
+          const ids = parsed.filter((id): id is string => typeof id === "string").map(canonicalRitualId);
+          setSavedRituals([...new Set(ids)]);
+        }
       }
     } catch {}
   }, []);
@@ -844,7 +851,7 @@ export default function RitualPageContent() {
   };
 
   const savedRitualObjects = useMemo(
-    () => savedRituals.map((id) => ALL_RITUALS.find((r) => r.id === id)).filter((r): r is CatalogRitual => !!r),
+    () => savedRituals.map((id) => findRitual(id)).filter((r): r is CatalogRitual => !!r),
     [savedRituals]
   );
 
@@ -958,7 +965,7 @@ export default function RitualPageContent() {
       // Calculate which day they're on
       const startDate = new Date(parsed.startedAt);
       const daysDiff = Math.floor((today.getTime() - startDate.getTime()) / 86400000);
-      return { ...parsed, dayNumber: daysDiff + 1 };
+      return { ...parsed, id: canonicalRitualId(String(parsed.id)), dayNumber: daysDiff + 1 };
     } catch { return null; }
   });
 
@@ -980,7 +987,7 @@ export default function RitualPageContent() {
       try {
         const cached = localStorage.getItem(cacheKey);
         if (cached) {
-          const found = ALL_RITUALS.find(r => r.id === cached);
+          const found = findRitual(cached);
           if (found) return found;
         }
         // Clean old days
@@ -992,7 +999,11 @@ export default function RitualPageContent() {
         }
       } catch {}
 
-      const pool = toolFilteredCatalog.length > 0 ? toolFilteredCatalog : RITUAL_CATALOG;
+      // Event rituals (solstices, retrogrades, a Saturn return) only make
+      // sense on their day, and the Honey Jar and Freezer are for someone who
+      // has a person in mind — none of them is an arbitrary day's pick.
+      const everyday = (rs: CatalogRitual[]) => rs.filter(isEverydaySuggestion);
+      const pool = toolFilteredCatalog.length > 0 ? everyday(toolFilteredCatalog) : everyday(RITUAL_CATALOG);
       const phaseMatches = pool.filter((r) => r.bestPhases.includes(energy.moonPhase.phase));
       if (phaseMatches.length === 0) return pool[0];
       const pick = phaseMatches[localDayOfYear % phaseMatches.length];
@@ -1030,6 +1041,7 @@ export default function RitualPageContent() {
 
     const pool = toolFilteredCatalog.filter(
       (r) =>
+        isEverydaySuggestion(r) &&
         r.bestPhases.includes(phase) &&
         r.id !== "time-new-moon-intention" &&
         r.id !== "time-full-moon-release" &&
@@ -1317,7 +1329,7 @@ export default function RitualPageContent() {
 
       {/* ═══ ACTIVE RITUAL (pinned multi-day practice — shown above today's ritual when active) ═══ */}
       {activeRitual && (() => {
-        const ritual = ALL_RITUALS.find(r => r.id === activeRitual.id);
+        const ritual = findRitual(activeRitual.id);
         if (!ritual) return null;
         return (
           <>

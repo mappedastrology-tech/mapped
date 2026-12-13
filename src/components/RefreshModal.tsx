@@ -20,7 +20,9 @@ import {
   type RefreshLocation,
   type RefreshVibe,
 } from "@/lib/feedback";
-import { RITUAL_CATALOG, type CatalogRitual } from "@/lib/ritualCatalog";
+// The "right now" picker never offers a solstice or Saturn-return ritual on an
+// arbitrary day; those stay in Browse and search.
+import { SUGGESTABLE_RITUALS as RITUAL_CATALOG, type CatalogRitual } from "@/lib/ritualCatalog";
 
 interface Props {
   onSelect: (ritual: CatalogRitual) => void;
