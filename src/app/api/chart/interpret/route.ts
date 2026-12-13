@@ -66,11 +66,13 @@ async function handlePOST(request: NextRequest) {
   const billTo = uid;
 
   try {
-    const { name, bigThree } = await request.json();
+    const { name: rawName, bigThree } = await request.json();
+    // A missing first name is not a reason to refuse the reading.
+    const name = typeof rawName === "string" && rawName.trim() ? rawName.trim().slice(0, 60) : "this person";
 
-    if (!name || !bigThree?.sun || !bigThree?.moon) {
+    if (!bigThree?.sun || !bigThree?.moon) {
       return NextResponse.json(
-        { error: "Missing name or Sun and Moon." },
+        { error: "Missing Sun or Moon." },
         { status: 400 }
       );
     }

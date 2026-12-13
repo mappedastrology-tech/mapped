@@ -403,7 +403,9 @@ export default function OnboardingPage() {
         }),
       });
       if (!res.ok) throw new Error("Chart calculation failed. Try again.");
-      const result = await res.json();
+      // The name rides along with the chart so the result screen and the
+      // Big 3 reading have it (the reading request is refused without one).
+      const result = { ...(await res.json()), name: name.trim() };
 
       setChartData(result as ChartData);
       sessionStorage.setItem("mapped:chartData", JSON.stringify(result));
