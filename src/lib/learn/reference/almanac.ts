@@ -157,7 +157,7 @@ export const almanacReference: ReferenceEntry[] = [
     name: "Waning Crescent",
     category: "Moon phase",
     summary:
-      "A shrinking sliver of light on the Moon's left edge (Northern Hemisphere) in the final days before the New Moon. Sometimes called the 'balsamic' moon in folk practice.",
+      "A shrinking sliver of light on the Moon's left edge (Northern Hemisphere) in the final days before the New Moon. Astrologers sometimes call it the 'balsamic' moon, a term from the 20th-century astrologer Dane Rudhyar.",
     aka: ["Balsamic Moon"],
     fields: [
       { label: "What it is", value: "A thinning sliver lit on the left (Northern Hemisphere) as the Moon returns toward the Sun's direction." },
