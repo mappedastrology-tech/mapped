@@ -211,5 +211,8 @@
    },
    "cut": true
   }
- ]
+ ],
+ "music": {
+  "track": "cinematic-24-emotional-cinematic"
+ }
 }
