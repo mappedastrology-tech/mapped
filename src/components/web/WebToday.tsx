@@ -26,6 +26,7 @@ import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE } from "@/lib/tarot";
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 import { computeNumerology } from "@/lib/numerology";
 import { greetingFor } from "@/lib/greeting";
+import TrialNote from "@/components/TrialNote";
 
 type Key = "sky" | "chart" | "tarot" | "ritual" | "journal" | "numbers";
 const DEFAULT: Key[] = ["sky", "chart", "tarot", "ritual", "journal", "numbers"];
@@ -261,6 +262,8 @@ export default function WebToday() {
           <div>
             <p style={{ fontFamily: "var(--script)", fontSize: 32, color: "var(--brass)", margin: "0 0 2px" }}>{greeting}</p>
             <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 44, lineHeight: 1, margin: 0, color: "var(--fg)" }}>{dateLabel || " "}</h1>
+            {/* Trial days left, or the plain end-of-trial state. */}
+            <TrialNote className="mt-2" />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--muted)", display: "flex", alignItems: "center", gap: 8 }}>

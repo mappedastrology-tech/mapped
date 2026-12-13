@@ -39,6 +39,22 @@ export const TIERS: Record<TierLevel, TierInfo> = {
 
 export const DECK_PRICE = 5.55;
 
+/**
+ * What the Free plan includes, in the words the plans screen uses.
+ *
+ * One list for two readers: the Free card in Paywall.tsx, and the plan facts
+ * Dolly is given (lib/dollyContext.ts), so she cannot describe Free as having
+ * more — or less — than the screen does.
+ */
+export const FREE_PLAN_INCLUDES: readonly string[] = [
+  "Your full birth chart, Western or Vedic",
+  "The almanac, transits and moon phases",
+  "One oracle deck, chosen by you",
+  "A card pull each day",
+  "Journal and Learn",
+  "One person on the map, with basic compatibility",
+];
+
 /* ─── The new-account trial ─── */
 
 /**
@@ -97,6 +113,39 @@ export function effectiveTier(
     storedTier === "mid" || storedTier === "max" ? storedTier : "free";
   if (paid === "free" && isTrialActive(createdAt, now)) return "mid";
   return paid;
+}
+
+/**
+ * Where someone stands with the opening trial, for the quiet note on Home and
+ * the Dolly tab.
+ *
+ *   - "trial": nothing paid, nothing from a promo, and the seven days are not
+ *     up yet. Shown as "Dolly: N days left in your trial".
+ *   - "ended": nothing paid, nothing from a promo, and the trial is over, so
+ *     the account is on Free — which has no Dolly (AI_TIER_MULTIPLIER.free is 0).
+ *   - "none": they pay or hold a promo. Nothing to say.
+ *
+ * The paid and promo checks come first on purpose: someone who subscribes on
+ * day two is still inside the trial window, and must not be told their trial
+ * is running out.
+ */
+export type TrialStatus =
+  | { state: "trial"; daysLeft: number }
+  | { state: "ended" }
+  | { state: "none" };
+
+export function trialStatus(
+  storedTier: string | null | undefined,
+  createdAt: string | null | undefined,
+  promoTier: TierLevel | null | undefined,
+  now: Date = new Date(),
+): TrialStatus {
+  const paid = storedTier === "mid" || storedTier === "max";
+  const promo = promoTier === "mid" || promoTier === "max";
+  if (paid || promo) return { state: "none" };
+  if (isTrialActive(createdAt, now)) return { state: "trial", daysLeft: trialDaysLeft(createdAt, now) };
+  if (createdAt && !Number.isNaN(new Date(createdAt).getTime())) return { state: "ended" };
+  return { state: "none" };
 }
 
 const TIER_RANK: Record<TierLevel, number> = { free: 0, mid: 1, max: 2 };
@@ -165,7 +214,7 @@ const TIER_ORDER: Record<TierLevel, number> = { free: 0, mid: 1, max: 2 };
 export const FEATURES: FeatureDef[] = [
   // The two tier-defining gates.
   { key: "ai_features", minTier: "mid", label: "Everything with Dolly", description: "Dolly, the ritual wizard, daily horoscopes, chart readings and palm readings." },
-  { key: "more_dolly", minTier: "max", label: `${AI_MULTIPLIER_WORD[AI_TIER_MULTIPLIER.max] ?? `${AI_TIER_MULTIPLIER.max}x`} the time with Dolly`, description: "The same Dolly, with room for much longer conversations and heavier weeks." },
+  { key: "more_dolly", minTier: "max", label: `${AI_MULTIPLIER_WORD[AI_TIER_MULTIPLIER.max] ?? `${AI_TIER_MULTIPLIER.max}x`} the time with Dolly`, description: "The same Dolly, with room for longer conversations." },
   { key: "all_decks", minTier: "max", label: "Every Oracle Deck", description: "All oracle decks, yours to read with while your subscription is active." },
   // Mapped+ features
   { key: "wizard", minTier: "mid", label: "Ritual Wizard", description: "Create personalized rituals guided by your chart and the current sky." },

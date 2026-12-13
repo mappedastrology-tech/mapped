@@ -13,6 +13,7 @@ import { greetingFor, firstNameOf, dayPart } from "@/lib/greeting";
 import { authedFetch } from "@/lib/authedFetch";
 import { usePaywall } from "@/hooks/usePaywall";
 import { useTier } from "@/components/TierProvider";
+import TrialNote from "@/components/TrialNote";
 import AiConsentScreen from "@/components/AiConsentScreen";
 import { readAiConsent, type AiConsentState } from "@/lib/aiConsent";
 import { incrementDollyUsage } from "@/lib/tier";
@@ -197,7 +198,7 @@ export default function DollyTab() {
   // iOS Safari resizes neither the layout viewport nor the WebView, so the
   // composer would sit under the keyboard. See useKeyboardInset.
   const keyboardInset = useKeyboardInset();
-  const { tier } = useTier();
+  const { tier, trial } = useTier();
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -1900,7 +1901,9 @@ export default function DollyTab() {
                 it here costs one quiet line and turns the surprise into a
                 choice.
               */}
-              {tier === "free" && (
+              {/* Trial days left, or the plain end-of-trial state. */}
+              <TrialNote onSeePlans={() => setShowPlans(true)} className="self-start" />
+              {tier === "free" && trial.state !== "ended" && (
                 <div
                   className="self-start flex flex-wrap items-center gap-x-2 gap-y-1"
                   style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--foreground-muted)" }}
