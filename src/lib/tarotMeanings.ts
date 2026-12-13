@@ -34,9 +34,9 @@ export const tarotMeanings: Record<string, CardMeaning> = {
     advice: "Trust what you feel before you trust what you think. The answer is already within you—go quiet enough to hear it."
   },
   "major-3": {
-    upright: "The Empress is sensuality, creativity, and abundance in its most natural form. She doesn't chase; she attracts through her presence and generosity. This card radiates fertility (of ideas, projects, relationships, or actual children), nurturing energy, and the reminder that softness is a strength. Growth takes time, and you're exactly where you need to bloom.",
-    reversed: "Reversed, The Empress becomes blocked creativity, neediness, or unhealthy dependence. You might be neglecting self-care, struggling with fertility issues (literal or metaphorical), or giving too much without refilling your own cup. This reversal asks: Are you creatively blocked? Are you abandoning yourself to care for others?",
-    love: "In love, The Empress is sensuality, deep connection, pregnancy, and lasting beauty in relationship. Reversed, it can signal lack of care, disconnection from your body, or codependency.",
+    upright: "The Empress is sensuality, creativity, and abundance in its most natural form. She doesn't chase; she attracts through her presence and generosity. This card radiates fertility (of ideas, projects, and relationships), nurturing energy, and the reminder that softness is a strength. Growth takes time, and you're exactly where you need to bloom.",
+    reversed: "Reversed, The Empress becomes blocked creativity, neediness, or unhealthy dependence. You might be neglecting self-care, struggling to get something you care about to grow, or giving too much without refilling your own cup. This reversal asks: Are you creatively blocked? Are you abandoning yourself to care for others?",
+    love: "In love, The Empress is sensuality, deep connection, growing something together, and lasting beauty in relationship. Reversed, it can signal lack of care, disconnection from your body, or codependency.",
     career: "At work, this is creative flow, abundance mindset, and projects that feel generative. It can also mean self-employment or creative ventures. Reversed suggests creative blocks or difficulty closing projects.",
     spiritual: "Spiritually, The Empress invites you to honor your body, embrace pleasure as sacred, and trust in the cyclical nature of your growth. She's the goddess energy within you.",
     advice: "Stop forcing. Create space for what wants to grow. Trust your instinct to nurture, yourself included."
@@ -83,7 +83,7 @@ export const tarotMeanings: Record<string, CardMeaning> = {
   },
   "major-9": {
     upright: "The Hermit is retreat, reflection, and the wisdom that comes from solitude. This isn't isolation—it's a sacred pause. You're being called inward to listen to the voice that only speaks in quiet, to find the answers that live in contemplation, and to reconnect with your own inner light. Solitude right now is medicine, not exile.",
-    reversed: "Reversed, The Hermit becomes isolation, loneliness, or withdrawal when you should be connecting. You might be hiding, avoiding community, or stuck in rumination that doesn't lead anywhere. This reversal asks: Are you isolating when you need support? Is your introspection turning into depression?",
+    reversed: "Reversed, The Hermit becomes isolation, loneliness, or withdrawal when you should be connecting. You might be hiding, avoiding community, or stuck in rumination that doesn't lead anywhere. This reversal asks: Are you isolating when you need support? Has the quiet stopped helping and started weighing on you? If so, that's a sign to reach out, not to retreat further.",
     love: "In love, The Hermit can signal a need for space, time apart to reconnect with self, or a partner who needs solitude. Reversed suggests emotional unavailability or loneliness within relationship.",
     career: "At work, this is deep focus, research, or work best done independently. You're moving your work forward through concentration. Reversed suggests avoidance of teamwork or lack of progress due to overthinking.",
     spiritual: "Spiritually, The Hermit invites you into deeper meditation practice, self-inquiry, and communion with the sacred within you. He's the inner monk.",
@@ -114,9 +114,9 @@ export const tarotMeanings: Record<string, CardMeaning> = {
     advice: "Stop struggling. Let go of control. The shift in perspective you need will come once you surrender."
   },
   "major-13": {
-    upright: "Death is transformation and rebirth, not destruction. Something is ending—a relationship, a job, a version of yourself—and something new is being born. This is not punishment; it's necessary. You can't grow into your next chapter while clinging to this one. Release what's completed its cycle so something fresh can emerge.",
+    upright: "Death is transformation and rebirth, not destruction, and it is not a prediction of anyone's physical death. Something is ending—a relationship, a job, a version of yourself—and something new is being born. This is not punishment; it's necessary. You can't grow into your next chapter while clinging to this one. Release what's completed its cycle so something fresh can emerge.",
     reversed: "Reversed, Death becomes resistance to necessary change, stagnation, or the belief that things will never shift. You're holding on when you should let go, or avoiding transformation that would serve you. This reversal asks: What are you refusing to release? What needs to end?",
-    love: "In love, Death signals the end of a chapter—a breakup, a shift in the relationship dynamic, or moving forward. Reversed suggests being stuck in an old relationship pattern or refusing to let someone go.",
+    love: "In love, Death signals the end of a chapter—an old pattern ending, a shift in the relationship dynamic, or moving forward. Reversed suggests being stuck in an old relationship pattern or refusing to let someone go.",
     career: "At work, this is a significant change—career pivot, ending a project, or moving roles. Something is concluding to make space for something new. Reversed suggests job stagnation or refusing necessary change.",
     spiritual: "Spiritually, Death is about releasing the old self to make space for your evolution. Every ending is a beginning.",
     advice: "Let what needs to end, end. Trust that the ending makes space for something better to begin."
@@ -140,13 +140,13 @@ export const tarotMeanings: Record<string, CardMeaning> = {
   "major-16": {
     upright: "The Tower is sudden upheaval, the breaking of false structures, and the liberation that comes from what looked like catastrophe. Something you believed was solid cracks. This is painful in the moment, but this breakdown is a breakthrough. You needed this disruption to rebuild on firmer ground. Trust the destruction.",
     reversed: "Reversed, The Tower suggests delayed crisis, avoidance of necessary upheaval, or the aftermath of collapse. You might be in the quiet before the storm, rebuilding, or resisting change that's coming anyway. This reversal asks: What aren't you seeing? What small crisis are you avoiding?",
-    love: "In love, The Tower is a shocking revelation, a breakup, or sudden major shift in relationship. Reversed suggests tension building or the slow aftermath of collapse.",
-    career: "At work, this is unexpected job loss, sudden change in direction, or the collapse of a plan. Something you relied on crumbles. Reversed suggests you're either rebuilding or another shock is coming.",
+    love: "In love, The Tower is a shocking revelation or a sudden shift that shakes the relationship's foundations. Reversed suggests tension building or the slow aftermath of collapse.",
+    career: "At work, this is an unexpected change, a sudden change in direction, or a plan that falls through. Something you relied on gives way. Reversed suggests you're either rebuilding or still feeling the aftershocks.",
     spiritual: "Spiritually, The Tower demolishes illusions and attachments, clearing space for a more authentic foundation. It's brutal mercy.",
     advice: "Let it break. You'll build something better on the rubble. Trust the clearing."
   },
   "major-17": {
-    upright: "The Star is hope, healing, and the gentle light guiding you forward. You don't have to be healed yet—just believe in healing. This card follows Tower and Death, reminding you that after destruction comes renewal, after confusion comes clarity. Trust the gentle pull toward what you're becoming. You're on the right path.",
+    upright: "The Star is hope, healing, and the gentle light guiding you forward. You don't have to be healed yet—just believe in healing. This card comes right after The Tower in the deck, reminding you that after destruction comes renewal, after confusion comes clarity. Trust the gentle pull toward what you're becoming. You're on the right path.",
     reversed: "Reversed, The Star becomes hopelessness, despair, or losing sight of your direction. You've given up on yourself or can't see the light anymore. This reversal asks: Have you lost faith? Can you find even one small thing to hope for? Where's your guiding light?",
     love: "In love, The Star is romantic hope, healing after heartbreak, and faith in soulmate connection. Reversed suggests despair about love or losing hope in a relationship.",
     career: "At work, this is inspiration, finding meaning in your work, and moving toward a career goal that calls to you. Reversed suggests loss of motivation or feeling directionless.",
@@ -204,7 +204,7 @@ export const tarotMeanings: Record<string, CardMeaning> = {
     advice: "You know what you want. Choose it. Your next chapter depends on the decision you make now."
   },
   "wands-3": {
-    upright: "Three of Wands is momentum, expansion, and things moving forward with momentum. You've launched something and it's growing. This is creative collaboration, moving beyond solo effort, and seeing your vision expand. Your reach is getting broader. You're onto something.",
+    upright: "Three of Wands is momentum, expansion, and things moving forward. You've launched something and it's growing. This is creative collaboration, moving beyond solo effort, and seeing your vision expand. Your reach is getting broader. You're onto something.",
     reversed: "Reversed, Three of Wands becomes blocked expansion, delayed growth, or creative frustration. What was moving stalls. This reversal asks: What's stopping the momentum? Are you trying to go it alone when you need help?",
     love: "In love, this card signals relationship growth, expanding together, or meeting new people. Reversed suggests relationship feeling stuck or expansion that's unwanted.",
     career: "At work, this is business growth, successful projects, and expansion. Reversed suggests stalled growth or projects that aren't moving as expected.",
@@ -326,7 +326,7 @@ export const tarotMeanings: Record<string, CardMeaning> = {
     advice: "You belong. Gather with people who see and celebrate you. This is where you heal."
   },
   "cups-4": {
-    upright: "Four of Cups is apathy, introspection, and being so caught up in your own mind that you're missing what's right in front of you. You're sitting with your thoughts, withdrawn from joy, possibly depressed or overthinking. There's an offer being made, but you're too in your head to see it.",
+    upright: "Four of Cups is apathy, introspection, and being so caught up in your own mind that you're missing what's right in front of you. You're sitting with your thoughts, withdrawn from joy, possibly feeling low or overthinking. There's an offer being made, but you're too in your head to see it.",
     reversed: "Reversed, Four of Cups becomes awakening, seeing the offer, or shaking off the funk. You're coming out of your head and back to engagement. Something is shifting.",
     love: "In love, this card signals disconnection from a partner, being in your head instead of with them, or missing romantic signals. Reversed suggests reconnection or seeing someone anew.",
     career: "At work, this is disengagement, lack of motivation, or being too caught up in problems to see opportunities. Reversed suggests renewed engagement.",
@@ -337,7 +337,7 @@ export const tarotMeanings: Record<string, CardMeaning> = {
     upright: "Five of Cups is grief, disappointment, and loss. Something you hoped for hasn't happened. Someone has let you down. You're grieving what was or what could have been. This is painful and legitimate. Allow yourself to feel it.",
     reversed: "Reversed, Five of Cups becomes acceptance, moving through grief, or finding hope despite loss. You're integrating what happened and finding your way forward. This is the light starting to break through.",
     love: "In love, this card signals heartbreak, betrayal, or relationship loss. Reversed suggests moving through heartbreak and healing.",
-    career: "At work, this is job loss, project failure, or disappointment in your career path. Reversed suggests recovering and moving forward.",
+    career: "At work, this is a project that didn't land, a setback, or disappointment in your career path. Reversed suggests recovering and moving forward.",
     spiritual: "Spiritually, this is spiritual crisis or loss of faith that's moving toward renewal.",
     advice: "Let yourself grieve. This loss is real. But it won't last forever. You'll find your way through."
   },
@@ -450,7 +450,7 @@ export const tarotMeanings: Record<string, CardMeaning> = {
   "swords-5": {
     upright: "Five of Swords is defeat, conflict that has damaged everyone involved, and hollow victory. Someone has won but at great cost. This is aftermath of conflict—the bitter victory where everyone loses. What was the point?",
     reversed: "Reversed, Five of Swords becomes reconciliation, moving past conflict, or refusing to fight anymore. You're choosing peace over victory.",
-    love: "In love, this card signals breakup or relationship conflict with lingering hurt. Reversed suggests reconciliation or choosing peace.",
+    love: "In love, this card signals relationship conflict that leaves lingering hurt. Reversed suggests reconciliation or choosing peace.",
     career: "At work, this is office conflict with damage on all sides or winning something that wasn't worth winning. Reversed suggests reconciliation or moving on.",
     spiritual: "Spiritually, this is spiritual conflict or recognizing that winning the argument isn't winning the war.",
     advice: "Sometimes the only way to win is to stop fighting. Choose peace over being right."
@@ -488,10 +488,10 @@ export const tarotMeanings: Record<string, CardMeaning> = {
     advice: "This spiral isn't the truth; it's your anxious mind at 3am. The dawn will come. Hold on."
   },
   "swords-10": {
-    upright: "Ten of Swords is devastation, hitting bottom, and the end of suffering through complete collapse. This is as bad as it gets. But at the bottom is stillness and the beginning of healing. You can't go lower, so the only direction is up.",
+    upright: "Ten of Swords is devastation, hitting bottom, and the end of suffering through complete collapse. It can feel like as bad as it gets. But at the bottom is stillness and the beginning of healing. You can't go lower, so the only direction is up.",
     reversed: "Reversed, Ten of Swords becomes release from suffering, recovery, or healing beginning. You've reached the bottom and now you're climbing back.",
-    love: "In love, this card signals relationship ending or complete heartbreak. Reversed suggests healing and moving forward.",
-    career: "At work, this is job loss or career collapse. Reversed suggests recovery and finding new direction.",
+    love: "In love, this card signals a painful ending or a heartbreak that feels total. Reversed suggests healing and moving forward.",
+    career: "At work, this is a painful setback or an ending that feels like collapse. Reversed suggests recovery and finding new direction.",
     spiritual: "Spiritually, this is ego death or complete spiritual breakdown that leads to rebirth.",
     advice: "You've hit bottom. That means the only way is up. Rest here, then begin to climb."
   },
@@ -565,7 +565,7 @@ export const tarotMeanings: Record<string, CardMeaning> = {
     upright: "Five of Pentacles is financial hardship, being outside in the cold, and material struggle. This is financial stress, poverty mentality, or the pain of lacking what you need. But notice: there's a church in the distance. Help is available if you ask.",
     reversed: "Reversed, Five of Pentacles becomes moving through hardship, financial improvement, or finding help. You're coming in from the cold.",
     love: "In love, this card signals struggling together or financial stress in relationship. Reversed suggests stability returning.",
-    career: "At work, this is job loss, financial struggle, or economic hardship. Reversed suggests job prospects improving.",
+    career: "At work, this is financial strain or a hard stretch at work. Reversed suggests things starting to improve.",
     spiritual: "Spiritually, this is spiritual poverty or feeling abandoned by the universe.",
     advice: "Help is available. You don't have to suffer alone. Ask for support. It's there."
   },
@@ -583,7 +583,7 @@ export const tarotMeanings: Record<string, CardMeaning> = {
     love: "In love, this card signals investing in relationship or evaluating if it's worth your time. Reversed suggests impatience or abandoning relationship too early.",
     career: "At work, this is long-term career building or assessing if your job path is right. Reversed suggests jumping ship too soon.",
     spiritual: "Spiritually, this is spiritual practice as investment, trusting that the seeds you're planting will grow.",
-    advice: "You're planting something that takes time. Stay patient and keep investing. The harvest is coming."
+    advice: "You're planting something that takes time. Stay patient and keep tending it. Growth like this is slow."
   },
   "pentacles-8": {
     upright: "Eight of Pentacles is skill-building, dedication, and mastery through practice. You're developing expertise in your craft. This is apprenticeship energy—focused effort on becoming better. You're building something real.",

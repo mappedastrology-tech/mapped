@@ -10,6 +10,8 @@
  */
 
 import { useState } from "react";
+import InfoTip from "@/components/InfoTip";
+import { getGlossaryEntry } from "@/lib/glossary";
 
 import {
   type ChartAnalysis,
@@ -1531,8 +1533,9 @@ function SpecialFindingsSection({
 
       {tightAspects.length > 0 && (
         <>
-          <p className="text-xs mb-2" style={{ color: "var(--insight-muted)" }}>
+          <p className="text-xs mb-2 flex items-center" style={{ color: "var(--insight-muted)" }}>
             These planet pairs are locked tightly together — their themes are inseparable in your life.
+            <InfoTip term="Orb" explanation={getGlossaryEntry("Orb")?.short || ""} />
           </p>
           {tightAspects.map((ta, i) => (
             <InsightCard

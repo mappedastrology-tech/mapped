@@ -90,7 +90,7 @@ const MAJOR_ARCANA: TarotCard[] = [
     id: "major-3", name: "The Empress", number: 3, suit: "major", arcana: "major",
     uprightKeywords: ["abundance", "nurturing", "fertility", "nature", "sensuality"],
     reversedKeywords: ["dependence", "smothering", "creative block", "neglect"],
-    uprightMeaning: "Creation is flowing through you right now — whether that's literal birth or any new thing you're bringing to life. Abundance is available, but only if you nurture what you're growing with patience and care. Enjoy the beauty and sensuality of this season.",
+    uprightMeaning: "Creation is flowing through you right now — a project, a relationship, or any new thing you're bringing to life. Abundance is available, but only if you nurture what you're growing with patience and care. Enjoy the beauty and sensuality of this season.",
     reversedMeaning: "Either you're not tending to what needs your attention, or someone is trying to nurture you in ways that feel suffocating. Creative energy feels stuck, blocked, or dependent on something outside yourself — it's time to reclaim your generative power.",
     element: "Earth", planet: "Venus",
   },
@@ -170,7 +170,7 @@ const MAJOR_ARCANA: TarotCard[] = [
     id: "major-13", name: "Death", number: 13, suit: "major", arcana: "major",
     uprightKeywords: ["endings", "transformation", "transition", "letting go", "rebirth"],
     reversedKeywords: ["resistance to change", "fear of endings", "stagnation", "holding on"],
-    uprightMeaning: "Something must end for something new to begin — and that's not a failure, it's a rebirth. The version of you or your life that's dying has already served its purpose; let it go with gratitude. What emerges from this ending will be worth it.",
+    uprightMeaning: "Something must end for something new to begin — and that's not a failure, it's a rebirth. This card is about endings and change, not physical death. The version of you or your life that's dying has already served its purpose; let it go with gratitude. What emerges from this ending will be worth it.",
     reversedMeaning: "You're clinging to what's already finished, trying to resurrect something that needs to stay dead. The transformation is happening whether you accept it or not — resistance only makes it more painful.",
     element: "Water", zodiac: "Scorpio",
   },
@@ -195,7 +195,7 @@ const MAJOR_ARCANA: TarotCard[] = [
     uprightKeywords: ["sudden change", "upheaval", "revelation", "destruction", "awakening"],
     reversedKeywords: ["avoidance", "fear of change", "delayed disaster", "resisting breakdown"],
     uprightMeaning: "The structure is coming down because it was built on illusions and false foundations. This destruction is actually an awakening — painful but necessary for truth to emerge. What falls was meant to fall; what rises from the rubble will be real.",
-    reversedMeaning: "You're trying to hold together something that needs to collapse, delaying the inevitable upheaval. The disaster is coming whether you prepare or not — fighting it only makes the fall harder.",
+    reversedMeaning: "You're trying to hold together something that needs to change, delaying an upheaval that has already started. Resisting it tends to make the shift harder, not smaller.",
     element: "Fire", planet: "Mars",
   },
   {
@@ -211,7 +211,7 @@ const MAJOR_ARCANA: TarotCard[] = [
     uprightKeywords: ["illusion", "fear", "subconscious", "intuition", "shadow"],
     reversedKeywords: ["clarity", "releasing fear", "truth emerging", "confusion lifting"],
     uprightMeaning: "Things aren't what they seem and your instincts know the difference — trust them even as fear whispers lies. Navigate the fog by feeling your way through rather than looking for answers. What's hidden beneath the surface needs your attention.",
-    reversedMeaning: "The confusion is finally clearing and truths that were buried are surfacing into light. What was hidden is coming to light, and the fear that seemed so real is dissolving now that you can see clearly.",
+    reversedMeaning: "The confusion is finally clearing and truths that were buried are surfacing. What was hidden is coming to light, and the fear that seemed so real is dissolving now that you can see clearly.",
     element: "Water", zodiac: "Pisces",
   },
   {
@@ -271,7 +271,7 @@ const WANDS: TarotCard[] = [
     ["expansion", "foresight", "momentum", "exploration", "growth"],
     ["delays", "frustration", "obstacles to progress", "limited vision"],
     "What you set in motion is expanding beyond what you imagined — your plans are gaining real momentum. The view is getting wider and bigger than you thought possible. Trust the trajectory and keep moving forward.",
-    "Progress feels painfully slow and obstacles keep appearing where you expected clear path. The expansion you were counting on isn't happening, and frustration is setting in because something is blocking the growth."),
+    "Progress feels painfully slow and obstacles keep appearing where you expected a clear path. The expansion you were counting on isn't happening, and frustration is setting in because something is blocking the growth."),
   minorCard("wands", 4, "Four of Wands",
     ["celebration", "homecoming", "harmony", "community", "milestone"],
     ["tension at home", "transition", "instability", "lack of support"],
@@ -286,7 +286,7 @@ const WANDS: TarotCard[] = [
     ["victory", "recognition", "confidence", "success", "public praise"],
     ["ego", "fall from grace", "private achievement", "self-doubt despite success"],
     "You've won and people notice — the recognition is real and you deserve it. Own the victory without letting praise inflate your ego or make you reckless. This is your moment to shine with genuine confidence.",
-    "Success happened but the recognition didn't follow, or the praise went to your head in ways that feel hollow. The victory is real but something inside knows it's not as solid as it looks, or the fall from grace is coming."),
+    "Success happened but the recognition didn't follow, or the praise went to your head in ways that feel hollow. The victory is real but something inside knows it's not as solid as it looks, or you sense the praise won't last."),
   minorCard("wands", 7, "Seven of Wands",
     ["perseverance", "defense", "standing your ground", "courage", "challenge"],
     ["overwhelmed", "giving up", "exhaustion", "losing ground"],
@@ -430,12 +430,12 @@ const SWORDS: TarotCard[] = [
     ["rest", "recovery", "contemplation", "stillness", "retreat"],
     ["restlessness", "burnout", "refusing to rest", "forced recovery"],
     "Your mind needs rest — step back, recover, and let the mental noise settle. Stillness and contemplation are exactly what you need right now, not more action. Retreat is a strategic move, not a failure.",
-    "You won't stop even though your body and mind are begging for it, and the cost is mounting. Burnout is setting in because you've refused the rest that's essential. Forced recovery is coming whether you choose it or not."),
+    "You won't stop even though your body and mind are begging for it, and the cost is mounting. Burnout is setting in because you've refused the rest that's essential. If you don't choose rest, exhaustion tends to choose it for you."),
   minorCard("swords", 5, "Five of Swords",
     ["conflict", "defeat", "winning at a cost", "dishonor", "betrayal"],
     ["reconciliation", "moving on", "forgiveness", "choosing peace"],
-    "Someone won but everyone lost — was the victory worth the damage? Conflict has left you bruised, whether you're the victor or the vanquished. The fight took something from everyone, and the aftermath is heavier than the victory feels good.",
-    "The fight is ending and it's time to drop the sword and make peace. Reconciliation is possible if you can let go of winning and choosing healing instead. Forgiveness — especially of yourself — is becoming an option."),
+    "Someone won but everyone lost — was the victory worth the damage? Conflict has left you bruised, whether you're the victor or the vanquished. The fight took something from everyone, and the aftermath weighs more than the win was worth.",
+    "The fight is ending and it's time to drop the sword and make peace. Reconciliation is possible if you can let go of winning and choose healing instead. Forgiveness — especially of yourself — is becoming an option."),
   minorCard("swords", 6, "Six of Swords",
     ["transition", "moving on", "leaving behind", "calm after storm", "mental shift"],
     ["resistance to change", "unfinished business", "baggage", "stuck in limbo"],
@@ -459,8 +459,8 @@ const SWORDS: TarotCard[] = [
   minorCard("swords", 10, "Ten of Swords",
     ["rock bottom", "endings", "betrayal", "crisis", "painful conclusion"],
     ["recovery", "regeneration", "rising up", "worst is behind you"],
-    "It's over and you've hit rock bottom — but rock bottom is also a foundation to rebuild on. This painful conclusion was necessary, even if it doesn't feel that way. From here, there's nowhere to go but up.",
-    "You survived the worst and you're standing back up. What didn't kill you is making you stronger, and the recovery is beginning even if you can't feel it yet. The worst is truly behind you now."),
+    "This feels like rock bottom — but rock bottom is also a foundation to rebuild on. This painful conclusion was necessary, even if it doesn't feel that way. From here, there's nowhere to go but up.",
+    "You came through the worst of it and you're standing back up. The recovery is beginning even if you can't feel it yet, and the hardest part is behind you."),
   minorCard("swords", 11, "Page of Swords",
     ["curiosity", "mental energy", "vigilance", "new ideas", "communication"],
     ["gossip", "hasty decisions", "deception", "all talk no action"],
@@ -517,7 +517,7 @@ const PENTACLES: TarotCard[] = [
     ["generosity", "charity", "giving and receiving", "balance of resources", "sharing"],
     ["strings attached", "debt", "one-sided generosity", "power imbalance through money"],
     "Generosity is flowing and both giving and receiving feel right — the exchange is balanced. Share what you have without keeping score, and receive what's offered without shame. Abundance circulates when both sides are honored.",
-    "The giving has invisible strings attached or the balance of power is off — who really holds the purse and controls the relationship? Debt is building and one-sided generosity is creating an imbalance that will eventually break."),
+    "The giving has invisible strings attached or the balance of power is off — who really holds the purse and controls the relationship? Money owed or one-sided generosity is creating an imbalance worth naming before it hardens."),
   minorCard("pentacles", 7, "Seven of Pentacles",
     ["patience", "long-term view", "investment", "perseverance", "assessment"],
     ["impatience", "lack of reward", "bad investment", "wasted effort"],
@@ -532,12 +532,12 @@ const PENTACLES: TarotCard[] = [
     ["abundance", "luxury", "self-sufficiency", "financial independence", "reward"],
     ["overworking", "superficial success", "financial dependence", "living beyond means"],
     "You've earned this — enjoy the independence, the comfort, the rewards of your labor. Self-sufficiency and financial security are real, not accidents. Savor the abundance without guilt and celebrate what you've built.",
-    "The success looks good on the outside but something is hollow inside, or you're overworking to maintain an illusion. Financial independence is fragile because it's built on superficial means, and the spending is outpacing the income."),
+    "The success looks good on the outside but something is hollow inside, or you're overworking to maintain an illusion. Financial independence feels fragile because it rests on appearances, or spending has crept ahead of what feels sustainable."),
   minorCard("pentacles", 10, "Ten of Pentacles",
     ["legacy", "inheritance", "family wealth", "long-term security", "establishment"],
     ["family disputes", "financial failure", "broken traditions", "loss of inheritance"],
     "Generational wealth and family legacy — what you build now lasts beyond you. Long-term security is solid and tradition carries weight. The establishment of something lasting is happening, and future generations benefit.",
-    "Family money is causing conflict or traditions are breaking, and the legacy isn't the gift it should be. Financial failure is erasing what was built, or disputes are tearing apart what was once unified. The inheritance is tainted."),
+    "Family money is causing conflict or traditions are breaking, and the legacy isn't the gift it should be. Money worries or disputes are straining what was once unified, and what's being passed down feels complicated."),
   minorCard("pentacles", 11, "Page of Pentacles",
     ["ambition", "new venture", "studiousness", "opportunity", "goal setting"],
     ["lack of focus", "procrastination", "missed opportunity", "laziness"],
@@ -583,6 +583,10 @@ export function getCardImagePath(cardId: string): string | null {
 }
 
 export const CARD_BACK_IMAGE = "/tarot/classic/backside.webp";
+
+/** Shown under every finished reading, mobile and desktop. Same framing as palmistry. */
+export const TAROT_REFLECTION_NOTE =
+  "Tarot is offered for reflection and entertainment — not fact, prediction, or professional advice.";
 
 /* ═══════════════════════════════════════════
    Spreads
