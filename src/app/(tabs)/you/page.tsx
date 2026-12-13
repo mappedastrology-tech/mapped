@@ -40,6 +40,7 @@ import { applyBirthTimezone, chartColumns, fetchBirthTimezone, systemColumns, wr
 import { isResolvedZone, type BirthOffset } from "@/lib/astro/birthTimezone";
 import BirthTimezoneLine from "@/components/BirthTimezoneLine";
 import { useTheme } from "@/components/ThemeProvider";
+import { degreeInSign } from "@/lib/astro/degrees";
 
 interface Planet {
   name: string;
@@ -2052,7 +2053,7 @@ export default function YouTab() {
                       {SIGN_NAMES[chiron.sign] || chiron.sign}
                     </span>
                     <span className="placement-card-text-secondary text-xs ml-2">
-                      {chiron.position.toFixed(0)}&deg;
+                      {degreeInSign(chiron.position)}&deg;
                       {chiron.house && ` · ${ORDINAL[houseToNum(chiron.house) || 0] || ""} House`}
                     </span>
                   </div>

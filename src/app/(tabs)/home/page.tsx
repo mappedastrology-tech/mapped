@@ -108,6 +108,7 @@ import { getTodaysMoonEvent, getTodaysSolarEvent } from "@/lib/celestialCalendar
 import { getCurrentMoonSign, getCurrentPlanetSign, getActiveRetrogrades } from "@/lib/astro/currentSky";
 import { chartSystemFromRow, transitParams } from "@/lib/astro/vedic/system";
 import { FORCE_HOROSCOPE_KEY } from "@/lib/chartSystemSync";
+import { degreeInSign } from "@/lib/astro/degrees";
 
 
 interface DailyHoroscope {
@@ -1759,7 +1760,7 @@ export default function HomeTab() {
               <div className="flex-1 min-w-0">
                 <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Moon Sign</p>
                 <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{currentMoonSign.full}</p>
-                <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{moon.illumination}% illuminated · {currentMoonSign.degree}&deg;</p>
+                <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{moon.illumination}% illuminated · {degreeInSign(currentMoonSign.degree)}&deg;</p>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === "moon-sign" ? "rotate(90deg)" : "none" }}>
                 <polyline points="9 18 15 12 9 6" />

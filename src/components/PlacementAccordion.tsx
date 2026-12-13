@@ -26,6 +26,7 @@ import {
   type LifeMarker,
   type Retrograde,
 } from "@/lib/knowledge";
+import { degreeInSign } from "@/lib/astro/degrees";
 
 interface PlacementAccordionProps {
   planetName: string;
@@ -197,7 +198,7 @@ export default function PlacementAccordion({
                   rows) used to throw here and blank the whole page. Render what
                   is present instead. */}
               {[
-                Number.isFinite(position) ? `${position.toFixed(0)}°` : null,
+                Number.isFinite(position) ? `${degreeInSign(position)}°` : null,
                 house ? formatHouse(house) : null,
               ].filter(Boolean).join(" · ")}
             </span>

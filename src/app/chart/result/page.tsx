@@ -19,6 +19,7 @@ import Interpretations from "@/components/Interpretations";
 import AuthModal from "@/components/AuthModal";
 import { saveChart } from "@/lib/saveChart";
 import { supabase } from "@/lib/supabase";
+import { degreeInSign } from "@/lib/astro/degrees";
 
 // Types for chart data (matches what our Python script returns)
 interface Planet {
@@ -256,7 +257,7 @@ export default function ChartResult() {
                 {SIGN_NAMES[planet.sign] || planet.sign}
               </span>
               <span className="text-muted text-xs ml-2">
-                {planet.position.toFixed(0)}&deg;
+                {degreeInSign(planet.position)}&deg;
                 {planet.house && ` · ${formatHouse(planet.house)}`}
               </span>
             </div>

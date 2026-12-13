@@ -40,6 +40,7 @@ import {
   getUnaspectedInterpretation,
 } from "@/lib/chartInsights";
 import { SIGN_FULL } from "@/lib/knowledge";
+import { degreeInSign } from "@/lib/astro/degrees";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -1065,7 +1066,7 @@ function CriticalDegreesSection({
             tone="neutral"
             eyebrow={interp.title.toUpperCase()}
             title={cd.planet}
-            subtitle={`${cd.position.toFixed(0)}° ${signName(cd.sign)}`}
+            subtitle={`${degreeInSign(cd.position)}° ${signName(cd.sign)}`}
           >
             <p style={{ margin: 0, marginBottom: 10 }}>
               <strong>{cd.planet}</strong> is {info.planetMeaning}.
