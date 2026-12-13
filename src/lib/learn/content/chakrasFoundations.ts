@@ -128,35 +128,37 @@ export const chakrasFoundations: Course = {
           objective: "Explain where the seven rainbow colors and gland associations came from.",
           estMinutes: 5,
           blocks: [
-            { kind: "text", text: "The version with seven centers in rainbow order (red root → violet crown) is a modern synthesis, assembled in the late 1800s to early 1900s as Indian texts met Western occultism and early psychology." },
+            { kind: "text", text: "The version with seven centers in rainbow order (red root → violet crown) is a modern synthesis, assembled between the late 1800s and the mid-1900s as Indian texts met Western occultism and early psychology." },
             { kind: "list", items: [
               "**Sir John Woodroffe** ('Arthur Avalon') translated the key Sanskrit text in *The Serpent Power* (1919), bringing it to English readers with the original symbolism largely intact.",
-              "**The Theosophical Society** — especially **Charles Leadbeater**, in *The Chakras* (1927) — fixed the now-standard rainbow colors and linked chakras to nerve plexuses and endocrine glands.",
+              "**The Theosophical Society** linked the chakras to the nerve plexuses as early as the 1880s, and **Charles Leadbeater's** *The Chakras* (1927), with its clairvoyant color plates, became the classic Western chakra book.",
+              "**Other Western writers of the 1920s–1950s** finished the picture: Cajzoran Ali tied each chakra to an endocrine gland in 1928, and Western color therapists gradually attached the colors of the rainbow, one per center, in spectrum order.",
               "**Carl Jung** lectured on kundalini yoga (1932), reframing the chakras as stages of psychological development — a reading that shaped how the West sees them as 'inner growth.'",
             ] },
-            { kind: "callout", tone: "history", title: "Not in the originals", text: "The rainbow colors and gland associations were Leadbeater's additions. They aren't found in the original Sanskrit texts — classical sources gave each lotus its own traditional color (the root, for instance, is often described as crimson or yellow, not a fixed 'red'). So when you see the familiar color chart, you're looking at the Western, Theosophical version." },
+            { kind: "callout", tone: "history", title: "Not in the originals", text: "The rainbow colors and gland associations were added by Western writers in the 20th century; even Leadbeater's 1927 book didn't use the neat red-to-violet order. They aren't found in the original Sanskrit texts. Classical sources gave each lotus its own traditional color (the root, for instance, is often described as crimson or yellow, not a fixed 'red'). So when you see the familiar color chart, you're looking at the modern Western version." },
             { kind: "callout", tone: "tip", title: "Two layers, kept distinct", text: "It helps to hold two layers at once: the *classical* tantric system (deities, mantras, petal-counts) and the *modern Western* synthesis (rainbow colors, glands, psychology). Both are worth knowing — just don't mistake the second for the first." },
             { kind: "table", headers: ["Figure", "Year", "Contribution"], rows: [
               ["Woodroffe / 'Avalon'", "1919", "First major English translation (*The Serpent Power*)"],
-              ["Charles Leadbeater", "1927", "Fixed rainbow colors; linked chakras to glands"],
+              ["Charles Leadbeater", "1927", "*The Chakras*, the classic Theosophical chakra book"],
+              ["Cajzoran Ali & other Western writers", "1928–1950s", "Linked chakras to glands; rainbow color order settled in"],
               ["Carl Jung", "1932", "Psychological reading of kundalini"],
             ] },
             { kind: "keyfacts", items: [
-              "Rainbow order (red → violet) is a 20th-century Theosophical addition.",
-              "Woodroffe (1919) translated; Leadbeater (1927) colorized; Jung (1932) psychologized.",
+              "Rainbow order (red → violet) is a 20th-century Western addition, settled in between the 1920s and 1950s.",
+              "Woodroffe (1919) translated; Leadbeater (1927) popularized the Theosophical version; Jung (1932) psychologized; later writers added glands and the rainbow.",
               "Classical lotuses had their own colors, not the modern rainbow.",
             ] },
           ],
           quiz: [
-            { id: "q1", type: "mcq", prompt: "The standard rainbow colors of the chakras were fixed by…", options: [
-              { id: "a", text: "Charles Leadbeater (Theosophy), 1927", correct: true, explanation: "Correct — a 20th-century addition." },
+            { id: "q1", type: "mcq", prompt: "The standard rainbow colors of the chakras came from…", options: [
+              { id: "a", text: "Western occult and color-therapy writers, roughly the 1920s–1950s", correct: true, explanation: "Correct — a 20th-century Western addition that settled in over a few decades." },
               { id: "b", text: "Ancient tantric texts", correct: false, explanation: "The colors aren't in the originals." },
               { id: "c", text: "Pythagoras", correct: false, explanation: "Unrelated." },
-              { id: "d", text: "Sir John Woodroffe", correct: false, explanation: "Woodroffe translated; Leadbeater added the colors." },
+              { id: "d", text: "Sir John Woodroffe", correct: false, explanation: "Woodroffe translated the text; the rainbow colors came later, from other Western writers." },
             ] },
             { id: "q2", type: "true-false", prompt: "The rainbow colors and gland links appear in the original Sanskrit texts.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — they're modern Western additions." },
-              { id: "f", text: "False", correct: true, explanation: "Correct — they came from Theosophy." },
+              { id: "f", text: "False", correct: true, explanation: "Correct — they were 20th-century Western additions." },
             ] },
             { id: "q3", type: "mcq", prompt: "Who brought the key chakra text to English readers in 1919?", options: [
               { id: "a", text: "Sir John Woodroffe ('Arthur Avalon')", correct: true, explanation: "Yes — in *The Serpent Power*." },
@@ -166,7 +168,7 @@ export const chakrasFoundations: Course = {
             { id: "q4", type: "mcq", prompt: "Carl Jung's main contribution to the Western chakra picture was…", options: [
               { id: "a", text: "Reading the chakras as stages of psychological development", correct: true, explanation: "Correct — his 1932 lectures shaped the 'inner growth' framing." },
               { id: "b", text: "Translating the Sanskrit text", correct: false, explanation: "That was Woodroffe." },
-              { id: "c", text: "Inventing the rainbow colors", correct: false, explanation: "That was Leadbeater." },
+              { id: "c", text: "Inventing the rainbow colors", correct: false, explanation: "No — the rainbow order came from other Western writers in the 1920s–1950s." },
             ] },
             { id: "q5", type: "true-false", prompt: "It's accurate to keep the classical tantric system and the modern Western synthesis as distinct layers.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — both are worth knowing; don't mistake one for the other." },
@@ -185,7 +187,7 @@ export const chakrasFoundations: Course = {
             { kind: "list", ordered: true, items: [
               "**Medieval tantra (c. 8th–16th c.)** — chakra systems develop within haṭha-yoga lineages; counts and colors vary by school.",
               "**Colonial translation (late 1800s–1919)** — Western scholars and theosophists encounter the texts; Woodroffe publishes *The Serpent Power*.",
-              "**Theosophy & occultism (1920s)** — Leadbeater fixes the rainbow and gland map for a Western audience.",
+              "**Theosophy & occultism (1920s–1950s)** — Leadbeater's *The Chakras* (1927) popularizes the Theosophical version; other writers add gland links and, gradually, the rainbow colors.",
               "**Psychology (1930s+)** — Jung and successors read the chakras as a map of the psyche.",
               "**New Age & wellness (1970s–today)** — chakras merge with crystals, color therapy, and self-help; Anodea Judith's *Wheels of Life* (1987) popularizes the modern synthesis.",
             ] },
@@ -344,7 +346,7 @@ export const chakrasFoundations: Course = {
               ["Third Eye (Ajna)", "Indigo", "Mind / light", "OM", "2"],
               ["Crown (Sahasrara)", "Violet / white", "Consciousness", "OM / silence", "1,000"],
             ] },
-            { kind: "callout", tone: "tradition", title: "Classical vs. modern", text: "The Sanskrit names, the bija mantras, the petal-counts, and the lower elements (earth/water/fire/air/ether) are genuinely classical. The neat rainbow color order is the modern Theosophical layer. Mixing them is fine — just know which is which." },
+            { kind: "callout", tone: "tradition", title: "Classical vs. modern", text: "The Sanskrit names, the bija mantras, the petal-counts, and the lower elements (earth/water/fire/air/ether) are genuinely classical. The neat rainbow color order is the modern Western layer. Mixing them is fine — just know which is which." },
             { kind: "callout", tone: "tip", title: "Why these correspondences are useful", text: "A correspondence is a memory hook and a focus aid, not a measured fact. Picturing a warm red glow at the base of the spine while chanting LAM gives attention something concrete to rest on — that's the practical point of the chart." },
             { kind: "match", prompt: "Match each chakra to its seed sound", instructions: "Tap a chakra, then tap its bija mantra", pairs: [
               { cue: "🔴 Root", match: "LAM — earth, base of spine" },
@@ -373,7 +375,7 @@ export const chakrasFoundations: Course = {
               { id: "b", text: "Fire", correct: false, explanation: "Fire is the Solar Plexus." },
               { id: "c", text: "Water", correct: false, explanation: "Water is the Sacral." },
             ] },
-            { id: "q3", type: "mcq", prompt: "Which correspondence is the modern (Theosophical) layer rather than classical?", options: [
+            { id: "q3", type: "mcq", prompt: "Which correspondence is the modern Western layer rather than classical?", options: [
               { id: "a", text: "The neat rainbow color order", correct: true, explanation: "Correct — the rainbow is the modern Western addition." },
               { id: "b", text: "The bija mantras", correct: false, explanation: "Seed mantras are classical." },
               { id: "c", text: "The petal counts", correct: false, explanation: "Petal counts are classical." },
@@ -409,7 +411,7 @@ export const chakrasFoundations: Course = {
             ] },
             { kind: "callout", tone: "evidence", title: "The real benefit", text: "Frame these honestly: slow breathwork, focused attention, gentle movement, and relaxation have genuine, measurable effects on stress and mood — independent of whether a literal 'wheel' is being unblocked. That's the substance behind the practice, and it's nothing to apologize for." },
             { kind: "callout", tone: "tip", title: "A simple sequence to try", text: "Sit comfortably. Take ten slow breaths, exhaling a little longer than you inhale. Then rest attention at the base of the spine and silently sound 'LAM' on each exhale for a minute. Notice how you feel. You're practicing focused attention and breath regulation — the genuinely useful core." },
-            { kind: "callout", tone: "safety", title: "Go gently", text: "Intense or forceful breathwork (rapid 'breath of fire,' long breath-holds) can cause dizziness, tingling, or anxiety. Keep it gentle, stop if you feel lightheaded, and don't practice forceful pranayama if you're pregnant or have a heart or seizure condition without professional guidance." },
+            { kind: "callout", tone: "safety", title: "Go gently", text: "Intense or forceful breathwork (rapid 'breath of fire,' long breath-holds) can cause dizziness, tingling, or anxiety. Keep it gentle, stop if you feel lightheaded, and don't practice forceful pranayama if you're pregnant or have a heart or seizure condition without professional guidance. Intense kundalini-style practices can also stir up panic or feelings of unreality; if you live with psychosis, bipolar disorder, or trauma, work with an experienced teacher and your clinician rather than alone." },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A 'bija mantra' is…", options: [
@@ -448,7 +450,7 @@ export const chakrasFoundations: Course = {
           estMinutes: 5,
           blocks: [
             { kind: "callout", tone: "tradition", title: "A map of the inner life", text: "The chakra system is a contemplative map of the subtle body — a centuries-old way of charting the inner life from root to crown. Each center names a layer of human experience: security, feeling, will, love, voice, insight, and transcendence. Held this way, it's a remarkably rich framework for bringing attention to where you are within yourself." },
-            { kind: "text", text: "Western writers have often noted that the chakra centers sit near the body's nerve plexuses and glands — a resonance that helps explain why working with each center can feel so embodied. The system's real gift is as a focusing map: a guide for directing breath, attention, and emotion through the layers of the self." },
+            { kind: "text", text: "Since the late 1800s, Western writers have mapped the chakra centers onto the body's nerve plexuses and glands. That's a modern overlay, not something anatomy has found: no one has located a chakra in the body. What the mapping does reflect is that each center sits at a place you can actually feel (the belly, the chest, the throat), which is part of why working with them can feel so embodied. The system's real gift is as a focusing map: a guide for directing breath, attention, and emotion through the layers of the self." },
             { kind: "callout", tone: "tip", title: "Why the practices feel good", text: "The practices built around the chakras — slow breathing, meditation, gentle yoga — have a well-documented effect on calming the nervous system and improving mood and focus. So a chakra practice gives you both: a meaningful symbolic map and an embodied set of techniques that genuinely steady the body and mind." },
             { kind: "table", headers: ["Center", "Layer of experience it maps"], rows: [
               ["Root", "Safety, grounding, the body"],
@@ -465,10 +467,10 @@ export const chakrasFoundations: Course = {
               { id: "c", text: "A diagnostic medical tool", correct: false, explanation: "It makes no medical claims." },
               { id: "d", text: "A modern fitness regimen", correct: false, explanation: "It's an ancient contemplative framework." },
             ] },
-            { id: "q2", type: "mcq", prompt: "The chakra centers sitting near the body's nerve plexuses helps explain…", options: [
-              { id: "a", text: "Why working with each center can feel so embodied", correct: true, explanation: "Right — the resonance grounds the practice in the body." },
-              { id: "b", text: "That chakras are literally glands", correct: false, explanation: "It's a resonance, not an identity." },
-              { id: "c", text: "Nothing about the practice", correct: false, explanation: "The embodied resonance is part of why the work lands." },
+            { id: "q2", type: "mcq", prompt: "Western books often map each chakra onto a nerve plexus or gland. That mapping is best described as…", options: [
+              { id: "a", text: "A modern overlay that points to places you can feel, not a finding of anatomy", correct: true, explanation: "Right — no one has located a chakra in the body; the map works by directing attention to real, feelable places." },
+              { id: "b", text: "Proof that chakras are literally glands", correct: false, explanation: "No — it's a Western overlay, not an identity." },
+              { id: "c", text: "Part of the original Sanskrit texts", correct: false, explanation: "Gland and plexus links were added in the West." },
             ] },
             { id: "q3", type: "true-false", prompt: "Chakra work is a contemplative practice, not a replacement for medical care.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — never substitute it for medical or mental-health care." },
@@ -552,8 +554,8 @@ export const chakrasFoundations: Course = {
       { id: "c", text: "Twelve", correct: false },
       { id: "d", text: "Three", correct: false },
     ] },
-    { id: "f4", type: "mcq", prompt: "The rainbow colors of the chakras were fixed by…", options: [
-      { id: "a", text: "Charles Leadbeater (Theosophy), 1927", correct: true },
+    { id: "f4", type: "mcq", prompt: "The rainbow colors of the chakras came from…", options: [
+      { id: "a", text: "Western occult and color-therapy writers of the 1920s–1950s", correct: true },
       { id: "b", text: "Ancient Sanskrit texts", correct: false },
       { id: "c", text: "Pythagoras", correct: false },
       { id: "d", text: "Carl Jung", correct: false },

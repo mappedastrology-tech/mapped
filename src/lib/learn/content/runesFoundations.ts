@@ -85,7 +85,7 @@ export const runesFoundations: Course = {
             { kind: "callout", tone: "history", title: "Why 24, then 16?", text: "The drop from 24 Elder runes to 16 Younger runes is the opposite of what you'd expect — the language was gaining sounds, not losing them. Scholars think writers simply let single runes do double duty, trusting context to sort out the ambiguity. It's a reminder that these were working tools, shaped by convenience." },
             { kind: "table", headers: ["Aett", "Runes", "Traditional theme"], rows: [
               ["First (Freyr's)", "Fehu → Wunjo", "The material world, creation, daily life"],
-              ["Second (Heimdall's)", "Hagalaz → Sowilo", "Disruption, trial, and the forces we endure"],
+              ["Second (Hagal's, or Heimdall's in many modern books)", "Hagalaz → Sowilo", "Disruption, trial, and the forces we endure"],
               ["Third (Tyr's)", "Tiwaz → Othala", "The self, society, and what we leave behind"],
             ] },
             { kind: "keyfacts", items: [
@@ -206,7 +206,7 @@ export const runesFoundations: Course = {
               ["Gebo (ᚷ)", "G", "A gift, generosity, partnership"],
               ["Wunjo (ᚹ)", "W", "Joy, harmony, contentment"],
             ] },
-            { kind: "callout", tone: "tradition", title: "Cattle as currency", text: "Fehu literally means 'cattle' — and in an early Germanic economy, livestock was wealth. Notice it sits first in the futhark, just as 'aleph/alpha' (also an ox) sits first in the alphabets that influenced it. The echo is probably not a coincidence." },
+            { kind: "callout", tone: "tradition", title: "Cattle as currency", text: "Fehu literally means 'cattle' — and in an early Germanic economy, livestock was wealth. It sits first in the futhark, just as 'aleph/alpha' (also an ox) sits first in the Mediterranean alphabets. It's a pleasing echo, but scholars don't treat it as evidence of a link." },
             { kind: "callout", tone: "tip", title: "A note on 'merkstave'", text: "Many modern readers give runes a reversed or 'merkstave' (shadow) meaning when they fall upside-down. It's a useful reflective device, but it's a modern convention — and some runes (like Gebo or Isa) are symmetrical and can't reverse at all. Treat reversals as optional, not a fixed rule." },
           ],
           quiz: [
@@ -243,7 +243,7 @@ export const runesFoundations: Course = {
           objective: "Recall the meanings of the second eight runes.",
           estMinutes: 6,
           blocks: [
-            { kind: "text", text: "The second aett — Heimdall's aett, named for the ever-watchful guardian of the gods — turns to the forces that test us: hail, need, ice, and fate, balanced by harvest, protection, and the sun. If the first aett built a life, the second is about weathering it." },
+            { kind: "text", text: "The second aett — traditionally Hagal's aett, after its first rune, and called Heimdall's aett (for the ever-watchful guardian of the gods) in many modern books — turns to the forces that test us: hail, need, ice, and fate, balanced by harvest, protection, and the sun. If the first aett built a life, the second is about weathering it." },
             { kind: "table", headers: ["Rune", "Sound", "Keyword"], rows: [
               ["Hagalaz (ᚺ)", "H", "Hail — disruption, sudden change, a clearing storm"],
               ["Nauthiz (ᚾ)", "N", "Need — constraint, resistance, hard lessons"],
