@@ -13,12 +13,38 @@
  *
  * Inside the scroll container, exactly as in (tabs)/layout: TopBar is
  * `sticky top-0` and stays put while the lesson scrolls under it.
+ *
+ * DESKTOP (lg+, not the native app): every page under /library except the
+ * Library home is wrapped in the desktop web shell (WebEmbed), with its top
+ * nav and footer. Those pages used to fall back to the phone layout on a
+ * desktop browser — a narrow column, no desktop nav, a lesson progress bar
+ * running the full 1440px. The home (/library) already renders its own
+ * desktop page (WebLibrary, via DesktopWebRoute), so it is left alone here to
+ * avoid a shell inside a shell. The reading width for these pages is set in
+ * globals.css under `.mp-web .lib-felt`.
  */
 
+import { usePathname } from "next/navigation";
 import TopBar from "@/components/TopBar";
 import BottomNav from "@/components/BottomNav";
+import WebEmbed from "@/components/web/WebEmbed";
+import { useIsDesktop } from "@/lib/useIsDesktop";
 
 export default function LibraryLayout({ children }: { children: React.ReactNode }) {
+  const isDesktop = useIsDesktop();
+  const pathname = usePathname() ?? "";
+  const isHome = pathname === "/library" || pathname === "/library/";
+
+  if (isDesktop && !isHome) {
+    return (
+      <WebEmbed current="library" maxWidth={760} footerTagline="Learn it plainly, at your own pace.">
+        {children}
+      </WebEmbed>
+    );
+  }
+
+  if (isDesktop && isHome) return <>{children}</>;
+
   return (
     <div className="flex flex-col h-dvh">
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">

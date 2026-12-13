@@ -42,7 +42,10 @@ export function LessonProgressHeader({
 }) {
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
   return (
-    <div className="flex items-center" style={{ padding: "18px 22px 0", gap: 14 }}>
+    // Capped to the reading column. On a wide screen the track used to run the
+    // full 1440px while the lesson text was ~520px, leaving the close button
+    // stranded in the far corner.
+    <div className="flex items-center w-full max-w-lg mx-auto" style={{ padding: "18px 22px 0", gap: 14 }}>
       <button
         onClick={onClose}
         aria-label={closeLabel}
@@ -240,7 +243,7 @@ export function InfoPanel({
 
 /* ── Feedback ───────────────────────────────────────────────────────────── */
 
-/** The panel shown after answering. Correct is sage, wrong is oxblood. */
+/** The panel shown after answering. Right is --correct, wrong is --lib-wrong. */
 export function FeedbackPanel({ correct, children }: { correct: boolean; children: ReactNode }) {
   return (
     <div
@@ -249,15 +252,15 @@ export function FeedbackPanel({ correct, children }: { correct: boolean; childre
         marginTop: 17,
         padding: "14px 16px",
         borderRadius: 14,
-        background: correct ? "rgba(90,122,58,0.12)" : "rgba(90,31,26,0.14)",
-        border: correct ? "0.5px solid rgba(90,122,58,0.3)" : "0.5px solid rgba(122,48,40,0.4)",
+        background: correct ? "var(--lib-right-bg)" : "var(--lib-wrong-bg)",
+        border: `0.5px solid ${correct ? "var(--correct)" : "var(--lib-wrong)"}`,
       }}
     >
       <p
         className="uppercase"
         style={{
           fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700,
-          letterSpacing: "0.2em", color: correct ? "var(--correct)" : "#c98a7a",
+          letterSpacing: "0.2em", color: correct ? "var(--correct)" : "var(--lib-wrong)",
           marginBottom: 6,
         }}
       >
@@ -285,12 +288,12 @@ export function OptionRow({
   disabled?: boolean;
 }) {
   const bg =
-    state === "correct" ? "rgba(90,122,58,0.16)"
-    : state === "wrong" ? "rgba(90,31,26,0.18)"
+    state === "correct" ? "var(--lib-right-bg)"
+    : state === "wrong" ? "var(--lib-wrong-bg)"
     : "var(--lib-card)";
   const border =
-    state === "correct" ? "1.5px solid var(--sage)"
-    : state === "wrong" ? "1.5px solid var(--oxblood-light)"
+    state === "correct" ? "1.5px solid var(--correct)"
+    : state === "wrong" ? "1.5px solid var(--lib-wrong)"
     : "1.5px solid color-mix(in srgb, var(--brass) 12%, transparent)";
   const color = state === "idle" ? "var(--lib-body)" : "var(--lib-ink)";
 
@@ -312,8 +315,8 @@ export function OptionRow({
         style={{
           width: 21, height: 21, borderRadius: "50%", flexShrink: 0,
           border: `2px solid ${
-            state === "correct" ? "var(--sage)"
-            : state === "wrong" ? "var(--oxblood-light)"
+            state === "correct" ? "var(--correct)"
+            : state === "wrong" ? "var(--lib-wrong)"
             : selected ? "var(--brass)"
             : "color-mix(in srgb, var(--brass) 30%, transparent)"
           }`,

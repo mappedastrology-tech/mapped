@@ -19,11 +19,16 @@
  */
 
 import { supabase } from "@/lib/supabase";
-import { getCourse } from "./registry";
+import { getCourse, getLesson, courseLessons, ALL_COURSES } from "./registry";
+import type { Course, CourseProgress } from "./types";
+import type { DueReview } from "./review";
+import { getAllProgress } from "./progress";
 
 /** One recorded quiz attempt, narrowed to what the rule needs. */
 export interface TopicAttempt {
   courseId: string;
+  /** The lesson whose check this was; null/absent for a course's final test. */
+  lessonId?: string | null;
   /** 0..1, as stored in quiz_attempts.score. */
   score: number;
   /** ISO timestamp; used only for ordering. */
@@ -92,21 +97,130 @@ export async function getWeakTopics(): Promise<string[]> {
     // without pulling a learner's entire history down to count a badge.
     const { data, error } = await supabase
       .from("quiz_attempts")
-      .select("course_id, score, created_at")
+      .select("course_id, lesson_id, score, created_at")
       .eq("user_id", uid)
       .order("created_at", { ascending: false })
       .limit(200);
 
     if (error || !data) return [];
 
-    const attempts: TopicAttempt[] = data.map((row) => ({
-      courseId: String(row.course_id),
-      score: Number(row.score),
-      createdAt: String(row.created_at),
-    }));
-
-    return weakTopicIds(attempts, (courseId) => getCourse(courseId)?.domain ?? null);
+    return weakTopicIds(toAttempts(data), domainOfCourse);
   } catch {
     return [];
+  }
+}
+
+const domainOfCourse = (courseId: string) => getCourse(courseId)?.domain ?? null;
+
+function toAttempts(rows: { course_id: unknown; lesson_id?: unknown; score: unknown; created_at: unknown }[]): TopicAttempt[] {
+  return rows.map((row) => ({
+    courseId: String(row.course_id),
+    lessonId: row.lesson_id == null ? null : String(row.lesson_id),
+    score: Number(row.score),
+    createdAt: String(row.created_at),
+  }));
+}
+
+/* ── Weak-spot practice ─────────────────────────────────────────────────── */
+
+/** How many lessons one practice session draws from (two cards each). */
+export const PRACTICE_LESSONS = 6;
+
+/**
+ * Which lessons a "weak spots" practice session should draw its cards from.
+ *
+ * The Library home's Weak spots card used to open the ordinary review screen,
+ * which ignored the request and said "All caught up" whenever nothing happened
+ * to be due — so the one card offering help with weak topics led to a screen
+ * saying there was nothing to do.
+ *
+ * Within the weak topics, in this order:
+ *   1. Lessons whose own check went worst recently (lowest latest score first).
+ *      These are the specific places the learner slipped.
+ *   2. Then the other lessons they have finished in those topics, in course
+ *      order, to fill the session out.
+ * Lessons they have never opened are left out: practice is recall of what was
+ * taught, and a card from an unread lesson is a test, not practice. If a topic
+ * is weak only because of a final test taken before any lessons, this returns
+ * nothing for it and the screen points them to the lessons instead.
+ *
+ * Pure. `courses` is the content to resolve against, and anything that no
+ * longer exists in it is dropped.
+ */
+export function weakPracticeLessons(
+  attempts: readonly TopicAttempt[],
+  weakDomains: readonly string[],
+  progress: Record<string, Pick<CourseProgress, "completedLessonIds">>,
+  courses: readonly Course[],
+  max = PRACTICE_LESSONS,
+): DueReview[] {
+  const weak = new Set(weakDomains);
+  const byId = new Map(courses.map((c) => [c.id, c]));
+  const live = (courseId: string, lessonId: string) => {
+    const c = byId.get(courseId);
+    return !!c && weak.has(c.domain) && courseLessons(c).some((l) => l.id === lessonId);
+  };
+
+  // 1 — each lesson's most recent check, worst first.
+  const latest = new Map<string, TopicAttempt>();
+  for (const a of attempts) {
+    if (!a.lessonId || !Number.isFinite(a.score) || !live(a.courseId, a.lessonId)) continue;
+    const key = `${a.courseId}::${a.lessonId}`;
+    const prev = latest.get(key);
+    if (!prev || a.createdAt > prev.createdAt) latest.set(key, a);
+  }
+  const slipped = [...latest.values()]
+    .filter((a) => a.score < 1)
+    .sort((x, y) => x.score - y.score || y.createdAt.localeCompare(x.createdAt));
+
+  const out: DueReview[] = [];
+  const seen = new Set<string>();
+  const push = (courseId: string, lessonId: string) => {
+    const key = `${courseId}::${lessonId}`;
+    if (seen.has(key) || out.length >= max) return;
+    seen.add(key);
+    out.push({ courseId, lessonId });
+  };
+  for (const a of slipped) push(a.courseId, a.lessonId!);
+
+  // 2 — the rest of what they have finished in those topics.
+  for (const c of courses) {
+    if (!weak.has(c.domain)) continue;
+    const done = new Set(progress[c.id]?.completedLessonIds ?? []);
+    for (const l of courseLessons(c)) if (done.has(l.id)) push(c.id, l.id);
+  }
+  return out;
+}
+
+export interface WeakPractice {
+  /** Weak topic (domain) ids. */
+  topics: string[];
+  /** Lessons to draw practice cards from; may be empty even with weak topics. */
+  lessons: DueReview[];
+}
+
+/** Everything the weak-spots practice screen needs, read once. Fails soft. */
+export async function getWeakPractice(): Promise<WeakPractice> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const uid = session?.user?.id;
+    if (!uid) return { topics: [], lessons: [] };
+    const [{ data, error }, progress] = await Promise.all([
+      supabase
+        .from("quiz_attempts")
+        .select("course_id, lesson_id, score, created_at")
+        .eq("user_id", uid)
+        .order("created_at", { ascending: false })
+        .limit(200),
+      getAllProgress(),
+    ]);
+    if (error || !data) return { topics: [], lessons: [] };
+    const attempts = toAttempts(data);
+    const topics = weakTopicIds(attempts, domainOfCourse);
+    const lessons = weakPracticeLessons(attempts, topics, progress, ALL_COURSES)
+      .filter((d) => { const c = getCourse(d.courseId); return !!c && !!getLesson(c, d.lessonId); });
+    return { topics, lessons };
+  } catch {
+    return { topics: [], lessons: [] };
   }
 }
