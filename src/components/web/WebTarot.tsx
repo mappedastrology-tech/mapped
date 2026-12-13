@@ -14,7 +14,7 @@ import WebShell, { useWebTheme } from "./WebShell";
 import { supabase } from "@/lib/supabase";
 import { getTarotHistoryKey } from "@/lib/completionSync";
 import { ORACLE_DECKS } from "@/lib/oracleDecks";
-import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE } from "@/lib/tarot";
+import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE, TAROT_REFLECTION_NOTE } from "@/lib/tarot";
 import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
 
 const LABELS = ["Where you've been", "Where you are", "Where you're headed"];
@@ -260,6 +260,7 @@ export default function WebTarot() {
                 </div>
               ))}
             </div>
+            <p style={{ fontSize: 12, lineHeight: 1.5, color: "var(--muted)", margin: "20px 0 0", textAlign: "center" }}>{TAROT_REFLECTION_NOTE}</p>
           </div>
         )}
 

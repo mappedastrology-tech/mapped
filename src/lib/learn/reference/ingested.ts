@@ -1524,7 +1524,7 @@ export const ingestedReference: ReferenceEntry[] = [
     "id": "ing-astrology-solar-return-chart",
     "domain": "astrology",
     "name": "Solar Return Chart",
-    "summary": "A chart cast for the exact moment the Sun returns each year to its natal zodiacal degree, used to preview themes for the year ahead.",
+    "summary": "A chart cast for the exact moment the Sun returns each year to its natal zodiacal degree, traditionally read for the themes of the year ahead.",
     "fields": [
       {
         "label": "Calculation",
@@ -1532,7 +1532,7 @@ export const ingestedReference: ReferenceEntry[] = [
       },
       {
         "label": "Use",
-        "value": "Read alone or against the natal chart to preview the coming year's themes and challenges."
+        "value": "Read alone or against the natal chart for the themes and challenges the coming year may emphasize, as a lens for reflection rather than a forecast."
       }
     ],
     "category": "Annual chart",

@@ -93,7 +93,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         "Find a quiet spot and dim the lights. Take 5 slow breaths until you feel your body settle — this is you arriving in the darkness of the new moon, where all things begin.",
         {
           candle: "Light a black or white candle beside you — black for the void of potential, white for the clean slate. Let it be the only light in the room.",
-          oils: "Before you sit down, anoint your wrists and temples with frankincense oil. Breathe it in — it clears mental noise and opens the channel to your deeper knowing.",
+          oils: "Before you sit down, mix a drop of frankincense oil into a spoonful of carrier oil (olive or jojoba) and dab it on your wrists — never straight from the bottle. Breathe it in — it clears mental noise and opens the channel to your deeper knowing.",
           colors: "Dress the space in black, deep purple, or indigo — drape a scarf over your lamp, choose dark paper to write on. You're matching the void where seeds germinate unseen.",
         },
       ],
@@ -102,7 +102,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         {
           crystals: "Hold moonstone or black tourmaline in your non-dominant hand while you write. The moonstone opens your intuition to name what you truly want; the tourmaline keeps you grounded so you don't drift into fantasy.",
           chakra: "Place your free hand on the base of your spine — your root chakra. Breathe into that foundation. New intentions need stable ground beneath them, or they float away.",
-          flowers: "Sip mugwort or chamomile tea while you write. Mugwort opens the dream channel and helps you access what's beneath the surface; chamomile softens any resistance you feel to wanting things.",
+          flowers: "Sip chamomile tea while you write (if you're pregnant or on medication, check with your doctor first, and skip it if you're allergic to ragweed). Chamomile softens any resistance you feel to wanting things.",
         },
       ],
       [
@@ -131,7 +131,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         "Write down the smallest possible first action. Not the whole plan — just one thing you could do in the next 10 minutes that moves it forward. Make it embarrassingly small if you need to. The point is to break the seal.",
         {
           candle: "Light a pale yellow or green candle while you think — these are the colors of emergence and first growth. Let it burn beside you as you plan your move.",
-          oils: "Diffuse lemon or sweet orange oil in your space. These scents cut through fog and bring optimistic, action-ready energy — exactly what a first step needs.",
+          oils: "Put a drop of lemon or sweet orange oil on a tissue and keep it near you — skip the diffuser, which isn't safe around cats, dogs or birds. These scents cut through fog and bring optimistic, action-ready energy — exactly what a first step needs.",
           flowers: "Set fresh basil near where you're working. Basil carries the energy of abundance and courageous beginnings — it's been used to bless new ventures for centuries.",
         },
       ],
@@ -155,7 +155,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         "Make yourself a warm drink and sit somewhere comfortable. Ask yourself honestly: what obstacles have shown up since the new moon? What's gotten in the way — external blocks, internal resistance, both? Name them without judgment.",
         {
           candle: "Light a red or orange candle — the colors of Mars, courage, decisive action. Let the warmth of the flame remind you that obstacles are not stop signs, they're tests of commitment.",
-          oils: "Rub a drop of ginger or cinnamon oil between your palms and inhale before you start. These are push-through scents — they cut hesitation and warm your resolve from the inside.",
+          oils: "Put a drop of ginger oil on a tissue and inhale before you start — not on your skin, where hot oils like ginger and cinnamon burn. These are push-through scents — they cut hesitation and warm your resolve from the inside.",
           flowers: "Brew ginger root tea instead of your usual. Ginger is a Mars herb — warming, courageous, forward-moving. Let it heat you up from the inside while you face what's hard.",
         },
       ],
@@ -186,7 +186,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         "Look at your physical space — your desk, your room, your phone home screen. Does it reflect where you're headed, or where you've been? Notice what feels cluttered, stale, or misaligned. Your environment is a mirror of your inner state right now.",
         {
           candle: "Light a purple or deep blue candle — the colors of wisdom and careful discernment. Let it burn while you survey your space with fresh eyes. Purple invites you to see beyond the surface.",
-          oils: "Diffuse lavender and sandalwood together. This combination creates calm focus — honest assessment without anxiety. You want clarity, not criticism.",
+          oils: "Put a drop each of lavender and sandalwood on a tissue near you (diffusers aren't safe around cats, dogs or birds). This combination creates calm focus — honest assessment without anxiety. You want clarity, not criticism.",
           colors: "Notice what colors surround you today. Introduce purple, indigo, or violet where you can — these are the frequencies of intuitive clarity, helping you see what's working and what isn't.",
         },
       ],
@@ -195,7 +195,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         {
           crystals: "Hold amethyst while you work. It brings the mental clarity to distinguish what's serving you from what's just taking up space — physically and emotionally. Let it guide your editing eye.",
           chakra: "Touch gently between your eyebrows — your third eye — and ask: what am I not seeing? Breathe. Trust whatever answer surfaces, even if it surprises you.",
-          flowers: "Burn garden sage or thyme as you move through your space. Sage clears stagnant energy; thyme sharpens the mind. Let the smoke carry away what belongs to an older version of your plans.",
+          flowers: "Keep a sprig of fresh garden sage or thyme on your desk and crush a leaf between your fingers as you work. Sage is traditionally used for clearing; thyme sharpens the mind. Let the scent mark the shift from an older version of your plans.",
         },
       ],
       [
@@ -217,7 +217,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         "Sit by a window where you can see or feel the moonlight, or go outside if you can. Take a few deep breaths and write down 5 things you're genuinely grateful for from this lunar cycle. Be specific — not \"my health\" but \"the walk I took Tuesday when everything clicked.\"",
         {
           candle: "Light a white or silver candle — full moon illumination in miniature. Let it be the only artificial light. You want to feel the fullness of this moment, bright and exposed.",
-          oils: "Anoint your pulse points — wrists, temples, behind your ears — with rose or jasmine oil. These are scents of full bloom, completion, and self-love. You're marking this moment on your body.",
+          oils: "Mix a drop of rose or jasmine oil into a spoonful of carrier oil and dab it on your wrists and behind your ears — never neat on skin. These are scents of full bloom, completion, and self-love. You're marking this moment on your body.",
           colors: "Wear white or silver tonight. Full moon energy is about peak visibility — let yourself be seen, even if just by yourself. Set out white flowers if you have them.",
         },
       ],
@@ -230,7 +230,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         },
       ],
       [
-        "Read your release list aloud — hearing it gives it weight and then lets it go. Tear the paper into small pieces, or burn it safely in a fireproof bowl. Take 5 deep breaths. You are lighter than you were 10 minutes ago.",
+        "Read your release list aloud — hearing it gives it weight and then lets it go. Tear the paper into small pieces, or burn it in a fireproof bowl by a sink, window cracked, pets out of the room. Take 5 deep breaths. You are lighter than you were 10 minutes ago.",
         {
           flowers: "Float rose petals in a bowl of water and set it on your windowsill in the moonlight. You're making moon water — use it tomorrow to cleanse your space, water plants, or add to a bath.",
           tarot: "Pull The Moon card and sit with its imagery for a moment. What does your intuition illuminate right now that your logical mind hasn't caught onto yet? Trust that knowing.",
@@ -249,7 +249,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         {
           candle: "Light a soft blue or purple candle — the colors of graceful transition. Let it burn beside you while you journal about what the full moon illuminated. What became clear that wasn't before?",
           chakra: "Place both hands on your heart and take 3 slow breaths. You're integrating. Feel the fullness of what you've received this cycle before you share any of it outward.",
-          oils: "Diffuse lavender or chamomile — scents of calm settling. The intensity of the full moon is fading, and these help you process gently rather than clinging to the peak.",
+          oils: "Put a drop of lavender or chamomile oil on a tissue (skip the diffuser around cats, dogs or birds) — scents of calm settling. The intensity of the full moon is fading, and these help you process gently rather than clinging to the peak.",
         },
       ],
       [
@@ -279,7 +279,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         "Pick one physical area that's been nagging at you — a cluttered drawer, a messy shelf, an overflowing inbox, that pile of clothes. Set a timer for 10 minutes and clear it with intention. You're not just tidying — you're making space for what comes next.",
         {
           candle: "Light a gray or dark blue candle while you work — the colors of closure and completion. As the wax melts, visualize it carrying away what you're releasing. When you're done clearing, blow it out deliberately.",
-          oils: "Diffuse cedarwood or frankincense in the room while you clear. These are purification scents — used across traditions to mark endings and bless transitions. Let the air itself feel cleaner.",
+          oils: "Put a drop of cedarwood or frankincense on a tissue and keep it in your pocket while you clear (skip the diffuser around cats, dogs or birds). These are purification scents — used across traditions to mark endings and bless transitions. Let the air itself feel cleaner.",
           colors: "Wear black or dark earth tones while you do this work. The colors of compost — what decays becomes soil for the next cycle. You're not destroying, you're composting.",
         },
       ],
@@ -294,7 +294,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
       [
         "For each piece of emotional clutter you named, say aloud or silently: \"I'm releasing this. It served its purpose and it's done now.\" You don't have to feel complete closure — you just have to decide to stop carrying it. The rest will follow.",
         {
-          flowers: "Burn cedar tips or light a cedarwood incense while you speak your releases. Cedar is the tree of purification across dozens of traditions — its smoke has been carrying away what's finished for thousands of years.",
+          flowers: "Light a cedarwood incense stick in a holder while you speak your releases — window cracked, pets and birds out of the room, and skip it if smoke bothers your breathing. Cedar is the tree of purification across dozens of traditions — its smoke has been carrying away what's finished for thousands of years.",
           tarot: "Sit with The Hanged Man — the card of surrender and shifted perspective. What would change if you stopped fighting this release and simply let it fall away? The Hanged Man says: the struggle is optional.",
         },
       ],
@@ -310,7 +310,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         "Cancel or postpone one unnecessary thing today — a meeting that could be an email, an errand that can wait, a social obligation you're dreading. Guard your energy. The waning crescent is the exhale before the next inhale, and exhales need space.",
         {
           candle: "If you light a candle at all tonight, make it deep indigo and sit in near-darkness with it. Or skip the candle entirely — the waning crescent asks for stillness and shadow, not illumination.",
-          oils: "Draw a warm bath and add myrrh or sandalwood oil, or diffuse them in your bedroom before sleep. These are oils of spiritual completion — a scent to mark that the cycle is closing and it's time to rest.",
+          oils: "Draw a warm bath and add a few drops of myrrh or sandalwood oil mixed into a spoonful of carrier oil or unscented body wash first — straight oil floats and can burn skin. Or put a drop on a tissue by your bed (skip the diffuser around cats, dogs or birds). These are oils of spiritual completion — a scent to mark that the cycle is closing and it's time to rest.",
           colors: "Wear soft, dark things — deep indigo, black, dark purple. Cocoon energy. You are the caterpillar right now, not the butterfly. That's not failure, it's preparation.",
         },
       ],
@@ -319,7 +319,7 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
         {
           crystals: "Place amethyst or lepidolite under your pillow or hold one on your chest while you rest. Both support dream work and surrender — they help your subconscious process what your waking mind has been too busy to sort through.",
           chakra: "Trail your hand slowly from the crown of your head down to your heart. You're integrating everything this cycle brought — pulling wisdom down from the top and settling it into your core. Crown to heart, sky to body.",
-          flowers: "Brew passionflower or mugwort tea before you lie down. Passionflower eases the grip of a mind that won't stop planning; mugwort opens the dream channel so your sleep can do the deeper processing.",
+          flowers: "Brew a cup of chamomile tea before you lie down (if you're pregnant or on medication, check with your doctor first). It eases the grip of a mind that won't stop planning so your sleep can do the deeper processing.",
         },
       ],
       [
@@ -502,7 +502,7 @@ function getSeasonRitual(season: ZodiacSeason): Ritual {
     "Libra": { id: "season-libra", title: "Libra Balance Ritual", duration: "15 min", description: "Libra season craves harmony. Where in your life are things off-balance?", steps: ["Draw a simple scale on paper. On one side write what's getting too much of your energy. On the other, too little.", "Choose one adjustment to make things more balanced this week.", "Do something beautiful: arrange flowers, curate a playlist, rearrange a shelf.", "Reach out to someone you've been meaning to reconnect with."], mood: "calm", element: "air", source: "Libra Season" },
     "Scorpio": { id: "season-scorpio", title: "Scorpio Depth Dive", duration: "20 min", description: "Scorpio season goes deep. The surface-level stuff won't satisfy right now. What's underneath?", steps: ["Sit in a dimly lit room. Light a candle if you have one.", "Journal prompt: what am I pretending is fine that actually isn't?", "Let whatever comes up exist without trying to fix it. Just witness.", "After 10 minutes, write one truth you've been avoiding. This is where transformation lives."], mood: "reflective", element: "water", source: "Scorpio Season" },
     "Sagittarius": { id: "season-sag", title: "Sagittarius Expansion Walk", duration: "15 min", description: "Sagittarius season wants to explore, learn, and break free from the routine. Get out of your comfort zone today.", steps: ["Take a different route than usual — to work, to the store, wherever.", "Start a conversation with someone you wouldn't normally talk to.", "Google one place you'd love to visit. Spend 5 minutes imagining being there.", "Ask yourself: what belief am I outgrowing?"], mood: "energized", element: "fire", source: "Sagittarius Season" },
-    "Capricorn": { id: "season-cap", title: "Capricorn Foundation Setting", duration: "15 min", description: "Capricorn season is about building something that lasts. Time to get serious — but not joyless.", steps: ["Write down your top 3 goals for the next 3 months. Be realistic but ambitious.", "For each one, identify the one habit that would make it inevitable.", "Build that habit into your schedule right now. Put it in your calendar.", "Reward yourself for the discipline you've already shown this year."], mood: "grounded", element: "earth", source: "Capricorn Season" },
+    "Capricorn": { id: "season-cap", title: "Capricorn Foundation Setting", duration: "15 min", description: "Capricorn season is about building something that lasts. Time to get serious — but not joyless.", steps: ["Write down your top 3 goals for the next 3 months. Be realistic but ambitious.", "For each one, identify the one habit that would make it far more likely.", "Build that habit into your schedule right now. Put it in your calendar.", "Reward yourself for the discipline you've already shown this year."], mood: "grounded", element: "earth", source: "Capricorn Season" },
     "Aquarius": { id: "season-aqua", title: "Aquarius Vision Ritual", duration: "10 min", description: "Aquarius season is about the future, community, and doing things differently. Think bigger than yourself.", steps: ["Imagine the world 10 years from now, exactly as you'd want it. Write or draw what you see.", "Do one thing for your community today: volunteer info, share a resource, check on a neighbor.", "Break one small routine. Sit in a different chair, eat at a different time, take a new route."], mood: "energized", element: "air", source: "Aquarius Season" },
     "Pisces": { id: "season-pisces", title: "Pisces Dream Soak", duration: "20 min", description: "Pisces season dissolves boundaries and opens the imagination. Your dreams are louder right now. Listen.", steps: ["Take a bath or long shower. Add salt if you have it. Water is Pisces' domain.", "While soaking, let your mind go completely free. Don't direct your thoughts.", "Afterward, immediately write down whatever images, feelings, or ideas came up.", "Listen to music that moves you. Not background music — really listen."], mood: "calm", element: "water", source: "Pisces Season" },
   };
@@ -710,7 +710,7 @@ export function getDailyRituals(date: Date, chart?: ChartInfo, modalities?: Moda
     "Searching": "Follow your curiosity today. The question matters more than the answer.",
     "Stormy": "If emotions rise, let them. Tears are cleansing. Something needs to break through.",
     "Renewing": "Try again. Whatever you gave up on might have a second chance today.",
-    "Nourishing": "This is considered the most auspicious day in Vedic astrology. Invest, commit, and nurture what matters.",
+    "Nourishing": "This is considered the most auspicious day in Vedic astrology. Commit to something, and nurture what matters.",
     "Mystical": "Trust your instincts. Something hidden wants to be found. Good for divination and dream work.",
     "Royal": "Claim your space. You have a right to be here. Connect with your ancestors.",
     "Joyful": "Rest and play. The universe is giving you permission to enjoy yourself.",
@@ -725,8 +725,8 @@ export function getDailyRituals(date: Date, chart?: ChartInfo, modalities?: Moda
     "Invincible": "Start something you're serious about. Once you begin today, momentum carries you.",
     "Universal": "Play the long game. Patient, ethical action wins today.",
     "Listening": "Be quiet and listen. The universe has something to tell you.",
-    "Rhythmic": "Find your groove. Music, dance, and financial moves are all favored.",
-    "Healing": "Solitude heals today. Retreat if you can. Alternative approaches work well.",
+    "Rhythmic": "Find your groove. Music and dance are favored.",
+    "Healing": "Solitude feels restoring today. Retreat if you can, and rest.",
     "Intense": "Go bold in your spiritual practice. Break through something that's been stuck.",
     "Deep": "Meditate. The deepest wisdom comes from stillness today.",
     "Gentle": "Wrap things up gracefully. This is a day for gentle endings and safe passages.",
@@ -816,7 +816,7 @@ export const LEARN_ARTICLES: LearnArticle[] = [
       "Astrology is one of humanity's oldest knowledge systems. The earliest records come from ancient Mesopotamia around 3000 BCE, where Babylonian priests tracked planetary movements to predict seasonal floods, harvests, and political events.",
       "From Babylon, astrology spread to Egypt, Greece, India, and China — each culture developing its own sophisticated system. Hellenistic Greece gave us the 12-sign zodiac and house system we use in Western astrology today. India developed Jyotish (Vedic astrology), which uses sidereal calculations and the 27 nakshatras. China created an entirely different system based on years, elements, and animals.",
       "For most of human history, astrology and astronomy were the same discipline. Astronomers at the world's greatest courts were also astrologers. It wasn't until the European Enlightenment that the two formally separated.",
-      "Today, astrology is experiencing a massive revival — not as a replacement for science, but as a symbolic language for understanding personality, timing, and the human experience. Whether you believe the planets cause events or simply mirror them, the patterns are remarkably consistent.",
+      "Today, astrology is experiencing a massive revival — not as a replacement for science, but as a symbolic language for understanding personality, timing, and the human experience. Most people who use it today treat the chart as a mirror for reflection rather than a forecast.",
     ],
   },
   {

@@ -40,7 +40,7 @@ export const almanacFoundations: Course = {
               "**Crescent vs gibbous** — a 'crescent' is less than half lit; a 'gibbous' is more than half but not yet full.",
             ] },
             { kind: "callout", tone: "history", title: "The same face, always", text: "The Moon is 'tidally locked' to Earth — it rotates once per orbit — so we always see the same near side. The phases aren't Earth's shadow on the Moon (that's an eclipse); they're just how much of the sunlit side is turned toward us. There is no permanent 'dark side' — every part of the Moon gets sunlight over a month; there's only a far side we never see from Earth." },
-            { kind: "callout", tone: "evidence", title: "Two lengths of 'a month'", text: "The Moon takes about 27.3 days to circle Earth once relative to the stars (a *sidereal* month). But because Earth is also moving around the Sun, the Moon needs an extra ~2.2 days to return to the same phase — so the cycle new-moon-to-new-moon (the *synodic* month) is about 29.5 days. Calendar 'moonths' descend from that 29.5-day rhythm." },
+            { kind: "callout", tone: "evidence", title: "Two lengths of 'a month'", text: "The Moon takes about 27.3 days to circle Earth once relative to the stars (a *sidereal* month). But because Earth is also moving around the Sun, the Moon needs an extra ~2.2 days to return to the same phase — so the cycle new-moon-to-new-moon (the *synodic* month) is about 29.5 days. Calendar months (the word comes from 'moon') descend from that 29.5-day rhythm." },
             { kind: "keyfacts", items: [
               "The Moon shines by reflecting sunlight, not its own light.",
               "Phases = our changing view of the always-half-lit Moon.",
@@ -287,7 +287,7 @@ export const almanacFoundations: Course = {
           blocks: [
             { kind: "text", text: "The continuous cycle of phases is conventionally split into eight named stages — four 'principal' phases (new, first quarter, full, last quarter) and four 'intermediate' ones (the crescents and gibbous moons) between them." },
             { kind: "explore", prompt: "The eight moon phases", instructions: "Tap a phase to learn it", items: [
-              { glyph: "🌑", name: "New Moon", meta: "Beginnings", accent: "#5b6bb5", blurb: "The Moon sits between Earth and Sun, unlit. A time for intentions and fresh starts." },
+              { glyph: "🌑", name: "New Moon", meta: "Beginnings", accent: "#5b6bb5", blurb: "The Moon sits between Earth and Sun, its lit side turned away from us. A time for intentions and fresh starts." },
               { glyph: "🌒", name: "Waxing Crescent", meta: "Intention", accent: "#6a9a4a", blurb: "A sliver returns. Energy builds; take first steps toward what you set." },
               { glyph: "🌓", name: "First Quarter", meta: "Action", accent: "#c9881f", blurb: "Half-lit and climbing. A decision point — push through resistance." },
               { glyph: "🌔", name: "Waxing Gibbous", meta: "Refinement", accent: "#c9a227", blurb: "Almost full. Adjust, refine and stay the course." },
@@ -453,12 +453,12 @@ export const almanacFoundations: Course = {
           estMinutes: 5,
           blocks: [
             { kind: "callout", tone: "tradition", title: "The tradition", text: "Moon gardening times planting and harvesting to the lunar cycle — for example, sowing 'above-ground' crops as the moon waxes and 'root' crops as it wanes, and pruning or harvesting on particular phases. It's an old and widespread folk practice, printed in farmers' almanacs for centuries." },
-            { kind: "callout", tone: "evidence", title: "What the evidence says", text: "Controlled studies have not found reliable evidence that the moon's phase affects plant germination or growth (beyond the Moon's real effect on ocean tides). Moonlight is roughly 100–1,000× dimmer than sunlight — far too weak to drive photosynthesis. What actually matters is soil, water, temperature, day length, and the timing of the real seasons." },
+            { kind: "callout", tone: "evidence", title: "What the evidence says", text: "Controlled studies have not found reliable evidence that the moon's phase affects plant germination or growth (beyond the Moon's real effect on ocean tides). Even a full moon is roughly 400,000 times dimmer than sunlight — far too weak to drive photosynthesis. What actually matters is soil, water, temperature, day length, and the timing of the real seasons." },
             { kind: "callout", tone: "history", title: "Why the belief persisted", text: "Almanacs that printed moon-planting tables also printed genuinely useful frost dates, day lengths, and seasonal timing — so gardens did better when people followed them, and the moon got the credit. Bundling good seasonal advice with the lunar rule made the lunar rule look like it worked." },
             { kind: "callout", tone: "tip", title: "So is it useless?", text: "Not necessarily — as a gentle scheduling rhythm and a way to stay connected to the sky, moon gardening can be a lovely practice. Just hold the 'it makes plants grow better' claim loosely, and let the real garden science (frost dates, soil, sun) do the heavy lifting." },
             { kind: "keyfacts", items: [
               "No reliable evidence that moon phase changes plant growth.",
-              "Moonlight is ~100–1,000× dimmer than sunlight.",
+              "Full moonlight is roughly 400,000× dimmer than sunlight.",
               "Real drivers: soil, water, temperature, day length, frost dates.",
               "Fine as a rhythm; not a mechanism.",
             ] },
@@ -467,7 +467,7 @@ export const almanacFoundations: Course = {
             { id: "q1", type: "mcq", prompt: "What does controlled research say about lunar gardening?", options: [
               { id: "a", text: "No reliable evidence the moon's phase affects plant growth", correct: true, explanation: "Correct — beyond tides, no demonstrated effect." },
               { id: "b", text: "It dramatically increases yields", correct: false, explanation: "Studies don't support that." },
-              { id: "c", text: "Moonlight is as strong as sunlight", correct: false, explanation: "Moonlight is 100–1,000× dimmer." },
+              { id: "c", text: "Moonlight is as strong as sunlight", correct: false, explanation: "Full moonlight is roughly 400,000 times dimmer." },
               { id: "d", text: "It only works on root crops", correct: false, explanation: "No reliable phase effect was found at all." },
             ] },
             { id: "q2", type: "mcq", prompt: "What actually drives plant growth?", options: [
@@ -485,7 +485,7 @@ export const almanacFoundations: Course = {
               { id: "f", text: "False", correct: false, explanation: "It can be a nice practice regardless of the evidence." },
             ] },
             { id: "q5", type: "true-false", prompt: "Moonlight is about as bright as sunlight, which is why some claim it powers growth.", options: [
-              { id: "t", text: "True", correct: false, explanation: "No — moonlight is hundreds to a thousand times dimmer than sunlight." },
+              { id: "t", text: "True", correct: false, explanation: "No — even full moonlight is hundreds of thousands of times dimmer than sunlight." },
               { id: "f", text: "False", correct: true, explanation: "Correct — far too dim to drive photosynthesis." },
             ] },
           ],
@@ -501,7 +501,7 @@ export const almanacFoundations: Course = {
               ["Sunrise / Sunset", "Local clock times the Sun crosses the horizon"],
               ["Moonrise / Moonset", "When the Moon clears or drops below the horizon"],
               ["● ◐ ○ ◑", "New, first-quarter, full, last-quarter moon dates"],
-              ["Length of day", "Hours of daylight (rises near solstice, falls after)"],
+              ["Length of day", "Hours of daylight (grows from the winter solstice to the summer solstice, then shrinks)"],
               ["☌ / ☍", "Conjunction (same spot) / opposition (opposite) of two bodies"],
               ["Sign glyphs (♈–♓)", "Which zodiac sign a body sits in that day (in an ephemeris)"],
             ] },

@@ -52,7 +52,7 @@ import {
 import { shareReadingAsImage } from "@/lib/shareCard";
 import { MOOD_PALETTE } from "@/lib/feedback";
 import CrisisCard from "@/components/CrisisCard";
-import { journalStreak } from "@/lib/journalStreak";
+import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
 
 type View = "home" | "compose" | "entry" | "patterns" | "all";
 
@@ -1303,9 +1303,10 @@ function JournalPage() {
     return `${TYPE_COLOR[t]} ${start.toFixed(2)}% ${end.toFixed(2)}%`;
   }).join(", ");
 
-  // streak — consecutive days with an entry ending today (or yesterday).
-  // Shared with the desktop Journal and Today pages (lib/journalStreak).
-  const streak = journalStreak(feed.map((f) => f.date), nowD);
+  // Days written this month — the history badge. This was a streak (moon icon
+  // and a consecutive-day count); Journal now shows history without asking
+  // for an unbroken run, like the desktop Journal (lib/activityHistory).
+  const daysWritten = activeDaysThisMonth(activeDaySet(feed.map((f) => f.date)), nowD);
 
   // Encouraging banner counts "bright" days in the current month.
   const monthCount = feed.filter((f) => f.date.getFullYear() === nowD.getFullYear() && f.date.getMonth() === nowD.getMonth()).length;
@@ -1327,10 +1328,11 @@ function JournalPage() {
             <p style={{ fontFamily: "var(--font-script)", fontSize: 32, lineHeight: 1, color: "var(--journal-accent)", margin: "0 0 2px" }}>Your reflections,</p>
             <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 36, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1, color: "var(--foreground)" }}>Journal</h1>
           </div>
-          {streak > 0 && (
-            <span className="flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-full" style={{ background: "color-mix(in srgb, var(--journal-accent) 14%, transparent)", border: "1px solid color-mix(in srgb, var(--journal-accent) 40%, transparent)" }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
-              <span className="text-[12.5px] font-bold" style={{ color: "var(--foreground)" }}>{streak}</span>
+          {daysWritten > 0 && (
+            <span className="flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-full" aria-label={`Written on ${daysWritten} ${daysWritten === 1 ? "day" : "days"} this month`} style={{ background: "color-mix(in srgb, var(--journal-accent) 14%, transparent)", border: "1px solid color-mix(in srgb, var(--journal-accent) 40%, transparent)" }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+              <span className="text-[12.5px] font-bold" style={{ color: "var(--foreground)" }} aria-hidden="true">{daysWritten}</span>
+              <span className="text-[11px]" style={{ color: "var(--foreground-muted)" }} aria-hidden="true">this month</span>
             </span>
           )}
         </div>

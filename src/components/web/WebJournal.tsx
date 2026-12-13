@@ -7,12 +7,13 @@
  * keystroke, and "Save entry" writes through lib/journal (localStorage plus the
  * Supabase backup), exactly like the mobile Journal.
  *
- * The feed, the streak and the Moon in the prompt header are the signed-in
+ * The feed, the days-written history and the Moon in the prompt header are the signed-in
  * person's own. This page used to show three invented sample entries to any
  * account with none, a hardcoded "7" day streak and "Scorpio Moon" every
  * night; an empty journal now says it is empty.
  */
 
+import ActivityCalendar from "@/components/ActivityCalendar";
 import { useEffect, useMemo, useState } from "react";
 import WebShell, { useWebTheme } from "./WebShell";
 import { addEntry, autoTag, type JournalEntry } from "@/lib/journal";
@@ -108,8 +109,8 @@ export default function WebJournal() {
 
   const wordCount = (draft.trim().match(/\S+/g) || []).length;
   const entries = journal.entries.map(toDisplay);
-  const streak = journal.streak;
-  const streakDots = Array.from({ length: 7 }, (_, i) => i < Math.min(streak, 7));
+  // History, not a streak: days written this month, and a calendar of them.
+  const daysThisMonth = journal.daysThisMonth;
 
   return (
     <WebShell current="journal" theme={theme} onToggleTheme={toggle} footerTagline="Your words, kept in rhythm with the sky.">
@@ -176,12 +177,10 @@ export default function WebJournal() {
           {/* SIDEBAR */}
           <aside style={{ display: "flex", flexDirection: "column", gap: 20, position: "sticky", top: 96 }}>
             <div style={{ padding: 24, borderRadius: 18, background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 16px var(--shadow)", textAlign: "center" }}>
-              <p style={{ fontFamily: "var(--deco)", fontSize: 48, fontWeight: 600, lineHeight: 1, color: "var(--brass)", margin: 0 }}>{streak}</p>
-              <p style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--faint)", margin: "6px 0 0" }}>day streak</p>
-              <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 16 }}>
-                {streakDots.map((on, i) => (
-                  <span key={i} style={{ width: 12, height: 12, borderRadius: "50%", background: on ? "var(--brass)" : "color-mix(in srgb, var(--brass) 28%, transparent)" }} />
-                ))}
+              <p style={{ fontFamily: "var(--deco)", fontSize: 48, fontWeight: 600, lineHeight: 1, color: "var(--brass)", margin: 0 }}>{daysThisMonth}</p>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--faint)", margin: "6px 0 0" }}>{daysThisMonth === 1 ? "day" : "days"} written this month</p>
+              <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
+                <ActivityCalendar active={journal.activeDays} dot={11} gap={6} label={`Written on ${daysThisMonth} ${daysThisMonth === 1 ? "day" : "days"} this month`} />
               </div>
             </div>
             <div style={{ padding: 24, borderRadius: 18, background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 16px var(--shadow)" }}>

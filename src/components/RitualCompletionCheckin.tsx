@@ -22,6 +22,7 @@ import {
   type FitRating,
   type MoodCategory,
 } from "@/lib/feedback";
+import { ritualHistory } from "@/lib/practiceHistory";
 
 interface Props {
   ritualId: string;
@@ -64,21 +65,12 @@ export default function RitualCompletionCheckin({
   const [journal, setJournal] = useState("");
 
   // Computed once on mount so Date.now() never runs during render (keeps the
-  // streak + message stable across re-renders).
+  // message stable across re-renders).
   const [doneMsg] = useState(() => DONE_MESSAGES[Math.floor(Date.now() / 86400000) % DONE_MESSAGES.length]);
-  const [streakCount] = useState(() => {
-    try {
-      const history = getAllCompletions();
-      const uniqueDays = [...new Set(history.map((h) => new Date(h.completedAt).toDateString()))];
-      let streak = 1;
-      for (let i = 0; i < uniqueDays.length; i++) {
-        const checkDate = new Date(Date.now() - (i + 1) * 86400000).toDateString();
-        if (uniqueDays.includes(checkDate)) streak++;
-        else break;
-      }
-      return streak;
-    } catch { return 1; }
-  });
+  // Rituals logged this month, counted after this one is saved. This was a
+  // "day streak"; the Rituals page now shows history without a streak, and
+  // this screen says the same thing it does.
+  const [monthCount, setMonthCount] = useState(0);
 
   // Focus trap for check-in modal
   useEffect(() => {
@@ -147,6 +139,9 @@ export default function RitualCompletionCheckin({
       toast.error("Couldn't save — try again");
       return;
     }
+    try {
+      setMonthCount(ritualHistory(getAllCompletions()).thisMonth);
+    } catch { /* the count is a nicety; the save already happened */ }
     setStep("done");
     setTimeout(() => {
       onComplete?.();
@@ -158,7 +153,7 @@ export default function RitualCompletionCheckin({
     handleSubmit();
   }
 
-  // ─── Done state: warm acknowledgment with streak ─────────────────
+  // ─── Done state: warm acknowledgment with this month's count ─────
 
   if (step === "done") {
     const msg = doneMsg;
@@ -172,9 +167,9 @@ export default function RitualCompletionCheckin({
           <p className="text-[15px] font-medium mb-2" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground)" }}>
             {msg}
           </p>
-          {streakCount > 1 && (
+          {monthCount > 1 && (
             <p className="text-[12px] mt-2" style={{ color: "var(--terracotta)" }}>
-              {streakCount} day streak
+              {monthCount} rituals this month
             </p>
           )}
         </div>

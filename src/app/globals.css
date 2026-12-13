@@ -49,8 +49,8 @@
 [data-theme="light"] .lib-felt { background-image: none; }
 
 /* Tactile motion for the Learn screens.
-   .lib-press goes on every tappable card and row; .lib-flame is the streak
-   flame. The prefers-reduced-motion block below already neutralises both. */
+   .lib-press goes on every tappable card and row. The prefers-reduced-motion
+   block below already neutralises it. */
 @keyframes dsshake {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-5px); }
@@ -71,20 +71,10 @@
   0%, 100% { opacity: 0.25; }
   50%      { opacity: 0.9; }
 }
-@keyframes lflicker {
-  0%, 100% { transform: scale(1) rotate(-1deg); opacity: 1; }
-  35%      { transform: scale(1.09) rotate(2deg); opacity: 0.9; }
-  65%      { transform: scale(0.96) rotate(-2deg); opacity: 0.97; }
-}
 /* Completion glyphs drift; paired with the floaty keyframe above. */
 .lib-floaty {
   display: inline-block;
   animation: floaty 3.4s ease-in-out infinite;
-}
-.lib-flame {
-  display: inline-block;
-  animation: lflicker 1.9s ease-in-out infinite;
-  transform-origin: 50% 85%;
 }
 /* Search field focus ring on the reference screen. */
 .lib-felt .lib-search:focus-within {
@@ -439,6 +429,16 @@
   /* Right answers in lessons stay green; the old sage pair moved to night blue. */
   --correct: #9cc46a;
 
+  /* Learn's right / wrong pair: answer rows, quiz progress, goal rings, review
+     ratings. Quiz screens used --sage (periwinkle #7a8ab8 since the night-blue
+     palette change) for "correct" while the label said green, and
+     --oxblood-light (#7a3028) for "wrong", which is 1.9:1 on the dark card.
+     Right is --correct (above); wrong is --lib-wrong. Measured on --lib-card
+     #1D1813: right #9cc46a 8.8:1, wrong #e0957f 7.4:1. */
+  --lib-right-bg: rgba(156, 196, 106, 0.14);
+  --lib-wrong: #e0957f;
+  --lib-wrong-bg: rgba(224, 149, 127, 0.14);
+
   /* Hold-off accent — warm red "hold off" marker (almanac) */
   --hold: #b5654a;
 
@@ -588,6 +588,12 @@
   --sage-bright: #34467A;
   /* Right answers in lessons stay green; the old sage pair moved to night blue. */
   --correct: #4c6b26;
+
+  /* Learn's right / wrong pair — see the dark block. Measured on --lib-card
+     #fffdf8: right (--correct) #4c6b26 6.0:1, wrong #9a3a2e 6.8:1. */
+  --lib-right-bg: rgba(76, 107, 38, 0.10);
+  --lib-wrong: #9a3a2e;
+  --lib-wrong-bg: rgba(154, 58, 46, 0.09);
   --lib-gauge-from: #c9a961;
   --lib-wordmark-rule: rgba(168, 132, 44, 0.5);
   /* Pinned: the gold CTA does not change between themes. */
@@ -1569,3 +1575,15 @@ input, select, textarea {
 :root {
   --gold-on-dark: #c9a961;
 }
+
+/* ═══ Learn inside the desktop web shell (app/library/layout.tsx) ═══
+   Library sub-pages were built as a phone column. In the desktop shell:
+   - the sticky "— Course" header sits under the shell's 76px top bar instead
+     of sliding behind it;
+   - the page drops its full-viewport height (the shell has its own footer);
+   - the reading column widens from 32rem to 40rem, a comfortable line length
+     for lesson text, and the lesson progress bar follows it. */
+.mp-web .lib-subheader { top: 76px; }
+.mp-web main.lib-felt { min-height: 0; border-radius: 22px; margin-top: 18px; }
+.mp-web .lib-felt .max-w-lg { max-width: 40rem; }
+

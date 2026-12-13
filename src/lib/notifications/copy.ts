@@ -238,8 +238,8 @@ export const COPY: CopyTemplate[] = [
     body: "The [occasion] one you saved. Two minutes and you're done." },
 
   { category: "learning_reminder", variant: "default",
-    title: "Your streak is at [n]",
-    body: "One lesson holds it. Skip it if you need to — nothing's lost either way." },
+    title: "Your next lesson is ready",
+    body: "It picks up where you left off. Nothing is counting days." },
 
   /* ── Job 04 · nothing is happening ──────────────────────────────────── */
 

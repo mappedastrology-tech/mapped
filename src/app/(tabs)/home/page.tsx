@@ -23,6 +23,7 @@ import { buildFallbackHoroscope } from "@/lib/fallbackHoroscope";
 import { authedFetch } from "@/lib/authedFetch";
 import { usePaywall } from "@/hooks/usePaywall";
 import { useTier } from "@/components/TierProvider";
+import TrialNote from "@/components/TrialNote";
 import { BirthTimeRepromptBanner } from "@/components/BirthTimeCue";
 import { getPullUsageToday, incrementPullUsage } from "@/lib/tier";
 import { getLocalEntries } from "@/lib/journal";
@@ -833,6 +834,9 @@ export default function HomeTab() {
 
         {/* ─── First-session orientation (new users only, dismissible) ─── */}
         <StartHereCard />
+
+        {/* ─── Trial days left / trial ended (renders nothing for paid accounts) ─── */}
+        <TrialNote className="text-center mb-6" />
 
         {/* ─── Moon phase inline expansion ─── */}
         {openFolder === "moon-phase" && (() => {

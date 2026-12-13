@@ -1563,8 +1563,9 @@ export default function YouTab() {
           </p>
         )}
         {chartData.system && (
-          <p className="text-[9px] tracking-[0.2em] uppercase font-semibold mt-1.5" style={{ color: "var(--foreground-faint)" }}>
+          <p className="text-[9px] tracking-[0.2em] uppercase font-semibold mt-1.5 inline-flex items-center" style={{ color: "var(--foreground-faint)" }}>
             {chartSystemLabel(chartData.system)}
+            <InfoTip term="Chart System" explanation={getGlossaryEntry("Chart System")?.short || ""} />
           </p>
         )}
         <button

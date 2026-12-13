@@ -26,7 +26,7 @@ export default function LibraryHeader({
 }) {
   const router = useRouter();
   return (
-    <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm" style={{ borderBottom: "1px solid var(--border-card)" }}>
+    <header className="lib-subheader sticky top-0 z-30 bg-background/95 backdrop-blur-sm" style={{ borderBottom: "1px solid var(--border-card)" }}>
       <div className="max-w-lg mx-auto px-4 py-2.5">
         <div className="flex items-center gap-3">
           <button

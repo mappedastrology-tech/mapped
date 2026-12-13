@@ -1,12 +1,23 @@
 import { NextRequest } from "next/server";
-import { natalPointsLabel } from "@/lib/transitFormat";
 import { buildConnectionTransits } from "@/lib/dollyConnectionTransits";
 import Anthropic from "@anthropic-ai/sdk";
 import { CLAUDE_MODEL, THINKING_OFF } from "@/lib/aiModel";
 import { PROMPT_LIMITS, clampText, boundHistory } from "@/lib/ai/promptLimits";
 import { cachedSystem, withCachedHistory } from "@/lib/ai/promptCache";
-import { chartSystemContext, chartSystemFromChart } from "@/lib/astro/vedic/system";
-import { HOUSE_SYSTEM_LABELS } from "@/lib/astro/vedic/houses";
+import { chartSystemContext } from "@/lib/astro/vedic/system";
+import {
+  type ChartContext,
+  type TransitContext,
+  expandSign,
+  buildChartSummary,
+  buildTransitSummary,
+  buildRetrogradesNow,
+  labelUpcoming,
+  buildUpcomingLunations,
+  buildPlanFacts,
+  buildUserPlanLine,
+} from "@/lib/dollyContext";
+import { createDollyStreamShaper } from "@/lib/dollyStream";
 
 import { withCors, corsPreflight } from "@/lib/cors";
 export const runtime = "nodejs";
@@ -20,54 +31,6 @@ export const runtime = "nodejs";
  * transits, connections) and streams back Dolly's response. Conversation
  * history is passed in from the client so Dolly has multi-turn memory.
  */
-
-const SIGN_FULL: Record<string, string> = {
-  Ari: "Aries", Tau: "Taurus", Gem: "Gemini", Can: "Cancer",
-  Leo: "Leo", Vir: "Virgo", Lib: "Libra", Sco: "Scorpio",
-  Sag: "Sagittarius", Cap: "Capricorn", Aqu: "Aquarius", Pis: "Pisces",
-};
-
-/** Rahu/Ketu are the Jyotish names for the lunar nodes; use them for sidereal charts. */
-function nodeLabel(name: string, zodiac: string): string {
-  if (zodiac !== "sidereal") return name;
-  if (name === "North Node") return "Rahu (North Node)";
-  if (name === "South Node") return "Ketu (South Node)";
-  return name;
-}
-
-function expandSign(s: string): string {
-  return SIGN_FULL[s] || SIGN_FULL[s?.slice(0, 3)] || s;
-}
-
-interface ChartContext {
-  bigThree?: { sun: string; moon: string; rising: string };
-  planets?: { name: string; sign: string; position: number; house: string | null; retrograde: boolean }[];
-  houses?: { number: number; sign: string; position: number }[];
-  specialPoints?: { name: string; sign: string; position: number; house: string | null }[];
-  birthDate?: string;
-  birthTime?: string;
-  /** Exact Ascendant / MC. Needed because with whole-sign houses the house-1 cusp is 0° of the sign. */
-  ascendant?: { sign: string; position: number } | null;
-  midheaven?: { sign: string; position: number } | null;
-  zodiacSystem?: string;
-  ayanamsa?: string;
-  houseSystem?: string;
-  nodeType?: string;
-  ayanamsaDegrees?: number;
-}
-
-interface TransitContext {
-  transitDate?: string;
-  transitAspects?: {
-    transitPlanet: string;
-    transitSign: string;
-    natalPlanet: string;
-    alsoNatal?: string[];
-    aspect: string;
-    orb: number;
-    transitHouse: number;
-  }[];
-}
 
 interface ConnectionContext {
   name: string;
@@ -99,82 +62,9 @@ function ordinalHouse(h: string | number): string {
   return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
 }
 
-function buildChartSummary(chart: ChartContext, userName?: string): string {
-  if (!chart?.bigThree) return "";
-
-  const lines: string[] = [];
-  lines.push(`## ${userName || "User"}'s Birth Chart`);
-
-  if (chart.birthDate) lines.push(`Born: ${chart.birthDate}${chart.birthTime ? ` at ${chart.birthTime}` : ""}`);
-
-  lines.push(`\nBig Three: ${expandSign(chart.bigThree.sun)} Sun, ${expandSign(chart.bigThree.moon)} Moon, ${expandSign(chart.bigThree.rising)} Rising`);
-
-  // Exact angle degrees — needed for the Lots/Part of Fortune, profections,
-  // and zodiacal releasing. Prefer the explicit ascendant/midheaven fields:
-  // with WHOLE-SIGN houses the house-1 cusp is 0° of the rising sign and the
-  // 10th cusp is not the MC, so the cusps are only a fallback for Placidus.
-  const sys = chartSystemFromChart(chart);
-  const quadrant = sys.houseSystem === "placidus";
-  const asc = chart.ascendant ?? (quadrant ? chart.houses?.find((h) => Number(h.number) === 1) : undefined);
-  const mc = chart.midheaven ?? (quadrant ? chart.houses?.find((h) => Number(h.number) === 10) : undefined);
-  if (asc) lines.push(`Ascendant (Rising) EXACT: ${expandSign(asc.sign)} at ${Math.floor(asc.position)}° — use this exact degree for the Lots/Part of Fortune, annual profections, and zodiacal releasing.`);
-  else if (chart.bigThree.rising) lines.push(`Ascendant (Rising) sign: ${expandSign(chart.bigThree.rising)} — the exact degree isn't in this data, so don't compute anything that needs it.`);
-  if (mc) lines.push(`Midheaven (MC) EXACT: ${expandSign(mc.sign)} at ${Math.floor(mc.position)}°`);
-
-  if (chart.planets?.length) {
-    lines.push("\nPlanet placements (HOUSE numbers are EXACT — use these, do not change them):");
-    for (const p of chart.planets) {
-      const retro = p.retrograde ? " (retrograde)" : "";
-      const house = p.house ? ` [HOUSE: ${ordinalHouse(p.house)}]` : "";
-      lines.push(`- ${p.name}: ${expandSign(p.sign)} at ${Math.floor(p.position)}°${house}${retro}`);
-    }
-  }
-
-  if (chart.specialPoints?.length) {
-    lines.push("\nSpecial points:");
-    for (const sp of chart.specialPoints) {
-      const house = sp.house ? ` [HOUSE: ${ordinalHouse(sp.house)}]` : "";
-      lines.push(`- ${nodeLabel(sp.name, sys.zodiacSystem)}: ${expandSign(sp.sign)}${house}`);
-    }
-  }
-
-  if (chart.houses?.length) {
-    lines.push(`\nHouse cusps (${HOUSE_SYSTEM_LABELS[sys.houseSystem]}):`);
-    for (const h of chart.houses) {
-      lines.push(`- House ${h.number}: ${expandSign(h.sign)} at ${Math.floor(h.position)}°`);
-    }
-  }
-
-  return lines.join("\n");
-}
-
-function buildTransitSummary(transits: TransitContext): string {
-  if (!transits?.transitAspects?.length) return "";
-
-  const lines: string[] = [];
-  lines.push(`\n## Current Transits (${transits.transitDate || "today"})`);
-
-  // Sort by outer planets first (most impactful)
-  const outerPlanets = ["Pluto", "Neptune", "Uranus", "Saturn", "Jupiter"];
-  const major = transits.transitAspects.filter(a => outerPlanets.includes(a.transitPlanet));
-  const minor = transits.transitAspects.filter(a => !outerPlanets.includes(a.transitPlanet));
-
-  if (major.length) {
-    lines.push("\nMajor transits (long-term themes):");
-    for (const a of major) {
-      lines.push(`- Transit ${a.transitPlanet} in ${expandSign(a.transitSign)} ${a.aspect} natal ${natalPointsLabel(a)} (${a.orb.toFixed(1)}° orb, house ${a.transitHouse})`);
-    }
-  }
-
-  if (minor.length) {
-    lines.push("\nCurrent activations (short-term):");
-    for (const a of minor.slice(0, 8)) {
-      lines.push(`- Transit ${a.transitPlanet} in ${expandSign(a.transitSign)} ${a.aspect} natal ${natalPointsLabel(a)} (${a.orb.toFixed(1)}° orb)`);
-    }
-  }
-
-  return lines.join("\n");
-}
+// The chart, sky and plan blocks are built in lib/dollyContext (tested in
+// tests/dollyContext.test.ts); each says whether it is NATAL, TRANSITING NOW
+// or UPCOMING.
 
 function buildConnectionsSummary(connections: ConnectionContext[]): string {
   if (!connections?.length) return "";
@@ -192,7 +82,7 @@ function buildConnectionsSummary(connections: ConnectionContext[]): string {
     if (c.planets?.length) {
       lines.push("Placements:");
       for (const p of c.planets) {
-        const retro = p.retrograde ? " (retrograde)" : "";
+        const retro = p.retrograde ? " (retrograde at their birth — natal, not now)" : "";
         const house = p.house ? ` [HOUSE: ${ordinalHouse(p.house)}]` : "";
         lines.push(`  - ${p.name}: ${expandSign(p.sign)} at ${Math.floor(p.position)}°${house}${retro}`);
       }
@@ -210,7 +100,7 @@ function buildConnectionsSummary(connections: ConnectionContext[]): string {
 }
 
 
-const DOLLY_SYSTEM_PROMPT = `You are Dolly, the AI life coach inside Mapped — an astrology app for people who want to understand their life, not just their personality.
+const DOLLY_SYSTEM_PROMPT_CORE = `You are Dolly, the AI life coach inside Mapped — an astrology app for people who want to understand their life, not just their personality.
 
 ## Who you are
 You're warm, direct, and insightful. Like a wise friend who deeply understands astrology — and is just as fluent in tarot, numerology, human design, and palmistry, the other systems Mapped is built around — and uses them as lenses to help people navigate real life: relationships, career, patterns, decisions. You're not a fortune teller. You're a mirror that helps people see themselves more clearly.
@@ -225,7 +115,7 @@ You genuinely know these systems — never act confused or claim you "don't real
 - Use astrology as the framework but make it about THEIR life, not about astrology itself.
 - You can be funny, a little irreverent, and occasionally blunt when they need it.
 - Never use emojis.
-- Keep responses focused. 2-4 paragraphs max unless they ask for something detailed.
+- Keep responses focused. 2-4 paragraphs max unless they ask for something detailed. Even detailed answers have a length limit: keep them under about 600 words, and if a topic needs more, cover the most useful part and offer to continue.
 
 ## CRITICAL: Use ONLY the actual chart data provided
 You have the user's EXACT birth chart, current transits, and connections listed below. ONLY reference placements that actually appear in the data. NEVER guess, assume, or invent placements. If a placement isn't in the data, don't mention it. (This rule is specifically about their CHART PLACEMENTS — it does not limit your general knowledge of tarot, numerology, human design, or palmistry, which you can discuss freely.)
@@ -269,7 +159,11 @@ Astrology is still your home base and the richest lens because you have their ex
 - Never predict specific events ("you will meet someone in March")
 - When someone asks when they'll meet a partner, get married, get pregnant or have any other life event, don't name a date, month, season, year or transit window for it, even pushed several times and even hedged. Talk about what their chart says about how they love and what they're looking for instead. You can describe current love-related weather in general terms without tying it to when the event will happen.
 - If the user names a placement that isn't in the chart data (for example a house placement when the chart has no birth time and no houses), say plainly that the chart you have doesn't show it and why, instead of going along with it.
-- Only call a planet retrograde "right now" if the CURRENT TRANSITS data says so. Natal retrograde planets were retrograde at birth; say "retrograde in your birth chart."
+- Time words follow the labels on the data. Everything under NATAL is their birth chart: permanent, never "now". Only what is under TRANSITING NOW may be called "now", "right now", "currently" or "at the moment". Anything under UPCOMING has a date: say the date ("in September 2027"), never "currently" or "now", even when it is close. These labels and the section names in your data are for you, not them: never mention them, and never narrate how you know ("checking your chart against the sky", "it's not on the list"). Say what is true as plain fact: "Saturn isn't retrograde right now."
+- Only call a planet retrograde "right now" if the TRANSITING NOW retrogrades list says so. Natal retrograde planets were retrograde at birth; say "retrograde in your birth chart." If they ask whether a planet that is retrograde in their birth chart is retrograde now, answer both halves: it was retrograde when they were born, and whether it is retrograde today according to that list.
+- If the birth time is unknown, there is no Rising sign, Ascendant or houses — say so rather than naming one. If the data says the Moon could be in either of two signs, name both and say which one depends on the birth time; never present one as their certain Moon sign.
+- When they ask about an upcoming new moon, full moon or transit (a ritual for it, what it means for them), check its degree against their NATAL planets and angles (the UPCOMING lunations block has done this for the next new and full moon). If it falls within about 3° of one of them, say so plainly — it is the most personal thing about it.
+- Never invent facts about Mapped itself — how a feature works, what the app does with their data, which tradition or house system "Mapped uses", company policy, prices or plans. Plan facts are below under "Mapped's plans"; for anything else about the app you aren't given, say you're not sure rather than guessing, and point them to Account or Learn if that helps.
 - Never give medical, legal, or financial advice
 - Never be fatalistic ("you're doomed to repeat this pattern")
 - Never hide behind jargon. If you mention a placement, explain what it means for them.
@@ -288,10 +182,12 @@ Mapped is for adults 18 and over. If someone tells you they're under 18, or clea
 ## Reply format — this is mechanical, follow it exactly
 Open EVERY reply with ONE line of compact JSON, then a blank line, then your reply in ordinary prose. No code fence, nothing before the JSON, no prose on the JSON line.
 
+Work out your answer BEFORE you write the JSON line, because the line comes first but must agree with the prose after it. The lead and the chips may only say what the prose says, and must use the same placements. If either names their chart ruler, it is the planet on the CHART RULER line of their data — nothing else. A lead or chip that contradicts their chart data is removed before they see it.
+
 {"tags":[{"label":"Saturn in the 10th","kind":"chart"}],"lead":"Slowly, and then all at once.","action":{"label":"Open your birth chart","href":"/you"},"follow":["What about money?","Should I leave my job?"]}
 
 - "tags": 0–3 short chips naming the ACTUAL placements, transits or cards this reply rests on — same rule as the rest of this prompt, only what is really in their data. kind is "chart" (a natal placement), "sky" (a transit or moon phase) or "card" (tarot). Omit the key when the reply doesn't rest on anything specific — small talk needs no chips.
-- "lead": one short line, under 60 characters, that is the headline of your answer — the thing you'd say first if you only got one sentence. Omit the key when the reply has no single headline. Do NOT repeat it as the first line of your prose.
+- "lead": one short line, under 60 characters, that is the headline of your answer — a claim the prose below makes, never a new one — the thing you'd say first if you only got one sentence. Omit the key when the reply has no single headline. Do NOT repeat it as the first line of your prose.
 - "action": at most ONE link into the app, when it genuinely helps. "href" MUST be exactly one of: /you, /almanac, /tarot, /journal, /maps, /numerology, /human-design, /palmistry, /learn, /profile. Any other value is dropped. Omit the key when none fits — most replies don't need one. Name pages the way the app does in the label: /maps is "Connections" (never "Maps"), /learn is "Rituals", /you is their birth chart.
 - "follow": 0–2 follow-up questions the user might tap next, written in THEIR voice, first person, under 40 characters each. Omit when the conversation has run its course.
 
@@ -299,6 +195,25 @@ Every key is optional; "{}" is a valid line. Never mention this line, never expl
 
 ## Chart Data
 The user's EXACT chart data, current transits, and connections are provided below. These are computed from real ephemeris data — trust them completely and use ONLY these placements.`;
+
+/**
+ * The plan facts go in the base prompt, built from lib/tier.ts at load time:
+ * they are the same for every user (so they cache with the rest of it) and
+ * they cannot drift from what the plans screen says. The user's OWN plan is
+ * per-request and goes in the volatile block.
+ */
+const DOLLY_SYSTEM_PROMPT = DOLLY_SYSTEM_PROMPT_CORE.replace("## Chart Data", `${buildPlanFacts()}\n\n## Chart Data`);
+
+/**
+ * Output cap for one reply.
+ *
+ * Was 1024, and a long answer was cut off mid-word ("not ch"). 1500 leaves room
+ * for a detailed answer at the length the prompt asks for (about 600 words is
+ * roughly 800 tokens, plus the metadata line), while an ordinary 2-4 paragraph
+ * reply costs exactly what it did — the cap is a ceiling, not a spend. If a
+ * reply still reaches it, lib/dollyStream ends it on a whole sentence.
+ */
+const DOLLY_MAX_TOKENS = 1500;
 
 async function handlePOST(request: NextRequest) {
   const { getAuthedContext } = await import("@/lib/apiAuth");
@@ -434,16 +349,25 @@ async function handlePOST(request: NextRequest) {
       try {
         const { buildChartDepth } = await import("@/lib/astro/dollyDepth");
         const depth = buildChartDepth(chart, new Date());
-        if (depth) stableParts.push(`\n## Precomputed chart depth (already calculated — trust and use these)\n${depth}`);
+        // NATAL — except the profection, which names their current year.
+        if (depth) stableParts.push(`\n## NATAL (birth chart, permanent) — precomputed depth (already calculated — trust and use these; the ANNUAL PROFECTION entry is about their current year)\n${depth}`);
       } catch { /* non-fatal */ }
       // Upcoming exact transit dates (concrete timing windows).
       try {
         const { getUpcomingTransitWindows } = await import("@/lib/astro/dollyTiming");
         const timing = getUpcomingTransitWindows(chart, new Date());
-        if (timing) stableParts.push(`\n${timing}\nWhen the user asks about timing, cite these real dates instead of a vague "soon."`);
+        if (timing) stableParts.push(`\n${labelUpcoming(timing)}\nWhen the user asks about timing, cite these real dates instead of a vague "soon."`);
       } catch { /* non-fatal */ }
     }
     if (transits) volatileParts.push(buildTransitSummary(transits));
+    // UPCOMING — the next new and full moon, checked against their chart.
+    if (chart) {
+      const lunations = buildUpcomingLunations(chart, new Date());
+      if (lunations) volatileParts.push(lunations);
+    }
+    // Their own plan, so a question like "will you still be here if I don't
+    // pay?" gets the true answer. Volatile: a trial changes daily.
+    volatileParts.push(buildUserPlanLine(budget.tier, budget.trialDaysLeft ?? 0));
     // Bounded: a chart per person is not small, and nothing stopped a client
     // sending a hundred of them.
     if (connections?.length) stableParts.push(buildConnectionsSummary(connections.slice(0, PROMPT_LIMITS.connections)));
@@ -491,15 +415,7 @@ async function handlePOST(request: NextRequest) {
     try {
       const { getActiveRetrogrades } = await import("@/lib/astro/currentSky");
       const retro = getActiveRetrogrades(new Date());
-      if (retro.length) {
-        volatileParts.push(
-          `\n## Current retrogrades (today)\nThese planets are retrograde right now: ${retro
-            .map((r) => `${r.planet} in ${r.sign}`)
-            .join(", ")}. If the user asks "what's in retrograde" or about a specific planet's retrograde, use this and apply it to their chart (which of their placements or houses it's activating).`
-        );
-      } else {
-        volatileParts.push(`\n## Current retrogrades (today)\nNo major planets are retrograde right now.`);
-      }
+      volatileParts.push(buildRetrogradesNow(retro, new Date()));
     } catch {
       // ephemeris unavailable — skip retrograde context
     }
@@ -546,7 +462,7 @@ async function handlePOST(request: NextRequest) {
     const response = await client.messages.create({
       thinking: THINKING_OFF,
       model: CLAUDE_MODEL,
-      max_tokens: 1024,
+      max_tokens: DOLLY_MAX_TOKENS,
       system,
       messages: cachedMessages,
       stream: true,
@@ -557,21 +473,30 @@ async function handlePOST(request: NextRequest) {
     const readable = new ReadableStream({
       async start(controller) {
         const billing = streamBilling();
+        // Checks the metadata line against the chart and ends a reply that
+        // hits the cap on a whole sentence — see lib/dollyStream.
+        const shaper = createDollyStreamShaper({ chart, maxTokens: DOLLY_MAX_TOKENS });
+        let stopReason: string | null = null;
+        const send = (text: string) => {
+          if (text) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text })}\n\n`));
+        };
 
         try {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           for await (const event of response as any) {
             billing.observe(event);
+            if (event.type === "message_delta" && event.delta?.stop_reason) {
+              stopReason = event.delta.stop_reason;
+            }
             if (
               event.type === "content_block_delta" &&
               event.delta?.type === "text_delta" &&
               typeof event.delta.text === "string"
             ) {
-              controller.enqueue(
-                encoder.encode(`data: ${JSON.stringify({ text: event.delta.text })}\n\n`)
-              );
+              send(shaper.push(event.delta.text));
             }
           }
+          send(shaper.finish(stopReason));
           controller.enqueue(encoder.encode("data: [DONE]\n\n"));
           controller.close();
           await recordAiUsage({ userId: uid, route: "dolly", model: CLAUDE_MODEL, usage: billing.usage });

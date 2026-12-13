@@ -26,6 +26,7 @@ import { supabase } from "@/lib/supabase";
 import { gatherCrossFeatureContext } from "@/lib/dollyCrossFeature";
 import { chartSystemFromChart, transitParams } from "@/lib/astro/vedic/system";
 import { dollyChartFromRow, type DollyChart } from "@/lib/dollyChart";
+import TrialNote from "@/components/TrialNote";
 
 // U+FE0E forces monochrome text (not color-emoji) rendering of zodiac glyphs.
 const SIGN_GLYPH: Record<string, string> = {
@@ -465,6 +466,8 @@ export default function WebDolly() {
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "52px 32px 20px" }}>
         <div style={{ maxWidth: 760, margin: "0 auto 18px" }}>
           <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 34, lineHeight: 1.1, margin: 0, color: "var(--fg)" }}>Ask Dolly</h1>
+          {/* Trial days left, or the plain end-of-trial state. */}
+          <TrialNote className="mt-2" />
         </div>
 
         {/* CHAT */}

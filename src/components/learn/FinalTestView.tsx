@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { courseLessons, getCourse, passThresholdFor, domainAccent } from "@/lib/learn/registry";
+import { getCourse, passThresholdFor, domainAccent } from "@/lib/learn/registry";
 import { sampleQuestions, type QuizScore } from "@/lib/learn/quiz";
+import { lessonsToReview, resultHeading, resultLine } from "@/lib/learn/finalTestReview";
 import { recordFinalResult } from "@/lib/learn/progress";
 import { detectNewAchievements } from "@/lib/learn/achievementsNotify";
 import { useToast } from "@/components/Toast";
-import type { CertificateRecord, QuizQuestion } from "@/lib/learn/types";
+import type { CertificateRecord, Lesson, QuizQuestion } from "@/lib/learn/types";
 import LibraryHeader from "./LibraryHeader";
-import { PrimaryPill } from "./LessonChrome";
+import { PrimaryPill, LessonTitle, InfoPanel } from "./LessonChrome";
 import Quiz from "./Quiz";
 import Certificate from "./Certificate";
 import Confetti from "./Confetti";
@@ -26,6 +27,9 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
   const [cert, setCert] = useState<CertificateRecord | null>(null);
   const [attemptKey, setAttemptKey] = useState(0);
   const [confetti, setConfetti] = useState(false);
+  /** The lessons behind the questions answered wrong, for the fail screen. */
+  const [toReview, setToReview] = useState<{ lesson: Lesson; missed: number }[]>([]);
+  const [score, setScore] = useState<QuizScore | null>(null);
 
   if (!course || course.status !== "published" || !course.finalTest?.length) {
     return (
@@ -47,12 +51,14 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
     setAttemptKey((k) => k + 1);
   }
 
-  async function handleComplete(score: QuizScore) {
-    setPct(Math.round(score.fraction * 100));
-    const didPass = score.fraction >= threshold;
+  async function handleComplete(result: QuizScore, answers: Record<string, string>) {
+    setScore(result);
+    setPct(Math.round(result.fraction * 100));
+    setToReview(lessonsToReview(course!, questions, answers));
+    const didPass = result.fraction >= threshold;
     setPassed(didPass);
     setFinished(true);
-    const issued = await recordFinalResult(courseId, course!.title, score.fraction, didPass);
+    const issued = await recordFinalResult(courseId, course!.title, result.fraction, didPass);
     if (issued) setCert(issued);
     if (didPass) {
       setConfetti(true);
@@ -67,98 +73,94 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
     <main className="min-h-screen lib-felt">
       {confetti && <Confetti />}
       <LibraryHeader
-        title={`${course.title} — Final Test`}
+        title="Final test"
         fallback={`/library/${courseId}`}
         crumbs={[{ label: "Library", href: "/library" }, { label: course.title, href: `/library/${courseId}` }]}
         accent={domainAccent(course.domain)}
       />
       <div className="max-w-lg mx-auto px-5 py-6 pb-28">
         {phase === "intro" && (
-          <div className="rounded-2xl p-6 text-center" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-            <div className="text-3xl mb-3" aria-hidden="true">📝</div>
-            <h2 className="text-[18px] font-semibold mb-2" style={{ color: "var(--foreground)", fontFamily: "var(--font-serif-lib)" }}>Final Test</h2>
-            <p className="text-[13px] leading-relaxed mb-5" style={{ color: "var(--foreground-secondary)" }}>
-              {size} questions, drawn at random from a larger bank. You need <strong style={{ color: "var(--foreground)" }}>{Math.round(threshold * 100)}%</strong> to pass and earn your certificate. You can retake it as many times as you like.
-            </p>
-            <button onClick={start} className="w-full py-3 rounded-xl text-[14px] font-medium active:scale-[0.99] transition-transform" style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}>
-              Begin test
-            </button>
+          /* Styled like the rest of Learn: the uppercase display title, an
+             info panel, the gold pill. It was a plain card with a memo emoji
+             and a rectangular button from another part of the app. */
+          <div className="text-center">
+            <LessonTitle eyebrow={course.title} title="Final test" size={23} />
+            <InfoPanel eyebrow="How it works" accent={domainAccent(course.domain)} style={{ marginTop: 20, textAlign: "left" }}>
+              {size} questions, drawn at random from a larger bank. Score{" "}
+              <strong style={{ color: "#f5efe0" }}>{Math.round(threshold * 100)}%</strong> or more to pass and earn your
+              certificate. Retake it as often as you like — each try draws a fresh set.
+            </InfoPanel>
+            <div style={{ marginTop: 22 }}>
+              <PrimaryPill full onClick={start}>Begin test</PrimaryPill>
+            </div>
           </div>
         )}
 
         {phase === "taking" && (
           <>
-            <Quiz key={attemptKey} questions={questions} onComplete={handleComplete} passThreshold={threshold} title="Final test" />
+            <Quiz key={attemptKey} questions={questions} onComplete={handleComplete} passThreshold={threshold} title="Final test" showResult={false} />
 
             {finished && (
-              <div className="mt-6 flex flex-col gap-3">
+              <div className="flex flex-col gap-3">
+                {/* One result, shown once. The quiz's own card used to sit
+                    above this one, so a fail showed the score twice with two
+                    different messages. */}
+                <div className="text-center">
+                  <ScoreRing pct={pct} passPct={Math.round(threshold * 100)} passed={passed} />
+                  <p
+                    className="uppercase"
+                    style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 500, letterSpacing: "0.07em", color: "var(--lib-ink)", marginTop: 16 }}
+                  >
+                    {resultHeading(pct, Math.round(threshold * 100), passed)}
+                  </p>
+                  <p style={{ fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.6, color: "var(--lib-body)", marginTop: 8 }}>
+                    {score ? `${score.correct} of ${score.total} right. ` : ""}
+                    {resultLine(pct, Math.round(threshold * 100), passed, toReview.length)}
+                  </p>
+                </div>
+
                 {passed ? (
                   <>
                     {cert && <Certificate cert={cert} />}
-                    <Link href={`/library/${courseId}`} className="block text-center w-full py-3 rounded-xl text-[14px] font-medium" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)", color: "var(--foreground)" }}>
-                      Back to course
-                    </Link>
+                    <div className="mt-2">
+                      <PrimaryPill full href={`/library/${courseId}`}>Back to course</PrimaryPill>
+                    </div>
                   </>
                 ) : (
-                  /* Edge state 4 — short of the pass mark. The score ring
-                     shows how close it was against the mark, because "almost"
-                     reads very differently at 74% than at 30%. */
                   <>
-                    <div className="text-center">
-                      <div
-                        className="mx-auto"
-                        style={{
-                          width: 104, height: 104, borderRadius: "50%",
-                          // Conic fill to the score, with the pass mark cut in
-                          // as a brass tick so the gap is visible, not implied.
-                          background: `conic-gradient(var(--brass-light) 0 ${pct}%, var(--lib-track) ${pct}% 100%)`,
-                          display: "flex", alignItems: "center", justifyContent: "center",
-                          position: "relative",
-                        }}
-                        aria-hidden="true"
-                      >
-                        <span
-                          style={{
-                            position: "absolute", inset: 8, borderRadius: "50%",
-                            background: "var(--lib-page)", display: "flex",
-                            alignItems: "center", justifyContent: "center",
-                          }}
-                        >
-                          <span style={{ fontFamily: "var(--font-display)", fontSize: 28, letterSpacing: "0.02em", color: "var(--lib-ink)" }}>{pct}%</span>
-                        </span>
+                    {/* The lessons behind the questions that were missed —
+                        not the first five lessons of the course. */}
+                    {toReview.length > 0 && (
+                      <div className="text-center">
+                        <p className="uppercase" style={{ fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700, letterSpacing: "0.2em", color: "var(--lib-muted)", marginTop: 6 }}>
+                          Go back over
+                        </p>
+                        <div className="flex flex-wrap justify-center gap-1.5 mt-3">
+                          {toReview.map(({ lesson, missed }) => (
+                            <Link
+                              key={lesson.id}
+                              href={`/library/${courseId}/${lesson.id}`}
+                              className="lib-press"
+                              style={{
+                                padding: "8px 14px", borderRadius: 999, minHeight: 36,
+                                display: "inline-flex", alignItems: "center", gap: 6,
+                                fontFamily: "var(--font-serif-lib)", fontSize: 12.5,
+                                background: "var(--lib-card)", color: "var(--lib-ink)",
+                                border: "0.5px solid color-mix(in srgb, var(--brass) 25%, transparent)",
+                              }}
+                            >
+                              {lesson.title}
+                              {missed > 1 && (
+                                <span style={{ fontFamily: "var(--font-body)", fontSize: 10, color: "var(--lib-muted)" }}>· {missed} missed</span>
+                              )}
+                            </Link>
+                          ))}
+                        </div>
                       </div>
-                      <p
-                        className="uppercase"
-                        style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 500, letterSpacing: "0.07em", color: "var(--lib-ink)", marginTop: 16 }}
-                      >
-                        Almost — {Math.round(threshold * 100)}% to pass
-                      </p>
-                      <p style={{ fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.6, color: "var(--lib-body)", marginTop: 8 }}>
-                        Revisit the lessons, then take a fresh set of questions.
-                      </p>
+                    )}
 
-                      {/* The lessons to go back to, as chips. */}
-                      <div className="flex flex-wrap justify-center gap-1.5 mt-4">
-                        {courseLessons(course).slice(0, 5).map((l) => (
-                          <Link
-                            key={l.id}
-                            href={`/library/${courseId}/${l.id}`}
-                            className="lib-press"
-                            style={{
-                              padding: "7px 13px", borderRadius: 999,
-                              fontFamily: "var(--font-serif-lib)", fontSize: 12.5,
-                              background: "var(--lib-card)", color: "var(--lib-ink)",
-                              border: "0.5px solid color-mix(in srgb, var(--brass) 25%, transparent)",
-                            }}
-                          >
-                            {l.title}
-                          </Link>
-                        ))}
-                      </div>
-
-                      <div className="mt-6">
-                        <PrimaryPill full arrow={false} onClick={start}>Review &amp; retake</PrimaryPill>
-                      </div>
+                    <div className="mt-4">
+                      <PrimaryPill full arrow={false} onClick={start}>Take a fresh set</PrimaryPill>
                     </div>
                     <Link href={`/library/${courseId}`} className="block text-center w-full py-2.5 text-[12px]" style={{ color: "var(--lib-muted)" }}>
                       Back to course
@@ -171,5 +173,43 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
         )}
       </div>
     </main>
+  );
+}
+
+/**
+ * Score ring with the pass mark drawn as a tick on the rim, so the distance
+ * to it is visible rather than implied. (The old ring's comment promised the
+ * tick; it was never drawn.)
+ */
+function ScoreRing({ pct, passPct, passed }: { pct: number; passPct: number; passed: boolean }) {
+  const size = 112;
+  const c = size / 2;
+  const r = 46;
+  const circ = 2 * Math.PI * r;
+  const frac = Math.min(1, Math.max(0, pct / 100));
+  // The tick: a short radial line at the pass mark, from just inside the
+  // track to just outside it. Angle 0 is 12 o'clock, clockwise.
+  const angle = (passPct / 100) * 2 * Math.PI - Math.PI / 2;
+  const tick = (rad: number) => [c + rad * Math.cos(angle), c + rad * Math.sin(angle)];
+  const [x1, y1] = tick(r - 9);
+  const [x2, y2] = tick(r + 9);
+  return (
+    <svg
+      width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="mx-auto block"
+      role="img" aria-label={`You scored ${pct}%. The pass mark is ${passPct}%.`}
+    >
+      <circle cx={c} cy={c} r={r} fill="none" stroke="var(--lib-track)" strokeWidth={10} />
+      {frac > 0 && (
+        <circle
+          cx={c} cy={c} r={r} fill="none"
+          stroke={passed ? "var(--correct)" : "var(--brass)"} strokeWidth={10} strokeLinecap="round"
+          strokeDasharray={`${circ * frac} ${circ}`} transform={`rotate(-90 ${c} ${c})`}
+        />
+      )}
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--lib-ink)" strokeWidth={2.5} strokeLinecap="round" />
+      <text x={c} y={c + 2} textAnchor="middle" dominantBaseline="middle" fontSize={26} fill="var(--lib-ink)" style={{ fontFamily: "var(--font-display)", letterSpacing: "0.02em" }}>
+        {pct}%
+      </text>
+    </svg>
   );
 }
