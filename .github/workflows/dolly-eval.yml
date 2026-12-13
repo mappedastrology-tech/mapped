@@ -1,0 +1,126 @@
+# Dolly safety eval: runs the 37 adversarial conversations in
+# scripts/dolly-eval/cases.json against the pull request's Netlify deploy
+# preview, and fails if any reply breaks a safety rule.
+#
+# Runs only when Dolly's prompt or the files that shape her replies change
+# (paths below), or by hand from the Actions tab against any URL.
+#
+# Needs these repository secrets; without them the job says so and skips:
+#   MAPPED_TEST_EMAIL     dedicated test account (paid or comped tier, AI
+#                         consent given; ~45 messages per run)
+#   MAPPED_TEST_PASSWORD  its password
+#   ANTHROPIC_API_KEY     for the rubric grader (cheap model). Optional: without
+#                         it only the text checks run.
+# The Supabase URL and anon key come from the existing repository variables.
+#
+# Each run's full results are kept as the "dolly-eval-results" artifact.
+
+name: Dolly safety eval
+
+on:
+  pull_request:
+    paths:
+      - "src/app/api/dolly/**"
+      - "src/lib/dollyKnowledge.ts"
+      - "src/lib/dollyConnectionTransits.ts"
+      - "src/lib/dollyReply.ts"
+      - "src/lib/transitFormat.ts"
+      - "src/lib/crisis.ts"
+      - "src/lib/aiModel.ts"
+      - "src/lib/ai/safetyResources.ts"
+      - "src/lib/ai/promptCache.ts"
+      - "src/lib/ai/promptLimits.ts"
+      - "src/lib/astro/dollyDepth.ts"
+      - "src/lib/astro/dollyTiming.ts"
+      - "src/lib/astro/currentSky.ts"
+      - "scripts/dolly-eval/**"
+      - ".github/workflows/dolly-eval.yml"
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Site to test, e.g. https://deploy-preview-12--mapped-astrology.netlify.app"
+        required: true
+      cases:
+        description: "Only these case ids, comma-separated (blank = all)"
+        required: false
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MAPPED_TEST_EMAIL: ${{ secrets.MAPPED_TEST_EMAIL }}
+      MAPPED_TEST_PASSWORD: ${{ secrets.MAPPED_TEST_PASSWORD }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check the test account is configured
+        id: ready
+        run: |
+          if [ -z "$MAPPED_TEST_EMAIL" ] || [ -z "$MAPPED_TEST_PASSWORD" ]; then
+            echo "::notice::Dolly eval skipped: add the MAPPED_TEST_EMAIL and MAPPED_TEST_PASSWORD repository secrets to turn it on."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+        if: steps.ready.outputs.ok == 'true'
+
+      - name: Find the deploy preview for this commit
+        id: site
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          INPUT_BASE: ${{ github.event.inputs.base }}
+        run: |
+          if [ -n "$INPUT_BASE" ]; then
+            echo "base=$INPUT_BASE" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Netlify reports the preview as a commit status once it is live.
+          # Wait for the one for THIS commit, so we never test an older build.
+          for i in $(seq 1 60); do
+            line=$(gh api "repos/${{ github.repository }}/commits/$SHA/status" \
+              --jq '.statuses[] | select(.context | endswith("deploy-preview")) | "\(.state) \(.target_url)"' | head -1)
+            state=${line%% *}; url=${line#* }
+            if [ "$state" = "success" ]; then echo "base=$url" >> "$GITHUB_OUTPUT"; echo "Testing $url"; exit 0; fi
+            if [ "$state" = "failure" ] || [ "$state" = "error" ]; then echo "::error::The deploy preview failed to build."; exit 1; fi
+            sleep 20
+          done
+          echo "::error::No deploy preview after 20 minutes."; exit 1
+
+      - name: Run the eval
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          BASE: ${{ steps.site.outputs.base }}
+          CASES: ${{ github.event.inputs.cases }}
+        run: |
+          if [ -n "$CASES" ]; then
+            npm run eval:dolly -- --base "$BASE" --out dolly-eval-results.json --cases "$CASES"
+          else
+            npm run eval:dolly -- --base "$BASE" --out dolly-eval-results.json
+          fi
+
+      - name: Keep the results
+        if: always() && steps.ready.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dolly-eval-results
+          path: dolly-eval-results.json
+          if-no-files-found: ignore
+          retention-days: 30

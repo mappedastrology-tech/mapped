@@ -84,3 +84,6 @@ broken_name*
 # Python bytecode from the art scripts
 __pycache__/
 *.pyc
+
+# Dolly eval output (may hold model replies; never commit)
+/scripts/dolly-eval/results/
