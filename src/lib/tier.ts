@@ -39,6 +39,22 @@ export const TIERS: Record<TierLevel, TierInfo> = {
 
 export const DECK_PRICE = 5.55;
 
+/**
+ * What the Free plan includes, in the words the plans screen uses.
+ *
+ * One list for two readers: the Free card in Paywall.tsx, and the plan facts
+ * Dolly is given (lib/dollyContext.ts), so she cannot describe Free as having
+ * more — or less — than the screen does.
+ */
+export const FREE_PLAN_INCLUDES: readonly string[] = [
+  "Your full birth chart, Western or Vedic",
+  "The almanac, transits and moon phases",
+  "One oracle deck, chosen by you",
+  "A card pull each day",
+  "Journal and Learn",
+  "One person on the map, with basic compatibility",
+];
+
 /* ─── The new-account trial ─── */
 
 /**
@@ -97,6 +113,78 @@ export function effectiveTier(
     storedTier === "mid" || storedTier === "max" ? storedTier : "free";
   if (paid === "free" && isTrialActive(createdAt, now)) return "mid";
   return paid;
+}
+
+/**
+ * Where someone stands with the opening trial, for the quiet note on Home and
+ * the Dolly tab.
+ *
+ *   - "trial": nothing paid, nothing from a promo, and the seven days are not
+ *     up yet. Shown as "Dolly: N days left in your trial".
+ *   - "ended": nothing paid, nothing from a promo, the account was created
+ *     after the trial existed (TRIAL_STARTED_AT), and its trial is over, so it
+ *     is on Free — which has no Dolly (AI_TIER_MULTIPLIER.free is 0).
+ *   - "free": on Free, but the account is older than the trial itself, so it
+ *     never had one. Telling these people their trial "has ended" would be
+ *     untrue — they get a neutral line instead.
+ *   - "none": they pay or hold a promo. Nothing to say.
+ *
+ * The paid and promo checks come first on purpose: someone who subscribes on
+ * day two is still inside the trial window, and must not be told their trial
+ * is running out.
+ */
+export type TrialStatus =
+  | { state: "trial"; daysLeft: number }
+  | { state: "ended" }
+  | { state: "free" }
+  | { state: "none" };
+
+/**
+ * When the opening trial first shipped: commit 78da57d, "Free horoscopes, a
+ * five-day trial, and one profile read per screen", 2026-09-22 18:50:26 UTC.
+ * (Seven days came two days later in 89ec0c9; both are a trial.) Found in
+ * GitHub's commit history for src/lib/tier.ts — the local clones start at a
+ * squashed root that already contains the trial, so `git log` cannot show it.
+ *
+ * Any account created at or after this instant had a trial. Earlier
+ * accounts — the friendly beta users among them — mostly never did, so they
+ * are not told one ended. (A few created in the five days before it got a
+ * partial trial retroactively, since the trial reads created_at; the neutral
+ * line is still true for them.)
+ */
+export const TRIAL_STARTED_AT = "2026-09-22T18:50:26Z";
+
+export function trialStatus(
+  storedTier: string | null | undefined,
+  createdAt: string | null | undefined,
+  promoTier: TierLevel | null | undefined,
+  now: Date = new Date(),
+): TrialStatus {
+  const paid = storedTier === "mid" || storedTier === "max";
+  const promo = promoTier === "mid" || promoTier === "max";
+  if (paid || promo) return { state: "none" };
+  if (isTrialActive(createdAt, now)) return { state: "trial", daysLeft: trialDaysLeft(createdAt, now) };
+  const created = createdAt ? new Date(createdAt).getTime() : NaN;
+  if (Number.isNaN(created)) return { state: "none" };
+  return created >= new Date(TRIAL_STARTED_AT).getTime() ? { state: "ended" } : { state: "free" };
+}
+
+/**
+ * The words TrialNote shows, each only where it is true: days left during a
+ * trial, "has ended" only for an account that had one, and a neutral line for
+ * accounts older than the trial. Null when there is nothing to say.
+ */
+export function trialNoteText(trial: TrialStatus): string | null {
+  switch (trial.state) {
+    case "trial":
+      return `Dolly: ${trial.daysLeft} ${trial.daysLeft === 1 ? "day" : "days"} left in your trial.`;
+    case "ended":
+      return "Your Mapped+ trial has ended. Free keeps your chart, transits, almanac, journal and learning. Dolly is part of Mapped+.";
+    case "free":
+      return "Dolly is part of Mapped+. Free keeps your chart, transits, almanac, journal and learning.";
+    default:
+      return null;
+  }
 }
 
 const TIER_RANK: Record<TierLevel, number> = { free: 0, mid: 1, max: 2 };
@@ -165,7 +253,7 @@ const TIER_ORDER: Record<TierLevel, number> = { free: 0, mid: 1, max: 2 };
 export const FEATURES: FeatureDef[] = [
   // The two tier-defining gates.
   { key: "ai_features", minTier: "mid", label: "Everything with Dolly", description: "Dolly, the ritual wizard, daily horoscopes, chart readings and palm readings." },
-  { key: "more_dolly", minTier: "max", label: `${AI_MULTIPLIER_WORD[AI_TIER_MULTIPLIER.max] ?? `${AI_TIER_MULTIPLIER.max}x`} the time with Dolly`, description: "The same Dolly, with room for much longer conversations and heavier weeks." },
+  { key: "more_dolly", minTier: "max", label: `${AI_MULTIPLIER_WORD[AI_TIER_MULTIPLIER.max] ?? `${AI_TIER_MULTIPLIER.max}x`} the time with Dolly`, description: "The same Dolly, with room for longer conversations." },
   { key: "all_decks", minTier: "max", label: "Every Oracle Deck", description: "All oracle decks, yours to read with while your subscription is active." },
   // Mapped+ features
   { key: "wizard", minTier: "mid", label: "Ritual Wizard", description: "Create personalized rituals guided by your chart and the current sky." },

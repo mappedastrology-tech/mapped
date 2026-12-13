@@ -12,7 +12,7 @@
  */
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { type FeatureKey, type TierLevel, getFeatureInfo, getMinTier, TIERS, recordPaywallDismissed } from "@/lib/tier";
+import { type FeatureKey, type TierLevel, getFeatureInfo, getMinTier, TIERS, recordPaywallDismissed, FREE_PLAN_INCLUDES } from "@/lib/tier";
 import { AI_TIER_MULTIPLIER, AI_MULTIPLIER_WORD } from "@/lib/ai/dailyLimits";
 import { openCheckout } from "@/lib/openCheckout";
 import { useTier } from "@/components/TierProvider";
@@ -165,14 +165,9 @@ interface PlansPageProps {
   storeSubscription?: boolean;
 }
 
-const FREE_FEATURES = [
-  "Your full birth chart, Western or Vedic",
-  "The almanac, transits and moon phases",
-  "One oracle deck, chosen by you",
-  "A card pull each day",
-  "Journal and Learn",
-  "One person on the map, with basic compatibility",
-];
+// What Free includes lives in lib/tier.ts, so this card and what Dolly is
+// told about the plans (lib/dollyContext) read the same list.
+const FREE_FEATURES = FREE_PLAN_INCLUDES;
 
 // Dolly and the daily horoscope live here rather than on Free: everything
 // written by AI is what the first paid step buys.
@@ -197,7 +192,9 @@ const PLUS_FEATURES = [
 // The multiple comes from AI_TIER_MULTIPLIER, which also sets the daily caps
 // and the monthly ceilings, so the promise cannot drift from the delivery.
 const COMPLETE_FEATURES = [
-  `${AI_MULTIPLIER_WORD[AI_TIER_MULTIPLIER.max] ?? `${AI_TIER_MULTIPLIER.max}x`} the time with Dolly, for long conversations and heavy weeks`,
+  // Described by what you do with it, not by how you feel: this used to say
+  // "for long conversations and heavy weeks", which sells to a hard week.
+  `${AI_MULTIPLIER_WORD[AI_TIER_MULTIPLIER.max] ?? `${AI_TIER_MULTIPLIER.max}x`} the time with Dolly, for longer conversations`,
   "Everyone on your map — family, friends, colleagues, not just one",
   "Every oracle deck, included",
   "New decks the day they arrive",
@@ -369,7 +366,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
 
   const rank: Record<TierLevel, number> = { free: 0, mid: 1, max: 2 };
 
-  function Bullets({ items, lead }: { items: string[]; lead?: string }) {
+  function Bullets({ items, lead }: { items: readonly string[]; lead?: string }) {
     return (
       <ul className="space-y-1.5 mb-4">
         {lead && (
@@ -500,6 +497,11 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
 
         <PlanCard plan="free" title="Free" price="$0">
           <Bullets items={FREE_FEATURES} />
+          {/* Said outright, not left to inference. A trial user lands here
+              having talked with Dolly all week, and the Free card listing
+              only what it has never told them she goes away. Not a checkmark
+              row: it is the one thing on this card Free does not do. */}
+          <p className="text-secondary text-xs mb-4 -mt-2">Free does not include Dolly.</p>
         </PlanCard>
 
         <PlanCard plan="mid" title="Mapped+" price={priceLabel("mid")}>
