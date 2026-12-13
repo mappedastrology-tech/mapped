@@ -92,7 +92,7 @@ export const astrologyIntermediate: Course = {
               ["Domicile (rulership)", "The planet is 'at home' in the sign it rules — strong and natural"],
               ["Exaltation", "An honored guest — the planet expresses especially well, even if it's not home"],
               ["Detriment", "Opposite its domicile — out of place, has to work harder"],
-              ["Fall", "Opposite its exaltation — its weakest, most awkward placement"],
+              ["Fall", "Opposite its exaltation — undervalued, awkward, deflated"],
             ] },
             { kind: "heading", text: "The classical table" },
             { kind: "text", text: "Traditional astrology used the seven visible planets and assigned each its domicile, exaltation, detriment, and fall. These correspondences are standardized — they aren't invented per chart." },
@@ -112,11 +112,11 @@ export const astrologyIntermediate: Course = {
           quiz: [
             { id: "q1", type: "mcq", prompt: "A planet in its 'domicile' is…", options: [
               { id: "a", text: "In the sign it rules — strong and at home", correct: true, explanation: "Correct — its most natural placement." },
-              { id: "b", text: "In its weakest sign", correct: false, explanation: "That's 'fall.'" },
+              { id: "b", text: "In its weakest sign", correct: false, explanation: "That describes the two debilities, detriment and fall — the opposite of domicile." },
               { id: "c", text: "Always retrograde", correct: false, explanation: "Dignity is unrelated to retrograde motion." },
             ] },
             { id: "q2", type: "mcq", prompt: "'Fall' is the placement…", options: [
-              { id: "a", text: "Opposite a planet's exaltation — its most awkward sign", correct: true, explanation: "Yes — the weakest dignity, across the wheel from exaltation." },
+              { id: "a", text: "Opposite a planet's exaltation — its most awkward sign", correct: true, explanation: "Yes — fall sits across the wheel from exaltation, where the planet feels undervalued." },
               { id: "b", text: "Where a planet rules", correct: false, explanation: "That's domicile." },
               { id: "c", text: "Where a planet is exalted", correct: false, explanation: "Fall is the opposite of exaltation." },
               { id: "d", text: "Opposite a planet's domicile", correct: false, explanation: "That's detriment, not fall." },

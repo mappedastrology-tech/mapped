@@ -201,11 +201,11 @@ export const astrologyFoundations: Course = {
               ["Leo", "Fire", "Fixed", "Sun"],
               ["Virgo", "Earth", "Mutable", "Mercury"],
               ["Libra", "Air", "Cardinal", "Venus"],
-              ["Scorpio", "Water", "Fixed", "Mars / Pluto"],
+              ["Scorpio", "Water", "Fixed", "Pluto, traditionally Mars"],
               ["Sagittarius", "Fire", "Mutable", "Jupiter"],
               ["Capricorn", "Earth", "Cardinal", "Saturn"],
-              ["Aquarius", "Air", "Fixed", "Saturn / Uranus"],
-              ["Pisces", "Water", "Mutable", "Jupiter / Neptune"],
+              ["Aquarius", "Air", "Fixed", "Uranus, traditionally Saturn"],
+              ["Pisces", "Water", "Mutable", "Neptune, traditionally Jupiter"],
             ] },
             { kind: "callout", tone: "tradition", title: "Polarities: every sign has a partner", text: "The signs pair into six opposite axes (Aries–Libra, Taurus–Scorpio, and so on). Opposite signs share a modality and complementary elements, and they often express two ends of the same theme — Aries' 'me' balancing Libra's 'we,' Cancer's private home balancing Capricorn's public ambition." },
             { kind: "callout", tone: "history", title: "Old & new rulers", text: "Before the outer planets were discovered, each planet ruled two signs. Modern astrologers added Pluto (Scorpio), Uranus (Aquarius), and Neptune (Pisces) as 'co-rulers.' Both are still used. Mapped names the modern ruler first with the traditional one alongside (\"Pluto, traditionally Mars\"), and uses the traditional ruler for techniques that need a single planet, like profections." },
@@ -378,7 +378,7 @@ export const astrologyFoundations: Course = {
             { kind: "callout", tone: "tradition", title: "A handy metaphor", text: "An old teaching frames it as a house: the Sun is what burns at the core, the Moon is the private inner life behind closed doors, and the Rising is the front door and façade that visitors meet first. None is the 'real' you — they're three layers of the same person." },
             { kind: "keyfacts", items: [
               "Big Three = Sun (identity) + Moon (emotion) + Rising (approach).",
-              "Sun and Moon need only the date; Rising needs the exact time.",
+              "The Sun and (usually) the Moon need only the date; Rising needs the exact time.",
               "The Rising sign sets the cusp of the 1st house and orders the rest.",
             ] },
           ],
@@ -427,7 +427,7 @@ export const astrologyFoundations: Course = {
               ["12th", "The unconscious, solitude, endings"],
             ] },
             { kind: "callout", tone: "tradition", title: "Angular, succedent, cadent", text: "The houses come in three groups of four. Angular houses (1, 4, 7, 10) sit on the chart's angles and are the most prominent and action-oriented. Succedent houses (2, 5, 8, 11) consolidate and hold resources. Cadent houses (3, 6, 9, 12) are about learning, adapting, and reflection. A planet in an angular house tends to 'speak louder.'" },
-            { kind: "callout", tone: "history", title: "Many house systems", text: "Houses can be carved up in different ways — Placidus (the most common today), Whole Sign (the oldest, where each sign = one house), Equal, Koch, and more. They mostly agree on the planets' houses but can disagree near house edges (cusps). Beginners do fine with whichever their app defaults to." },
+            { kind: "callout", tone: "history", title: "Many house systems", text: "Houses can be carved up in different ways — Placidus (the most common today), Whole Sign (the oldest, where each sign = one house), Equal, Koch, and more. They often agree, but a planet near a house edge (cusp) can land in a different house depending on the system, which is the usual reason two apps disagree. Mapped uses Placidus by default, and you can switch to Whole Sign in your account settings." },
             { kind: "callout", tone: "tip", title: "Reading a placement", text: "Combine all three: a planet's sign (how), the planet (what), and its house (where). E.g., 'Mars in Gemini in the 10th' = drive (Mars), expressed in a quick, verbal way (Gemini), focused on career (10th)." },
             { kind: "keyfacts", items: [
               "Houses = the 'where' — the life area a planet plays out in.",
@@ -588,7 +588,7 @@ export const astrologyFoundations: Course = {
           estMinutes: 6,
           blocks: [
             { kind: "text", text: "Few astrology words cause more dread than 'retrograde.' But the phenomenon itself is an optical illusion, and the interpretation is gentler than its reputation. Let's separate the astronomy from the symbolism." },
-            { kind: "text", text: "A retrograde happens when a planet appears to move backward through the zodiac from Earth's point of view. Nothing actually reverses. As faster and slower planets pass each other on their orbits, the closer one seems to slip backward — the same way a car you overtake on the highway looks like it's drifting behind you. It's apparent, not real, motion." },
+            { kind: "text", text: "A retrograde happens when a planet appears to move backward through the zodiac from Earth's point of view. Nothing actually reverses. When Earth and another planet pass each other on their orbits, that planet seems to slip backward against the distant stars — the same way a car you overtake on the highway looks like it's drifting behind you. It's apparent, not real, motion." },
             { kind: "callout", tone: "history", title: "An old puzzle, finally solved", text: "Explaining retrograde 'loops' was one of astronomy's great early challenges. Ptolemy's Earth-centered model used epicycles — circles upon circles — to reproduce them. Copernicus's Sun-centered model (1543) explained the loops naturally as a trick of perspective between orbiting planets. The illusion is real; the backward motion is not." },
             { kind: "table", headers: ["Planet", "Retrograde frequency", "Roughly how long"], rows: [
               ["Mercury", "3–4 times a year", "About 3 weeks each"],
@@ -637,9 +637,9 @@ export const astrologyFoundations: Course = {
           blocks: [
             { kind: "text", text: "The lunar nodes aren't planets or even visible objects — they're two mathematical points, yet many astrologers treat them as the most meaningful pair in a chart. They mark where the Moon's path crosses the Sun's path (the ecliptic), the very spots where eclipses can occur." },
             { kind: "text", text: "Because they're points rather than bodies, the nodes always sit exactly opposite each other: the North Node in one sign, the South Node in the sign across the wheel. Together they form an axis, not two separate placements." },
-            { kind: "table", headers: ["Node", "Glyph", "Astrological meaning"], rows: [
-              ["North Node ☊", "Rising node", "Growth edge — qualities to develop, the unfamiliar direction"],
-              ["South Node ☋", "Falling node", "Comfort zone — familiar gifts and habits to release or rely on less"],
+            { kind: "table", headers: ["Node", "Also called", "Astrological meaning"], rows: [
+              ["North Node ☊", "Ascending node", "Growth edge — qualities to develop, the unfamiliar direction"],
+              ["South Node ☋", "Descending node", "Comfort zone — familiar gifts and habits to release or rely on less"],
             ] },
             { kind: "callout", tone: "history", title: "Dragon's head and tail", text: "Old traditions pictured the nodes as a celestial dragon: Caput Draconis (the dragon's head, North Node) and Cauda Draconis (the dragon's tail, South Node). The image came from the way eclipses 'devoured' the Sun or Moon at these crossing points. Vedic astrology personifies them as Rahu and Ketu." },
             { kind: "callout", tone: "tradition", title: "The growth-axis reading", text: "Many modern astrologers read the South Node as where you're already fluent — even over-reliant — and the North Node as the unfamiliar territory your growth pulls toward. The narrative isn't 'good vs. bad'; it's 'comfortable vs. stretching.' The nodes move slowly backward through the zodiac, taking about 18.6 years to circle the chart." },
