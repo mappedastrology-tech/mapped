@@ -20,13 +20,13 @@ export const GLOSSARY: GlossaryEntry[] = [
   },
   {
     term: "Sign",
-    short: "The zodiac sign a planet was in when you were born. It colors HOW that planet's energy expresses itself.",
+    short: "The zodiac sign a planet was in when you were born. It colors HOW that planet's energy expresses itself. On the chart wheel, the signs are the 12 symbols around the outer ring, and each planet sits inside one of them.",
     full: "There are 12 zodiac signs, each with a distinct energy. When we say 'your Sun is in Scorpio,' we mean the Sun was moving through the Scorpio section of the sky when you were born. The sign modifies the planet — it tells you the style, flavor, and approach. Think of the planet as WHAT and the sign as HOW.",
     category: "basics",
   },
   {
     term: "House",
-    short: "The area of life where a planet's energy plays out. There are 12 houses, each ruling a different life domain — self, money, communication, home, creativity, etc.",
+    short: "The area of life where a planet's energy plays out. There are 12 houses, each ruling a different life domain — self, money, communication, home, creativity, etc. On the chart wheel, the houses are the 12 numbered slices, counted counterclockwise from the horizontal line on the left.",
     full: "Houses are the 12 sections of your chart, each governing a different area of life. The 1st house is your identity and appearance. The 7th is partnerships. The 10th is career and public image. When a planet sits in a house, its energy gets channeled into that life area. So Sun in the 7th means your identity expresses through relationships. The house tells you WHERE in your life something happens.",
     category: "basics",
   },
@@ -39,25 +39,25 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     term: "Big Three",
     short: "Your Sun sign, Moon sign, and Rising sign — the three most important placements that define your core personality.",
-    full: "Your Big Three is the starting point of understanding your chart. Your Sun sign is your core identity — who you are when you're fully yourself. Your Moon sign is your emotional inner world — how you feel, what you need, how you process. Your Rising sign (or Ascendant) is the mask you wear — how you come across to others and your instinctive approach to new situations. Together, these three placements give a surprisingly accurate picture of who you are.",
+    full: "Your Big Three is the starting point of understanding your chart. Your Sun sign is your core identity — who you are when you're fully yourself. Your Moon sign is your emotional inner world — how you feel, what you need, how you process. Your Rising sign (or Ascendant) is the mask you wear — how you come across to others and your instinctive approach to new situations. Together, these three placements give a surprisingly full picture of who you are.",
     category: "basics",
   },
   {
     term: "Rising Sign",
-    short: "Also called the Ascendant. The sign that was rising on the eastern horizon when you were born. It shapes your outward personality and first impressions.",
-    full: "Your Rising sign changes roughly every two hours, which is why birth time matters so much. It determines the entire layout of your houses and is the lens through which people first experience you. If your Sun sign is who you are, your Rising sign is who you appear to be. Many people identify more with their Rising sign than their Sun sign, especially in social situations.",
+    short: "Also called the Ascendant. The sign that was rising on the eastern horizon when you were born. It shapes your outward personality and first impressions. On the chart wheel it's the left end of the horizontal line, labeled ASC.",
+    full: "Your Rising sign changes about every two hours on average (some signs rise faster than others, depending on how far north or south you were born), which is why birth time matters so much. Without a birth time there is no Rising sign. It determines the entire layout of your houses and is the lens through which people first experience you. If your Sun sign is who you are, your Rising sign is who you appear to be. Many people identify more with their Rising sign than their Sun sign, especially in social situations.",
     category: "basics",
   },
   {
     term: "Retrograde",
-    short: "When a planet appears to move backward in the sky. In your birth chart, it means that planet's energy turns inward — you process it privately and differently than most.",
+    short: "When a planet appears to move backward in the sky. In your birth chart, it means that planet's energy turns inward — you process it privately and differently than most. It's marked with a small R (℞) next to the planet.",
     full: "Planets don't actually move backward — it's an optical illusion from Earth's perspective. But in astrology, the symbolism matters. When a planet is retrograde in your birth chart, its energy is internalized. Mercury retrograde natally means you think deeply and revise constantly. Venus retrograde means your love life doesn't follow the standard script. It's not bad — it just means that area of life works differently for you and requires more self-awareness.",
     category: "basics",
   },
   {
     term: "Aspect",
     short: "The angle between two planets in your chart. Certain angles create harmony (trines, sextiles) and others create tension (squares, oppositions).",
-    full: "Aspects are the relationships between planets based on their geometric angles. A conjunction (0°) merges two planets' energies. A trine (120°) creates natural flow and talent. A sextile (60°) offers opportunities. A square (90°) creates friction and growth through challenge. An opposition (180°) creates tension between two parts of yourself that need balancing. The most interesting charts usually have a mix — tension is what creates drive and growth.",
+    full: "Aspects are the relationships between planets based on their geometric angles. On the chart wheel they're the lines drawn across the middle. A conjunction (0°, ☌) merges two planets' energies. A trine (120°, △) creates natural flow and talent. A sextile (60°, ⚹) offers opportunities. A square (90°, □) creates friction and growth through challenge. An opposition (180°, ☍) creates tension between two parts of yourself that need balancing. The most interesting charts usually have a mix — tension is what creates drive and growth.",
     category: "basics",
   },
 
@@ -91,31 +91,50 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     term: "Fame Marker",
     short: "A placement in your chart that's traditionally associated with public recognition, visibility, and being known. Doesn't guarantee fame — but the energy is there.",
-    full: "Certain placements show up disproportionately in the charts of famous people. Sun or Jupiter in the 10th house, Venus in the 1st, Leo on the Midheaven. These placements give you natural visibility, charisma, or public appeal. Having a fame marker doesn't mean you'll be a celebrity — it means you have the raw material for public recognition in whatever field you pursue.",
+    full: "Astrologers traditionally link certain placements with visibility: the Sun, Jupiter, Venus, Neptune or Pluto in the 10th house, Venus in the 1st, Leo on the Midheaven. These placements give you natural visibility, charisma, or public appeal. Having a fame marker doesn't mean you'll be a celebrity — it means you have the raw material for public recognition in whatever field you pursue.",
     category: "markers",
   },
   {
     term: "Fortune Marker",
-    short: "A placement associated with financial abundance, material luck, or wealth-building ability.",
-    full: "Fortune markers point to areas where money and resources flow more easily. Jupiter in the 2nd house (earned income), Pluto in the 8th (other people's money, investments, inheritance), Venus in Taurus — these placements suggest natural abundance in specific areas. They don't mean money falls from the sky, but they do mean you have an innate sense for building or attracting wealth in particular ways.",
+    short: "A placement astrologers associate with how you relate to money, resources and security. It describes a theme to notice, not a forecast.",
+    full: "Fortune markers point to how you relate to money and resources. Jupiter, Venus or Saturn in the 2nd house (earned income and self-worth), Jupiter or Pluto in the 8th (shared money, investments, inheritance), Jupiter in Taurus — astrologers read these as themes around abundance and security. They describe an attitude worth knowing about, not money that will arrive.",
     category: "markers",
   },
   {
     term: "Marriage Marker",
-    short: "A placement that indicates partnership is especially important in your life — and often that you'll attract significant, meaningful relationships.",
-    full: "Marriage markers highlight that committed partnership is central to your life path. Venus or Jupiter in the 7th house, Sun in the 7th — these placements mean relationships aren't just nice to have, they're where you grow, shine, or find your purpose. People with multiple marriage markers often find that their biggest life changes happen through partnerships.",
+    short: "A placement that suggests partnership is an especially important theme in your life. It describes what relationships ask of you, not whether or when you'll marry.",
+    full: "Marriage markers highlight that committed partnership is central to your life path. Venus, Jupiter, the Sun, Saturn or Pluto in the 7th house — these placements suggest relationships aren't just nice to have, they're where you grow, shine, or find your purpose. People with multiple marriage markers often find that their biggest life changes happen through partnerships.",
     category: "markers",
   },
   {
     term: "Psychic Marker",
     short: "A placement linked to heightened intuition, empathy, or spiritual sensitivity. You pick up on things others miss.",
-    full: "Psychic markers show up in people who have strong intuition, empathic abilities, or spiritual gifts. Neptune in the 12th, Moon in the 8th or 12th, Moon in Pisces or Scorpio. These aren't about crystal balls — they're about having a nervous system that picks up subtle information. You sense moods, predict outcomes, and know things without knowing how you know them. The challenge is learning to trust it and protect your energy.",
+    full: "Psychic markers show up in people who have strong intuition, empathic abilities, or spiritual gifts. Neptune in the 12th or 1st, Moon in the 8th or 12th, Moon in Pisces or Scorpio. These aren't about crystal balls — they describe a sensitivity to atmosphere and mood. You may pick up on what's going on with people before anyone says it. The challenge is learning to trust it and protect your energy.",
     category: "markers",
   },
   {
     term: "Karmic Marker",
     short: "A placement suggesting unfinished lessons from the past. These areas of life feel heavy but offer the deepest growth.",
-    full: "Karmic markers point to areas where you carry extra weight — sometimes from family patterns, sometimes from experiences that shaped you before you had words for them. Saturn in the 12th or 4th, Pluto in the 12th — these placements feel like you came into this life with homework already assigned. The good news: working through karmic placements produces the most profound personal transformation. The depth you gain is unmatched.",
+    full: "Karmic markers point to areas where you carry extra weight — sometimes from family patterns, sometimes from experiences that shaped you before you had words for them. Saturn in the 12th, 4th or 1st, Pluto in the 12th — these placements feel like you came into this life with homework already assigned. The good news: working through karmic placements produces the most profound personal transformation. The depth you gain is unmatched.",
+    category: "markers",
+  },
+
+  {
+    term: "Healing Marker",
+    short: "A placement astrologers link with caretaking and a pull toward helping others feel better. It describes a theme in how you care for people, not medical skill or a health forecast.",
+    full: "Healing markers sit in the 6th house, the house of daily routines, work and service: the Moon, Neptune or Pluto in the 6th. Astrologers read them as a strong instinct to look after people, fix what's hurting and show up in practical ways. The growth edge is remembering that caring for others works best when you also take care of yourself, and that real health questions belong with a professional.",
+    category: "markers",
+  },
+  {
+    term: "Leadership Marker",
+    short: "A placement astrologers associate with taking charge, carrying authority, or being looked to when something needs deciding.",
+    full: "Leadership markers include the Sun or Pluto in the 1st house, Saturn or Mars in the 10th, Aries on the Midheaven, and Capricorn rising. They describe a style of stepping forward and being visible when it counts. Having one doesn't mean you'll be in charge of anything; it describes how authority tends to feel to you, and what you might want to grow into.",
+    category: "markers",
+  },
+  {
+    term: "Creativity Marker",
+    short: "A placement astrologers link with self-expression, making things, and play.",
+    full: "Creativity markers sit mostly in the 5th house, the house of creativity, romance and fun: the Sun, Moon, Venus or Neptune in the 5th. Venus in Pisces is also on the list. They point to a need to express yourself and make things for the joy of it, whatever form that takes for you.",
     category: "markers",
   },
 
@@ -135,11 +154,23 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     term: "10th House",
     short: "The house of career, public image, and legacy. What you're known for and how you contribute to the world.",
-    full: "The 10th house is your public face — your career, your reputation, your legacy. The sign on the cusp (your Midheaven) describes your professional style and what you're meant to contribute. Planets here get amplified publicly. Whatever sits in your 10th house, the world will see it.",
+    full: "The 10th house is your public face — your career, your reputation, your legacy. In Placidus houses (Mapped's default for Western charts) it begins at the Midheaven, the point at the top of the wheel labeled MC; in whole-sign houses the Midheaven can fall in the 9th, 10th or 11th instead. The Midheaven's sign describes your professional style and what you're drawn to contribute. Planets here get amplified publicly. Whatever sits in your 10th house, the world will see it.",
     category: "houses",
   },
 
   // ─── CHART FEATURES ───
+  {
+    term: "Orb",
+    short: "How far two planets are from an exact angle, in degrees. A 1° orb means the aspect is almost exact; the smaller the number, the stronger astrologers consider the connection.",
+    full: "Aspects are rarely exact. The orb is the gap between the actual angle and the perfect one. If your Sun is at 10° Aries and your Moon is at 13° Leo, they're 123° apart, which is a trine (120°) with a 3° orb. Mapped counts an aspect when it falls within 8° for conjunctions and oppositions, 7° for trines and squares, and 5° for sextiles. Other apps use slightly different limits, which is the most common reason two apps disagree about whether an aspect exists.",
+    category: "chart-features",
+  },
+  {
+    term: "Chart System",
+    short: "The settings your chart is calculated with: the zodiac (Tropical is the Western zodiac; Sidereal is the Vedic one), the house system that divides the wheel into 12 houses (Placidus, Whole Sign and so on), and which version of the lunar nodes is used (True or Mean). You can change them under Zodiac System on your Account page.",
+    full: "Astrologers don't all calculate charts the same way, so Mapped shows which settings yours uses. The zodiac: Tropical, the Western standard, ties the signs to the seasons; Sidereal, used in Vedic astrology, ties them to the constellations and sits about 24° behind, so most placements move back one sign. The ayanamsa is the exact size of that offset. The house system: Placidus (Mapped's default for Western charts) divides the wheel by time; Whole Sign makes each sign one house; Porphyry is used where Placidus can't be drawn, near the poles. The nodes: the True Node follows the Moon's actual path and the Mean Node smooths it into an average; they're usually within a degree or two of each other. If another app shows a different chart for you, a different setting here is the usual reason.",
+    category: "chart-features",
+  },
   {
     term: "Stellium",
     short: "Three or more planets clustered in the same sign or house. It concentrates a massive amount of energy in one area of your life.",
