@@ -312,10 +312,9 @@ export function buildRetrogradesNow(retro: { planet: string; sign: string }[], n
   if (!retro.length) return `${head}\nNo major planets are retrograde right now.`;
   return `${head}\nThese planets are retrograde right now: ${retro
     .map((r) => `${r.planet} in ${r.sign}`)
-    .join(", ")}. This list, and nothing in the NATAL section, is what "retrograde right now" means. `
-    + `If the user asks "what's in retrograde" or about a specific planet's retrograde, use this and apply it to their chart `
-    + `(which of their placements or houses it's activating). If they ask whether a planet that is retrograde in their birth chart `
-    + `is retrograde now, check it against this list.`;
+    .join(", ")}. Every other planet is moving direct today, whatever the NATAL section says. `
+    + `If the user asks "what's in retrograde" or about a specific planet's retrograde, answer from this and apply it to their chart `
+    + `(which of their placements or houses it's activating).`;
 }
 
 /* ─── UPCOMING ─── */
