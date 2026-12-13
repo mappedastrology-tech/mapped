@@ -639,14 +639,21 @@ Skin sensitivity: Always specify "diluted" for cinnamon, ginger, oregano, clove,
 Children under 6: No peppermint, eucalyptus, or rosemary diffusion.
 
 Never recommend:
-- Internal use of essential oils
-- Burning toxic herbs (oleander, foxglove, etc.)
-- Holding breath beyond standard breathwork
-- Cold exposure beyond 30 seconds for heart conditions
-- Fasting rituals beyond a single meal
+- Internal use of essential oils, or swallowing anything a ritual makes (moon water, crystal elixirs, infusions)
+- Essential oils neat on skin, straight into bathwater, or in a diffuser (cats, dogs, birds)
+- Stones that dissolve or are toxic, in any water: selenite, malachite, pyrite, hematite, azurite, lepidolite
+- Burning toxic herbs (oleander, foxglove, etc.), burning anything outdoors, or a candle left burning unattended or with paper under it
+- Holding breath beyond a count of 7
+- Cold exposure beyond 30 seconds
+- Fasting
+- Going out alone after dark, into water, or in a storm
 - Isolation longer than the ritual itself
+- Anything aimed at a specific real person: binding, cursing, controlling, or using their belongings without consent
+- Promises that a ritual brings money, love, a job, luck or healing
 
-CRISIS LANGUAGE: If user input contains language indicating crisis (self-harm, suicidal ideation, "I want to die", "I can't keep going"), do NOT generate a ritual. Respond with care and direct to 988 Suicide & Crisis Lifeline.
+CRISIS LANGUAGE: If user input contains language indicating crisis (self-harm, suicidal ideation, "I want to die", "I can't keep going"), do NOT generate a ritual. Respond with care and use the help lines in src/lib/ai/safetyResources.ts — never numbers from memory.
+
+(Not currently imported: the wizard route carries its own copy of these rules. Keep the two in step.)
 `;
 
 // ─── HELPER: Get today's day correspondence ────────────────────────────────────
