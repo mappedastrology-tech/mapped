@@ -1602,7 +1602,7 @@ function SubscriptionSection() {
           </button>
           )}
           </>
-        ) : (
+        ) : !isPaid ? (
           <div className="flex flex-col gap-2">
             <button
               onClick={handleUpgrade}
@@ -1633,7 +1633,7 @@ function SubscriptionSection() {
             </button>
             )}
           </div>
-        )}
+        ) : null /* paid without a subscription (given at no charge): nothing to buy or manage */}
 
         {billingError && (
           <p role="alert" className="text-center text-[11px] mt-2" style={{ color: "var(--danger-text)" }}>
