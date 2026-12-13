@@ -36,6 +36,7 @@ import ChartInsightsPanel from "@/components/ChartInsightsPanel";
 import VedicChartPanel from "@/components/VedicChartPanel";
 import type { VedicDetails } from "@/lib/astro/vedic/vedicChart";
 import { chartCalcParams, chartSystemFromRow, chartSystemLabel, type ChartSystem } from "@/lib/astro/vedic/system";
+import { HOUSE_SYSTEM_LABELS } from "@/lib/astro/vedic/houses";
 import { applyBirthTimezone, chartColumns, fetchBirthTimezone, systemColumns, writeWithOptionalColumns } from "@/lib/chartSystemSync";
 import { isResolvedZone, type BirthOffset } from "@/lib/astro/birthTimezone";
 import BirthTimezoneLine from "@/components/BirthTimezoneLine";
@@ -1153,6 +1154,18 @@ function getAspectInterpretation(p1: string, p2: string, aspect: string): string
 }
 
 
+/** Plain words for the chart-settings line (the glossary has no entries for these). */
+function chartSettingsExplanation(sys: ChartSystem): string {
+  const zodiac = sys.zodiacSystem === "sidereal"
+    ? "Sidereal means the signs are measured against the stars, as in Vedic astrology."
+    : "Tropical means the signs are measured from the seasons, which is the standard in Western astrology.";
+  const houses = `${HOUSE_SYSTEM_LABELS[sys.houseSystem]} is the method used to divide your chart into its 12 houses.`;
+  const nodes = sys.nodeType === "true"
+    ? "True node means the Moon's nodes are shown at their exact daily position."
+    : "Mean node means the Moon's nodes are shown at their average position, which moves smoothly.";
+  return `${zodiac} ${houses} ${nodes} You can change these in your account settings.`;
+}
+
 function elementBg(sign: string): string {
   if (["Ari", "Leo", "Sag"].includes(sign)) return "bg-terracotta/15 border-terracotta/25";
   if (["Tau", "Vir", "Cap"].includes(sign)) return "bg-sage/15 border-sage/25";
@@ -1563,11 +1576,6 @@ export default function YouTab() {
         {chartData.polarFallback && !unknownTime && (
           <p className="text-[10.5px] mt-0.5 leading-snug" style={{ color: "var(--foreground-faint)" }}>
             Placidus houses can&rsquo;t be drawn this far north or south, so your houses use Porphyry.
-          </p>
-        )}
-        {chartData.system && (
-          <p className="text-[9px] tracking-[0.2em] uppercase font-semibold mt-1.5" style={{ color: "var(--foreground-faint)" }}>
-            {chartSystemLabel(chartData.system)}
           </p>
         )}
         <button
@@ -2496,6 +2504,15 @@ export default function YouTab() {
       })()}
 
       </>)}
+
+      {/* Chart settings — kept quiet at the foot of the page. The terms mean
+          little to someone new, so the tip explains each one. */}
+      {chartData.system && (
+        <div className="flex items-center justify-center gap-1.5 mt-2 text-[11px]" style={{ color: "var(--foreground-faint)" }}>
+          <span>Chart settings: {chartSystemLabel(chartData.system)}</span>
+          <InfoTip term="Chart settings" explanation={chartSettingsExplanation(chartData.system)} />
+        </div>
+      )}
 
       <div className="h-8" />
       </div>{/* ── end desktop right column ── */}

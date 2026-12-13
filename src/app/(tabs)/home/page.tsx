@@ -843,7 +843,7 @@ export default function HomeTab() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.2em] font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>
-                    {moon.illumination}% illuminated · {planetaryDay.planet}&apos;s day
+                    {moon.illumination}% illuminated · {planetaryDay.day} belongs to {planetaryDay.planet === "Sun" || planetaryDay.planet === "Moon" ? `the ${planetaryDay.planet}` : planetaryDay.planet}
                   </p>
                   <p className="text-[20px] font-medium mt-1" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>
                     {moon.emoji} {moon.label}
@@ -1703,8 +1703,8 @@ export default function HomeTab() {
                 <span className="text-[16px]">{PLANET_GLYPH[planetaryDay.planet] ?? "✦︎"}</span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Planetary Day</p>
-                <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{planetaryDay.planet}&apos;s Day</p>
+                <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Today&apos;s planet</p>
+                <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{planetaryDay.day} belongs to {planetaryDay.planet === "Sun" || planetaryDay.planet === "Moon" ? `the ${planetaryDay.planet}` : planetaryDay.planet}</p>
                 <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{planetaryDay.energy}</p>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === "planetary-day" ? "rotate(90deg)" : "none" }}>
@@ -1716,6 +1716,9 @@ export default function HomeTab() {
               return (
                 <div className="px-4 pb-4 space-y-3">
                   <div className="h-px" style={{ backgroundColor: "var(--border-card)" }} />
+                  <p className="text-[12px] leading-relaxed" style={{ color: "var(--foreground-on-card-muted)" }}>
+                    In an old tradition, each day of the week belongs to one planet. Today belongs to {planetaryDay.planet === "Sun" || planetaryDay.planet === "Moon" ? `the ${planetaryDay.planet}` : planetaryDay.planet}, so its themes set the tone for the day.
+                  </p>
                   <p className="text-[12px] italic" style={{ color: "var(--foreground-on-card-muted)" }}>{ctx.vedicName}</p>
                   <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{ctx.planetMeaning}</p>
                   <div className="rounded-xl p-3" style={{ backgroundColor: "var(--background-card-hover)" }}>
@@ -1807,9 +1810,9 @@ export default function HomeTab() {
                 <span className="text-[16px]" style={{ color: "#f0e6d2" }}>{"✦︎"}</span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Nakshatra</p>
+                <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>The Moon&apos;s star (nakshatra)</p>
                 <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{nakshatra.name}</p>
-                <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{nakshatra.quality}</p>
+                <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>The star group the Moon is passing through today</p>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === "nakshatra" ? "rotate(90deg)" : "none" }}>
                 <polyline points="9 18 15 12 9 6" />
@@ -1818,6 +1821,9 @@ export default function HomeTab() {
             {openFolder === "nakshatra" && (
               <div className="px-4 pb-4 space-y-3">
                 <div className="h-px" style={{ backgroundColor: "var(--border-card)" }} />
+                <p className="text-[12px] leading-relaxed" style={{ color: "var(--foreground-on-card-muted)" }}>
+                  Vedic astrology divides the sky into 27 star groups called nakshatras, and the Moon passes through one about every day. Each has a guiding deity and a mood that astrologers read as the tone of the day.
+                </p>
                 <p className="text-[12px] italic" style={{ color: "var(--foreground-on-card-muted)" }}>{nakshatra.quality} energy · {capitalize(nakshatra.element)} element</p>
                 <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{nakshatra.brief}</p>
                 <div className="grid grid-cols-2 gap-2">
@@ -1831,9 +1837,6 @@ export default function HomeTab() {
                   </div>
                 </div>
                 <PanchangGrid at={today} tone="card" />
-                <p className="text-[11px] italic leading-relaxed" style={{ color: "var(--foreground-on-card-faint)" }}>
-                  Nakshatras are the 27 lunar mansions of Vedic astrology — slices of sky the Moon passes through. Each has a ruling deity that colors the day&apos;s energy.
-                </p>
               </div>
             )}
           </div>
