@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * NightSky — the "Your Map" landing for the Maps tab.
+ * NightSky — the "Your Connections" landing for the Connections tab (/maps).
  *
  * The people in your orbit are grouped into labelled constellations (Partner,
  * Origin Family, Friends) of stars around a central "You", over the app's
@@ -362,7 +362,7 @@ export default function NightSky({
           <span style={{ fontFamily: "var(--font-ui)", fontSize: 9, letterSpacing: ".24em", textTransform: "uppercase", color: "#9a8662", fontWeight: 600 }}>The people in your orbit</span>
           <span style={{ width: 18, height: 1, background: "rgba(201,169,97,.5)" }} />
         </div>
-        <h1 style={{ fontFamily: "var(--font-display)", fontSize: 27, fontWeight: 600, margin: 0, color: "#f0e6d2" }}>Your Map</h1>
+        <h1 style={{ fontFamily: "var(--font-display)", fontSize: 27, fontWeight: 600, margin: 0, color: "#f0e6d2" }}>Your Connections</h1>
       </div>
 
       {/* Draggable / pinch-zoom sky */}

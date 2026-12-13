@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveOrShareFile } from "@/lib/saveFile";
+import { supabase } from "@/lib/supabase";
+import { chosenNameOf } from "@/lib/chosenName";
 import type { CertificateRecord } from "@/lib/learn/types";
 
 /** A shareable, downloadable Certificate of Completion (honestly framed). */
@@ -9,6 +11,19 @@ export default function Certificate({ cert }: { cert: CertificateRecord }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The learner's first name, when they gave Mapped one (the same name Home
+  // greets them by). The certificate named nobody before.
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        const chosen = chosenNameOf(session?.user);
+        if (alive && chosen) setName(chosen.split(/\s+/)[0]);
+      })
+      .catch(() => { /* no name, no line */ });
+    return () => { alive = false; };
+  }, []);
 
   const dateStr = new Date(cert.issuedAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
 
@@ -65,7 +80,15 @@ export default function Certificate({ cert }: { cert: CertificateRecord }) {
           </div>
         </div>
 
-        <p className="text-[12px]" style={{ color: "rgba(240,230,210,0.7)" }}>This certifies the completion of</p>
+        {name ? (
+          <>
+            <p className="text-[12px]" style={{ color: "rgba(240,230,210,0.7)" }}>This certifies that</p>
+            <p className="text-[24px] my-1.5 leading-tight" style={{ color: "#f0e6d2", fontFamily: "var(--font-serif-lib)", fontStyle: "italic" }}>{name}</p>
+            <p className="text-[12px]" style={{ color: "rgba(240,230,210,0.7)" }}>has completed</p>
+          </>
+        ) : (
+          <p className="text-[12px]" style={{ color: "rgba(240,230,210,0.7)" }}>This certifies the completion of</p>
+        )}
         <p className="text-[20px] font-semibold my-2 leading-tight" style={{ color: "#f0e6d2", fontFamily: "var(--font-serif-lib)" }}>{cert.courseTitle}</p>
         <div className="flex items-center justify-center gap-2 my-3" aria-hidden="true">
           <span className="h-px w-8" style={{ backgroundColor: "rgba(201,169,97,0.4)" }} />

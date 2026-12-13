@@ -3,7 +3,8 @@
 /**
  * TopBar — appears at the top of every main tab screen.
  * Shows a hamburger menu on the left and the Mapped logo centered/right.
- * The menu drawer slides in from the left with: Journal, Store, Account Settings.
+ * The menu drawer slides in from the left: Learn, Library, Journal, Rituals,
+ * Account, and a "More systems" group (palmistry, Human Design, numerology).
  */
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -13,6 +14,16 @@ import Logo from "@/components/Logo";
 import { supabase } from "@/lib/supabase";
 import { fetchSetting } from "@/lib/syncedSettings";
 
+/**
+ * The drawer, shortened.
+ *
+ * It used to list eight destinations in one column on top of the six tabs,
+ * and in a user panel the people newest to astrology found fourteen places to
+ * go too many. Nothing was removed: the systems beyond astrology and tarot
+ * (palmistry, Human Design, numerology) sit under one "More systems" row that
+ * opens in place. The labels match the desktop site: Learn is the courses,
+ * Library is the look-up reference, Rituals is /learn.
+ */
 const MENU_ITEMS = [
   {
     label: "Learn",
@@ -62,6 +73,21 @@ const MENU_ITEMS = [
     description: "Daily rituals & moon work",
   },
   {
+    label: "Account",
+    href: "/account",
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M20 21a8 8 0 1 0-16 0" />
+      </svg>
+    ),
+    description: "Settings & profile",
+  },
+];
+
+const MORE_SYSTEMS = [
+  {
     label: "Palmistry",
     href: "/palmistry",
     icon: (
@@ -102,18 +128,6 @@ const MENU_ITEMS = [
     ),
     description: "Your life path & core numbers",
   },
-  {
-    label: "Account",
-    href: "/account",
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="12" cy="8" r="4" />
-        <path d="M20 21a8 8 0 1 0-16 0" />
-      </svg>
-    ),
-    description: "Settings & profile",
-  },
 ];
 
 export default function TopBar() {
@@ -121,11 +135,16 @@ export default function TopBar() {
   const pathname = usePathname();
   // Highlight only the most specific menu item, so /library/reference lights up
   // "Library" — not also "Learn" (which lives at the shorter /library prefix).
-  const activeHref = MENU_ITEMS
+  const activeHref = [...MENU_ITEMS, ...MORE_SYSTEMS]
     .map((i) => i.href)
     .filter((h) => pathname === h || pathname.startsWith(h + "/"))
     .sort((a, b) => b.length - a.length)[0] ?? "";
   const drawerRef = useRef<HTMLDivElement>(null);
+  // Open by default only when the page you are on lives inside it, so the
+  // current page is never hidden behind a closed group.
+  const inMoreSystems = MORE_SYSTEMS.some((i) => i.href === activeHref);
+  const [systemsToggled, setSystemsToggled] = useState(false);
+  const systemsOpen = inMoreSystems ? !systemsToggled : systemsToggled;
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   // Profile photo (base64 in localStorage) — kept in sync with the profile page.
@@ -180,18 +199,23 @@ export default function TopBar() {
     if (!menuOpen) return;
     const dialog = drawerRef.current;
     if (!dialog) return;
-    const focusable = dialog.querySelectorAll<HTMLElement>(
+    // Re-queried on every Tab: opening "More systems" adds links after what
+    // was the last focusable element, and a list captured once would wrap
+    // focus back to the top before reaching them.
+    const focusables = () => dialog.querySelectorAll<HTMLElement>(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
     );
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
+    const first = focusables()[0];
     const trap = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { closeMenu(); return; }
       if (e.key !== 'Tab') return;
+      const list = focusables();
+      const head = list[0];
+      const last = list[list.length - 1];
       if (e.shiftKey) {
-        if (document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        if (document.activeElement === head) { e.preventDefault(); last?.focus(); }
       } else {
-        if (document.activeElement === last) { e.preventDefault(); first?.focus(); }
+        if (document.activeElement === last) { e.preventDefault(); head?.focus(); }
       }
     };
     first?.focus();
@@ -321,29 +345,40 @@ export default function TopBar() {
             </div>
 
             {/* Menu items */}
-            <nav className="flex-1 px-3 py-4" aria-label="Site navigation">
-              {MENU_ITEMS.map((item) => {
-                const isActive = item.href === activeHref;
-                return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className={`flex items-center gap-3.5 px-3 py-3.5 rounded-xl transition-colors
-                               ${isActive
-                                 ? "bg-terracotta/10 text-terracotta"
-                                 : "text-secondary hover:bg-foreground/5 active:bg-foreground/8"
-                               }`}
-                  >
-                    {item.icon}
-                    <div>
-                      <p className="text-[14px] font-medium">{item.label}</p>
-                      <p className={`text-[11px] ${isActive ? "text-terracotta/50" : "text-muted"}`}>
-                        {item.description}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
+            <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-4" aria-label="Site navigation">
+              {MENU_ITEMS.map((item) => (
+                <DrawerLink key={item.label} item={item} active={item.href === activeHref} />
+              ))}
+
+              {/* More systems — one row, opens in place. */}
+              <button
+                type="button"
+                onClick={() => setSystemsToggled((o) => !o)}
+                aria-expanded={systemsOpen}
+                aria-controls="drawer-more-systems"
+                className="w-full flex items-center gap-3.5 px-3 py-3.5 rounded-xl text-secondary hover:bg-foreground/5 active:bg-foreground/8 transition-colors text-left"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
+                </svg>
+                <div className="flex-1">
+                  <p className="text-[14px] font-medium">More systems</p>
+                  <p className="text-[11px] text-muted">Palmistry, Human Design &amp; numerology</p>
+                </div>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                     style={{ transform: systemsOpen ? "rotate(90deg)" : undefined, transition: "transform 150ms" }}>
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </button>
+              {systemsOpen && (
+                <div id="drawer-more-systems" className="pl-4">
+                  {MORE_SYSTEMS.map((item) => (
+                    <DrawerLink key={item.label} item={item} active={item.href === activeHref} />
+                  ))}
+                </div>
+              )}
             </nav>
 
             {/* Footer */}
@@ -354,5 +389,29 @@ export default function TopBar() {
         </>
       )}
     </>
+  );
+}
+
+type MenuItem = (typeof MENU_ITEMS)[number];
+
+function DrawerLink({ item, active }: { item: MenuItem; active: boolean }) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={`flex items-center gap-3.5 px-3 py-3.5 rounded-xl transition-colors
+                 ${active
+                   ? "bg-terracotta/10 text-terracotta"
+                   : "text-secondary hover:bg-foreground/5 active:bg-foreground/8"
+                 }`}
+    >
+      {item.icon}
+      <div>
+        <p className="text-[14px] font-medium">{item.label}</p>
+        <p className={`text-[11px] ${active ? "text-terracotta/50" : "text-muted"}`}>
+          {item.description}
+        </p>
+      </div>
+    </Link>
   );
 }

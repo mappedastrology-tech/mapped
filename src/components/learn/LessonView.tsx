@@ -19,8 +19,6 @@ import { LessonProgressHeader, LessonTitle, PrimaryPill, InfoPanel } from "./Les
 import LessonBlocks from "./LessonBlocks";
 import Quiz from "./Quiz";
 
-const INTERACTIVE = new Set(["sort", "flip", "match", "explore", "annotated"]);
-
 export default function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -61,11 +59,6 @@ export default function LessonView({ courseId, lessonId }: { courseId: string; l
 
   const ctx = lessonContext(course, lessonId);
   const accent = domainAccent(course.domain);
-
-  // Teaching content stays in the body; any interactive activity becomes a
-  // question inside the quiz (after the multiple-choice ones).
-  const bodyBlocks = lesson.blocks.filter((b) => !INTERACTIVE.has(b.kind));
-  const activities = lesson.blocks.filter((b) => INTERACTIVE.has(b.kind));
 
   async function handleQuizComplete(
     score: QuizScore,
@@ -119,13 +112,16 @@ export default function LessonView({ courseId, lessonId }: { courseId: string; l
 
         <div style={{ height: 20 }} />
 
-        {/* Lesson body (teaching only) */}
-        <LessonBlocks blocks={bodyBlocks} />
+        {/* Lesson body, in authored order. The hands-on blocks (sort, match,
+            flip, explore, diagram) stay where they are written: they teach the
+            idea at that point. They used to be lifted out and tacked onto the
+            end of the quiz as unscored "questions". */}
+        <LessonBlocks blocks={lesson.blocks} />
 
-        {/* Quiz — multiple-choice questions, then the interactive activity as the last question(s) */}
+        {/* Quiz — just the questions */}
         <div className="mt-8">
           <p className="uppercase mb-3" style={{ fontFamily: "var(--font-body)", fontSize: 10, fontWeight: 700, letterSpacing: "0.18em", color: "var(--lib-muted)" }}>Check your understanding</p>
-          <Quiz questions={lesson.quiz} activities={activities} onComplete={handleQuizComplete} retry />
+          <Quiz questions={lesson.quiz} onComplete={handleQuizComplete} retry />
         </div>
 
         {/* Continue */}
@@ -134,7 +130,7 @@ export default function LessonView({ courseId, lessonId }: { courseId: string; l
             {summary ? (
               <LessonComplete summary={summary} achievements={fresh} accent={accent} />
             ) : (
-              <div className="self-center mb-1 px-3 py-1.5 rounded-full text-[12px] font-semibold" style={{ backgroundColor: "var(--tag-green-bg)", color: "var(--sage-light)" }}>
+              <div className="self-center mb-1 px-3 py-1.5 rounded-full text-[12px] font-semibold" style={{ backgroundColor: "var(--lib-right-bg)", color: "var(--correct)" }}>
                 ✦ Lesson complete
               </div>
             )}

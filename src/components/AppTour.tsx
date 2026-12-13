@@ -26,7 +26,7 @@ const TOUR_STEPS = [
   },
   {
     route: "/maps",
-    title: "Your map",
+    title: "Your connections",
     description: "Add the people in your life — partner, family, friends — and see how your charts connect. Plus your astrocartography world map showing which places activate different energies for you.",
     position: "bottom" as const,
   },

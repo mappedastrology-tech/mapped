@@ -14,7 +14,8 @@ import WebShell, { useWebTheme } from "./WebShell";
 import { supabase } from "@/lib/supabase";
 import { getTarotHistoryKey } from "@/lib/completionSync";
 import { ORACLE_DECKS } from "@/lib/oracleDecks";
-import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE } from "@/lib/tarot";
+import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE, TAROT_REFLECTION_NOTE } from "@/lib/tarot";
+import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
 
 const LABELS = ["Where you've been", "Where you are", "Where you're headed"];
 
@@ -155,6 +156,11 @@ export default function WebTarot() {
           <p style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>Drag a card from the deck into each place in the spread. Past, present, and where you&rsquo;re headed — read in plain language.</p>
         </div>
 
+        {/* The free-deck pick, moved here from onboarding. Shows once. */}
+        <div style={{ maxWidth: 760, margin: "0 auto" }}>
+          <FreeDeckPrompt />
+        </div>
+
         {/* deck selector — classic tarot + oracle decks */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", margin: "0 auto 30px" }}>
           {WEB_DECKS.map((d) => {
@@ -254,6 +260,7 @@ export default function WebTarot() {
                 </div>
               ))}
             </div>
+            <p style={{ fontSize: 12, lineHeight: 1.5, color: "var(--muted)", margin: "20px 0 0", textAlign: "center" }}>{TAROT_REFLECTION_NOTE}</p>
           </div>
         )}
 

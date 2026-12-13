@@ -17,7 +17,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getTarotHistoryKey } from "@/lib/completionSync";
 import {
-  ALL_CARDS, SPREADS, ORACLE_DECKS, SUIT_INFO,
+  ALL_CARDS, SPREADS, ORACLE_DECKS, SUIT_INFO, TAROT_REFLECTION_NOTE,
   shuffleDeck, shuffleArray, drawCards, getCardImagePath, CARD_BACK_IMAGE,
   type TarotCard, type TarotSpread, type DrawnCard, type OracleDeck,
 } from "@/lib/tarot";
@@ -28,6 +28,7 @@ import DeckStore from "@/components/tarot/DeckStore";
 import { shareReadingAsImage } from "@/lib/shareCard";
 import Image from "next/image";
 import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
+import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
 
 /* ─── Types ─── */
 type View = "decks" | "spreads" | "intention" | "picking" | "spread-view" | "card-detail" | "freestyle-fan";
@@ -786,6 +787,13 @@ export default function TarotTab() {
             </button>
           ))}
         </div>
+
+        {/* The free-deck pick, moved here from onboarding. Shows once. */}
+        {deckTab === "my-decks" && (
+          <div className="mt-6">
+            <FreeDeckPrompt />
+          </div>
+        )}
 
         {deckTab === "store" && (
           <div className="mt-6">
@@ -1707,6 +1715,7 @@ export default function TarotTab() {
                 className="flex-1 py-3 rounded-full bg-foreground/5 border border-foreground/10 text-muted text-sm active:bg-foreground/10"
               >Reshuffle</button>
             </div>
+            <p className="text-muted text-[11px] text-center leading-relaxed">{TAROT_REFLECTION_NOTE}</p>
           </div>
         )}
       </main>

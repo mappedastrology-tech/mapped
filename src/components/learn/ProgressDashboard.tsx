@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { loadEngagement, type Engagement } from "@/lib/learn/engagement";
 import { evaluateAchievements } from "@/lib/learn/achievements";
 import { DAILY_GOALS, getGoalId, setDailyGoal } from "@/lib/learn/goals";
+import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
+import ActivityCalendar from "@/components/ActivityCalendar";
 import LibraryHeader from "./LibraryHeader";
 
 function GoalRing({ value, goal }: { value: number; goal: number }) {
@@ -16,7 +18,7 @@ function GoalRing({ value, goal }: { value: number; goal: number }) {
       <circle cx="42" cy="42" r={r} fill="none" stroke="var(--border)" strokeWidth="7" />
       <circle
         cx="42" cy="42" r={r} fill="none"
-        stroke={done ? "var(--sage)" : "var(--brass)"} strokeWidth="7" strokeLinecap="round"
+        stroke={done ? "var(--correct)" : "var(--brass)"} strokeWidth="7" strokeLinecap="round"
         strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform="rotate(-90 42 42)"
       />
       <text x="42" y="40" textAnchor="middle" fontSize="17" fontWeight="700" fill="var(--foreground)">{done ? "✓" : value}</text>
@@ -50,6 +52,8 @@ export default function ProgressDashboard() {
   const { stats, ctx } = eng;
   const achievements = evaluateAchievements(ctx);
   const maxWeek = Math.max(1, ...stats.weekly.map((w) => w.items));
+  const active = activeDaySet(stats.activeDays);
+  const monthDays = activeDaysThisMonth(active);
 
   return (
     <main className="min-h-screen lib-felt">
@@ -73,15 +77,18 @@ export default function ProgressDashboard() {
           <p className="text-[10px] mt-1" style={{ color: "rgba(240,230,210,0.6)" }}>{stats.xpForLevel - stats.xpIntoLevel} XP to level {stats.level + 1}</p>
         </div>
 
-        {/* Streak + daily goal */}
+        {/* This month + daily goal. The left card was a flame and a day
+            streak with "learn today to keep it"; it is now the days you
+            learned this month, as a count and a calendar. */}
         <div className="grid grid-cols-2 gap-3 mb-3">
           <div className="rounded-2xl p-4 flex flex-col justify-center" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-            <div className="flex items-center gap-2">
-              <span className="text-2xl" aria-hidden="true">{stats.streak > 0 ? "🔥" : "✨"}</span>
-              <span className="text-[28px] font-bold leading-none" style={{ color: "var(--foreground)", fontFamily: "var(--font-serif-lib)" }}>{stats.streak}</span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[28px] font-bold leading-none" style={{ color: "var(--foreground)", fontFamily: "var(--font-serif-lib)" }}>{monthDays}</span>
+              <span className="text-[11px]" style={{ color: "var(--foreground-secondary)" }}>{monthDays === 1 ? "day" : "days"} this month</span>
             </div>
-            <p className="text-[11px] mt-1" style={{ color: "var(--foreground-secondary)" }}>day streak{stats.atRisk && stats.streak > 0 ? " · learn today to keep it" : ""}</p>
-            {stats.longestStreak > stats.streak && <p className="text-[10px] mt-0.5" style={{ color: "var(--foreground-muted)" }}>best: {stats.longestStreak}</p>}
+            <div className="mt-2.5">
+              <ActivityCalendar active={active} dot={8} gap={4} label={`Learned on ${monthDays} ${monthDays === 1 ? "day" : "days"} this month`} />
+            </div>
           </div>
           <div className="rounded-2xl p-4 flex items-center gap-3" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
             <GoalRing value={stats.todayXp} goal={goal.xp} />
@@ -115,7 +122,7 @@ export default function ProgressDashboard() {
                 className="w-full rounded-md"
                 style={{
                   height: `${Math.max(6, (w.items / maxWeek) * 70)}px`,
-                  backgroundColor: w.isToday ? "var(--brass)" : w.items > 0 ? "var(--plum-light)" : "var(--border)",
+                  backgroundColor: w.isToday ? "var(--brass)" : w.items > 0 ? "var(--brass-dark)" : "var(--border)",
                 }}
                 title={`${w.items} this day`}
               />
