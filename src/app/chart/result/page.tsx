@@ -200,7 +200,7 @@ export default function ChartResult() {
           { label: "Sun", sign: bigThree.sun },
           { label: "Moon", sign: bigThree.moon },
           { label: "Rising", sign: bigThree.rising },
-        ].map(({ label, sign }) => (
+        ].filter(({ sign }) => !!sign).map(({ label, sign }) => (
           <div
             key={label}
             className={`flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full border text-sm font-medium ${elementBg(sign)}`}

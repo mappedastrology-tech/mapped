@@ -113,7 +113,7 @@ export default function Interpretations({ name, bigThree, onLoaded, signedIn }: 
 
         const data = await response.json();
         const got = data?.interpretations as InterpretationData | undefined;
-        if (!got?.sun || !got?.moon || !got?.rising) return showInHouseReading();
+        if (!got?.sun || !got?.moon || (bigThree.rising && !got?.rising)) return showInHouseReading();
         if (cancelled) return;
         setInterpretations(got);
         setByDolly(true);
@@ -175,7 +175,7 @@ export default function Interpretations({ name, bigThree, onLoaded, signedIn }: 
               </span>
               <div>
                 <span className={`text-${color} font-semibold text-sm`}>
-                  {label} in {SIGN_FULL[sign] || sign}
+                  {sign ? `${label} in ${SIGN_FULL[sign] || sign}` : `${label}: needs your birth time`}
                 </span>
               </div>
             </div>
@@ -191,7 +191,7 @@ export default function Interpretations({ name, bigThree, onLoaded, signedIn }: 
               </div>
             ) : interpretations ? (
               <p className="text-secondary text-sm leading-relaxed">
-                {interpretations[key]}
+                {interpretations[key] || composeBigThreeReading(bigThree)[key]}
               </p>
             ) : null}
           </div>
