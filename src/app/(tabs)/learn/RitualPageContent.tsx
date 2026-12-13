@@ -1228,6 +1228,9 @@ export default function RitualPageContent() {
     if (openRitual) { setOpenRitual(null); return; }
     setBrowsingCategory(false);
     setSearchQuery("");
+    // Otherwise the page's "All rituals" tile keeps counting the last
+    // intention and that tile stays highlighted.
+    setSelectedCategory(null);
   }, [openRitual]);
   useLayoutEffect(() => {
     const el = scrollParent(mainRef.current);

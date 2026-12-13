@@ -1422,7 +1422,7 @@ export default function TarotTab() {
                       <div className="flex items-start gap-3 p-4">
                         <div className="w-10 h-14 rounded-lg border border-sage/30 flex-shrink-0 overflow-hidden">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={oc.card.image} alt={oc.card.animal} className="w-full h-full object-cover" />
+                          <img src={oc.card.image} alt={oc.card.animal} className="w-full h-full object-cover" style={{ transform: oc.reversed ? "rotate(180deg)" : "none" }} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-muted text-[9px] uppercase tracking-[0.2em] font-bold mb-0.5">
