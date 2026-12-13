@@ -1966,7 +1966,7 @@ export default function YouTab() {
                       </div>
                       <div className="grid grid-cols-1 gap-3">
                         <div>
-                          <p className="text-secondary text-[11px] uppercase tracking-widest mb-1.5 font-semibold">The shadow</p>
+                          <p className="placement-card-text-secondary text-[11px] uppercase tracking-widest mb-1.5 font-semibold">The shadow</p>
                           <p className="placement-card-text-secondary text-sm leading-relaxed">{r.shadow}</p>
                         </div>
                         <div>
@@ -2025,7 +2025,7 @@ export default function YouTab() {
                       </div>
                       <div className="grid grid-cols-1 gap-3">
                         <div>
-                          <p className="text-secondary text-[11px] uppercase tracking-widest mb-1.5 font-semibold">The shadow</p>
+                          <p className="placement-card-text-secondary text-[11px] uppercase tracking-widest mb-1.5 font-semibold">The shadow</p>
                           <p className="placement-card-text-secondary text-sm leading-relaxed">{mc.shadow}</p>
                         </div>
                         <div>
@@ -2182,7 +2182,7 @@ export default function YouTab() {
                           <p className="placement-card-text-secondary text-sm leading-relaxed">{nd.comfort}</p>
                         </div>
                         <div className="mb-4">
-                          <p className="text-secondary text-[11px] uppercase tracking-widest mb-1.5 font-semibold">Patterns to notice</p>
+                          <p className="placement-card-text-secondary text-[11px] uppercase tracking-widest mb-1.5 font-semibold">Patterns to notice</p>
                           <p className="placement-card-text-secondary text-sm leading-relaxed">{nd.patterns}</p>
                         </div>
                         <div className="mb-4">
