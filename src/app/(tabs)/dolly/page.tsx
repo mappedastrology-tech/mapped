@@ -1903,7 +1903,9 @@ export default function DollyTab() {
               */}
               {/* Trial days left, or the plain end-of-trial state. */}
               <TrialNote onSeePlans={() => setShowPlans(true)} className="self-start" />
-              {tier === "free" && trial.state !== "ended" && (
+              {/* Only when TrialNote has nothing to say (e.g. the trial state
+                  has not resolved), so the two never repeat each other. */}
+              {tier === "free" && trial.state === "none" && (
                 <div
                   className="self-start flex flex-wrap items-center gap-x-2 gap-y-1"
                   style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--foreground-muted)" }}

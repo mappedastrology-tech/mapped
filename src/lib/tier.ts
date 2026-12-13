@@ -121,8 +121,12 @@ export function effectiveTier(
  *
  *   - "trial": nothing paid, nothing from a promo, and the seven days are not
  *     up yet. Shown as "Dolly: N days left in your trial".
- *   - "ended": nothing paid, nothing from a promo, and the trial is over, so
- *     the account is on Free — which has no Dolly (AI_TIER_MULTIPLIER.free is 0).
+ *   - "ended": nothing paid, nothing from a promo, the account was created
+ *     after the trial existed (TRIAL_STARTED_AT), and its trial is over, so it
+ *     is on Free — which has no Dolly (AI_TIER_MULTIPLIER.free is 0).
+ *   - "free": on Free, but the account is older than the trial itself, so it
+ *     never had one. Telling these people their trial "has ended" would be
+ *     untrue — they get a neutral line instead.
  *   - "none": they pay or hold a promo. Nothing to say.
  *
  * The paid and promo checks come first on purpose: someone who subscribes on
@@ -132,7 +136,23 @@ export function effectiveTier(
 export type TrialStatus =
   | { state: "trial"; daysLeft: number }
   | { state: "ended" }
+  | { state: "free" }
   | { state: "none" };
+
+/**
+ * When the opening trial first shipped: commit 78da57d, "Free horoscopes, a
+ * five-day trial, and one profile read per screen", 2026-09-22 18:50:26 UTC.
+ * (Seven days came two days later in 89ec0c9; both are a trial.) Found in
+ * GitHub's commit history for src/lib/tier.ts — the local clones start at a
+ * squashed root that already contains the trial, so `git log` cannot show it.
+ *
+ * Any account created at or after this instant had a trial. Earlier
+ * accounts — the friendly beta users among them — mostly never did, so they
+ * are not told one ended. (A few created in the five days before it got a
+ * partial trial retroactively, since the trial reads created_at; the neutral
+ * line is still true for them.)
+ */
+export const TRIAL_STARTED_AT = "2026-09-22T18:50:26Z";
 
 export function trialStatus(
   storedTier: string | null | undefined,
@@ -144,8 +164,27 @@ export function trialStatus(
   const promo = promoTier === "mid" || promoTier === "max";
   if (paid || promo) return { state: "none" };
   if (isTrialActive(createdAt, now)) return { state: "trial", daysLeft: trialDaysLeft(createdAt, now) };
-  if (createdAt && !Number.isNaN(new Date(createdAt).getTime())) return { state: "ended" };
-  return { state: "none" };
+  const created = createdAt ? new Date(createdAt).getTime() : NaN;
+  if (Number.isNaN(created)) return { state: "none" };
+  return created >= new Date(TRIAL_STARTED_AT).getTime() ? { state: "ended" } : { state: "free" };
+}
+
+/**
+ * The words TrialNote shows, each only where it is true: days left during a
+ * trial, "has ended" only for an account that had one, and a neutral line for
+ * accounts older than the trial. Null when there is nothing to say.
+ */
+export function trialNoteText(trial: TrialStatus): string | null {
+  switch (trial.state) {
+    case "trial":
+      return `Dolly: ${trial.daysLeft} ${trial.daysLeft === 1 ? "day" : "days"} left in your trial.`;
+    case "ended":
+      return "Your Mapped+ trial has ended. Free keeps your chart, transits, almanac, journal and learning. Dolly is part of Mapped+.";
+    case "free":
+      return "Dolly is part of Mapped+. Free keeps your chart, transits, almanac, journal and learning.";
+    default:
+      return null;
+  }
 }
 
 const TIER_RANK: Record<TierLevel, number> = { free: 0, mid: 1, max: 2 };

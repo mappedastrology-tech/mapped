@@ -24,7 +24,7 @@ import {
   type ChartContext,
 } from "../src/lib/dollyContext";
 import { dollyChartFromRow } from "../src/lib/dollyChart";
-import { TIERS, TRIAL_DAYS, FREE_PLAN_INCLUDES, trialStatus } from "../src/lib/tier";
+import { TIERS, TRIAL_DAYS, FREE_PLAN_INCLUDES, TRIAL_STARTED_AT, trialStatus, trialNoteText } from "../src/lib/tier";
 import { getMoonLongitude, getSunLongitude, nextMoonEventInstant } from "../src/lib/astro/currentSky";
 
 const SIGNS = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"];
@@ -216,4 +216,30 @@ test("trialStatus: trial, ended, and never for someone who pays or has a promo",
   assert.deepEqual(trialStatus("mid", twoDaysAgo, null, now), { state: "none" }, "subscribed on day two: no trial note");
   assert.deepEqual(trialStatus("free", monthAgo, "mid", now), { state: "none" }, "promo holders are not told their trial ended");
   assert.deepEqual(trialStatus("free", null, null, now), { state: "none" });
+});
+
+test("accounts older than the trial are never told their trial ended", () => {
+  const now = new Date("2026-12-13T12:00:00Z");
+  const cutoff = new Date(TRIAL_STARTED_AT).getTime();
+  const beta = new Date("2026-08-01T00:00:00Z").toISOString();
+  const justBefore = new Date(cutoff - 1000).toISOString();
+  const atCutoff = new Date(cutoff).toISOString();
+  const october = new Date("2026-10-15T00:00:00Z").toISOString();
+
+  assert.deepEqual(trialStatus("free", beta, null, now), { state: "free" });
+  assert.deepEqual(trialStatus(null, justBefore, null, now), { state: "free" });
+  assert.deepEqual(trialStatus("free", atCutoff, null, now), { state: "ended" });
+  assert.deepEqual(trialStatus("free", october, null, now), { state: "ended" });
+
+  assert.equal(
+    trialNoteText(trialStatus("free", beta, null, now)),
+    "Dolly is part of Mapped+. Free keeps your chart, transits, almanac, journal and learning.",
+  );
+  assert.doesNotMatch(trialNoteText(trialStatus("free", beta, null, now))!, /trial/i);
+  assert.equal(
+    trialNoteText(trialStatus("free", october, null, now)),
+    "Your Mapped+ trial has ended. Free keeps your chart, transits, almanac, journal and learning. Dolly is part of Mapped+.",
+  );
+  assert.equal(trialNoteText({ state: "trial", daysLeft: 1 }), "Dolly: 1 day left in your trial.");
+  assert.equal(trialNoteText({ state: "none" }), null);
 });

@@ -16,6 +16,7 @@
 
 import Link from "next/link";
 import { useTier } from "@/components/TierProvider";
+import { trialNoteText } from "@/lib/tier";
 
 interface TrialNoteProps {
   /** Opens the plans sheet in place. Without it, the link goes to /account. */
@@ -25,11 +26,11 @@ interface TrialNoteProps {
 
 export default function TrialNote({ onSeePlans, className }: TrialNoteProps) {
   const { trial, loading } = useTier();
-  if (loading || trial.state === "none") return null;
+  if (loading) return null;
 
-  const text = trial.state === "trial"
-    ? `Dolly: ${trial.daysLeft} ${trial.daysLeft === 1 ? "day" : "days"} left in your trial.`
-    : "Your Mapped+ trial has ended. Free keeps your chart, transits, almanac, journal and learning. Dolly is part of Mapped+.";
+  // Wording lives in lib/tier.ts (trialNoteText) so it is unit-tested.
+  const text = trialNoteText(trial);
+  if (!text) return null;
 
   // Vertical padding on an inline link widens the tap target without
   // changing the line height.
