@@ -542,7 +542,7 @@
   --border-accent: var(--brass);
 
   --tag-bg: #faf0e0;
-  --tag-text: var(--brass-dark);
+  --tag-text: var(--brass); /* 5.1:1 on --tag-bg; --brass-dark (#8a7030) was 4.2:1 */
   --tag-green-bg: #eef5e8;
   --tag-green-text: var(--sage);
 
