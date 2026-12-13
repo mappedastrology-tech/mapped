@@ -151,10 +151,10 @@ function pairDescription(p1: string, p2: string, aspect: string): string {
       sextile: "Your generation has an easier time blending tech-forward thinking with compassion when you're intentional about it.",
     },
     "Chiron+Venus": {
-      conjunction: "Love is where your biggest hurt lives. You might pick people who confirm your worst fears about yourself, or avoid vulnerability entirely because it costs too much.",
-      opposition: "You're drawn to people or things that trigger your oldest wound. The partner you can't stop thinking about is usually the one who pokes at something unresolved.",
-      trine: "Art, beauty, and genuine connection are how you heal. A good song, a kind gesture, or a moment of real intimacy can undo years of guardedness for you.",
-      square: "Relationships bring up old pain whether you want them to or not. You might push people away when they get close, or stay in bad situations too long because leaving feels worse.",
+      conjunction: "Love may be where your most tender spot lives. Some people with this aspect are drawn to people who confirm their worries about themselves, and others hold back from closeness because it feels risky.",
+      opposition: "You may be drawn to people who touch an old sore spot. Some people with this aspect notice that the partner they can't stop thinking about is the one who stirs up something unresolved.",
+      trine: "Art, beauty and real connection can do a lot for you. A good song, a kind gesture or a moment of closeness can help you relax a guard you have carried for a long time.",
+      square: "Relationships can bring up old feelings. Some people with this aspect pull away when someone gets close, and others stay in a situation longer than they want to because leaving feels harder.",
       sextile: "Love can be genuinely healing for you, but only when you choose people who are safe enough to be vulnerable with. It doesn't happen by accident.",
     },
     "Mars+Venus": {
@@ -172,7 +172,7 @@ function pairDescription(p1: string, p2: string, aspect: string): string {
       conjunction: "You have incredible endurance but you feel blocked a lot. It's like driving with the parking brake on — all that power, held back. When you finally let it go, you're unstoppable.",
       opposition: "You alternate between forcing things and giving up. The middle ground — steady, patient effort — is what works best but feels hardest.",
       trine: "You're naturally disciplined about effort. You can train for months, grind through tedious work, and still show up the next day. Other people burn out where you keep going.",
-      square: "You feel frustrated constantly — like everything takes twice as long as it should. Authority figures push your buttons. But this friction builds real toughness over time.",
+      square: "Things may sometimes feel like they take twice as long as they should, and authority can be a sore point. That friction can also build real toughness over time.",
       sextile: "You work best with structure. Give yourself deadlines, routines, and clear goals and your energy flows. Without them you feel scattered.",
     },
     "Jupiter+Sun": {
@@ -183,7 +183,7 @@ function pairDescription(p1: string, p2: string, aspect: string): string {
       sextile: "Opportunities come when you actively put yourself out there. You have to show up for the luck to find you, but when you do, things tend to expand.",
     },
     "Moon+Saturn": {
-      conjunction: "You learned early that feelings weren't always welcome. You're probably the one who holds it together while everyone else falls apart — but it costs you.",
+      conjunction: "You may be the one who holds things together when others fall apart. Some people with this aspect learned to keep their feelings to themselves, and it helps to make room for them on purpose.",
       opposition: "You feel guilty about your own needs. Taking a sick day, asking for help, crying in front of someone — it all feels like weakness, even though it isn't.",
       trine: "You handle hard times better than most. While others spiral, you get quiet and figure it out. People trust you in a crisis because you're steady.",
       square: "You suppress your feelings until they come out sideways — as control, criticism, or withdrawing. Learning to say 'I need something' is your ongoing edge.",
@@ -214,7 +214,7 @@ function pairDescription(p1: string, p2: string, aspect: string): string {
       conjunction: "When you commit to something, your intensity is almost scary. You don't half-do anything. This makes you incredibly effective but can intimidate people around you.",
       opposition: "You clash with authority or anyone who tries to control you. Power struggles at work, with family, in relationships — they keep showing up until you find a healthier way to handle them.",
       trine: "You can endure things that would break most people. Long-haul projects, grueling physical challenges, emotional endurance — you have reserves others don't.",
-      square: "Rage lives closer to the surface than you'd like. You may not show it, but when you finally blow up, it surprises everyone including you.",
+      square: "Anger may build up quietly for you. Some people with this aspect hold it in until it comes out all at once, so finding regular, safe ways to release it can help.",
       sextile: "Your intensity is an asset when channeled deliberately. High-stakes situations, competitive environments, and difficult projects actually bring out your best.",
     },
     "Neptune+Sun": {
@@ -232,9 +232,9 @@ function pairDescription(p1: string, p2: string, aspect: string): string {
       sextile: "Your intuition works well when you pair it with something grounding — a walk, a journal entry, a conversation with someone practical.",
     },
     "Saturn+Sun": {
-      conjunction: "You had to grow up fast. You might have been the responsible kid, the one who held things together. You're capable as hell but you rarely feel like it's enough.",
+      conjunction: "You tend to take responsibility seriously. Some people with this aspect took on a lot from an early age, and many are very capable while still wondering whether they have done enough.",
       opposition: "You want to be taken seriously but feel like the rules are stacked against you. Authority figures are either mentors or obstacles — rarely neutral.",
-      trine: "You build things that last. Your work ethic is quiet and steady, and by 40 you'll have something to show for all those years of showing up.",
+      trine: "You tend to build things that last. Your work ethic is quiet and steady, and the results tend to add up over the years.",
       square: "You're your own harshest critic. No matter what you accomplish, there's a voice that says it should have been more, sooner, better. That voice is lying.",
       sextile: "Discipline and ambition serve you when you use them consciously, but you have to actively choose rest too. You're not a machine, even if you sometimes try to be.",
     },
@@ -253,24 +253,24 @@ function pairDescription(p1: string, p2: string, aspect: string): string {
       sextile: "Generosity pays off for you when it's deliberate. Random acts of kindness, thoughtful gifts, hosting friends — putting love into action brings it back to you.",
     },
     "Chiron+Sun": {
-      conjunction: "Your wound is visible — it's part of how people know you. You might be the person who overcame something hard and now others come to you because they can tell you've been there.",
-      opposition: "You attract situations that poke at your oldest insecurity. Jobs, people, and challenges keep circling back to the same sore spot until you deal with it.",
-      trine: "Your pain made you wise. Not in a 'suffering is good' way, but in a real way — you understand something about life that people who've had it easy just don't.",
-      square: "Your wound and your ambitions keep colliding. You'll be about to level up and then the old story kicks in — 'who am I to do this?' It's the wall you have to keep climbing.",
-      sextile: "Healing happens through conscious effort — therapy, honest reflection, creative work that processes what you've been through.",
+      conjunction: "Your tender spot may be part of how people know you. Some people with this aspect have come through something hard, and others come to them because they can tell.",
+      opposition: "Some people with this aspect notice that jobs, people and challenges keep returning to the same sore spot. Each round can be a chance to handle it a little differently.",
+      trine: "What you have been through can give you real understanding. You may notice things about life that people with an easier road have not had to learn.",
+      square: "A tender spot and your ambitions can rub against each other. Some people with this aspect notice a voice asking 'who am I to do this?' right when they are about to take a step forward.",
+      sextile: "Growth tends to come when you choose it on purpose, through honest reflection, creative work, or talking with someone you trust, such as a counselor.",
     },
     "Chiron+Moon": {
-      conjunction: "There's an old ache in how you were nurtured — or weren't. You might over-give to others because no one gave that to you, or you might struggle to accept care because it feels unsafe.",
-      opposition: "Your emotional needs and your pain are tangled together. You want comfort but the act of asking for it triggers the wound.",
+      conjunction: "Your feelings about being cared for may be tender. Some people with this aspect give a lot of care to others and find it hard to accept care themselves.",
+      opposition: "Your emotional needs and a tender spot can get tangled together. You might want comfort and still find it hard to ask for it.",
       trine: "Caring for others is how you heal. You're naturally good at emotional support, and giving it repairs something in you too.",
-      square: "Vulnerability feels dangerous. Being seen when you're not okay, crying in front of someone, admitting you need help — it all feels like exposure.",
+      square: "Being vulnerable can feel exposing for you. Being seen when you are not okay, crying in front of someone or asking for help may take real courage.",
       sextile: "You heal through emotional honesty, but you have to choose it actively. Safe relationships and intentional emotional risks are what move you forward.",
     },
     "Saturn+Venus": {
       conjunction: "You take love seriously — maybe too seriously. You might feel like you have to earn affection, or that relationships require constant work to be real.",
       opposition: "You want connection but duty keeps getting in the way. You cancel plans for work, choose responsibility over fun, and then wonder why you feel lonely.",
       trine: "You build real, lasting relationships. Not the flashy kind — the kind where someone shows up for you at 3am or stays through the boring years.",
-      square: "You feel unlovable sometimes, even when evidence says otherwise. You might stay in bad relationships too long because you think you can't do better, or avoid them entirely.",
+      square: "Love may sometimes feel like something you have to earn. Some people with this aspect doubt they are lovable even when the evidence says otherwise, and building that trust takes time.",
       sextile: "Love gets better as you get older. Your relationships improve with time and intention — the steady, reliable kind of love suits you.",
     },
     "Uranus+Sun": {
@@ -580,42 +580,42 @@ function emptyHouseFeeling(house: number): string {
 
 /** What does a wound (Chiron) in this sign actually feel like? */
 const CHIRON_IN_SIGN: Record<string, string> = {
-  "Aries": "you doubt your right to take up space, assert yourself, or put yourself first — so you either hold back entirely or overcompensate with aggression",
-  "Taurus": "you feel insecure about your worth, your body, or your ability to provide for yourself — no amount of money or stability fully quiets that anxiety",
-  "Gemini": "you feel like your ideas aren't smart enough or your voice doesn't matter — you might over-explain, go quiet in groups, or feel misunderstood when you speak",
-  "Cancer": "you feel like you never quite had a safe emotional home — so you either over-nurture everyone else or struggle to let people take care of you",
-  "Leo": "you're terrified of being seen AND terrified of being invisible — you want recognition but feel deeply vulnerable when you get it",
-  "Virgo": "you're a perfectionist who's never satisfied with your own work — you hold yourself to impossible standards and beat yourself up for every flaw",
-  "Libra": "you bend over backward to keep the peace and make others happy, often at the cost of your own needs — relationships feel like the place where you lose yourself",
-  "Scorpio": "you've been hurt by betrayal or loss and now you struggle to trust — you want deep connection but you also guard yourself intensely",
-  "Sagittarius": "you question whether life has meaning, or whether your beliefs are right — you might swing between blind faith and total cynicism",
-  "Capricorn": "you feel like you're never successful enough, never taken seriously enough — you work twice as hard as everyone else and still feel like a fraud",
-  "Aquarius": "you feel like you don't fit in anywhere — you want community but you also feel fundamentally different from everyone around you",
-  "Pisces": "your boundaries dissolve too easily — you absorb other people's pain, escape into fantasy, or feel overwhelmed by the suffering in the world",
+  "Aries": "asserting yourself or putting yourself first may feel uncomfortable, so you might hold back or push harder than you mean to",
+  "Taurus": "your sense of worth or security may feel shaky at times, even when things are going well",
+  "Gemini": "you may worry that your ideas or your voice will not be taken seriously, so you might over-explain or go quiet",
+  "Cancer": "a feeling of emotional safety may be something you long for, so you might care for everyone else or find it hard to let others care for you",
+  "Leo": "being seen and being overlooked can both feel uncomfortable, so recognition may feel exciting and exposing at once",
+  "Virgo": "you may hold yourself to very high standards and find it hard to feel satisfied with your own work",
+  "Libra": "you may work hard to keep the peace, sometimes at the cost of your own needs",
+  "Scorpio": "trust may be something you give carefully, so you might want deep connection and still guard yourself",
+  "Sagittarius": "questions about meaning and belief may weigh on you, and you might swing between strong faith and doubt",
+  "Capricorn": "you may feel that your achievements never quite count, even when you work harder than anyone",
+  "Aquarius": "you may feel different from the people around you while still wanting a community",
+  "Pisces": "other people's feelings may affect you strongly, and boundaries can be hard to hold",
 };
 
 /** What does a wound (Chiron) showing up in this house look like in daily life? */
 const CHIRON_IN_HOUSE: Record<number, string> = {
-  1: "This shows up in how you present yourself to the world — you might feel fundamentally flawed in some visible way, or like people see through you.",
-  2: "This shows up around money and self-worth — you might undercharge, feel guilty about wanting nice things, or tie your value to what you earn.",
-  3: "This shows up in everyday conversations — you might feel talked over, misunderstood, or like your ideas aren't taken seriously by siblings or peers.",
-  4: "This shows up in your home and family life — there may be old family pain you carry, or you struggle to feel truly at home anywhere.",
-  5: "This shows up when you try to create, perform, or fall in love — you hold back because you're afraid it won't be good enough, or that you'll be rejected for who you really are.",
-  6: "This shows up in your daily work and health — you might overwork yourself, obsess over health anxieties, or feel like you're never doing enough.",
-  7: "This shows up in your closest relationships — you might attract partners who mirror your wound, or struggle with the fear that you're too much or not enough for someone.",
-  8: "This shows up around intimacy, shared finances, and deep trust — you might struggle to fully let someone in, or have complicated dynamics around owing and being owed.",
-  9: "This shows up around belief systems, education, and travel — you might feel like you missed out on something others got, or question whether your worldview is valid.",
-  10: "This shows up in your career and public reputation — you might feel like an imposter, or like your achievements never fully count.",
-  11: "This shows up in friendships and group settings — you might feel like the outsider, or struggle to believe you truly belong.",
-  12: "This shows up in your inner life — you might carry unnamed grief, feel haunted by something you can't quite identify, or struggle with self-sabotage.",
+  1: "This tends to show up in how you present yourself. You might feel self-conscious about being fully seen.",
+  2: "This tends to show up around money and self-worth. You might undercharge, feel guilty about wanting nice things, or link your value to what you earn.",
+  3: "This tends to show up in everyday conversations. You might feel talked over or misunderstood at times.",
+  4: "This tends to show up around home and family. You might long for a place that feels fully like home.",
+  5: "This tends to show up when you create, perform or fall in love. You might hold back out of worry that it will not be good enough.",
+  6: "This tends to show up in daily work and routines. You might push yourself hard or feel that you are never doing quite enough.",
+  7: "This tends to show up in your closest relationships. You might worry about being too much or not enough for someone.",
+  8: "This tends to show up around intimacy, shared money and deep trust. Letting someone all the way in may take time.",
+  9: "This tends to show up around beliefs, education and travel. You might question whether your view of the world is valid.",
+  10: "This tends to show up in your career and public life. You might feel that your achievements never fully count.",
+  11: "This tends to show up in friendships and groups. You might wonder whether you truly belong.",
+  12: "This tends to show up in your private inner life. You might carry feelings that are hard to name.",
 };
 
 /** What does a specific planet feel like when it's under pressure (as a t-square apex)? Keyed by planet, uses sign+house for specificity. */
 function apexFeeling(planet: string, sign: string, house: number | null): string {
   if (planet === "Chiron") {
-    const signFeel = CHIRON_IN_SIGN[sign] || "you carry a wound that's hard to name but always present";
+    const signFeel = CHIRON_IN_SIGN[sign] || "there may be a tender spot that is hard to put into words";
     const houseFeel = CHIRON_IN_HOUSE[house || 0] || "";
-    return `Because Chiron is your apex, the core of this pattern is a wound: ${signFeel}. ${houseFeel} The push-pull from the other two planets keeps poking this sore spot — but that constant pressure is also what forces you to heal. And once you work through it, you become the person others come to when they're struggling with the same thing.`;
+    return `Because Chiron is the focal point of this pattern, it centers on a tender spot: ${signFeel}. ${houseFeel} The other two planets keep drawing attention to it, which can be uncomfortable. Many people find that working with it over time makes them good at helping others with the same thing.`;
   }
   if (planet === "Moon") {
     const hm = house ? HOUSE_MEANING[house] : "";
@@ -679,11 +679,11 @@ function stelliumSignFeeling(sign: string, planets: string[]): string {
     "Leo": `Having ${count} planets in Leo means self-expression, recognition, and creativity are non-negotiable for you. You need to be seen, appreciated, and doing something that feels meaningful and special. This isn't vanity — it's your actual life force. When you're not creating or performing or leading, something dies inside. You're generous, dramatic, and impossible to ignore.`,
     "Virgo": `Having ${count} planets in Virgo means your mind is always analyzing, organizing, and trying to improve things. You notice what's wrong before you notice what's right. You hold yourself to impossibly high standards, and you probably do the same to others (even if you don't say it out loud). You're the person who quietly fixes things, notices the details, and feels guilty when you rest.`,
     "Libra": `Having ${count} planets in Libra means relationships and fairness are the center of your world. You think in pairs, you hate conflict, and you can see every side of every argument — which makes decisions agonizing. You need beauty, harmony, and partnership to feel whole. People might think you're indecisive, but really you're weighing every option because you genuinely care about getting it right.`,
-    "Scorpio": `Having ${count} planets in Scorpio means you experience life at maximum intensity. You don't do anything halfway — when you're in, you're ALL in, and when you're done, you're gone. You see through people's facades and you can't stand anything fake or shallow. Trust is everything to you, and betrayal is unforgivable. You're private, powerful, and transforming constantly — even when it hurts.`,
+    "Scorpio": `Having ${count} planets in Scorpio means you experience life at maximum intensity. You don't do anything halfway — when you're in, you're ALL in, and when you're done, you're gone. You see through people's facades and you can't stand anything fake or shallow. Trust matters enormously to you, and a breach of it can be very hard to get past. You're private, powerful, and transforming constantly — even when it hurts.`,
     "Sagittarius": `Having ${count} planets in Sagittarius means freedom, meaning, and adventure are what you live for. You need a big-picture reason for everything — routine without purpose makes you restless. You're probably blunt, optimistic, and always looking at the next horizon. You'd rather be uncomfortably free than comfortably trapped. Rules feel like suggestions, and you learn by living, not studying.`,
-    "Capricorn": `Having ${count} planets in Capricorn means ambition, structure, and achievement define you. You're playing a long game that most people can't even see. You take responsibility seriously — maybe too seriously. You probably started acting like an adult before you were one. Success matters to you, not for status, but because you need to build something that proves you earned your place.`,
+    "Capricorn": `Having ${count} planets in Capricorn means ambition, structure, and achievement define you. You're playing a long game that most people can't even see. You take responsibility seriously — maybe too seriously. Success matters to you, not for status, but because you need to build something that proves you earned your place.`,
     "Aquarius": `Having ${count} planets in Aquarius means you think differently from almost everyone around you. You see systems, patterns, and possibilities that others miss. You care deeply about fairness and the bigger picture, sometimes at the expense of personal warmth. You probably felt like an outsider growing up — and part of you still does. You don't follow trends; you accidentally start them.`,
-    "Pisces": `Having ${count} planets in Pisces means you feel everything — yours, theirs, the room's, the world's. Your boundaries are thin and your imagination is enormous. You might escape into art, music, daydreaming, or substances when reality gets too heavy. You understand suffering intuitively, and people come to you when they need someone who truly gets it. You're more perceptive than people realize.`,
+    "Pisces": `Having ${count} planets in Pisces means you feel everything — yours, theirs, the room's, the world's. Your boundaries are thin and your imagination is enormous. You might retreat into art, music or daydreams when reality gets too heavy. You understand suffering intuitively, and people come to you when they need someone who truly gets it. You're more perceptive than people realize.`,
   };
   return (SIGN_FEEL[sign] || `Having ${count} planets in ${sign} means this sign's energy dominates your personality in a way that's hard to miss.`) + "\n\n";
 }
