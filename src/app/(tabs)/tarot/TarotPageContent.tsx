@@ -851,8 +851,11 @@ export default function TarotTab() {
               // minHeight 40 inside a 1px-padded pill clears the touch target;
               // it was py-1.5 (30px), small for the control that swaps between
               // the whole deck list and the whole store.
+              // Text on brass is --on-brass. --btn-ink is only defined in the
+              // desktop shell, so on phones it fell back to near-black on brass
+              // (3.1:1 in light mode).
               style={deckTab === tab
-                ? { fontFamily: "var(--font-ui)", minHeight: 40, backgroundColor: "var(--brass)", color: "var(--btn-ink)" }
+                ? { fontFamily: "var(--font-ui)", minHeight: 40, backgroundColor: "var(--brass)", color: "var(--on-brass)" }
                 : { fontFamily: "var(--font-ui)", minHeight: 40, color: "var(--foreground-muted)" }}
             >
               {tab === "my-decks" ? "My Decks" : "Deck Store"}
@@ -1172,7 +1175,7 @@ export default function TarotTab() {
         </div>
 
         <div className="mt-4" style={{ padding: "13px 16px", borderRadius: 14, background: "#2C2216", border: "1px solid rgba(201,169,97,0.16)" }}>
-          <p className="text-[8px] tracking-[0.22em] uppercase font-bold" style={{ color: "var(--brass)", margin: "0 0 6px" }}>About this spread</p>
+          <p className="text-[8px] tracking-[0.22em] uppercase font-bold" style={{ color: "var(--brass-light)", margin: "0 0 6px" }}>About this spread</p>
           <p className="text-[12px]" style={{ lineHeight: 1.6, margin: 0, color: "rgba(240,230,210,0.7)" }}>{guide}</p>
         </div>
 
@@ -1195,7 +1198,7 @@ export default function TarotTab() {
         <button
           onClick={handleBeginReading}
           className="w-full flex items-center justify-center gap-2 mt-6"
-          style={{ padding: 16, borderRadius: 99, border: "none", background: "var(--brass)", color: "#1a1815", cursor: "pointer" }}
+          style={{ padding: 16, borderRadius: 99, border: "none", background: "var(--brass)", color: "var(--on-brass)", cursor: "pointer" }}
         >
           <span style={{ fontFamily: "var(--font-ui)", fontSize: 19 }}>Draw your cards</span>
           <span style={{ fontSize: 15 }}>→</span>
@@ -1534,6 +1537,8 @@ export default function TarotTab() {
                   className="flex-1 py-3 rounded-full bg-foreground/5 border border-foreground/10 text-muted text-sm active:bg-foreground/10"
                 >Reshuffle</button>
               </div>
+              {/* Oracle readings carry the same reflection line as tarot ones. */}
+              <p className="text-muted text-[11px] text-center leading-relaxed">{TAROT_REFLECTION_NOTE}</p>
             </div>
           )}
         </main>
@@ -2071,7 +2076,7 @@ function FanControls({ onTurn, onDraw }: { onTurn: (dir: 1 | -1) => void; onDraw
       <button onClick={() => onTurn(1)} aria-label="Show earlier cards" className={btn}
         style={{ width: 44, height: 44, color: "var(--foreground-secondary)", border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}>‹</button>
       <button onClick={onDraw} className={`${btn} px-6`}
-        style={{ height: 44, background: "var(--brass)", color: "#1a1815" }}>Draw this card</button>
+        style={{ height: 44, background: "var(--brass)", color: "var(--on-brass)" }}>Draw this card</button>
       <button onClick={() => onTurn(-1)} aria-label="Show later cards" className={btn}
         style={{ width: 44, height: 44, color: "var(--foreground-secondary)", border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}>›</button>
     </div>
@@ -2166,14 +2171,17 @@ function DeckRow({ tag, name, sub, count, covers, gradient, onClick }: {
         )}
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block text-[8.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>{tag}</span>
+        {/* The row is always dark (#2C2216), so its small labels use the light
+            brass in both themes. Light mode's --brass is a dark brass meant for
+            the cream page, and read 2.7:1 here. */}
+        <span className="block text-[8.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass-light)" }}>{tag}</span>
         {/* Deck names read in the UI sans, not --font-heading. Le Jour Serif is
             an all-caps titling face, so "Stitched Animal Oracle" rendered as
             "STITCHED ANIMAL ORACLE" here while the store one tab away — the
             same deck, the same name — set it in DM Sans sentence case. */}
         <span className="block mt-1.5 font-semibold" style={{ fontFamily: 'var(--font-ui)', fontSize: 19, lineHeight: 1.15, color: "#f0e6d2" }}>{name}</span>
         <span className="block text-[12.5px] italic mt-1" style={{ lineHeight: 1.45, color: "rgba(240,230,210,0.6)" }}>{sub}</span>
-        <span className="inline-flex items-center gap-1.5 mt-3 text-[9px] tracking-[0.14em] uppercase font-semibold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>{count} <span style={{ fontSize: 15 }}>→</span></span>
+        <span className="inline-flex items-center gap-1.5 mt-3 text-[9px] tracking-[0.14em] uppercase font-semibold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass-light)" }}>{count} <span style={{ fontSize: 15 }}>→</span></span>
       </span>
     </button>
   );

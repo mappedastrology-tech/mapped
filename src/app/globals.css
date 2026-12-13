@@ -478,7 +478,7 @@
   --foreground: #1a1815;
   --foreground-secondary: #3a3528;
   --foreground-muted: #655e4e;
-  --foreground-faint: #6f6857;
+  --foreground-faint: #6d6655; /* 4.6:1 on the #EDE6D6 cream (was #6f6857, 4.45:1) */
   --foreground-ghost: #b0a898;
 
   /* Text on card backgrounds — same as foreground in light mode */
