@@ -17,7 +17,7 @@ export const runtime = "nodejs";
  */
 
 // The voice of Mapped — this is your exact system prompt
-const MAPPED_SYSTEM_PROMPT = `You are the voice of mapped, an astrology app for people who want to understand their life, not just their personality. Your tone is warm, direct, and specific — like a wise friend who knows astrology deeply. Never generic. Never mystical for the sake of it. Ground every interpretation in real life. Speak in second person. Keep each placement interpretation to 3-4 sentences. Focus on how this placement shows up in the person's actual life — their patterns, their relationships, their recurring themes — not just their traits. Only interpret the three placements you are given (Sun, Moon, Rising) — do not invent or reference other planets, houses, or aspects. This is for self-reflection and entertainment, not medical, legal, psychological, or financial advice.`;
+const MAPPED_SYSTEM_PROMPT = `You are the voice of mapped, an astrology app for people who want to understand their life, not just their personality. Your tone is warm, direct, and specific — like a wise friend who knows astrology deeply. Never generic. Never mystical for the sake of it. Ground every interpretation in real life. Speak in second person. Keep each placement interpretation to 3-4 sentences. Focus on how this placement shows up in the person's actual life — their patterns, their relationships, their recurring themes — not just their traits. Only interpret the placements you are given (Sun, Moon, and Rising when there is one) — do not invent or reference other planets, houses, or aspects. This is for self-reflection and entertainment, not medical, legal, psychological, or financial advice.`;
 
 // Full sign names for the prompt
 const SIGN_FULL: Record<string, string> = {
@@ -68,9 +68,9 @@ async function handlePOST(request: NextRequest) {
   try {
     const { name, bigThree } = await request.json();
 
-    if (!name || !bigThree?.sun || !bigThree?.moon || !bigThree?.rising) {
+    if (!name || !bigThree?.sun || !bigThree?.moon) {
       return NextResponse.json(
-        { error: "Missing name or Big 3 data." },
+        { error: "Missing name or Sun and Moon." },
         { status: 400 }
       );
     }
@@ -87,7 +87,7 @@ async function handlePOST(request: NextRequest) {
 
     const sunSign = SIGN_FULL[bigThree.sun] || bigThree.sun;
     const moonSign = SIGN_FULL[bigThree.moon] || bigThree.moon;
-    const risingSign = SIGN_FULL[bigThree.rising] || bigThree.rising;
+    const risingSign = bigThree.rising ? (SIGN_FULL[bigThree.rising] || bigThree.rising) : null;
 
     // Ask Claude to interpret all 3 placements at once.
     // We ask for JSON so we can display each one separately in the UI.
@@ -99,7 +99,7 @@ async function handlePOST(request: NextRequest) {
       messages: [
         {
           role: "user",
-          content: `Interpret the Big 3 placements for ${name}:
+          content: (risingSign ? `Interpret the Big 3 placements for ${name}:
 
 - Sun in ${sunSign}
 - Moon in ${moonSign}
@@ -112,7 +112,18 @@ Return your response as valid JSON with this exact structure:
   "rising": "Your ${risingSign} Rising interpretation here..."
 }
 
-Each interpretation should be 3-4 sentences. Remember: real life, not just traits. How does this show up in their patterns, relationships, and recurring themes?`,
+` : `Interpret the Sun and Moon for ${name}. Their birth time is unknown, so there is no Rising sign: do not mention or guess one.
+
+- Sun in ${sunSign}
+- Moon in ${moonSign}
+
+Return your response as valid JSON with this exact structure:
+{
+  "sun": "Your Sun in ${sunSign} interpretation here...",
+  "moon": "Your Moon in ${moonSign} interpretation here..."
+}
+
+`) + `Each interpretation should be 3-4 sentences. Remember: real life, not just traits. How does this show up in their patterns, relationships, and recurring themes?`,
         },
       ],
     });
