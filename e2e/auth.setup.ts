@@ -15,6 +15,10 @@ const password = process.env.MAPPED_TEST_PASSWORD;
 
 setup("sign in with the test account", async ({ page }) => {
   setup.skip(!email || !password, "MAPPED_TEST_EMAIL / MAPPED_TEST_PASSWORD not set");
+  setup.skip(
+    process.env.E2E_SUPABASE_CONFIGURED === "false",
+    "site was built without NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY, so it cannot sign in",
+  );
 
   await page.goto("/welcome?next=/home");
   await page.getByRole("button", { name: "I already have an account" }).click();

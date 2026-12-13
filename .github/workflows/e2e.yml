@@ -7,6 +7,8 @@
 # secrets exist, and skip cleanly otherwise:
 #   MAPPED_TEST_EMAIL     email of a dedicated test account (not a real user)
 #   MAPPED_TEST_PASSWORD  its password
+# plus the repository VARIABLES NEXT_PUBLIC_SUPABASE_URL and
+# NEXT_PUBLIC_SUPABASE_ANON_KEY (public values, also used by app-bundle.yml).
 #
 # When a run fails, download the "playwright-report" artifact from the run
 # page and open index.html: each failure has a screenshot and a trace.
@@ -36,8 +38,10 @@ jobs:
         env:
           # Public by design (the anon key is RLS-gated) — same repository
           # variables the app-bundle workflow uses. No secrets in the build.
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          # Unset, a placeholder keeps the signed-out pages working (they
+          # never call Supabase); the signed-in tests then skip, see below.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
           NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
           NEXT_TELEMETRY_DISABLED: "1"
         run: npm run build
@@ -49,6 +53,8 @@ jobs:
         env:
           MAPPED_TEST_EMAIL: ${{ secrets.MAPPED_TEST_EMAIL }}
           MAPPED_TEST_PASSWORD: ${{ secrets.MAPPED_TEST_PASSWORD }}
+          # Signing in needs the real Supabase variables, not the placeholder.
+          E2E_SUPABASE_CONFIGURED: ${{ vars.NEXT_PUBLIC_SUPABASE_URL != '' && vars.NEXT_PUBLIC_SUPABASE_ANON_KEY != '' }}
         run: npx playwright test
 
       - name: Keep the report

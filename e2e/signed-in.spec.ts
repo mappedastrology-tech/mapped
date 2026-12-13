@@ -14,10 +14,14 @@
 import { expect, test } from "@playwright/test";
 import { AUTH_FILE, visitAndCheck } from "./health";
 
-const hasAccount = !!process.env.MAPPED_TEST_EMAIL && !!process.env.MAPPED_TEST_PASSWORD;
+// Also off when CI built the site without the real Supabase variables.
+const hasAccount =
+  !!process.env.MAPPED_TEST_EMAIL &&
+  !!process.env.MAPPED_TEST_PASSWORD &&
+  process.env.E2E_SUPABASE_CONFIGURED !== "false";
 
 test.describe("signed in", () => {
-  test.skip(!hasAccount, "MAPPED_TEST_EMAIL / MAPPED_TEST_PASSWORD not set");
+  test.skip(!hasAccount, "needs MAPPED_TEST_EMAIL / MAPPED_TEST_PASSWORD and the Supabase variables");
   test.use({ storageState: hasAccount ? AUTH_FILE : undefined });
 
   // Every (tabs) screen (these have desktop Web*.tsx versions at 1280px),
