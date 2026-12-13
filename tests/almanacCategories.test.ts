@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import * as Astronomy from "astronomy-engine";
 import {
   readCategoryForDay, getCategoryDefinitions, isUnscoredTopic, REMOVED_CATEGORIES,
-  SCORE_EXPLAINER, overallDayScore, tierFor,
+  SCORE_EXPLAINER, overallDayScore, tierFor, headlineReason,
 } from "../src/lib/almanacCategories";
 import { getActivityDetail, getMonthData, getWeekData } from "../src/lib/almanacData";
 import { clockIn, localDayWindow, voidOfCourseBetween, exactAspectsBetween } from "../src/lib/astro/skyCalendar";
@@ -43,8 +43,10 @@ test("each category's planet factor reads that planet, not the Moon", () => {
   for (const d of days(new Date(2026, 0, 3), 26, 14)) {
     for (const [id, planet] of cases) {
       const r = readCategoryForDay(id, d, { timeZone: CHI });
-      const lead = r.reasons[0];
-      assert.equal(lead.kind, "planet", `${id} leads with its planet`);
+      // The planet is always among the reasons, though not always first:
+      // reasons that agree with the rating lead (see the agreement test).
+      const lead = r.reasons.find((x) => x.kind === "planet");
+      assert.ok(lead, `${id} names its planet`);
       const sign = signAt(planet, noonIn(d, CHI));
       assert.ok(lead.label.startsWith(`${planet} in ${sign}`), `${d.toDateString()} ${id}: "${lead.label}" vs ${planet} in ${sign}`);
     }
@@ -53,14 +55,16 @@ test("each category's planet factor reads that planet, not the Moon", () => {
 
 test("dignity comes from the planet's real sign", () => {
   // Venus in Libra (own sign) in Nov 2026, in Virgo (fall) in Aug 2026.
-  const nov = readCategoryForDay("love", new Date(2026, 10, 2), { timeZone: CHI }).reasons[0];
-  assert.equal(nov.label, "Venus in Libra, its own sign");
+  const planetOf = (r: ReturnType<typeof readCategoryForDay>) => r.reasons.find((x) => x.kind === "planet")!;
+  const nov = planetOf(readCategoryForDay("love", new Date(2026, 10, 2), { timeZone: CHI }));
+  assert.equal(nov.label, "Venus in Libra, its home sign");
   assert.ok(nov.weight > 0);
   let sawFall = false;
   for (const d of days(new Date(2026, 6, 1), 70)) {
     if (signAt("Venus", noonIn(d, CHI)) !== "Virgo") continue;
-    const lead = readCategoryForDay("love", d, { timeZone: CHI }).reasons[0];
-    assert.equal(lead.label, "Venus in Virgo, its fall");
+    const lead = planetOf(readCategoryForDay("love", d, { timeZone: CHI }));
+    assert.equal(lead.label, "Venus in Virgo, its weakest sign");
+    assert.match(lead.note, /its fall/, "the note still names the term and explains it");
     assert.ok(lead.weight < 0);
     sawFall = true;
   }
@@ -251,4 +255,42 @@ test("custom categories are read like the built-in profile their words point to"
   const general = readCategoryForDay("qwerty", d, { name: "Qwerty" });
   assert.equal(general.readAs, "General");
   assert.ok(general.reasons.some((r) => /Moon alone/.test(r.label)));
+});
+
+test("the rating and its reasons agree: a debility never explains a Favorable day", () => {
+  // Before: Communication read FAVORABLE with "Mercury in Sagittarius, its
+  // detriment" as the line beside it, because the list showed the heaviest
+  // reason by absolute weight and the significator always came first.
+  const ids = getCategoryDefinitions().map((d) => d.id);
+  let favorableWithDebility = 0;
+  for (const d of days(new Date(2026, 0, 1), 73, 5)) {
+    for (const id of ids) {
+      const r = readCategoryForDay(id, d, { timeZone: CHI });
+      if (!r.scored) continue;
+      const first = r.reasons[0];
+      if (r.tier === "favorable") {
+        assert.ok(r.headline && r.headline.weight > 0, `${d.toDateString()} ${id}: Favorable headline "${r.headline?.label}" must help`);
+        assert.ok(first.weight > 0, `${d.toDateString()} ${id}: Favorable opens with "${first.label}"`);
+        if (r.factors.some((f) => f.kind === "planet" && f.weight < 0)) favorableWithDebility++;
+      }
+      if (r.tier === "quiet") {
+        assert.ok(r.headline && r.headline.weight < 0, `${d.toDateString()} ${id}: Quiet headline "${r.headline?.label}" must drag`);
+        assert.ok(first.weight < 0, `${d.toDateString()} ${id}: Quiet opens with "${first.label}"`);
+      }
+      // The significator stays visible either way.
+      const sig = r.factors.find((f) => f.kind === "planet");
+      if (sig) assert.ok(r.reasons.includes(sig), `${d.toDateString()} ${id}: planet factor still listed`);
+      assert.ok(r.reasons.length >= 2 && r.reasons.length <= 4);
+    }
+  }
+  assert.ok(favorableWithDebility > 0, "the sample includes Favorable days whose planet is debilitated");
+});
+
+test("headlineReason picks the heaviest reason on the rating's side", () => {
+  const f = (weight: number, label: string) => ({ label, note: "", weight, effect: (weight > 0 ? "helps" : weight < 0 ? "drags" : "neutral") as "helps" | "drags" | "neutral", kind: "moon" as const });
+  const reasons = [f(-1.25, "Mercury in Sagittarius, a sign that works against it"), f(1.25, "Moon in Gemini"), f(0.75, "Waxing")];
+  assert.equal(headlineReason("favorable", reasons)?.label, "Moon in Gemini");
+  assert.equal(headlineReason("quiet", reasons)?.label, "Mercury in Sagittarius, a sign that works against it");
+  assert.equal(headlineReason("mixed", [f(0.5, "a"), f(-0.9, "b")])?.label, "b");
+  assert.equal(headlineReason("favorable", []), null);
 });

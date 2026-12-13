@@ -127,7 +127,7 @@ export default function WebYourDay({ date }: { date: Date | null }) {
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }} aria-label="Your categories today">
             {readings.map((r) => {
               const on = current?.id === r.id;
-              const top = [...r.reasons].sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))[0];
+              const top = r.headline;
               return (
                 <button
                   key={r.id}
