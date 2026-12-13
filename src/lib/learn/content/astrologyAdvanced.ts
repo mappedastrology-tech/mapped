@@ -34,7 +34,7 @@ export const astrologyAdvanced: Course = {
           blocks: [
             { kind: "text", text: "Your natal chart is fixed — a snapshot of the sky at your first breath. But the real planets keep moving. A 'transit' is a current planet forming an aspect to a point in your birth chart: the live sky meeting your fixed map. Transits are the primary way astrologers read timing, the moving hand against the still clock-face of the natal chart." },
             { kind: "text", text: "Because each planet moves at its own speed, transits come in very different sizes. The Moon laps the whole zodiac in about a month; Pluto takes roughly 248 years. So a Moon transit is a passing mood, while a Pluto transit can describe a multi-year transformation. Speed, not importance, is what makes a transit brief or weighty." },
-            { kind: "callout", tone: "tip", title: "The outer planets write the chapters", text: "Fast planets (Moon, Mercury, Venus) make brief, day-to-day transits. The slow outer planets — Jupiter, Saturn, Uranus, Neptune, Pluto — linger for months or years, and their transits mark major life chapters. The famous 'Saturn return' (Saturn returning to its birth position around age 29–30) is a transit that reliably coincides with a big growing-up passage." },
+            { kind: "callout", tone: "tip", title: "The outer planets write the chapters", text: "Fast planets (Moon, Mercury, Venus) make brief, day-to-day transits. The slow planets — the social planets Jupiter and Saturn, and the outer planets Uranus, Neptune and Pluto — linger for months or years, and astrologers read their transits as major life chapters. The famous 'Saturn return' (Saturn returning to its birth position around age 29–30) is traditionally read as a big growing-up passage." },
             { kind: "table", headers: ["Planet", "Full zodiac cycle", "Typical transit feel"], rows: [
               ["Moon", "~27.3 days", "Passing mood, a day or two"],
               ["Sun", "~1 year", "Monthly emphasis as it crosses each house"],
@@ -60,7 +60,7 @@ export const astrologyAdvanced: Course = {
               { id: "c", text: "A fixed point in your birth chart", correct: false, explanation: "That's the natal chart; transits are the moving part." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which transits mark major life chapters?", options: [
-              { id: "a", text: "The slow outer planets (Jupiter–Pluto)", correct: true, explanation: "Yes — they linger for months or years." },
+              { id: "a", text: "The slow planets (Jupiter through Pluto)", correct: true, explanation: "Yes — they linger for months or years." },
               { id: "b", text: "The fast Moon transits", correct: false, explanation: "Those are brief, day-to-day." },
               { id: "c", text: "None — transits don't matter", correct: false, explanation: "Transits are the core of timing." },
             ] },
@@ -87,7 +87,7 @@ export const astrologyAdvanced: Course = {
           objective: "Describe the day-for-a-year progression method.",
           estMinutes: 7,
           blocks: [
-            { kind: "text", text: "Progressions are a symbolic timing technique that, unlike transits, derive entirely from your own birth data. The most common, 'secondary progressions,' use a simple key: each day after your birth corresponds to one year of your life. So the planetary positions 30 days after you were born describe your 30th year." },
+            { kind: "text", text: "Progressions are a symbolic timing technique that, unlike transits, derive entirely from your own birth data. The most common, 'secondary progressions,' use a simple key: each day after your birth corresponds to one year of your life. So the planetary positions 30 days after you were born describe you at age 30." },
             { kind: "text", text: "The key isn't arbitrary — it echoes a real rhythm: the Earth's daily rotation symbolically standing in for the Earth's yearly orbit ('a day for a year'). Because the technique only advances the clock a few days for a whole lifetime, the inner planets move modestly and the outer planets barely budge — which is exactly why progressions describe slow inner ripening rather than outer events." },
             { kind: "callout", tone: "tip", title: "The slow inner unfolding", text: "Where transits are the weather outside, progressions are your inner evolution. The progressed Moon is especially useful — it moves through a new sign about every 2.5 years, marking shifting emotional seasons. A change of progressed Sun sign (roughly every 30 years) signals a major maturing of identity." },
             { kind: "table", headers: ["Progressed body", "Moves about", "What it tracks"], rows: [
@@ -140,7 +140,7 @@ export const astrologyAdvanced: Course = {
           blocks: [
             { kind: "text", text: "A 'return' chart is cast for the exact moment a planet comes back to its precise natal position. It's a full, fresh horoscope — Ascendant, houses, and all — for a defined cycle, layered on top of (not replacing) your natal chart." },
             { kind: "list", items: [
-              "**Solar return** — when the Sun returns to its exact birth degree (around your birthday). The chart for that moment is read as a preview of the year ahead.",
+              "**Solar return** — when the Sun returns to its exact birth degree (around your birthday). Astrologers traditionally read the chart for that moment for the themes of the year ahead. It describes what may be emphasized, not what will happen.",
               "**Lunar return** — when the Moon returns to its natal position (about every 27–28 days), read as the theme of the coming month.",
             ] },
             { kind: "text", text: "Because a return chart has its own Ascendant and house positions, where it's cast matters. The same solar return looks different if you spend your birthday at home versus abroad, which is why some practitioners deliberately travel for a more favorable 'relocated' solar return — a practice as debated as it is popular." },
@@ -155,7 +155,7 @@ export const astrologyAdvanced: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A solar return chart is cast for…", options: [
-              { id: "a", text: "When the Sun returns to its exact birth degree (≈ your birthday)", correct: true, explanation: "Correct — a preview of the year ahead." },
+              { id: "a", text: "When the Sun returns to its exact birth degree (≈ your birthday)", correct: true, explanation: "Correct. Astrologers traditionally read it for the themes of your coming year." },
               { id: "b", text: "Every new moon", correct: false, explanation: "That's unrelated to your solar return." },
               { id: "c", text: "Your half-birthday only", correct: false, explanation: "It's the exact solar return, near your birthday." },
             ] },
@@ -169,9 +169,9 @@ export const astrologyAdvanced: Course = {
               { id: "b", text: "The Sun returns to a different degree elsewhere", correct: false, explanation: "The solar degree is the same everywhere." },
               { id: "c", text: "Your natal chart changes when you travel", correct: false, explanation: "The natal chart never changes." },
             ] },
-            { id: "q4", type: "true-false", prompt: "A solar return chart is read as a preview of the year ahead.", options: [
-              { id: "t", text: "True", correct: true, explanation: "Correct — your personal year chart." },
-              { id: "f", text: "False", correct: false, explanation: "That's exactly how it's used." },
+            { id: "q4", type: "true-false", prompt: "A solar return chart tells you for certain what will happen in the year ahead.", options: [
+              { id: "t", text: "True", correct: false, explanation: "It's traditionally read for the year's themes, which is a lens for reflection, not a fixed prediction." },
+              { id: "f", text: "False", correct: true, explanation: "Correct. Astrologers read it for the themes of your personal year, not for events that are certain to happen." },
             ] },
             { id: "q5", type: "recall", prompt: "Type the word for the type of return chart cast around your birthday each year.", options: [], answer: "solar", accept: ["solar return"], explanation: "The solar return marks the Sun's return to its natal degree — your personal year." },
           ],
@@ -185,6 +185,7 @@ export const astrologyAdvanced: Course = {
             { kind: "text", text: "Profections are an elegant traditional timing method. Each year of life advances the emphasis by one house: your 1st year of life highlights the 1st house, your 2nd the 2nd house, and so on, cycling back to the 1st house every 12 years (ages 0, 12, 24, 36… are all 1st-house years)." },
             { kind: "text", text: "To find your profected house, take your age, divide by 12, and keep the remainder. A remainder of 0 is a 1st-house year, 1 is a 2nd-house year, and so on. The whole point is to spotlight one house — and one ruling planet — for the next twelve months." },
             { kind: "callout", tone: "tip", title: "The 'lord of the year'", text: "Profections count in whole signs: one sign per year from your rising sign. The traditional ruler of the sign you land on becomes the year's 'time-lord' — the planet running the show for those twelve months (Mapped does it this way, whatever house system your chart displays). Transits to it, and its own condition, color the year. It's a simple way to know which area of life and which planet are emphasized." },
+            { kind: "callout", tone: "tradition", title: "Why this uses the older rulers", text: "Profections are a traditional technique built on the seven planets you can see without a telescope, so they use the traditional rulers on purpose. A Scorpio year is run by Mars, an Aquarius year by Saturn, and a Pisces year by Jupiter, even though everywhere else Mapped names Pluto, Uranus, and Neptune first for those signs." },
             { kind: "table", headers: ["Age", "Profected house", "Life area emphasized"], rows: [
               ["0, 12, 24, 36…", "1st", "Self, body, vitality"],
               ["1, 13, 25, 37…", "2nd", "Money, resources, values"],
@@ -192,7 +193,7 @@ export const astrologyAdvanced: Course = {
               ["9, 21, 33, 45…", "10th", "Career, public role"],
             ] },
             { kind: "callout", tone: "history", title: "A Hellenistic staple", text: "Annual profections come from Hellenistic astrology (roughly 2nd century BCE–7th century CE) and were transmitted through Persian and medieval astrologers. They're a cornerstone of the 'time-lord' systems that have been revived by modern traditional astrologers." },
-            { kind: "callout", tone: "tradition", title: "Pairing profections with returns", text: "Classically, the lord of the year is examined in that year's solar return and watched for transits. The profected house tells you the theme; the time-lord's condition and the transits to it are read as how the theme plays out — a layered, structured forecast rather than a single omen." },
+            { kind: "callout", tone: "tradition", title: "Pairing profections with returns", text: "Classically, the lord of the year is examined in that year's solar return and watched for transits. The profected house tells you the theme; the time-lord's condition and the transits to it are read as how the theme may play out. It is a layered reading of the year's themes rather than a single omen." },
             { kind: "keyfacts", items: [
               "Profections advance one house per year of life.",
               "Cycle repeats every 12 years (age mod 12 → house).",
@@ -234,8 +235,8 @@ export const astrologyAdvanced: Course = {
           estMinutes: 7,
           blocks: [
             { kind: "text", text: "A 'time-lord' system divides life into chapters, each governed by a particular planet that 'has the floor' for a stretch of time. Profections are the simplest example — one ruling planet per year — but classical astrology developed several more elaborate systems that hand the baton from planet to planet across longer spans." },
-            { kind: "callout", tone: "history", title: "Hellenistic engineering of time", text: "Hellenistic astrologers built multiple overlapping time-lord procedures — annual profections, planetary periods (firdaria), and zodiacal releasing among them — precisely because a single technique can't capture the layering of life. Used together, they were meant to show which themes activate, and when." },
-            { kind: "callout", tone: "tradition", title: "Zodiacal releasing (from the Lots)", text: "Zodiacal releasing is a method, drawn from the astrologer Vettius Valens, that unfolds time from one of the 'Lots' (calculated points) — most famously the Lot of Spirit for career and the Lot of Fortune for body and circumstance. It marks major and minor periods and notable 'peak' chapters called Loosing of the Bond." },
+            { kind: "callout", tone: "history", title: "Hellenistic engineering of time", text: "Hellenistic astrologers built multiple overlapping time-lord procedures — annual profections and zodiacal releasing among them — precisely because a single technique can't capture the layering of life. The Persian and Arabic astrologers who inherited their work added more, including the planetary periods called firdaria. Used together, they were meant to show which themes activate, and when." },
+            { kind: "callout", tone: "tradition", title: "Zodiacal releasing (from the Lots)", text: "Zodiacal releasing is a method, drawn from the astrologer Vettius Valens, that unfolds time from one of the 'Lots' (calculated points) — most famously the Lot of Spirit for career and the Lot of Fortune for body and circumstance. It marks major and minor periods, flags 'peak' periods (when the releasing reaches the signs angular to the Lot of Fortune), and marks a dramatic turning point called the Loosing of the Bond." },
             { kind: "table", headers: ["System", "Unit of time", "Reads as"], rows: [
               ["Annual profections", "One year per house", "The year's emphasized house & lord"],
               ["Firdaria", "Multi-year planetary periods", "Long chapters ruled by a planet"],
@@ -293,7 +294,7 @@ export const astrologyAdvanced: Course = {
             { kind: "text", text: "A midpoint is the exact halfway point between two planets along the zodiac. It's treated as a sensitive spot: a third planet sitting at (or aspecting) that halfway degree is said to combine the meanings of all three, written as A/B = C ('the midpoint of A and B equals C')." },
             { kind: "text", text: "For example, the Sun/Moon midpoint — halfway between your Sun and Moon — is read as a point of inner integration, often emphasized in relationship astrology. If, say, Venus sits on your Sun/Moon midpoint, an astrologer reads love and harmony as woven into your core sense of self." },
             { kind: "callout", tone: "history", title: "Ebertin and Cosmobiology", text: "Midpoint work was systematized by Reinhold Ebertin in the 20th century in a school he called 'Cosmobiology,' which stripped astrology down to planets, a few aspects, and midpoint 'pictures.' His reference, The Combination of Stellar Influences, catalogs midpoint meanings and is still widely used." },
-            { kind: "callout", tone: "tip", title: "Direct and indirect midpoints", text: "A planet can sit right on a midpoint (a 'direct' midpoint) or aspect it by hard angles — conjunction, square, opposition (an 'indirect' one). Midpoint practitioners use tight orbs (often 1–2°) and a '90° dial' tool that brings these hard-aspect relationships into view at a glance." },
+            { kind: "callout", tone: "tip", title: "Direct and indirect midpoints", text: "A planet can sit right on a midpoint (a 'direct' midpoint) or aspect it by a hard angle — square, opposition, or the 45° and 135° aspects (an 'indirect' one). Midpoint practitioners use tight orbs (often 1–2°) and a '90° dial' tool that brings these hard-aspect relationships into view at a glance." },
             { kind: "table", headers: ["Midpoint picture", "Often read as"], rows: [
               ["Sun/Moon = Venus", "Love woven into the core self"],
               ["Mars/Saturn = planet", "Effort, friction, or hard discipline"],
@@ -342,7 +343,7 @@ export const astrologyAdvanced: Course = {
           blocks: [
             { kind: "text", text: "Harmonic astrology treats the 360° circle like a wave that can be divided into whole-number 'harmonics.' Multiplying every planet's longitude by a number (say 5) and reducing it back into a circle produces a 'harmonic chart' that foregrounds aspects based on that number — in this case the fifth harmonic, tied to the quintile (72°)." },
             { kind: "text", text: "The logic is that each aspect is really a division of the circle: the opposition divides it by 2, the trine by 3, the square by 4, the quintile by 5, the sextile by 6. So the 2nd harmonic chart spotlights oppositions, the 4th spotlights squares and the 'hard' dynamic aspects, the 5th the quintiles, and so on." },
-            { kind: "callout", tone: "history", title: "John Addey's revival", text: "British astrologer John Addey (1920s–1982) pioneered modern harmonic theory, arguing in Harmonics in Astrology that astrology is fundamentally about waves and numbers. His work built on older 'aspect as division of the circle' ideas reaching back to Kepler's interest in harmonic ratios." },
+            { kind: "callout", tone: "history", title: "John Addey's revival", text: "British astrologer John Addey (1920–1982) pioneered modern harmonic theory, arguing in Harmonics in Astrology that astrology is fundamentally about waves and numbers. His work built on older 'aspect as division of the circle' ideas reaching back to Kepler's interest in harmonic ratios." },
             { kind: "table", headers: ["Harmonic", "Core aspect (division)", "Theme often associated"], rows: [
               ["2nd", "Opposition (÷2)", "Awareness, polarity"],
               ["4th", "Square (÷4)", "Effort, tension, manifestation"],
@@ -544,7 +545,7 @@ export const astrologyAdvanced: Course = {
       { id: "d", text: "A house system", correct: false },
     ] },
     { id: "f2", type: "mcq", prompt: "Which transits mark major life chapters?", options: [
-      { id: "a", text: "The slow outer planets", correct: true },
+      { id: "a", text: "The slow planets (Jupiter through Pluto)", correct: true },
       { id: "b", text: "Fast Moon transits", correct: false },
       { id: "c", text: "None", correct: false },
       { id: "d", text: "Only the Sun", correct: false },

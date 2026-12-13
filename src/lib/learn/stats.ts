@@ -35,6 +35,12 @@ export interface LearningStats {
   atRisk: boolean; // streak alive but today isn't done yet
   longestStreak: number;
   totalActiveDays: number;
+  /**
+   * Every day with learning activity, 'YYYY-MM-DD'. The screens show this as a
+   * count and a calendar of days this month rather than as a streak; the
+   * streak numbers above are kept for the opt-in reminder and for history.
+   */
+  activeDays: string[];
   todayXp: number;
   todayItems: number;
   weekly: WeeklyBar[];
@@ -132,6 +138,7 @@ export function computeStats(activity: ActivityDay[], now: Date = new Date()): L
     atRisk,
     longestStreak: longestRun(activeDays),
     totalActiveDays: activeDays.size,
+    activeDays: [...activeDays].sort(),
     todayXp: todayRow?.xp ?? 0,
     todayItems: todayRow?.items ?? 0,
     weekly,

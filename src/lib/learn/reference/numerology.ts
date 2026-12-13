@@ -5,7 +5,9 @@ import type { ReferenceEntry } from "../types";
  * numbers (11/22/33), the karmic-debt numbers (13/14/16/19), the main chart
  * positions (Life Path, Expression, Soul Urge, Personality, Birthday, Personal
  * Year), the Pythagorean letter chart, and a few common "angel numbers."
- * Written in numerology's own voice — the meanings the tradition holds.
+ * Each meaning is framed as what numerology traditionally holds ("in numerology
+ * this is taken as…"), never as a fact about the reader's fate. Taylor's call:
+ * keep the flavor, stop stating outcomes as true.
  */
 
 /**
@@ -225,10 +227,10 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "13 — Karmic Debt (the lesson of work)",
     category: "Karmic debt number",
     summary:
-      "A karmic debt number reducing to 4 (1+3=4). It carries a lesson from past misuse of effort — shortcuts taken or laziness indulged. The remedy is focus, order, and willingness to do the patient work that has no shortcut.",
+      "A karmic debt number reducing to 4 (1+3=4). In numerology it is taken as a lesson about work, traditionally linked to effort misused in the past through shortcuts or avoidance. The remedy the tradition points to is focus, order, and a willingness to do the patient work that has no shortcut.",
     fields: [
       { label: "Reduces to", value: "4 (1 + 3 = 4)." },
-      { label: "The lesson", value: "To overcome a tendency toward chaos and avoidance through disciplined, honest work." },
+      { label: "The lesson", value: "Traditionally read as learning to move past chaos and avoidance through disciplined, honest work." },
       { label: "Remedy", value: "Concentration, organization, and finishing what you start — no shortcuts." },
     ],
     tags: ["karmic debt", "thirteen", "13", "work", "discipline"],
@@ -238,10 +240,10 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "14 — Karmic Debt (the lesson of freedom)",
     category: "Karmic debt number",
     summary:
-      "A karmic debt number reducing to 5 (1+4=5). It carries a lesson from past misuse of freedom — over-indulgence in the senses, instability, or escapism. The remedy is moderation, focus, and freedom used responsibly.",
+      "A karmic debt number reducing to 5 (1+4=5). In numerology it is taken as a lesson about freedom, traditionally linked to past over-indulgence, instability, or escapism. The remedy the tradition points to is moderation, focus, and freedom used responsibly.",
     fields: [
       { label: "Reduces to", value: "5 (1 + 4 = 5)." },
-      { label: "The lesson", value: "To master excess — to enjoy freedom and the senses without losing yourself to them." },
+      { label: "The lesson", value: "Traditionally read as learning to enjoy freedom and the senses without losing yourself to them." },
       { label: "Remedy", value: "Moderation, adaptability, and commitment amid constant change." },
     ],
     tags: ["karmic debt", "fourteen", "14", "freedom", "moderation"],
@@ -251,11 +253,11 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "16 — Karmic Debt (the lesson of ego)",
     category: "Karmic debt number",
     summary:
-      "A karmic debt number reducing to 7 (1+6=7). It carries the most spiritual lesson — the 'fall of the ego,' where old structures collapse so a truer self can rise. The remedy is humility, surrender, and rebuilding life on spiritual rather than egoic foundations.",
+      "A karmic debt number reducing to 7 (1+6=7). In numerology it is taken as the most spiritual of these lessons, often called the 'fall of the ego.' The tradition reads it as a pattern where structures built on pride give way so a truer self can grow, and the remedy it points to is humility and rebuilding on what you actually value.",
     fields: [
       { label: "Reduces to", value: "7 (1 + 6 = 7)." },
-      { label: "The lesson", value: "To release ego and pride; sudden upheavals clear the way for spiritual rebirth." },
-      { label: "Remedy", value: "Humility, surrender, and faith — letting the old self fall so the true self can rise." },
+      { label: "The lesson", value: "Traditionally read as letting go of ego and pride, with upheavals seen as clearing room for a fresh start." },
+      { label: "Remedy", value: "Humility, surrender, and faith, letting an old self-image go so a truer one can grow." },
     ],
     tags: ["karmic debt", "sixteen", "16", "ego", "humility"],
   }),
@@ -264,10 +266,10 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "19 — Karmic Debt (the lesson of self-reliance)",
     category: "Karmic debt number",
     summary:
-      "A karmic debt number reducing to 1 (1+9=10, 1+0=1). It carries a lesson from past misuse of power and independence — selfishness or refusal to accept help. The remedy is to stand on your own while learning interdependence and the grace of giving and receiving.",
+      "A karmic debt number reducing to 1 (1+9=10, 1+0=1). In numerology it is taken as a lesson about self-reliance, traditionally linked to power and independence misused in the past through selfishness or refusing help. The remedy the tradition points to is standing on your own while learning to both give and receive.",
     fields: [
       { label: "Reduces to", value: "1 (1 + 9 = 10, then 1 + 0 = 1)." },
-      { label: "The lesson", value: "To become truly self-reliant without becoming isolated, selfish, or domineering." },
+      { label: "The lesson", value: "Traditionally read as learning to be self-reliant without becoming isolated, selfish, or domineering." },
       { label: "Remedy", value: "Independence balanced with humility — learning to both give and receive support." },
     ],
     tags: ["karmic debt", "nineteen", "19", "self-reliance", "independence"],
@@ -278,7 +280,7 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "Life Path Number",
     category: "Chart position",
     summary:
-      "The single most important number in your chart — the path you walk in this lifetime, your core nature, talents, and the central lessons you came here to learn.",
+      "Numerology treats this as the most important number in your chart. It is read as your core nature, your talents, and the central lessons of your life.",
     fields: [
       { label: "What it is", value: "Your overall life direction, core character, and the lessons you're here to master." },
       { label: "How it's derived", value: "Reduce the full birth date (month + day + year) to a single digit or master number." },
@@ -291,7 +293,7 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "Expression / Destiny Number",
     category: "Chart position",
     summary:
-      "The Expression (or Destiny) number reveals your natural talents, abilities, and the goals you're built to pursue — who you are meant to become.",
+      "The Expression (or Destiny) number is read in numerology as your natural talents and abilities, and the goals that tend to suit you.",
     fields: [
       { label: "What it is", value: "Your innate gifts, abilities, and life goals — your potential made manifest." },
       { label: "How it's derived", value: "Convert every letter of your full birth name to a number, sum them, and reduce to a single digit or master number." },
@@ -327,7 +329,7 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "Birthday Number",
     category: "Chart position",
     summary:
-      "The Birthday number is a specific talent or gift you brought into this life — a supporting note within the larger song of your Life Path.",
+      "The Birthday number is read in numerology as a specific talent or gift, a supporting note within the larger song of your Life Path.",
     fields: [
       { label: "What it is", value: "A particular skill or trait you carry, drawn from the day of the month you were born." },
       { label: "How it's derived", value: "Take the day of the month of birth (1–31); double-digit days may be read whole or reduced." },
@@ -374,10 +376,10 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "111 — Angel Number",
     category: "Angel number",
     summary:
-      "A repeating sequence of 1s, seen as a sign of manifestation and new beginnings. Where 111 appears, your thoughts are crystallizing into reality — a nudge to keep your mind on what you truly want.",
+      "A repeating sequence of 1s. In angel-number tradition, seeing 111 is taken as a sign of new beginnings and of your thoughts taking shape. People often use it as a nudge to notice where their attention is going and keep it on what they actually want.",
     fields: [
-      { label: "Meaning", value: "Manifestation, new beginnings, alignment — your thoughts are taking form." },
-      { label: "Message", value: "Stay positive and focused; a doorway of opportunity is opening." },
+      { label: "Meaning", value: "Traditionally read as manifestation, new beginnings, and alignment." },
+      { label: "Message", value: "Often taken as a prompt to stay focused on what you want and to notice openings when they come." },
     ],
     tags: ["angel number", "111", "manifestation", "new beginnings"],
   }),
@@ -386,10 +388,10 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "222 — Angel Number",
     category: "Angel number",
     summary:
-      "A repeating sequence of 2s, seen as a sign of balance, harmony, and trust. Where 222 appears, you are reassured that things are coming into alignment — keep faith and stay patient.",
+      "A repeating sequence of 2s. In angel-number tradition, 222 is taken as a sign of balance, harmony, and trust. People often read it as a reminder to be patient and to keep working with others rather than against them.",
     fields: [
-      { label: "Meaning", value: "Balance, harmony, partnership, faith — things are aligning as they should." },
-      { label: "Message", value: "Trust the process and keep cooperating; you're on the right track." },
+      { label: "Meaning", value: "Traditionally read as balance, harmony, partnership, and faith." },
+      { label: "Message", value: "Often taken as a reminder to trust the process and keep cooperating." },
     ],
     tags: ["angel number", "222", "balance", "harmony", "trust"],
   }),
@@ -398,10 +400,10 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "333 — Angel Number",
     category: "Angel number",
     summary:
-      "A repeating sequence of 3s, seen as a sign of creativity, support, and encouragement. Where 333 appears, your guides and gifts are with you — a call to express yourself and step into your purpose.",
+      "A repeating sequence of 3s. In angel-number tradition, 333 is taken as a sign of creativity, support, and encouragement. People often read it as a call to express themselves and to use the gifts they already have.",
     fields: [
-      { label: "Meaning", value: "Creativity, expression, encouragement, spiritual support — you are guided and uplifted." },
-      { label: "Message", value: "Use your talents boldly; help and inspiration surround you." },
+      { label: "Meaning", value: "Traditionally read as creativity, expression, encouragement, and spiritual support." },
+      { label: "Message", value: "Often taken as encouragement to use your talents and to ask for help when you need it." },
     ],
     tags: ["angel number", "333", "creativity", "support", "expression"],
   }),
@@ -410,10 +412,10 @@ export const numerologyReference: ReferenceEntry[] = [
     name: "444 — Angel Number",
     category: "Angel number",
     summary:
-      "A repeating sequence of 4s, seen as a sign of protection, stability, and reassurance. Where 444 appears, you are supported and on solid ground — a message that your foundations are firm and you are not alone.",
+      "A repeating sequence of 4s. In angel-number tradition, 444 is taken as a sign of protection and stability, and people often read it as reassurance that they are supported and not alone. Many use it as a moment to notice what in their life already feels steady and worth building on.",
     fields: [
-      { label: "Meaning", value: "Protection, stability, foundation, reassurance — you are safe and supported." },
-      { label: "Message", value: "Keep building; your efforts are protected and your path is secure." },
+      { label: "Meaning", value: "Traditionally read as protection, stability, foundation, and reassurance." },
+      { label: "Message", value: "Often taken as encouragement to keep building, one steady step at a time, on the ground you already have." },
     ],
     tags: ["angel number", "444", "protection", "stability", "foundation"],
   }),

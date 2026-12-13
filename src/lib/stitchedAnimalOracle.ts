@@ -4,6 +4,8 @@ export interface OracleCard {
   animal: string;       // e.g. "Rabbit"
   keyword: string;      // e.g. "Sensitivity"
   meaning: string;      // 4-6 sentence reading
+  /** Reversed meaning, for decks that have one (Bird Oracle). */
+  reversed?: string;
   image: string;        // path e.g. "/oracle/stitched-animal/1.webp"
   media?: {
     book?: string;
@@ -19,6 +21,8 @@ export interface OracleDeckInfo {
   cardCount: number;
   coverImage: string;  // use first card image
   backImage: string;   // card back image
+  /** True when the deck has reversed meanings, so draws can come up reversed. */
+  hasReversals?: boolean;
   cards: OracleCard[];
 }
 

@@ -4,6 +4,8 @@
  * Used as a fallback when Lilith isn't in saved chart data.
  */
 
+import { positionInSign } from "@/lib/astro/degrees";
+
 function dateToJD(date: Date): number {
   let y = date.getUTCFullYear();
   let m = date.getUTCMonth() + 1;
@@ -22,14 +24,15 @@ function getMeanLilithLongitude(jd: number): number {
     - T * T * T / 80053.0
     + T * T * T * T / 18999000.0;
   lon = ((lon % 360) + 360) % 360;
-  return Math.round(lon * 100) / 100;
+  // Truncate rather than round, so 359.996 can't become 360.00 (no 13th sign).
+  return Math.floor(lon * 100 + 1e-6) / 100 % 360;
 }
 
 const SIGNS = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"];
 
 function lonToSign(lon: number): { sign: string; position: number } {
   const signIndex = Math.floor(lon / 30);
-  const position = Math.round((lon % 30) * 100) / 100;
+  const position = positionInSign(lon);
   return { sign: SIGNS[signIndex], position };
 }
 

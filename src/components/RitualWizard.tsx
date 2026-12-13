@@ -15,6 +15,9 @@ import { getDailyEnergy } from "@/lib/celestialCalendar";
 import {
   type CustomRitual,
   parseWizardOutput,
+  previewWizardStream,
+  isCrisisReply,
+  stripCrisisMarker,
   saveCustomRitual,
   addToWizardHistory,
 } from "@/lib/customRituals";
@@ -275,8 +278,8 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
       }
 
       // Check for crisis response
-      if (fullText.startsWith("CRISIS:")) {
-        setStreamedText(fullText.replace("CRISIS:", "").trim());
+      if (isCrisisReply(fullText)) {
+        setStreamedText(stripCrisisMarker(fullText));
         setStep("crisis");
         return;
       }
@@ -650,24 +653,42 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
   // ─── Step: Generating ──────────────────────────────────────────────────
 
   if (step === "generating") {
+    // What has arrived so far, labels and markdown removed. The ritual takes
+    // ~15s to write; showing it build is calmer than a raw label dump behind
+    // "One sec." (which is what this used to be).
+    const preview = previewWizardStream(streamedText);
+    const started = !!preview.title;
     return (
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Ritual Wizard — generating ritual" className="flex-1 flex flex-col items-center justify-center px-5 py-6 max-w-lg mx-auto w-full">
-        <div className="w-12 h-12 rounded-full bg-terracotta/10 border border-terracotta/20 flex items-center justify-center mb-4 animate-pulse">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="1.5"
-               stroke="var(--terracotta)" strokeLinecap="round" strokeLinejoin="round" className="opacity-50">
-            <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
-          </svg>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Ritual Wizard — generating ritual" className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full">
+        <div className={`flex flex-col items-center ${started ? "pt-4" : "flex-1 justify-center"}`}>
+          <div className="w-12 h-12 rounded-full bg-terracotta/10 border border-terracotta/20 flex items-center justify-center mb-4 animate-pulse">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="1.5"
+                 stroke="var(--terracotta)" strokeLinecap="round" strokeLinejoin="round" className="opacity-50" aria-hidden="true">
+              <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
+            </svg>
+          </div>
+          <p className="text-muted text-[14px]" style={{ fontFamily: "var(--font-ui)" }} aria-live="polite">
+            {started ? "Writing it out…" : "Building your ritual from tonight’s sky."}
+          </p>
+          {!started && <p className="text-muted text-[12px] mt-1">This takes about fifteen seconds.</p>}
         </div>
-        <p className="text-muted text-[14px] mb-2" style={{ fontFamily: "var(--font-ui)" }}>
-          Pulling this together.
-        </p>
-        <p className="text-muted text-[12px]">One sec.</p>
 
-        {streamedText && (
-          <div className="mt-6 w-full max-h-[200px] overflow-y-auto px-4">
-            <p className="text-muted text-[11px] leading-relaxed whitespace-pre-wrap">
-              {streamedText.slice(0, 200)}...
-            </p>
+        {started && (
+          <div className="mt-6 rounded-2xl border border-foreground/12 px-5 py-4" style={{ background: "var(--card)" }}>
+            <h2 className="text-foreground text-lg" style={{ fontFamily: "var(--font-display)" }}>✶ {preview.title}</h2>
+            {preview.why && (
+              <p className="text-muted text-[13px] leading-relaxed italic mt-3">{preview.why}</p>
+            )}
+            {preview.steps.length > 0 && (
+              <ol className="mt-4 space-y-2.5">
+                {preview.steps.map((st, i) => (
+                  <li key={i} className="flex gap-3">
+                    <span className="text-terracotta/50 text-[13px] font-medium tabular-nums flex-shrink-0 w-5 text-right">{i + 1}.</span>
+                    <p className="text-secondary text-[13px] leading-relaxed">{st}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
           </div>
         )}
       </div>

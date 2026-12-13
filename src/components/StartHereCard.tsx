@@ -9,11 +9,16 @@ const DISMISS_KEY = "mapped:start-here-dismissed";
  * One-time orientation card for brand-new users. The app is broad — this answers
  * "where do I start?" with four concrete first taps. It shows only to someone
  * with no prior activity, and never returns once dismissed.
+ *
+ * It also stands in for onboarding's old last screen ("Here is where
+ * everything lives"), which Taylor moved out of signup: the one line under the
+ * heading says where the tabs and the menu are, and onboarding now finishes
+ * on Home so this is the first thing a new person sees.
  */
 const STEPS = [
   { href: "/you", glyph: "☉", title: "Meet your chart", desc: "Your Sun, Moon, Rising and the whole wheel" },
   { href: "/dolly", glyph: "✦", title: "Ask Dolly anything", desc: "Your AI guide — love, career, or your patterns" },
-  { href: "/maps", glyph: "✧", title: "Map your people", desc: "See the people in your orbit as a constellation" },
+  { href: "/maps", glyph: "✧", title: "Add your people", desc: "Connections shows how your chart meets theirs" },
   { href: "/library/reference", glyph: "✷", title: "Look something up", desc: "Signs, crystals, herbs, tarot — the whole Library" },
 ] as const;
 
@@ -55,6 +60,10 @@ export default function StartHereCard() {
           </p>
           <p className="text-[18px] mt-1" style={{ fontFamily: "var(--font-heading)", color: "#f0e6d2" }}>
             Start with these
+          </p>
+          <p className="text-[11.5px] leading-relaxed mt-1.5" style={{ color: "rgba(240,230,210,0.72)" }}>
+            Your chart, Tarot, Connections and Dolly are in the tabs. Rituals, courses and the
+            Library are in the menu.
           </p>
         </div>
         <button

@@ -1,22 +1,23 @@
 "use client";
 
 /**
- * Onboarding — 10-screen flow.
+ * Onboarding — seven screens.
  *
  * Screens:
  *  0  Welcome
- *  1  Birth data capture + account creation
- *  2  Sect reveal (immediately after chart — the payoff)
- *  3  Headline cards (big three + chart ruler, sect light, lord of the year)
- *  4  Demographics (optional)
+ *  1  Birth data
+ *  2  Big three + sect reveal (immediately after the chart — the payoff)
+ *  3  Headline cards, or a Sun and Moon reading when there is no birth time
+ *  4  Keep this (account)
  *  5  Meet Dolly
- *  6  Pick your free deck (one oracle deck, free, granted server-side)
- *  7  Notifications opt-in
- *  8  Moon practice prompt
- *  9  Final orientation
+ *  6  Notifications, which finishes onboarding
+ *
+ * Demographics, the free deck, the moon practice and the orientation screen
+ * used to follow the account step. They now appear the first time someone
+ * opens the part of the app they belong to; see lib/onboardingSteps.
  */
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { ageOn, latestAdultBirthDate, MIN_AGE } from "@/lib/age";
 import { useRouter } from "next/navigation";
 import CitySearch, { LocationResult } from "@/components/CitySearch";
@@ -28,28 +29,23 @@ import { getSectLight, getLordOfTheYear } from "@/lib/rulers";
 import { TRIAL_DAYS } from "@/lib/tier";
 import { getChartRuler } from "@/lib/chartRuler";
 import Logo from "@/components/Logo";
-import { STORE_DECKS, formatPrice } from "@/lib/deckStore";
-import { claimFreeDeck } from "@/lib/freeDeck";
-import DeckStack from "@/components/tarot/DeckStack";
+import { moonSignRange } from "@/lib/astro/moonRange";
+import { composeBigThreeReading } from "@/lib/bigThreeReading";
+import { ONBOARDING_STEP_KEY, LEGACY_ONBOARDING_STEP_KEY, STEP, TOTAL_STEPS, readSavedStep } from "@/lib/onboardingSteps";
 import { friendlyAuthError } from "@/lib/authErrors";
 import { signInWithProvider } from "@/lib/socialSignIn";
 import { AppleIcon, GoogleIcon } from "@/components/SocialIcons";
 
 /**
- * Eleven, not ten: the account ask is its own screen now (step 4).
+ * The account ask is its own screen (step 4), after the chart rather than
+ * before it. Birth details calculate the chart with no account at all (the
+ * chart API needs no auth), the reveal and the headline cards land, and only
+ * then does anyone get asked to sign up — for something they can already see.
  *
- * It used to sit at the bottom of screen 1, so a stranger had to hand over an
- * email and a password before seeing a single thing the app does — the button
- * even said "Calculate & save my chart" rather than admitting it created an
- * account. That is the classic top-of-funnel leak, and chart/result already
- * had the better pattern built: show the chart, then offer to keep it.
- *
- * Birth details now calculate the chart with no account at all (the chart API
- * needs no auth), the reveal and the headline cards land, and only then does
- * anyone get asked to sign up — for something they can already see.
+ * TOTAL_STEPS and the saved-step key live in lib/onboardingSteps, along with
+ * the translation for anyone part-way through the old eleven-screen flow.
  */
-const TOTAL_STEPS = 11;
-const LS_KEY = "mapped:onboarding-step-v2";
+const LS_KEY = ONBOARDING_STEP_KEY;
 
 /* ── palette ── */
 const PAPER = "var(--background)";
@@ -142,20 +138,6 @@ export default function OnboardingPage() {
   /* ── chart results (for screens 3-4) ── */
   const [chartData, setChartData] = useState<ChartData | null>(null);
 
-  /* ── demographics ── */
-  const [pronouns, setPronouns] = useState("");
-  const [lifeStage, setLifeStage] = useState<string[]>([]);
-  const [familySituation, setFamilySituation] = useState<string[]>([]);
-  const [professionalStatus, setProfessionalStatus] = useState("");
-
-  /* ── deck choice ── */
-  // A deck id from the real catalog (src/lib/deckStore), not a hand-written
-  // label — this screen used to offer "Classic Tarot" (free for everyone
-  // already) and a "Mapped Starter Oracle" that does not exist.
-  const [deckChoice, setDeckChoice] = useState<string | null>(null);
-  const [deckError, setDeckError] = useState("");
-  const [claimingDeck, setClaimingDeck] = useState(false);
-
   /* ── notifications (richer model) ── */
   const [notifPref, setNotifPref] = useState<"all" | "important" | "none" | null>(null);
   const [notifSubStep, setNotifSubStep] = useState<0 | 1 | 2>(0); // 0=philosophy, 1=preferences, 2=time
@@ -196,21 +178,24 @@ export default function OnboardingPage() {
   const restoreTarget = useRef<number | null>(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem(LS_KEY);
-    if (saved) {
-      const parsed = parseInt(saved, 10);
-      if (!isNaN(parsed) && parsed >= 0 && parsed < TOTAL_STEPS) {
-        // Only restore if we have chart data for later screens
-        const storedChart = sessionStorage.getItem("mapped:chartData");
-        if (parsed >= 2 && storedChart) {
-          setChartData(JSON.parse(storedChart));
-          setBirthDataDone(true);
-          restoreTarget.current = parsed;
-          setStep(parsed);
-        } else if (parsed < 2) {
-          restoreTarget.current = parsed;
-          setStep(parsed);
-        }
+    // readSavedStep also translates a step saved by the old eleven-screen
+    // flow (see lib/onboardingSteps), so someone mid-way through it lands on
+    // the screen that now stands where theirs was.
+    const parsed = readSavedStep(localStorage);
+    if (parsed !== null) {
+      // The reveal and headline screens draw the chart, so they need it.
+      // Past the account step nothing does: Meet Dolly and notifications
+      // restore without it, which matters for someone coming back in a new
+      // tab, where sessionStorage starts empty.
+      const storedChart = sessionStorage.getItem("mapped:chartData");
+      if (parsed >= STEP.reveal && storedChart) {
+        setChartData(JSON.parse(storedChart));
+        setBirthDataDone(true);
+        restoreTarget.current = parsed;
+        setStep(parsed);
+      } else if (parsed < STEP.reveal || parsed >= STEP.dolly) {
+        restoreTarget.current = parsed;
+        setStep(parsed);
       }
     }
   }, []);
@@ -313,7 +298,11 @@ export default function OnboardingPage() {
         .eq("id", session.user.id);
     }
     localStorage.removeItem(LS_KEY);
-    router.replace("/you");
+    localStorage.removeItem(LEGACY_ONBOARDING_STEP_KEY);
+    // Home, not the chart: the old last screen was a map of where everything
+    // lives, and that is now the "Start with these" card on Home. Landing
+    // there keeps it at the same point in someone's first visit.
+    router.replace("/home");
   }
 
   /* ── birth data submit ── */
@@ -575,36 +564,6 @@ export default function OnboardingPage() {
     }
   }
 
-  /* ── demographics save ── */
-  async function saveDemographics() {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user) {
-      await supabase.from("profiles").update({
-        pronouns: pronouns || null,
-        life_stage: lifeStage.length ? lifeStage : null,
-        family_situation: familySituation.length ? familySituation : null,
-        professional_status: professionalStatus || null,
-      }).eq("id", session.user.id);
-    }
-    goNext();
-  }
-
-  /* ── deck save ── */
-  async function saveDeck() {
-    if (!deckChoice || claimingDeck) return;
-    setDeckError("");
-    setClaimingDeck(true);
-    const res = await claimFreeDeck(deckChoice);
-    setClaimingDeck(false);
-    if (!res.ok) {
-      // Never trap someone in onboarding over a free extra. Show what happened
-      // and let them move on; the Deck Store offers the same pick later.
-      setDeckError(res.error ?? "Could not add that deck. You can pick one later in the Deck Store.");
-      return;
-    }
-    goNext();
-  }
-
   /* ── notification pref save (granular) ── */
   async function saveNotifPref() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -621,19 +580,6 @@ export default function OnboardingPage() {
     goNext();
   }
 
-  /* ── moon practice save ── */
-  async function saveMoonPractice(wantIt: boolean) {
-    if (wantIt) {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        await supabase.from("profiles").update({
-          wants_moon_practice: true,
-        }).eq("id", session.user.id);
-      }
-    }
-    goNext();
-  }
-
   /* ── computed chart insights ── */
   const sectInfo = chartData
     ? getSectLight(chartData.planets, chartData.houses)
@@ -645,14 +591,51 @@ export default function OnboardingPage() {
     ? getLordOfTheYear(birthDate, chartData.planets, chartData.houses)
     : null;
 
-  /* ── multi-select helper ── */
-  function toggleMulti(arr: string[], val: string, setter: (v: string[]) => void) {
-    if (arr.includes(val)) {
-      setter(arr.filter((x) => x !== val));
-    } else {
-      setter([...arr, val]);
+  /**
+   * With no birth time, the Moon sign is only certain when the Moon stayed in
+   * one sign all day. It moves about 13° a day, so on roughly two dates in
+   * five it changes sign, and the noon placeholder picks one of two answers.
+   * The reveal used to print that one as fact. Same check as the You tab.
+   */
+  const moonRange = useMemo(() => {
+    if (!chartData?.unknownTime) return null;
+    try {
+      return moonSignRange({
+        birthDate: String(chartData.birthDate ?? ""),
+        latitude: Number(chartData.latitude),
+        longitude: Number(chartData.longitude),
+        zodiacSystem: chartData.zodiacSystem as string | undefined,
+        ayanamsa: chartData.ayanamsa as "lahiri" | "krishnamurti" | "raman" | undefined,
+      });
+    } catch {
+      return null;
     }
-  }
+  }, [chartData]);
+  const moonLabel = moonRange?.changesSign
+    ? `${fullSign(moonRange.start)} or ${fullSign(moonRange.end)}`
+    : chartData?.bigThree?.moon
+    ? fullSign(chartData.bigThree.moon)
+    : null;
+
+  /**
+   * The no-time reading for screen 3, built from the library's own text (no
+   * AI, no network). When the Moon changed sign that day, the first sign gets
+   * the full Moon reading and the second gets its themes line, so both
+   * possibilities are there without repeating what the Moon is.
+   */
+  const noTimeReading = useMemo(() => {
+    const sun = chartData?.bigThree?.sun;
+    const moon = moonRange?.start ?? chartData?.bigThree?.moon;
+    if (!chartData?.unknownTime || !sun || !moon) return null;
+    const first = composeBigThreeReading({ sun, moon });
+    let alsoMoon: string | null = null;
+    if (moonRange?.changesSign) {
+      const second = composeBigThreeReading({ sun, moon: moonRange.end }).moon;
+      const at = second.indexOf("With your Moon in");
+      alsoMoon = at >= 0 ? second.slice(at) : second;
+    }
+    return { sun: first.sun, moon: first.moon, alsoMoon };
+  }, [chartData, moonRange]);
 
   /* ── progress dots (skip disabled screens) ── */
   const dots = Array.from({ length: TOTAL_STEPS }, (_, i) => i).filter((i) => !SKIP_SCREENS.has(i));
@@ -670,13 +653,6 @@ export default function OnboardingPage() {
       ? "translate-x-[-100%] opacity-0"
       : "translate-x-[100%] opacity-0"
     : "translate-x-0 opacity-100";
-
-  const pillBtn = (active: boolean) =>
-    `px-3 py-2 rounded-full text-xs font-semibold border transition-all ${
-      active
-        ? "border-terracotta text-terracotta bg-terracotta/10"
-        : "border-foreground/15 text-secondary bg-card/40"
-    }`;
 
   const ctaBtn = (enabled: boolean) =>
     `w-full py-3.5 rounded-full font-bold text-sm tracking-wide transition-all ${
@@ -868,7 +844,8 @@ export default function OnboardingPage() {
               <p
                 className="text-foreground text-base leading-relaxed max-w-xs mb-10"
               >
-                Hi. We&apos;re Mapped. Most astrology apps will tell you your sun sign. We do something different.
+                Hi. We&apos;re Mapped. We build your whole birth chart, and Dolly, our AI guide, answers
+                your questions about it, with lessons and rituals to help you learn as you go.
               </p>
               <button
                 onClick={goNext}
@@ -993,7 +970,7 @@ export default function OnboardingPage() {
                       used to appear only once someone had already picked
                       "Don't know", which is after the moment of hesitation. */}
                   <p className="text-muted text-[11px] -mt-1">
-                    Plenty of people don&rsquo;t know theirs. Your Sun and Moon barely move in a day.
+                    Plenty of people don&rsquo;t know theirs, and we can still build most of your chart without it.
                   </p>
 
                   {/* Precision selector */}
@@ -1439,139 +1416,6 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* ══════════ Screen 5: Demographics (after the reveal) ══════════ */}
-          {!awaitingConfirm && step === 5 && (
-            <div className="flex-1 flex flex-col px-5 pt-12 pb-5 overflow-y-auto">
-              <h1 tabIndex={-1}
-                className="text-[28px] text-foreground mb-1 tracking-tight leading-tight"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Tell us about you
-              </h1>
-              {/*
-                Say who reads it and what it buys.
-                These options include bereavement, pregnancy, divorce, caring
-                for a parent and being out of work — health, grief and
-                relationship data — collected four screens into a signup and
-                justified by five words. It also goes to Dolly with every
-                question she answers, which was disclosed only on the privacy
-                page. Someone handing this over deserves to know both before
-                they tap, not after.
-              */}
-              <p className="text-secondary text-xs mb-1">
-                Only if you want to &mdash; every one of these can stay blank.
-              </p>
-              <p className="text-muted text-[11px] mb-4 leading-relaxed">
-                Dolly reads this when she answers, so a transit to your seventh house lands as
-                something about your actual life rather than a textbook. You can change or clear any
-                of it in Settings.
-              </p>
-
-              <div className="flex flex-col gap-4">
-                {/* Pronouns */}
-                <div className="flex flex-col gap-1.5">
-                  <label className={labelClass}>Pronouns</label>
-                  <div className="flex flex-wrap gap-2">
-                    {["she/her", "he/him", "they/them", "other/prefer not to say"].map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => setPronouns(pronouns === p ? "" : p)}
-                        className={pillBtn(pronouns === p)}
-                      >
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Life stage */}
-                <div className="flex flex-col gap-1.5">
-                  <label className={labelClass}>Where you are in life</label>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      "Single", "Dating", "In a partnership", "Married",
-                      "Going through a breakup or divorce", "Recently widowed", "It's complicated",
-                      // Family situation offered this and Life stage did not,
-                      // so the one asking about breakups and bereavement was
-                      // the one with no way to decline explicitly.
-                      "Prefer not to say",
-                    ].map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        aria-pressed={lifeStage.includes(opt)}
-                        onClick={() => toggleMulti(lifeStage, opt, setLifeStage)}
-                        className={pillBtn(lifeStage.includes(opt))}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Family */}
-                <div className="flex flex-col gap-1.5">
-                  <label className={labelClass}>Family situation</label>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      "No kids", "Pregnant or expecting", "Parent of young kids",
-                      "Parent of older kids / adult kids", "Caretaker for a parent or family member",
-                      "Prefer not to say",
-                    ].map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        aria-pressed={familySituation.includes(opt)}
-                        onClick={() => toggleMulti(familySituation, opt, setFamilySituation)}
-                        className={pillBtn(familySituation.includes(opt))}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Professional */}
-                <div className="flex flex-col gap-1.5">
-                  <label className={labelClass}>Professional</label>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      "Student", "Corporate", "Creative/arts", "Self-employed",
-                      "Between jobs", "Stay-at-home parent", "Retired", "Other",
-                    ].map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setProfessionalStatus(professionalStatus === opt ? "" : opt)}
-                        className={pillBtn(professionalStatus === opt)}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* CTAs */}
-                <div className="flex flex-col gap-2 mt-2">
-                  <button
-                    onClick={saveDemographics}
-                    className={ctaBtn(true)}
-                    style={{ ...ctaShadow, ...ctaTextColor }}
-                  >
-                    Use this to personalize
-                  </button>
-                  <button
-                    onClick={goNext}
-                    className="text-secondary text-xs font-semibold py-2 hover:text-foreground transition-colors"
-                  >
-                    Skip — I&apos;ll fill in later
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* ══════════ Screen 2: Sect Reveal (immediately after chart) ══════════ */}
           {!awaitingConfirm && step === 2 && (
             <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
@@ -1598,14 +1442,32 @@ export default function OnboardingPage() {
                     <span className="text-[11px] uppercase tracking-widest opacity-70 flex items-center gap-2">
                       <span aria-hidden="true" className="text-[14px] opacity-90">{b.glyph}</span>{b.label}
                     </span>
-                    <span className="flex items-center gap-2.5">
-                      <SignPlate sign={b.sign} size={42} tile />
-                      <span className="text-[18px] font-semibold" style={{ fontFamily: "var(--font-display)" }}>
-                        {b.sign ? fullSign(b.sign) : "needs a birth time"}
+                    {b.label === "Moon" && moonRange?.changesSign ? (
+                      // Two possible signs: both plates, both names. Smaller
+                      // type so "Sagittarius or Capricorn" still fits.
+                      <span className="flex items-center gap-2">
+                        <SignPlate sign={moonRange.start} size={30} tile />
+                        <SignPlate sign={moonRange.end} size={30} tile />
+                        <span className="text-[14px] font-semibold text-right leading-tight max-w-[110px]" style={{ fontFamily: "var(--font-display)" }}>
+                          {moonLabel}
+                        </span>
                       </span>
-                    </span>
+                    ) : (
+                      <span className="flex items-center gap-2.5">
+                        <SignPlate sign={b.sign} size={42} tile />
+                        <span className="text-[18px] font-semibold" style={{ fontFamily: "var(--font-display)" }}>
+                          {b.sign ? fullSign(b.sign) : "needs a birth time"}
+                        </span>
+                      </span>
+                    )}
                   </div>
                 ))}
+                {moonRange?.changesSign && (
+                  <p className="text-[12px] leading-relaxed opacity-80 mt-1">
+                    The Moon changed sign on the day you were born, so yours depends on the hour.
+                    Earlier in the day it was {fullSign(moonRange.start)}, and later it was {fullSign(moonRange.end)}.
+                  </p>
+                )}
               </div>
 
               {/*
@@ -1647,10 +1509,16 @@ export default function OnboardingPage() {
               <button
                 onClick={goNext}
                 className="px-10 py-3.5 rounded-full font-bold text-sm tracking-wide active:scale-[0.98] transition-all"
-                style={{
-                  backgroundColor: sectInfo?.sect === "day" ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.15)",
-                  color: sectInfo?.sect === "day" ? "#2a1f18" : "#e8e0d4",
-                }}
+                // With no birth time there is no sect, so this screen keeps the
+                // paper background, and the night button (cream text on 15%
+                // white) all but disappeared on it. It gets the normal brass
+                // button instead.
+                style={!sectInfo
+                  ? { ...ctaShadow, ...ctaTextColor, backgroundColor: "var(--brass)" }
+                  : {
+                      backgroundColor: sectInfo.sect === "day" ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.15)",
+                      color: sectInfo.sect === "day" ? "#2a1f18" : "#e8e0d4",
+                    }}
               >
                 Tell me more
               </button>
@@ -1659,7 +1527,7 @@ export default function OnboardingPage() {
 
           {/* ══════════ Screen 3: Headline Cards ══════════ */}
           {!awaitingConfirm && step === 3 && (
-            <div className="flex-1 flex flex-col items-center justify-center px-5 pt-14 pb-8">
+            <div className={`flex-1 flex flex-col items-center px-5 pt-14 pb-8 ${headlineCards.length === 0 ? "overflow-y-auto" : "justify-center"}`}>
               {/*
                 Counted from what is actually there.
                 This said "Three things to know" unconditionally. Chart ruler
@@ -1681,12 +1549,47 @@ export default function OnboardingPage() {
                   : "Three things to know"}
               </h1>
 
+              {/*
+                No birth time: an actual Sun and Moon reading, not a paragraph
+                about what is missing. It used to say the Sun and Moon "barely
+                move in a day", which is false for the Moon (about 13° a day),
+                and then offer only Continue.
+              */}
               {headlineCards.length === 0 && (
-                <p className="text-secondary text-sm leading-relaxed max-w-xs text-center mb-8">
-                  Your Sun and Moon are solid &mdash; they barely move in a day, so they hold whether or
-                  not you know your birth hour. Your rising sign, the twelve areas of life in your chart, and whether you&rsquo;re a day or night chart all need one.
-                  If you find it later, add it in Settings and the rest of your chart fills in.
-                </p>
+                <div className="w-full max-w-sm flex flex-col gap-3 mb-2">
+                  {noTimeReading && (
+                    <>
+                      <div className="rounded-2xl border border-foreground/12 bg-card/60 p-5">
+                        <p className="text-terracotta text-[10px] font-bold uppercase tracking-widest mb-2">Your Sun</p>
+                        <p className="text-foreground text-lg font-bold mb-2" style={{ fontFamily: "var(--font-display)" }}>
+                          {fullSign(chartData?.bigThree?.sun)}
+                        </p>
+                        <p className="text-secondary text-[13px] leading-relaxed">{noTimeReading.sun}</p>
+                      </div>
+                      <div className="rounded-2xl border border-foreground/12 bg-card/60 p-5">
+                        <p className="text-terracotta text-[10px] font-bold uppercase tracking-widest mb-2">Your Moon</p>
+                        <p className="text-foreground text-lg font-bold mb-2" style={{ fontFamily: "var(--font-display)" }}>
+                          {moonLabel}
+                        </p>
+                        {moonRange?.changesSign && (
+                          <p className="text-secondary text-[12px] leading-relaxed mb-2">
+                            The Moon changed sign on your birthday, so here are both. If you were born
+                            earlier in the day, read {fullSign(moonRange.start)}. If later, read {fullSign(moonRange.end)}.
+                          </p>
+                        )}
+                        <p className="text-secondary text-[13px] leading-relaxed">{noTimeReading.moon}</p>
+                        {noTimeReading.alsoMoon && (
+                          <p className="text-secondary text-[13px] leading-relaxed mt-2">{noTimeReading.alsoMoon}</p>
+                        )}
+                      </div>
+                    </>
+                  )}
+                  <p className="text-muted text-[12px] leading-relaxed text-center px-2">
+                    Your rising sign, the twelve areas of life in your chart, and whether you&rsquo;re a day or
+                    night chart all need a birth time. If you find yours later, add it in Settings and the rest
+                    of your chart fills in.
+                  </p>
+                </div>
               )}
 
               {headlineCards.length > 0 && (
@@ -1766,8 +1669,8 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* ══════════ Screen 6: Meet Dolly ══════════ */}
-          {!awaitingConfirm && step === 6 && (
+          {/* ══════════ Screen 5: Meet Dolly ══════════ */}
+          {!awaitingConfirm && step === STEP.dolly && (
             <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
               <div className="mb-4">
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke={TERRACOTTA} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1812,74 +1715,8 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* ══════════ Screen 7: Pick Your Free Deck ══════════ */}
-          {!awaitingConfirm && step === 7 && (
-            <div className="flex-1 flex flex-col items-center justify-center px-5 pt-14 pb-8">
-              <h1 tabIndex={-1}
-                className="text-[26px] text-foreground mb-2 tracking-tight text-center"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Pick your free deck
-              </h1>
-              <p className="text-secondary text-xs mb-6 text-center max-w-xs">
-                One oracle deck is on us — yours forever. You can buy the others
-                any time for {formatPrice(STORE_DECKS[0]?.priceCents ?? 555)} each.
-              </p>
-
-              {/* The real catalog, with the real card art, so what you choose
-                  here is the thing that shows up in My Decks. */}
-              <div className="grid grid-cols-2 gap-3 w-full max-w-sm mb-6">
-                {STORE_DECKS.filter((d) => d.status === "available").map((deck) => {
-                  const picked = deckChoice === deck.id;
-                  return (
-                    <button
-                      key={deck.id}
-                      onClick={() => { setDeckChoice(deck.id); setDeckError(""); }}
-                      aria-pressed={picked}
-                      className={`rounded-2xl border-2 overflow-hidden text-left transition-all ${
-                        picked ? "border-terracotta" : "border-foreground/15"
-                      }`}
-                    >
-                      {/* Same fanned stack the store uses, so a deck looks
-                          like itself wherever you meet it. */}
-                      <div className="w-full" style={{ aspectRatio: "20 / 23", background: "var(--background-card)" }}>
-                        <DeckStack deckId={deck.id} fallbackImage={deck.coverImage} alt={deck.name} />
-                      </div>
-                      <div className="px-2.5 py-2">
-                        <p className="text-foreground font-bold text-[12.5px] leading-snug line-clamp-2">{deck.name}</p>
-                        <p className="text-secondary text-[11px] mt-0.5">{deck.cardCount} cards</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {deckError && (
-                <p className="text-[12px] text-center mb-3 max-w-xs" role="alert" style={{ color: "var(--oxblood-light)" }}>
-                  {deckError}
-                </p>
-              )}
-
-              <button
-                onClick={saveDeck}
-                disabled={!deckChoice || claimingDeck}
-                className={ctaBtn(!!deckChoice && !claimingDeck)}
-                style={deckChoice && !claimingDeck ? { ...ctaShadow, ...ctaTextColor } : undefined}
-              >
-                {claimingDeck ? "Adding it to your decks…" : "This one, please"}
-              </button>
-
-              <button
-                onClick={goNext}
-                className="text-secondary text-xs font-semibold py-3 mt-1 hover:text-foreground transition-colors"
-              >
-                Skip — I&apos;ll choose later
-              </button>
-            </div>
-          )}
-
-          {/* ══════════ Screen 8: Notifications ══════════ */}
-          {!awaitingConfirm && step === 8 && (
+          {/* ══════════ Screen 6: Notifications (the last screen) ══════════ */}
+          {!awaitingConfirm && step === STEP.notifications && (
             <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
               <div className="mb-5">
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke={TERRACOTTA} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1935,7 +1772,7 @@ export default function OnboardingPage() {
                     } catch (err) {
                       console.error("Notification setup failed:", err);
                     }
-                    goNext();
+                    await finishOnboarding();
                   }}
                   className={ctaBtn(true)}
                   style={{ ...ctaShadow, ...ctaTextColor }}
@@ -1943,7 +1780,7 @@ export default function OnboardingPage() {
                   Allow notifications
                 </button>
                 <button
-                  onClick={goNext}
+                  onClick={() => { void finishOnboarding(); }}
                   className="text-secondary text-xs font-semibold py-2 hover:text-foreground transition-colors"
                 >
                   Not now
@@ -1952,83 +1789,6 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* ══════════ Screen 9: Moon Practice ══════════ */}
-          {!awaitingConfirm && step === 9 && (
-            <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
-              <div className="mb-4">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke={TERRACOTTA} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              </div>
-              <h1 tabIndex={-1}
-                className="text-[26px] text-foreground mb-3 tracking-tight"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Moon practice
-              </h1>
-              <p className="text-secondary text-sm leading-relaxed max-w-xs mb-8">
-                A moon practice sends you a short check-in at each new and full moon. It takes two minutes and builds self-awareness over time.
-              </p>
-
-              <div className="flex flex-col gap-3 w-full max-w-sm">
-                <button
-                  onClick={() => saveMoonPractice(true)}
-                  className={ctaBtn(true)}
-                  style={{ ...ctaShadow, ...ctaTextColor }}
-                >
-                  Yes, set it up now
-                </button>
-                <button
-                  onClick={() => saveMoonPractice(false)}
-                  className="text-secondary text-xs font-semibold py-2 hover:text-foreground transition-colors"
-                >
-                  Maybe later — I&apos;ll explore first
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* ══════════ Screen 10: Final Orientation ══════════ */}
-          {!awaitingConfirm && step === 10 && (
-            <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
-              <h1 tabIndex={-1}
-                className="text-[30px] text-foreground mb-4 tracking-tight"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                You&apos;re set up.
-              </h1>
-              <p className="text-secondary text-sm leading-relaxed max-w-xs mb-6">
-                Here is where everything lives:
-              </p>
-
-              <div className="grid grid-cols-3 gap-2 w-full max-w-xs mb-8">
-                {[
-                  { label: "You", desc: "Your chart" },
-                  { label: "Home", desc: "Daily guidance" },
-                  { label: "Tarot", desc: "Card pulls" },
-                  { label: "Rituals", desc: "Moon work" },
-                  { label: "Maps", desc: "Connections" },
-                  { label: "Dolly", desc: "AI guide" },
-                ].map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-xl border border-foreground/12 bg-card/50 py-3 px-2 text-center"
-                  >
-                    <p className="text-foreground text-xs font-bold">{item.label}</p>
-                    <p className="text-muted text-[10px] mt-0.5">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
-
-              <button
-                onClick={finishOnboarding}
-                className="px-12 py-3.5 rounded-full bg-terracotta text-cream font-bold text-sm tracking-wide active:scale-[0.98] transition-all"
-                style={{ ...ctaShadow, ...ctaTextColor }}
-              >
-                Open my chart
-              </button>
-            </div>
-          )}
         </div>
       </div>
     </main>

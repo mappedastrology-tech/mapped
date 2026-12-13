@@ -162,7 +162,7 @@ export default function SortBlock({ prompt, instructions, groups }: { prompt: st
 
   const hintColor =
     tone === "correct" ? "var(--correct)"
-    : tone === "wrong" ? "#c98a7a"
+    : tone === "wrong" ? "var(--lib-wrong)"
     : sel ? "var(--brass-light)"
     : "var(--lib-muted)";
 
@@ -245,7 +245,7 @@ export default function SortBlock({ prompt, instructions, groups }: { prompt: st
                 background: "var(--lib-card)",
                 border: armed ? `1.5px dashed ${accent}` : `1px solid var(--lib-card-border)`,
                 boxShadow: shake === g.name
-                  ? `0 0 0 1.5px var(--oxblood-light)`
+                  ? `0 0 0 1.5px var(--lib-wrong)`
                   : armed ? `0 0 16px -4px ${accent}` : "none",
                 animation: shake === g.name ? "dsshake .42s" : undefined,
                 transition: "border-color .2s ease, box-shadow .2s ease",

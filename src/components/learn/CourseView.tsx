@@ -6,6 +6,7 @@ import { getCourse, courseLessons, passThresholdFor, domainAccent, DOMAINS } fro
 import { getProgress } from "@/lib/learn/progress";
 import { domainsWithReference, referenceByDomain } from "@/lib/learn/reference";
 import type { CourseProgress } from "@/lib/learn/types";
+import { courseMinutes } from "@/lib/learn/lessonTime";
 import LibraryHeader from "./LibraryHeader";
 
 export default function CourseView({ courseId }: { courseId: string }) {
@@ -54,6 +55,10 @@ export default function CourseView({ courseId }: { courseId: string }) {
   const pct = total > 0 ? Math.round((Math.min(doneCount, total) / total) * 100) : 0;
   // First not-yet-done lesson = the "current" node on the path (unless certified).
   const currentIndex = certified ? -1 : lessons.findIndex((l) => !completedSet.has(l.id));
+  // "In progress" only means something once the course has been started. A
+  // never-opened lesson 1 used to be labelled "In progress".
+  const courseStarted = doneCount > 0;
+  const minutes = courseMinutes(course);
 
   return (
     <main className="min-h-screen lib-felt">
@@ -98,7 +103,7 @@ export default function CourseView({ courseId }: { courseId: string }) {
           </h2>
 
           <p style={{ fontFamily: "var(--font-body)", fontSize: 11, color: "rgba(245,239,224,0.72)", marginTop: 8 }}>
-            {isOutline ? "Curriculum preview" : `${total} ${total === 1 ? "lesson" : "lessons"} · ${course.estMinutes} min · ${course.level}`}
+            {isOutline ? "Curriculum preview" : `${total} ${total === 1 ? "lesson" : "lessons"}${minutes ? ` · about ${minutes} min` : ""} · ${course.level}`}
           </p>
 
           {!isOutline && total > 0 && (
@@ -174,10 +179,10 @@ export default function CourseView({ courseId }: { courseId: string }) {
                       href={`/library/${course.id}/${lesson.id}`}
                       className="absolute flex flex-col items-center active:scale-[0.97] transition-transform"
                       style={{ left: "50%", top: current ? 6 : 16, transform: `translateX(calc(-50% + ${offset}px))`, width: 130 }}
-                      aria-label={`Lesson ${i + 1}: ${lesson.title}${done ? " (completed)" : current ? " (in progress)" : ""}`}
+                      aria-label={`Lesson ${i + 1}: ${lesson.title}${done ? " (completed)" : current ? (courseStarted ? " (up next)" : " (start here)") : ""}`}
                     >
                       {current && (
-                        <span className="mb-2 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold" style={{ background: "var(--lib-gold-cta)", color: "#1D1813", letterSpacing: "0.1em", boxShadow: "0 6px 16px -4px rgba(201,169,97,0.6)" }}>START</span>
+                        <span className="mb-2 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold" style={{ background: "var(--lib-gold-cta)", color: "#1D1813", letterSpacing: "0.1em", boxShadow: "0 6px 16px -4px rgba(201,169,97,0.6)" }}>{courseStarted ? "UP NEXT" : "START"}</span>
                       )}
                       {done ? (
                         <span className="flex items-center justify-center text-[19px]" style={{ width: 50, height: 50, borderRadius: "50%", color: "#1D1813", background: "var(--lib-gold-cta)", boxShadow: "0 6px 18px -4px rgba(212,184,120,0.5), 0 0 0 4px rgba(201,169,97,0.1)" }} aria-hidden="true">✓</span>
@@ -192,7 +197,6 @@ export default function CourseView({ courseId }: { courseId: string }) {
                       )}
                       <span className="text-center mt-2.5 leading-tight" style={{ fontFamily: "var(--font-serif-lib)", fontSize: 13, color: done ? "var(--lib-body)" : current ? "var(--lib-ink)" : "var(--lib-muted)" }}>
                         {lesson.title}
-                        {current && <span className="block text-[9px] mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--lib-muted)" }}>In progress</span>}
                       </span>
                     </Link>
                   </div>
@@ -203,12 +207,12 @@ export default function CourseView({ courseId }: { courseId: string }) {
               <div className="relative text-center pt-1.5 pb-2.5">
                 {certified || allDone ? (
                   <Link href={`/library/${course.id}/test`} className="inline-flex flex-col items-center active:scale-[0.97] transition-transform" aria-label="Final test">
-                    <span className="inline-flex items-center justify-center" style={{ width: 56, height: 56, borderRadius: 15, transform: "rotate(45deg)", background: certified ? "var(--sage)" : `linear-gradient(0deg, ${accent}26, ${accent}26), var(--lib-page)`, border: `1.5px dashed ${certified ? "var(--sage-light)" : "rgba(201,169,97,0.6)"}`, boxShadow: "0 0 0 6px var(--lib-page)" }}>
-                      <span style={{ transform: "rotate(-45deg)", fontSize: 19, color: certified ? "#fff" : "var(--brass-light)" }} aria-hidden="true">✦</span>
+                    <span className="inline-flex items-center justify-center" style={{ width: 56, height: 56, borderRadius: 15, transform: "rotate(45deg)", background: certified ? "var(--correct)" : `linear-gradient(0deg, ${accent}26, ${accent}26), var(--lib-page)`, border: `1.5px dashed ${certified ? "var(--correct)" : "rgba(201,169,97,0.6)"}`, boxShadow: "0 0 0 6px var(--lib-page)" }}>
+                      <span style={{ transform: "rotate(-45deg)", fontSize: 19, color: certified ? "var(--lib-page)" : "var(--brass-light)" }} aria-hidden="true">✦</span>
                     </span>
                     <span className="text-[9px] uppercase font-semibold mt-3" style={{ letterSpacing: "0.2em", color: "var(--brass)" }}>Checkpoint</span>
                     <span className="mt-0.5 text-[16px]" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--foreground)" }}>{certified ? "Certified" : "Final test"}</span>
-                    <span className="mt-0.5 text-[10px]" style={{ color: "var(--foreground-muted)" }}>{certified ? `${Math.round((progress?.bestScore ?? 0) * 100)}% · view / retake` : `Pass ${Math.round(passThresholdFor(course) * 100)}% to pass · retakes welcome`}</span>
+                    <span className="mt-0.5 text-[10px]" style={{ color: "var(--foreground-muted)" }}>{certified ? `${Math.round((progress?.bestScore ?? 0) * 100)}% · view / retake` : `${Math.round(passThresholdFor(course) * 100)}% to pass · retakes welcome`}</span>
                   </Link>
                 ) : (
                   <div className="inline-flex flex-col items-center">
@@ -228,7 +232,7 @@ export default function CourseView({ courseId }: { courseId: string }) {
 
               {/* Reward — certificate */}
               <div className="relative text-center pt-4 pb-1.5">
-                <span className="inline-flex items-center justify-center text-[28px]" style={{ width: 74, height: 74, borderRadius: "50%", background: `radial-gradient(circle at 40% 34%, ${accent}40, ${accent}14), var(--lib-page)`, border: `1.5px solid ${certified ? "var(--sage-light)" : "rgba(201,169,97,0.4)"}`, boxShadow: "0 0 0 6px var(--lib-page), 0 0 26px -4px rgba(201,169,97,0.4)" }} aria-hidden="true">🎓</span>
+                <span className="inline-flex items-center justify-center text-[28px]" style={{ width: 74, height: 74, borderRadius: "50%", background: `radial-gradient(circle at 40% 34%, ${accent}40, ${accent}14), var(--lib-page)`, border: `1.5px solid ${certified ? "var(--correct)" : "rgba(201,169,97,0.4)"}`, boxShadow: "0 0 0 6px var(--lib-page), 0 0 26px -4px rgba(201,169,97,0.4)" }} aria-hidden="true">🎓</span>
                 <div className="text-[9px] uppercase font-semibold mt-3" style={{ letterSpacing: "0.2em", color: "var(--brass)" }}>Reward</div>
                 <div className="mt-0.5 text-[17px]" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--foreground)" }}>Course certificate</div>
                 <div className="mt-0.5 text-[10px]" style={{ color: "var(--foreground-muted)" }}>{certified ? "Earned ✓" : "Pass the final test to earn"}</div>
