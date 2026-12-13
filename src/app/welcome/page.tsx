@@ -39,8 +39,12 @@ import { friendlyAuthError } from "@/lib/authErrors";
  * said hello, so "Create my chart" drops the person on the next screen instead
  * of greeting them twice. Onboarding restores its place from this key; any
  * step below 2 is restored without needing chart data.
+ *
+ * Must match LS_KEY in src/app/onboarding/page.tsx. Onboarding moved to "-v2"
+ * and this one was left behind, so the skip silently stopped working and
+ * everyone got greeted twice (caught by e2e/signed-out.spec.ts).
  */
-const ONBOARDING_STEP_KEY = "mapped:onboarding-step";
+const ONBOARDING_STEP_KEY = "mapped:onboarding-step-v2";
 
 const INPUT = `w-full px-4 py-3.5 rounded-xl bg-surface border border-foreground/18 [font-family:inherit]
                text-foreground placeholder:text-muted text-base
