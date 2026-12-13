@@ -17,7 +17,12 @@ import {
   SUGGESTABLE_RITUALS,
   isEventBound,
   getDailySuggestedRitual,
+  PERSON_DIRECTED_RITUAL_IDS,
+  RITUAL_ID_ALIASES,
+  findRitual,
 } from "../src/lib/ritualCatalog";
+import { RITUAL_ART_IDS } from "../src/lib/ritualArt";
+import { CRISIS_RESOURCES } from "../src/lib/crisis";
 import { getDailyRituals } from "../src/lib/rituals";
 import { getCelestialEvents } from "../src/lib/celestialCalendar";
 import { isCrisisReply, stripCrisisMarker, parseWizardOutput } from "../src/lib/customRituals";
@@ -167,4 +172,71 @@ test("the wizard prompt carries the fire, ingestion, oils, consent and no-promis
     /next_new_moon/,
   ]) assert.match(route, re);
   assert.doesNotMatch(route, /allow to burn or snuff|drain while standing/);
+});
+
+// ── Taylor's content decisions, Dec 2026 ──
+
+test("only the Honey Jar and the Freezer ask for another person's name", () => {
+  const NAMES_SOMEONE = /\btheir name\b|\[their name\]|someone's name|name of the person/i;
+  const hits = catalogText().filter(({ text }) => NAMES_SOMEONE.test(text)).map(({ id }) => id).sort();
+  assert.deepEqual(hits, [...PERSON_DIRECTED_RITUAL_IDS].sort());
+  for (const id of PERSON_DIRECTED_RITUAL_IDS) {
+    const r = ALL_RITUALS.find((x) => x.id === id)!;
+    const text = [r.description, ...r.steps, r.afterInstructions].join(" ");
+    assert.doesNotMatch(text, /\bbind|\bcurse|\bhex|forever|will (change|make) them/i, `${id} stays an intention`);
+    assert.match(r.afterInstructions!, /helpline/i, `${id} points to real help`);
+    assert.ok(!SUGGESTABLE_RITUALS.some((x) => x.id === id), `${id} is chosen, never handed out`);
+    assert.ok(RITUAL_CATALOG.some((x) => x.id === id), `${id} stays browsable`);
+  }
+});
+
+test("the honey jar keeps its candle out from under paper and away from an empty room", () => {
+  const jar = ALL_RITUALS.find((r) => r.id === "tier1-honey-jar")!;
+  assert.match(jar.afterInstructions!, /never under paper/i);
+  assert.match(jar.afterInstructions!, /put it out before you leave the room/i);
+});
+
+test("the forgiveness meditation is gone and merged rituals resolve to what replaced them", () => {
+  assert.equal(findRitual("meditation-forgiveness"), undefined);
+  for (const [old, kept] of Object.entries(RITUAL_ID_ALIASES)) {
+    assert.ok(!ALL_RITUALS.some((r) => r.id === old), `${old} was removed`);
+    assert.equal(findRitual(old)?.id, kept, `${old} resolves to ${kept}`);
+  }
+  for (const id of RITUAL_ART_IDS) assert.ok(ALL_RITUALS.some((r) => r.id === id), `picture for missing ritual ${id}`);
+});
+
+test("ritual titles are unique", () => {
+  const seen = new Map<string, string>();
+  for (const r of ALL_RITUALS) {
+    assert.ok(!seen.has(r.title), `"${r.title}" used by ${seen.get(r.title)} and ${r.id}`);
+    seen.set(r.title, r.id);
+  }
+  // The moon-phase ritual on the Practice page sits beside catalog rituals, so it can't share a name either.
+  for (let d = 0; d < 30; d++) {
+    const moon = getDailyRituals(new Date(2026, 0, 1 + d)).moonRitual;
+    assert.ok(!seen.has(moon.title), `moon ritual "${moon.title}" shares a name with ${seen.get(moon.title)}`);
+  }
+});
+
+test("money rituals are intentions, not spells with a dollar figure and a deadline", () => {
+  for (const { id, text } of catalogText()) {
+    assert.doesNotMatch(text, /\$X|\$\[|by \[date\]/i, id);
+  }
+  for (const r of ALL_RITUALS.filter((x) => x.category === "wealth")) {
+    assert.doesNotMatch(r.title, /spell/i, r.id);
+    assert.doesNotMatch([r.affirmation, ...r.steps].join(" "), /abundance flows|money flows in|unexpected sources/i, r.id);
+  }
+});
+
+test("Permission to Grieve points to real support with the app's own crisis lines", () => {
+  const grieve = ALL_RITUALS.find((r) => r.id === "pp-permission-to-grieve")!;
+  assert.match(grieve.afterInstructions!, /doctor|therapist/i);
+  for (const c of CRISIS_RESOURCES) assert.ok(grieve.afterInstructions!.includes(c.detail), c.label);
+});
+
+test("no filler superlatives about the list itself", () => {
+  const hits = catalogText()
+    .filter(({ text }) => /most powerful practices on this list|most important ritual on this|only an astrology app/i.test(text))
+    .map(({ id }) => id);
+  assert.deepEqual(hits, []);
 });

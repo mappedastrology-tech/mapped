@@ -16,6 +16,13 @@
  */
 
 import type { MoonPhaseInfo } from "./celestialCalendar";
+import { CRISIS_RESOURCES } from "./crisis";
+
+/**
+ * The crisis line a ritual shows, built from the app's one list so the numbers
+ * can never drift from the crisis card's.
+ */
+const CRISIS_LINE = `If you ever have thoughts of harming yourself, or thoughts that scare you, reach out right away. ${CRISIS_RESOURCES.map((r) => `${r.label}: ${r.detail}`).join(" ")}`;
 
 export interface CatalogRitual {
   id: string;
@@ -139,15 +146,15 @@ const TIER0_RITUALS: CatalogRitual[] = [
     description: "A quiet moment of kindness toward yourself. Place your hand over your heart and speak your own name — the way you would comfort someone you love.",
     steps: [
       "Sit or lie down. Place your right hand over your heart, left hand over your belly.",
-      "Feel your own warmth pressing back into you. Notice your heartbeat under your palm.",
-      "Take 7 slow breaths. Stay with the feeling of your own touch.",
+      "Feel your own warmth pressing back into you. Notice your heartbeat under your palm. It might take 30 seconds to find.",
+      "Once you can feel it, breathe with it: in for about 3 beats and out for about 7. It doesn't have to be exact.",
       "Speak aloud, slowly: 'I'm here for myself. I'm not going anywhere.'",
       "Say your own name out loud — first name only — followed by something you needed to hear today. Example: 'Sarah, you're doing your best.'",
-      "Sit with it for 2 more minutes.",
+      "Stay for a few more minutes if you can. With each heartbeat, say silently, 'I'm here.' After a minute or two, change it to 'You're safe,' and then to 'You're loved.'",
       "End by squeezing your own hand — the one over your heart.",
     ],
     category: "love",
-    duration: "5 min",
+    duration: "5–10 min",
     element: "spirit",
     mood: "calm",
     bestPhases: ["new", "full", "waning-crescent", "waning-gibbous", "last-quarter", "first-quarter", "waxing-crescent", "waxing-gibbous"],
@@ -156,8 +163,8 @@ const TIER0_RITUALS: CatalogRitual[] = [
     difficulty: "Beginner",
     toolsNeeded: [],
     affirmation: "I am the one I've been waiting for.",
-    afterInstructions: "A hand on your heart is a small way of keeping yourself company. Repeat any night you feel alone.",
-    bestTiming: "Morning or before bed",
+    afterInstructions: "A hand on your heart is a small way of keeping yourself company. Repeat any night you feel alone or after a conflict.",
+    bestTiming: "Morning, before bed, after a conflict, or anytime you feel lonely",
     tone: "Balanced",
   },
   {
@@ -198,7 +205,8 @@ const TIER0_RITUALS: CatalogRitual[] = [
       "Name 3 things you can hear. Far away ones count. The fridge hum. A car. Your own breath.",
       "Name 2 things you can smell. If you can't smell anything, walk to something with a scent.",
       "Name 1 thing you can taste. Take a sip of water or notice the taste already in your mouth.",
-      "Place a hand on your chest. Say: 'I am here. I am here. I am here.'",
+      "Place one hand on your chest and one on your belly. Breathe so the hand on your belly rises and falls, and count 7 slow breaths.",
+      "Say: 'I am here. I am here. I am here.'",
     ],
     category: "health",
     duration: "4 min",
@@ -210,7 +218,7 @@ const TIER0_RITUALS: CatalogRitual[] = [
     difficulty: "Beginner",
     toolsNeeded: [],
     affirmation: "I am here, present in my body and in this moment.",
-    afterInstructions: "Naming what's around you is a gentle way to come back to the present moment. Use it as often as you need.",
+    afterInstructions: "Naming what's around you is a gentle way to come back to the present moment. It works anywhere, including in a meeting, in the car, or at 3am, so use it as often as you need.",
     bestTiming: "Mid-spiral, mid-panic, dissociation, overwhelm",
     tone: "Balanced",
   },
@@ -279,6 +287,7 @@ const TIER0_RITUALS: CatalogRitual[] = [
       "After 60 seconds, speak aloud: 'I see you.'",
       "Say 3 things you appreciate about yourself. Not appearance — character. 'You're funny.' 'You showed up today.' 'You kept your word this week.'",
       "End with one thing you forgive yourself for. Specific and small. 'I forgive you for that snappy email.'",
+      "If you have a pen nearby, write down the kind of love you want to receive. Then ask yourself whether you're giving that to yourself.",
       "Wink at yourself. End the practice.",
     ],
     category: "love",
@@ -496,7 +505,7 @@ const TIER1_RITUALS: CatalogRitual[] = [
     steps: [
       "Sit somewhere quiet. Hold the candle in both hands.",
       "Close your eyes. Breathe on the candle 3 times — you're programming it with your breath.",
-      "On the paper, write what you're calling in. One sentence. Present tense. 'I am earning $X.' or 'I am loved by someone who matches me.'",
+      "On the paper, write what you're calling in. One sentence. Present tense. 'I am paid fairly for my work.' or 'I am loved by someone who matches me.'",
       "Set the paper beside the candle, not under it — paper too close to a flame can catch.",
       "Light the candle. Watch the flame for one full minute without looking away.",
       "Speak your intention aloud, 3 times.",
@@ -519,7 +528,7 @@ const TIER1_RITUALS: CatalogRitual[] = [
   {
     id: "tier1-mirror-reflection",
     title: "Mirror Reflection (The Deeper Version)",
-    description: "Sit in front of a mirror with a candle and ask yourself three questions: How are you really? What do you need this week? What are you ready to let go of? One of the most powerful practices on this list.",
+    description: "Sit in front of a mirror with a candle and ask yourself three questions: How are you really? What do you need this week? What are you ready to let go of?",
     steps: [
       "Sit in front of the mirror. Light the candle beside you — not in front, you want to see your own face.",
       "Take 7 slow breaths while looking at yourself. No phone, no fixing your hair, no judgment.",
@@ -706,15 +715,15 @@ const TIER1_RITUALS: CatalogRitual[] = [
   },
   {
     id: "tier1-cinnamon-money",
-    title: "Cinnamon Money Spell",
-    description: "On the first of the month, blow cinnamon from your palm into your home. One of the most popular folk magic rituals because it's simple, dramatic, and uses something everyone has.",
+    title: "Cinnamon Money Intention",
+    description: "On the first of the month, blow a pinch of cinnamon from your palm toward your home and start the month paying attention to your money. It's a popular folk ritual because it's simple, a little dramatic, and uses something most kitchens have.",
     steps: [
       "On the first of the month, take a small pinch of ground cinnamon in your dominant hand.",
       "Stand outside your front door, facing the door (so you'll be facing inside as you walk in).",
-      "Hold the cinnamon to your lips. Whisper into your hand: 'Money flows in. Abundance flows in. I am open to receive.'",
+      "Hold the cinnamon to your lips. Whisper into your hand: 'This month I'm paying attention to my money. I'm open to what comes, and I'll take my next step.'",
       "Blow the cinnamon gently from your palm into your home — away from your face, and don't breathe it in.",
       "Step inside immediately, walking through where the cinnamon settled.",
-      "Speak aloud: 'I welcome abundance into this home this month.'",
+      "Say out loud one small money step you'll take this month, like checking your balance, sending an invoice, or asking about a raise.",
       "Leave the residue for at least 24 hours before sweeping or vacuuming.",
     ],
     category: "wealth",
@@ -726,9 +735,63 @@ const TIER1_RITUALS: CatalogRitual[] = [
     tier: 1,
     difficulty: "Beginner",
     toolsNeeded: ["Ground cinnamon"],
-    affirmation: "I am open to abundance from expected and unexpected sources.",
-    afterInstructions: "Cinnamon has been associated with prosperity in folk magic across cultures for centuries — it was one of the most expensive spices in the ancient world. Repeat monthly on the first.",
+    affirmation: "I take care of my money, and I take my next step.",
+    afterInstructions: "Cinnamon has been associated with prosperity in folk tradition across cultures for centuries — it was one of the most expensive spices in the ancient world. The ritual can't bring money on its own; what it can do is start each month with you paying attention. Repeat monthly on the first.",
     bestTiming: "First of the month, payday, or new moon",
+    tone: "Balanced",
+  },
+  {
+    id: "tier1-honey-jar",
+    title: "The Honey Jar",
+    description: "An old folk ritual for when someone in your life has been sharp or unkind with you. You put their name in honey and ask for things between you to turn sweeter. It sets an intention for kindness, and it can't make another person change.",
+    steps: [
+      "Gather a small clean jar with a lid, a few spoonfuls of honey, a small piece of paper, and a pen. A food-safe jar, like a rinsed jam jar, is best.",
+      "Sit somewhere quiet and take three slow breaths. Think about the person and how you would like things between you to feel.",
+      "Write their name on the paper. Fold it toward you once or twice, which in the tradition is how you fold something you want to come closer and softer.",
+      "Put the folded paper in the jar and pour honey over it until it's covered.",
+      "Close the lid tightly. Hold the jar and say out loud: 'As this honey is sweet, may [their name] be sweeter to me. I ask for kindness between us, and I offer it back.'",
+      "Wipe the outside of the jar clean so it doesn't draw ants, and keep it somewhere quiet, like a shelf or a drawer, out of reach of pets.",
+      "Now and then, when they come to mind, hold the jar for a moment and notice how you are meeting them too.",
+    ],
+    category: "love",
+    duration: "10 min",
+    element: "earth",
+    mood: "calm",
+    bestPhases: ["waxing-crescent", "first-quarter", "waxing-gibbous"],
+    icon: "🍯",
+    tier: 1,
+    difficulty: "Beginner",
+    toolsNeeded: ["A small food-safe jar with a lid", "Honey", "Paper and pen"],
+    affirmation: "I ask for kindness, and I offer it back.",
+    afterInstructions: "A honey jar is an intention for gentleness, and it doesn't promise that anyone will change. If someone is truly unsafe to be around, a jar isn't the answer; talk to someone you trust or a helpline, and put your own safety first. If you'd like a candle while you sit with the jar, set it beside the jar, never under paper, and put it out before you leave the room. When you're ready to be done, throw the jar away or rinse it and recycle it.",
+    bestTiming: "A waxing moon, or a Friday (Venus's day)",
+    tone: "Balanced",
+  },
+  {
+    id: "tier1-freezer-boundary",
+    title: "The Freezer Ritual",
+    description: "A traditional folk ritual for someone who won't leave you alone, keeps stirring up trouble, or gossips about you. You put their name on ice so their hold on your attention can go still and quiet. It's about reclaiming your peace and setting a boundary, and it wishes the person no harm.",
+    steps: [
+      "Gather a small plastic container with a lid or a zip-top freezer bag, a small piece of paper, and a pen. Skip glass, which can crack in the freezer.",
+      "Take three slow breaths. Notice how much room this person has been taking up in your thoughts.",
+      "Write their name on the paper. Fold it away from you, which in the tradition is how you fold something you want to put distance between you and.",
+      "Put the paper in the container or bag and add enough water to cover it. Close it tightly.",
+      "Hold it for a moment and say out loud: 'Your influence on my life goes still and quiet. I wish you no harm. I'm taking my peace back.'",
+      "Label it so nobody in the house mistakes it for food, then put it at the back of the freezer and leave it there.",
+      "Close the freezer and do one small thing for yourself, like drinking a glass of water or stepping outside, to mark that your attention is back with you.",
+    ],
+    category: "protection",
+    duration: "10 min",
+    element: "water",
+    mood: "releasing",
+    bestPhases: ["waning-gibbous", "last-quarter", "waning-crescent"],
+    icon: "🧊",
+    tier: 1,
+    difficulty: "Beginner",
+    toolsNeeded: ["A small plastic container or freezer bag", "Water", "Paper and pen", "A freezer"],
+    affirmation: "My peace is mine to keep.",
+    afterInstructions: "This ritual is for your own peace of mind, and it works alongside real boundaries rather than in place of them. Blocking a number, keeping your distance, saving messages, and asking people you trust or a helpline for help still matter most. If you ever want to end it, let the container thaw, pour the water down the drain, and throw the paper away.",
+    bestTiming: "A waning moon, or a Saturday (Saturn's day)",
     tone: "Balanced",
   },
   {
@@ -1045,13 +1108,14 @@ const ZODIAC_RITUALS: CatalogRitual[] = [
   {
     id: "zodiac-aquarius",
     title: "From the Neck Down",
-    description: "For Aquarius energy that lives entirely in the head. Uranus rules your vision, but your feelings live in your body — the only place they actually exist.",
+    description: "A slow body scan for anyone who has been stuck in their head, written for Aquarius energy that lives there. Uranus rules your vision, but your feelings live in your body — the only place they actually exist.",
     steps: [
       "Lie flat on your back. Hands at your sides. Eyes closed.",
       "Take 7 deep breaths into your belly. Not your chest — your belly. Most Aquariuses breathe shallowly because all the action is in the head.",
       "Scan your body slowly from feet to head. At each body part, ask: 'What am I feeling here?'",
       "Don't think about the answer. Feel it. Tightness in the calves. Heat in the thighs. Tension in the jaw. Hollow in the chest.",
       "When you find a sensation, stay with it for 30 seconds before moving on. Don't analyze it. Just feel it.",
+      "Where you find tension, breathe into it for 3 breaths and let it soften a little. At your shoulders, take an extra-long exhale and let them drop toward the floor.",
       "At the end, place one hand on your heart and one on your belly. Speak: 'I am not just my mind. I am also a body. I am also a feeling. I'm allowed to live below my neck.'",
     ],
     category: "health",
@@ -1065,7 +1129,7 @@ const ZODIAC_RITUALS: CatalogRitual[] = [
     toolsNeeded: [],
     affirmation: "I honor my feelings as wisdom, not weakness.",
     afterInstructions: "Repeat anytime you've been 'in your head' for too long. Tier 1 upgrade: do this in a warm bath instead of on the floor — water makes the body impossible to ignore.",
-    bestTiming: "End of day, especially after intense thinking",
+    bestTiming: "End of day, before bed, or anytime you've been in your head too long",
     tone: "Grounded",
     signSpecific: "Aquarius",
   },
@@ -1101,7 +1165,7 @@ const ZODIAC_RITUALS: CatalogRitual[] = [
   {
     id: "zodiac-big-three",
     title: "The Big Three Check-In",
-    description: "Pull in your whole chart — sun, moon, and rising — to see which part of you needs attention right now. Only an astrology app can offer this.",
+    description: "Pull in your whole chart — sun, moon, and rising — to see which part of you needs attention right now.",
     steps: [
       "Open Mapped and note your sun, moon, and rising signs.",
       "On a piece of paper, divide into three columns: SUN / MOON / RISING.",
@@ -1377,9 +1441,9 @@ const TIER2_RITUALS: CatalogRitual[] = [
   {
     id: "tier2-trio-grid",
     title: "The Trio Grid",
-    description: "A crystal grid using all three starter stones for a 30-day intention. Clear quartz amplifies at the top. Rose quartz anchors the heart. Amethyst holds peace. One of the most powerful practices on this list.",
+    description: "A crystal grid using all three starter stones for a 30-day intention. Clear quartz amplifies at the top. Rose quartz anchors the heart. Amethyst holds peace.",
     steps: [
-      "On paper, write one large 30-day intention. Not a daily one — a big one. 'I have a fulfilling new job by [date].' / 'My relationship with my partner is honest and warm.'",
+      "On paper, write one large 30-day intention. Not a daily one — a big one. 'I am finding work that fits me.' / 'My relationship with my partner is honest and warm.'",
       "Place the paper flat on your chosen surface — a windowsill, desk corner, or small altar.",
       "Place clear quartz at the top center of the paper (the amplifier position).",
       "Place rose quartz at the bottom left (heart anchor).",
@@ -1517,7 +1581,7 @@ const TIME_RITUALS: CatalogRitual[] = [
     difficulty: "Beginner",
     toolsNeeded: ["A single candle", "A journal", "A blanket", "A warm drink"],
     affirmation: "I trust the dark and I trust the return.",
-    afterInstructions: "The winter solstice is for being with what was hard. The lesson, if there is one, will come on its own. This is the most important ritual on this entire list. Don't skip it.",
+    afterInstructions: "The winter solstice is for being with what was hard. The lesson, if there is one, will come on its own.",
     bestTiming: "Winter Solstice (~December 21–22), after sundown",
     tone: "Balanced",
     eventType: "winter-solstice",
@@ -1931,7 +1995,7 @@ const TIME_RITUALS: CatalogRitual[] = [
   // ─── Moon Phase Templates ────────────────────────────────────────────────
   {
     id: "time-new-moon-intention",
-    title: "New Moon Intention Setting",
+    title: "New Moon Intentions by Sign",
     description: "Each new moon falls in a specific sign and carries that sign's energy. Match your intention to the sign. This is the heartbeat of an astrology practice.",
     steps: [
       "Check what sign the new moon is in. Use Mapped's celestial calendar.",
@@ -1993,32 +2057,6 @@ const TIME_RITUALS: CatalogRitual[] = [
 
 const LIFE_AREA_RITUALS: CatalogRitual[] = [
   // ─── LOVE ─────────────────────────────────────────────────────────────────
-  {
-    id: "love-self-worth",
-    title: "Mirror of Self-Worth",
-    description: "Rebuild your sense of deserving love by looking at yourself honestly and kindly. For days when you feel unworthy of affection.",
-    steps: [
-      "Splash cold water on your face. Three times. This is the cleanse — it shocks you into presence.",
-      "Stand in front of a mirror. Look at yourself — really look — for 30 seconds without looking away.",
-      "Say three things you genuinely like about yourself. Not what others like — what YOU like.",
-      "Place your hand on the mirror and say: 'I am enough exactly as I am right now.' Repeat 3 times.",
-      "Write down the kind of love you want to receive. Then ask: am I giving that to myself?",
-      "End by speaking to your reflection: 'I see you. I choose you. Today and tomorrow.'",
-    ],
-    category: "love",
-    duration: "10 min",
-    element: "water",
-    mood: "reflective",
-    bestPhases: ["new", "waxing-crescent"],
-    icon: "💕",
-    tier: 0,
-    difficulty: "Beginner",
-    toolsNeeded: ["Paper and pen"],
-    affirmation: "I am enough exactly as I am right now.",
-    afterInstructions: "Do this every morning for 7 days. By day 3, you'll resist it. By day 7, you'll mean it.",
-    bestTiming: "Morning, daily for 7 days",
-    tone: "Grounded",
-  },
   {
     id: "love-letting-go",
     title: "Release an Old Love",
@@ -2128,60 +2166,6 @@ const LIFE_AREA_RITUALS: CatalogRitual[] = [
   },
 
   // ─── HEALTH ───────────────────────────────────────────────────────────────
-  {
-    id: "health-body-scan",
-    title: "Full Body Check-In",
-    description: "Your body has been trying to tell you something. Stop and listen. This uses somatic awareness to identify where you're holding tension.",
-    steps: [
-      "Lie down somewhere comfortable. Close your eyes. Take 3 breaths to arrive.",
-      "Start at your feet and slowly move your attention upward.",
-      "At each body part, ask: 'What are you holding?' Feet, calves, thighs, hips, belly, chest, shoulders, jaw, forehead.",
-      "Wherever you find tension, breathe into it for 3 breaths. Don't try to fix it — just notice and soften.",
-      "When you reach the crown of your head, take 3 full breaths encompassing your whole body.",
-      "Open your eyes. Speak: 'I heard you. I'm paying attention.'",
-      "Write one sentence about what your body told you.",
-    ],
-    category: "health",
-    duration: "10 min",
-    element: "earth",
-    mood: "calm",
-    bestPhases: ["full", "waning-gibbous", "waning-crescent"],
-    icon: "🌿",
-    tier: 0,
-    difficulty: "Beginner",
-    toolsNeeded: [],
-    affirmation: "I listen when my body speaks.",
-    afterInstructions: "A body scan is a gentle way to let the day go, one part of you at a time. Try it before bed on heavy days.",
-    bestTiming: "Before bed, or anytime you feel disconnected from your body",
-    tone: "Grounded",
-  },
-  {
-    id: "health-anxiety-grounding",
-    title: "Anxiety Grounding Practice",
-    description: "When your mind is spiraling. The 5-4-3-2-1 technique pulls you back into your body and the present moment through your senses.",
-    steps: [
-      "Stop what you're doing. Place both feet flat on the floor. Press down and feel the ground.",
-      "Name 5 things you can see. Say each one aloud.",
-      "Name 4 things you can touch. Reach out and feel each one.",
-      "Name 3 things you can hear. Close your eyes and listen.",
-      "Name 2 things you can smell. Breathe deeply.",
-      "Name 1 thing you can taste.",
-      "Place your hand on your belly. Breathe so your hand rises and falls. Count 7 breaths. Speak: 'I am here. I am safe. This moment is all that exists right now.'",
-    ],
-    category: "health",
-    duration: "3 min",
-    element: "earth",
-    mood: "grounded",
-    bestPhases: ["new", "waning-crescent", "last-quarter", "full", "first-quarter", "waxing-crescent", "waxing-gibbous", "waning-gibbous"],
-    icon: "🌿",
-    tier: 0,
-    difficulty: "Beginner",
-    toolsNeeded: [],
-    affirmation: "I am here and I am safe in this moment.",
-    afterInstructions: "Slow breathing and a steady focus give you something to hold onto. Use it anywhere — meetings, cars, 3am.",
-    bestTiming: "Anytime anxiety spikes — works anywhere",
-    tone: "Grounded",
-  },
 
   // ─── WEALTH ───────────────────────────────────────────────────────────────
   {
@@ -2206,7 +2190,7 @@ const LIFE_AREA_RITUALS: CatalogRitual[] = [
     tier: 0,
     difficulty: "Beginner",
     toolsNeeded: ["Paper and pen"],
-    affirmation: "I receive abundance from expected and unexpected sources.",
+    affirmation: "I can change the story I tell myself about money.",
     afterInstructions: "Re-read the new belief every morning for 21 days. Beliefs are habits — they change through repetition, not insight alone.",
     bestTiming: "New moon, or when your money mindset feels stuck",
     tone: "Grounded",
@@ -2214,15 +2198,15 @@ const LIFE_AREA_RITUALS: CatalogRitual[] = [
   {
     id: "wealth-abundance-candle",
     title: "Abundance Candle Ritual",
-    description: "Green candle for wealth, Thursday for Jupiter's expansion. Specific intention, specific coin, specific time. This is how candle magic works.",
+    description: "A green candle for steadiness with money and a Thursday for Jupiter's expansion. You set one clear intention about how you handle money and the next step you'll take.",
     steps: [
       "On a Thursday (Jupiter's day — abundance, expansion, luck), light a green candle.",
       "Hold a coin in your hand — something that represents value to you.",
-      "On paper, write one specific financial intention in present tense: 'I am earning $X per month by [date].'",
+      "On paper, write one intention in present tense about how you handle money and your next step. For example: 'I check my accounts every week, and I ask to be paid what my work is worth.'",
       "Read the intention aloud 7 times. Feel the words land.",
       "Place the paper and the coin beside the candle.",
       "Sit with the flame for 10 minutes. Speak: 'As this candle burns, I keep my attention on this goal.'",
-      "Extinguish with: 'This work continues.' Re-light each Thursday evening until the candle is done.",
+      "Extinguish with: 'This work continues.' Re-light each Thursday evening until the candle is done, and put it out before you leave the room.",
     ],
     category: "wealth",
     duration: "15 min",
@@ -2469,35 +2453,6 @@ const LIFE_AREA_RITUALS: CatalogRitual[] = [
 
 const MEDITATIONS: CatalogRitual[] = [
   {
-    id: "meditation-body-drop",
-    title: "The Body Drop",
-    description: "A progressive body-awareness meditation that drops your attention from head to feet, releasing tension at each stop. Your body has been holding you — this lets you rest into it.",
-    steps: [
-      "Lie flat on your back. Arms loose at your sides, palms up. Close your eyes.",
-      "Take 3 slow breaths — in for 3, out for 7.",
-      "Bring attention to the top of your head. Notice any sensation. Don't try to fix it.",
-      "Slowly drop your awareness down: forehead, eyes, jaw, throat, shoulders. Pause at each one for 3 breaths.",
-      "At the shoulders, take an extra-long exhale. Let them physically drop toward the floor.",
-      "Continue: chest, ribs, belly, hips, thighs, knees, calves, feet.",
-      "At the feet, imagine roots growing down into the earth from your soles. Stay with the rooted feeling for one full minute.",
-      "Open your eyes slowly. Speak: 'My body has been holding me. I rest into it.'",
-    ],
-    category: "health",
-    duration: "8 min",
-    element: "earth",
-    mood: "calm",
-    bestPhases: ["new", "full", "waning-crescent", "waning-gibbous", "last-quarter", "first-quarter", "waxing-crescent", "waxing-gibbous"],
-    icon: "🧘",
-    type: "meditation",
-    tier: 0,
-    difficulty: "Beginner",
-    toolsNeeded: [],
-    affirmation: "I rest into my body and it holds me.",
-    afterInstructions: "Use before sleep, during anxiety, or anytime you feel 'stuck in your head.' Letting each part of you soften in turn is a gentle way to come down from the day.",
-    bestTiming: "Before bed, or anytime you're overthinking",
-    tone: "Balanced",
-  },
-  {
     id: "meditation-lunar-bath",
     title: "Lunar Bath (Visualization)",
     description: "Imagine cool silver moonlight pouring down through your body, dissolving anything heavy, dull, or not yours. A full energetic reset using visualization alone.",
@@ -2527,35 +2482,6 @@ const MEDITATIONS: CatalogRitual[] = [
     tone: "Mystical",
   },
   {
-    id: "meditation-heart-pulse",
-    title: "The Heart Pulse",
-    description: "Find your heartbeat under your hand and breathe with it. A simple, powerful practice for loneliness, self-criticism, or the need to feel your own presence.",
-    steps: [
-      "Sit comfortably. Place your right hand over your heart. Left hand over your right hand.",
-      "Close your eyes. Don't try to relax — just be still.",
-      "Focus on finding your heartbeat under your hand. It might take 30 seconds.",
-      "Once you feel it, breathe with it. Inhale for 3 beats, exhale for 7 beats. Approximate — it doesn't have to be precise.",
-      "Mentally repeat with each beat: 'I'm here. I'm here. I'm here.'",
-      "After 3 minutes, change to: 'You're safe. You're safe. You're safe.'",
-      "After another 3 minutes, change to: 'You're loved. You're loved. You're loved.'",
-      "End by squeezing your hand against your heart for 3 seconds. Open your eyes.",
-    ],
-    category: "love",
-    duration: "7 min",
-    element: "spirit",
-    mood: "calm",
-    bestPhases: ["new", "full", "waning-crescent", "waning-gibbous", "last-quarter", "first-quarter", "waxing-crescent", "waxing-gibbous"],
-    icon: "💗",
-    type: "meditation",
-    tier: 0,
-    difficulty: "Beginner",
-    toolsNeeded: [],
-    affirmation: "I have always been with myself and I always will be.",
-    afterInstructions: "A hand on your heart is a small way of keeping yourself company. Repeat any night you feel alone or after conflict.",
-    bestTiming: "Before bed, after conflict, or anytime you feel lonely",
-    tone: "Balanced",
-  },
-  {
     id: "meditation-seed-planting",
     title: "Seed Planting (New Moon)",
     description: "A visualization meditation for new beginnings. Imagine planting a single seed in dark earth under a starry sky — and trusting what grows where you cannot see.",
@@ -2580,7 +2506,7 @@ const MEDITATIONS: CatalogRitual[] = [
     difficulty: "Beginner",
     toolsNeeded: [],
     affirmation: "I trust what I have planted has already begun.",
-    afterInstructions: "Pair with the New Moon Intention Setting ritual for maximum effect. Return to this visualization when you feel impatient about progress — the seed is still growing.",
+    afterInstructions: "Pair with the New Moon Intentions by Sign ritual for maximum effect. Return to this visualization when you feel impatient about progress — the seed is still growing.",
     bestTiming: "New moon, start of a chapter, before setting goals",
     tone: "Mystical",
   },
@@ -2814,35 +2740,6 @@ const MEDITATIONS: CatalogRitual[] = [
     affirmation: "I trust that my body knows before my mind catches up.",
     afterInstructions: "Works best when you have a real decision to make. The somatic response (warm vs. cold, pulsing vs. still) is your body's intelligence speaking. Trust it.",
     bestTiming: "When stuck between options, before big decisions",
-    tone: "Balanced",
-  },
-  {
-    id: "meditation-forgiveness",
-    title: "Forgiveness Without Reconciliation",
-    description: "Forgiveness that doesn't require keeping someone in your life. Say what's true, set yourself free, and walk away. You don't owe them anything else.",
-    steps: [
-      "Sit comfortably. Close your eyes. Take 7 slow breaths.",
-      "Bring to mind the person you're working with. Picture them about 6 feet away, sitting in a chair.",
-      "Notice your reaction. Anger? Grief? Numbness? Don't push it away.",
-      "Speak silently to them — say what you need to say. Don't soften it. 'You hurt me. You should have known better. I trusted you.'",
-      "Once you've said what's true, take a breath.",
-      "When you're ready, say: 'I'm not letting this poison me anymore. I'm not setting you free — I'm setting myself free.'",
-      "Imagine yourself standing up and walking away from the chair. Don't turn around. Walk far enough that you can't see them.",
-      "Place a hand on your heart. Speak: 'Forgiveness is for me. I don't owe them anything else.' Open your eyes.",
-    ],
-    category: "release",
-    duration: "15 min",
-    element: "water",
-    mood: "releasing",
-    bestPhases: ["full", "last-quarter", "waning-crescent"],
-    icon: "🕊️",
-    type: "meditation",
-    tier: 0,
-    difficulty: "Intermediate",
-    toolsNeeded: [],
-    affirmation: "I forgive for my own freedom and I owe nothing more.",
-    afterInstructions: "This meditation does not ask you to reconcile with anyone or let them back in. If the person hurt you badly, it's okay to do this with a therapist, or to stop the moment it feels like too much. It may take more than one session.",
-    bestTiming: "When a grudge has been weighing on you, or after a betrayal",
     tone: "Balanced",
   },
   {
@@ -3408,7 +3305,7 @@ const UNDERSERVED_RITUALS: CatalogRitual[] = [
     tier: 0,
     difficulty: "Beginner",
     toolsNeeded: [],
-    afterInstructions: "I'm allowed to grieve what was, even while I love what is. Grieving your old life does not mean you regret your child. This makes space for the full experience.",
+    afterInstructions: `I'm allowed to grieve what was, even while I love what is. Grieving your old life does not mean you regret your child. This makes space for the full experience. If the heaviness doesn't lift, or it starts getting in the way of daily life, talking to your doctor, a therapist, or a grief or new-parent support group helps. ${CRISIS_LINE}`,
     bestTiming: "When you feel guilty for missing your old life",
     tone: "Grounded",
     contentTags: ["postpartum", "motherhood", "grief"],
@@ -3704,8 +3601,58 @@ export function isEventBound(r: Pick<CatalogRitual, "eventType">): boolean {
   return !!r.eventType && r.eventType !== "new-moon" && r.eventType !== "full-moon";
 }
 
+/**
+ * Rituals aimed at one specific person in the reader's life: the Honey Jar and
+ * the Freezer. Taylor chose these two traditional folk rituals deliberately
+ * (Dec 2026). They are the only catalog rituals that use another person's
+ * name; the ritual builder still refuses to target or bind anyone. They stay
+ * browsable and searchable, but are never handed out as "today's ritual" to
+ * someone who has nobody in mind.
+ */
+export const PERSON_DIRECTED_RITUAL_IDS: ReadonlySet<string> = new Set([
+  "tier1-honey-jar",
+  "tier1-freezer-boundary",
+]);
+
+/** True when a catalog ritual may be picked for someone on an ordinary day. */
+export function isEverydaySuggestion(r: Pick<CatalogRitual, "id" | "eventType">): boolean {
+  return !isEventBound(r) && !PERSON_DIRECTED_RITUAL_IDS.has(r.id);
+}
+
 /** What may be picked for someone on an ordinary day. */
-export const SUGGESTABLE_RITUALS: CatalogRitual[] = RITUAL_CATALOG.filter((r) => !isEventBound(r));
+export const SUGGESTABLE_RITUALS: CatalogRitual[] = RITUAL_CATALOG.filter(isEverydaySuggestion);
+
+/**
+ * Ids of rituals that were merged into another one (Dec 2026 duplicate pass).
+ * Saved rituals, the pinned active ritual and the cached daily pick are stored
+ * by id on the device, so an old id resolves to the ritual it was folded into
+ * rather than silently disappearing. Completion history keeps its own title,
+ * so it needs no mapping. Never reuse an id on the left for a new ritual.
+ *
+ * "meditation-forgiveness" was removed, not merged, so it has no entry: the
+ * Honey Jar and the Freezer are different practices, and quietly swapping one
+ * in would surprise the person who saved it. A saved copy just drops off the
+ * list.
+ */
+export const RITUAL_ID_ALIASES: Readonly<Record<string, string>> = {
+  "health-anxiety-grounding": "tier0-five-senses",
+  "health-body-scan": "zodiac-aquarius",
+  "meditation-body-drop": "zodiac-aquarius",
+  "love-self-worth": "tier0-mirror-practice",
+  "meditation-heart-pulse": "tier0-hand-on-heart",
+};
+
+/** The id a stored ritual id now lives under. */
+export function canonicalRitualId(id: string): string {
+  return RITUAL_ID_ALIASES[id] ?? id;
+}
+
+/** Look a ritual up by a stored id, following merges. */
+export function findRitual(id: string | null | undefined): CatalogRitual | undefined {
+  if (!id) return undefined;
+  const target = canonicalRitualId(id);
+  return ALL_RITUALS.find((r) => r.id === target);
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DAILY SUGGESTION ENGINE
