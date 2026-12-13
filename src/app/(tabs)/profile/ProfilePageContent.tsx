@@ -33,6 +33,7 @@ import { computeDeity, DEITY_TIER_LABEL } from "@/lib/resonance/deities";
 import { computeCharacter } from "@/lib/resonance/characters";
 import { computeChineseZodiac, ANIMAL_TRAIT, ELEMENT_TRAIT, ZODIAC_ART } from "@/lib/chineseZodiac";
 import { masterLabel } from "@/lib/numerologyMeanings";
+import AboutYouCard from "@/components/firstVisit/AboutYouCard";
 
 const PHOTO_KEY = "mapped:profile-photo";
 const NAME_KEY = "mapped:numerology-fullname";
@@ -831,6 +832,11 @@ export default function ProfilePageContent() {
           </p>
         </div>
       )}
+
+      {/* The optional "about you" questions, moved here from onboarding. */}
+      <div className="px-[22px] pb-4">
+        <AboutYouCard />
+      </div>
 
       {openRead && <ReadSheet detail={openRead} onClose={() => setOpenRead(null)} />}
 

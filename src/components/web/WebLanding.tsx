@@ -51,12 +51,12 @@ const FEATURES = [
     render: () => <img
               width={600}
               height={600} src="/moons/full-moon.webp" alt="" style={{ position: "absolute", left: "50%", top: "50%", width: 150, transform: "translate(-50%,-50%)", filter: GLOW }} /> },
-  { title: "Maps", tag: "Live", href: "/maps", cta: "See your orbit",
+  { title: "Connections", tag: "Live", href: "/maps", cta: "See your orbit",
     desc: "Your whole world, mapped as a constellation. Drag to roam the people in your orbit and tap anyone for your compatibility.",
     render: () => <img
               width={864}
               height={1440} src="/images/cloud-sunset-pink.webp" alt="" style={{ position: "absolute", left: "50%", top: "50%", width: 190, transform: "translate(-50%,-50%)", filter: GLOW }} /> },
-  { title: "The Library", tag: "Learn", href: "/library", cta: "Start learning",
+  { title: "Learn", tag: "Courses", href: "/library", cta: "Start learning",
     desc: "Every sign, house, planet and aspect — explained plainly. Play the element-sorting game to make it stick.",
     render: () => <img
               width={864}

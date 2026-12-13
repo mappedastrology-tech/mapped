@@ -3,7 +3,7 @@
 /**
  * Tabs Layout
  *
- * This wraps all the main tab pages (Home, You, Maps, Tarot, Dolly)
+ * This wraps all the main tab pages (Home, You, Connections, Tarot, Dolly)
  * with the TopBar and BottomNav. Pages outside this group (like the
  * landing page, chart creation flow, and account settings) won't
  * have the nav bars.
