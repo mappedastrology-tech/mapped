@@ -6,6 +6,7 @@ import { DOMAINS, getCoursesByDomain, lessonCount } from "@/lib/learn/registry";
 import { domainsWithReference, referenceByDomain } from "@/lib/learn/reference";
 import { getAllProgress } from "@/lib/learn/progress";
 import type { CourseProgress, LearnDomain } from "@/lib/learn/types";
+import { courseMinutes } from "@/lib/learn/lessonTime";
 import LibraryHeader from "./LibraryHeader";
 import ReferenceList from "./ReferenceList";
 import CompletionRing from "./CompletionRing";
@@ -94,7 +95,7 @@ export default function DomainHub({ domain, initialTab }: { domain: string; init
                     <p className="text-[14px] font-semibold" style={{ color: "var(--foreground)" }}>{course.title}</p>
                     <p className="text-[12px] mt-0.5" style={{ color: "var(--foreground-secondary)" }}>{course.subtitle}</p>
                     <div className="flex items-center gap-2 mt-1.5 text-[10px]" style={{ color: "var(--foreground-muted)" }}>
-                      <span className="capitalize">{course.level}</span><span>·</span><span>{course.estMinutes} min</span>
+                      <span className="capitalize">{course.level}</span>{courseMinutes(course) != null && <><span>·</span><span>about {courseMinutes(course)} min</span></>}
                       {!isOutline && <><span>·</span><span>{total} lessons</span></>}
                     </div>
                   </div>
@@ -103,7 +104,7 @@ export default function DomainHub({ domain, initialTab }: { domain: string; init
                   ) : (
                     <div className="shrink-0 flex flex-col items-center gap-0.5">
                       <CompletionRing pct={pct} accent={accent} size={42} />
-                      <span className="text-[8px] uppercase tracking-wider" style={{ color: completed ? "var(--sage-light)" : allDone ? "var(--brass-light)" : "var(--foreground-muted)" }}>
+                      <span className="text-[8px] uppercase tracking-wider" style={{ color: completed ? "var(--correct)" : allDone ? "var(--brass-light)" : "var(--foreground-muted)" }}>
                         {completed ? "✓ done" : allDone ? "final test" : doneCount > 0 ? "going" : "start"}
                       </span>
                     </div>

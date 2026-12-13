@@ -998,7 +998,7 @@ function NotificationSettingsSection() {
     { key: "birthday_week", label: "Birthday week", desc: "A few days ahead, to look at what your coming year holds." },
     { key: "journal_checkin", label: "Journal check-ins", desc: "A journal question written for what you're moving through right now." },
     { key: "practice_reminders", label: "Saved rituals", desc: "On the night they're for, so you don't miss the moon you planned around." },
-    { key: "learning_reminder", label: "Learning streak", desc: "A nudge to keep your learning streak going, if you want one." },
+    { key: "learning_reminder", label: "Learning reminder", desc: "An occasional nudge to pick up a lesson where you left off, if you want one." },
   ];
 
   return (

@@ -11,6 +11,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import WebShell, { useWebTheme } from "./WebShell";
 import { DOMAINS, getCoursesByDomain } from "@/lib/learn/registry";
+import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
+import { useLearnHome } from "@/components/learn/useLearnHome";
+import { LevelGauge, StatBlock, HistoryStrip } from "@/components/learn/LibraryHome";
 
 // U+FE0E forces monochrome text (not color-emoji) rendering of zodiac glyphs.
 const VS = "\uFE0E";
@@ -105,9 +108,11 @@ export default function WebLibrary() {
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "52px 32px 20px" }}>
         <div style={{ textAlign: "center", maxWidth: 660, margin: "0 auto 40px" }}>
           <p style={{ fontFamily: "var(--script)", fontSize: 34, color: "var(--brass)", margin: "0 0 4px" }}>learn it by heart</p>
-          <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 54, lineHeight: 1.05, margin: "0 0 14px", color: "var(--fg)" }}>The Library</h1>
+          <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 54, lineHeight: 1.05, margin: "0 0 14px", color: "var(--fg)" }}>Learn</h1>
           <p style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>Astrology, explained plainly — every sign, house, planet and aspect. Start with the game below: drag each sign into its element.</p>
         </div>
+
+        <LearnProgressBlock />
 
         {/* ELEMENT GAME */}
         <div className="mp-night" style={{ borderRadius: 26, overflow: "hidden", border: "1px solid var(--hair)", background: "linear-gradient(165deg, #24304A, var(--card))", boxShadow: "0 20px 60px var(--shadow)", position: "relative" }}>
@@ -234,3 +239,89 @@ export default function WebLibrary() {
     </WebShell>
   );
 }
+
+/**
+ * Your progress, on desktop: level, history, the next step, review due and
+ * weak spots — the same block the phone home has. Desktop /library had none of
+ * it, so there was no resume button and no way to see what was due.
+ */
+function LearnProgressBlock() {
+  const { dueCount, weakCount, eng, target, brandNew } = useLearnHome();
+  const s = eng.stats;
+  const active = useMemo(() => activeDaySet(s.activeDays), [s.activeDays]);
+  const nextLabel = target
+    ? target.ready ? "Take the final test" : target.started ? "Resume lesson" : "Start learning"
+    : null;
+
+  return (
+    <section
+      aria-label="Your progress"
+      style={{ display: "grid", gridTemplateColumns: "minmax(0, 5fr) minmax(0, 7fr)", gap: 18, margin: "0 0 44px" }}
+    >
+      <div
+        style={{
+          padding: "26px 26px 24px", borderRadius: 26, background: "var(--plum)",
+          border: "1px solid rgba(201,169,97,0.4)", boxShadow: "0 10px 26px -10px rgba(20,17,14,0.55)",
+          display: "flex", flexDirection: "column", justifyContent: "center",
+        }}
+      >
+        <LevelGauge
+          level={s.level}
+          progress={s.xpForLevel > 0 ? s.xpIntoLevel / s.xpForLevel : 0}
+          nextLevel={s.level + 1}
+        />
+        {target && nextLabel ? (
+          <>
+            <Link
+              href={target.href}
+              className="lib-press"
+              style={{
+                marginTop: 18, padding: 15, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+                background: "var(--lib-gold-cta)", color: "#1D1813",
+                fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 800, letterSpacing: "0.02em",
+              }}
+            >
+              {nextLabel} <span aria-hidden="true">→</span>
+            </Link>
+            <p style={{ textAlign: "center", fontFamily: "var(--font-body)", fontSize: 12, fontWeight: 500, color: "rgba(245,239,224,0.72)", margin: "11px 0 0" }}>
+              {target.course.title} · {target.ready ? "final test" : `Lesson ${target.lessonNumber} of ${target.total}`}
+            </p>
+          </>
+        ) : (
+          <p style={{ textAlign: "center", fontFamily: "var(--font-body)", fontSize: 13, color: "rgba(245,239,224,0.72)", margin: "18px 0 0", lineHeight: 1.5 }}>
+            You&rsquo;ve finished every course here. New ones are on the way.
+          </p>
+        )}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        {brandNew ? (
+          <div style={{ padding: "22px 24px", borderRadius: 20, background: "var(--lib-plum-island)", boxShadow: "inset 0 0 0 0.5px rgba(201,169,97,0.4)" }}>
+            <p style={{ fontFamily: "var(--font-body)", fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--brass)", margin: 0 }}>Your path starts here</p>
+            <p style={{ fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.6, color: "var(--lib-on-plum)", margin: "10px 0 0" }}>
+              Finish your first lesson and this fills in — the days you&rsquo;ve learned, cards to review, and the topics you want more practice on.
+            </p>
+          </div>
+        ) : (
+          <>
+            <HistoryStrip lessonsDone={eng.ctx.lessonsCompleted} daysThisMonth={activeDaysThisMonth(active)} active={active} />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
+              <StatBlock
+                href="/library/review" eyebrow="Review due" eyebrowColor="#c9a961" count={dueCount}
+                caption="cards ready now" background="var(--forest)" border="1px solid rgba(123,160,85,0.42)"
+              />
+              <StatBlock
+                href="/library/review?scope=weak" eyebrow="Weak spots" eyebrowColor="#d4b878" count={weakCount}
+                caption="topics to shore up" background="var(--oxblood-deep)" border="1px solid rgba(181,101,74,0.42)"
+              />
+            </div>
+          </>
+        )}
+        <Link href="/library/progress" style={{ marginTop: 14, fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--brass)", alignSelf: "flex-start" }}>
+          All your progress →
+        </Link>
+      </div>
+    </section>
+  );
+}
+

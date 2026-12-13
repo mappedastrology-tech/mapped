@@ -21,7 +21,7 @@
  */
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { effectiveTier, type TierLevel } from "@/lib/tier";
+import { effectiveTier, trialDaysLeft, type TierLevel } from "@/lib/tier";
 import { AI_TIER_MULTIPLIER } from "@/lib/ai/dailyLimits";
 import { costMicros, type TokenUsage } from "@/lib/ai/pricing";
 
@@ -78,6 +78,12 @@ export interface BudgetVerdict {
   message?: string;
   /** HTTP status the route should use. 402 for "needs a paid plan", 429 for "over budget". */
   status?: number;
+  /**
+   * Whole days left of the opening trial when that trial is the ONLY reason
+   * this account has AI (nothing paid). 0 otherwise. Dolly is told this so she
+   * can answer "will you still be here if I don't pay?" truthfully.
+   */
+  trialDaysLeft?: number;
 }
 
 /**
@@ -129,7 +135,8 @@ export async function checkAiBudget(userId: string): Promise<BudgetVerdict> {
     return { allowed: false, tier, message: AI_RESTING_MESSAGE, status: 429 };
   }
 
-  return { allowed: true, tier };
+  const paid = profile?.tier === "mid" || profile?.tier === "max";
+  return { allowed: true, tier, trialDaysLeft: paid ? 0 : trialDaysLeft(profile?.created_at) };
 }
 
 /**

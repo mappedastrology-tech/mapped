@@ -32,26 +32,27 @@ export const astrologyIntermediate: Course = {
           objective: "Identify the chart ruler and explain why its placement matters.",
           estMinutes: 6,
           blocks: [
-            { kind: "text", text: "The chart ruler — sometimes called the ruler of the chart or the Ascendant ruler — is the planet that rules your Rising (Ascendant) sign. If you have a Libra Ascendant, Venus (Libra's ruler) is your chart ruler; a Scorpio Ascendant points to Mars in traditional astrology, and to Pluto for modern astrologers." },
+            { kind: "text", text: "The chart ruler — sometimes called the ruler of the chart or the Ascendant ruler — is the planet that rules your Rising (Ascendant) sign. If you have a Libra Ascendant, Venus (Libra's ruler) is your chart ruler. Three signs have both a modern and a traditional ruler, and Mapped names the modern one first: a Scorpio Ascendant's ruler is Pluto, traditionally Mars." },
             { kind: "text", text: "Because the Rising sign sets the cusp of the 1st house and frames the entire wheel, its ruler is the single planet most tied to your whole sense of self and your path. Wherever that planet falls by sign and house, and whatever aspects it makes, becomes a major chapter of the chart's story. Two people can share a Sun sign, yet a difference in Ascendant — and therefore chart ruler — can make their lives look completely different." },
             { kind: "heading", text: "Finding it in three steps" },
             { kind: "list", ordered: true, items: [
               "Note the Rising sign (the sign on the Ascendant).",
-              "Look up that sign's ruling planet (e.g., Gemini → Mercury, Cancer → Moon).",
+              "Look up that sign's ruling planet (e.g., Gemini → Mercury, Cancer → Moon). For Scorpio, Aquarius, and Pisces, start with the modern ruler and read the traditional one alongside it.",
               "Find where that ruling planet sits — its sign, its house, and its aspects. That placement is the chart ruler's 'report card.'",
             ] },
-            { kind: "table", headers: ["Rising sign", "Traditional ruler", "Modern co-ruler"], rows: [
-              ["Aries", "Mars", "—"],
-              ["Taurus / Libra", "Venus", "—"],
-              ["Gemini / Virgo", "Mercury", "—"],
-              ["Cancer", "Moon", "—"],
-              ["Leo", "Sun", "—"],
-              ["Scorpio", "Mars", "Pluto"],
-              ["Sagittarius", "Jupiter", "—"],
-              ["Capricorn", "Saturn", "—"],
-              ["Aquarius", "Saturn", "Uranus"],
-              ["Pisces", "Jupiter", "Neptune"],
+            { kind: "table", headers: ["Rising sign", "Chart ruler"], rows: [
+              ["Aries", "Mars"],
+              ["Taurus / Libra", "Venus"],
+              ["Gemini / Virgo", "Mercury"],
+              ["Cancer", "Moon"],
+              ["Leo", "Sun"],
+              ["Scorpio", "Pluto, traditionally Mars"],
+              ["Sagittarius", "Jupiter"],
+              ["Capricorn", "Saturn"],
+              ["Aquarius", "Uranus, traditionally Saturn"],
+              ["Pisces", "Neptune, traditionally Jupiter"],
             ] },
+            { kind: "callout", tone: "tradition", title: "Two rulers for three signs", text: "Before Uranus, Neptune, and Pluto were discovered, Mars ruled Scorpio, Saturn ruled Aquarius, and Jupiter ruled Pisces. Modern astrologers gave those signs the outer planets, and both answers are still in wide use. Mapped names the modern ruler first and keeps the traditional one beside it, so if your Rising is Scorpio, read Pluto first and then look at Mars as well. Older timing techniques such as profections use only the traditional rulers, and the Advanced course says so where it teaches them." },
             { kind: "callout", tone: "tip", title: "The captain of the chart", text: "Think of the chart ruler as the captain. The Rising sign is the ship's hull — the first thing people see — and the chart ruler is who's steering. A Cancer Rising with the Moon in the 10th house steers very differently from a Cancer Rising with the Moon hidden in the 12th." },
             { kind: "callout", tone: "history", title: "Why the Ascendant leads", text: "In Hellenistic astrology (roughly 2nd century BCE onward), the Ascendant was the most important point in the chart — it marked the exact degree rising over the eastern horizon at birth and anchored the whole-sign house system. The 'lord of the Ascendant' was studied for clues about the native's life direction long before the Sun sign became the popular headline." },
             { kind: "callout", tone: "evidence", title: "Why birth time matters here", text: "The Ascendant moves about one degree every four minutes, so it changes signs roughly every two hours. An uncertain birth time can put the Rising — and therefore the chart ruler — in the wrong sign entirely. This is a symbolic interpretive system, not a measurement of physical forces; an accurate birth time simply keeps the symbolism internally consistent." },
@@ -77,7 +78,12 @@ export const astrologyIntermediate: Course = {
               { id: "t", text: "True", correct: true, explanation: "Correct — a wrong time can put the Rising, and the ruler, in the wrong sign." },
               { id: "f", text: "False", correct: false, explanation: "The Ascendant is time-sensitive, so birth time genuinely matters." },
             ] },
-            { id: "q5", type: "recall", prompt: "Type the planet that is the traditional chart ruler for a Capricorn Ascendant.", options: [], answer: "Saturn", accept: ["saturn"], explanation: "Saturn rules Capricorn, so it's the chart ruler for a Capricorn Rising." },
+            { id: "q5", type: "recall", prompt: "Type the planet that rules Capricorn, which makes it the chart ruler for a Capricorn Ascendant.", options: [], answer: "Saturn", accept: ["saturn"], explanation: "Saturn rules Capricorn, so it's the chart ruler for a Capricorn Rising." },
+            { id: "q6", type: "mcq", prompt: "Mapped names a Scorpio Ascendant's chart ruler as…", options: [
+              { id: "a", text: "Pluto, traditionally Mars", correct: true, explanation: "Correct. The modern ruler comes first, with the traditional ruler alongside it." },
+              { id: "b", text: "Mars only", correct: false, explanation: "Mars is Scorpio's traditional ruler. Mapped names Pluto first and keeps Mars alongside it." },
+              { id: "c", text: "Venus", correct: false, explanation: "Venus rules Taurus and Libra." },
+            ] },
           ],
         },
         {
@@ -92,7 +98,7 @@ export const astrologyIntermediate: Course = {
               ["Domicile (rulership)", "The planet is 'at home' in the sign it rules — strong and natural"],
               ["Exaltation", "An honored guest — the planet expresses especially well, even if it's not home"],
               ["Detriment", "Opposite its domicile — out of place, has to work harder"],
-              ["Fall", "Opposite its exaltation — its weakest, most awkward placement"],
+              ["Fall", "Opposite its exaltation — undervalued, awkward, deflated"],
             ] },
             { kind: "heading", text: "The classical table" },
             { kind: "text", text: "Traditional astrology used the seven visible planets and assigned each its domicile, exaltation, detriment, and fall. These correspondences are standardized — they aren't invented per chart." },
@@ -112,11 +118,11 @@ export const astrologyIntermediate: Course = {
           quiz: [
             { id: "q1", type: "mcq", prompt: "A planet in its 'domicile' is…", options: [
               { id: "a", text: "In the sign it rules — strong and at home", correct: true, explanation: "Correct — its most natural placement." },
-              { id: "b", text: "In its weakest sign", correct: false, explanation: "That's 'fall.'" },
+              { id: "b", text: "In its weakest sign", correct: false, explanation: "That describes the two debilities, detriment and fall — the opposite of domicile." },
               { id: "c", text: "Always retrograde", correct: false, explanation: "Dignity is unrelated to retrograde motion." },
             ] },
             { id: "q2", type: "mcq", prompt: "'Fall' is the placement…", options: [
-              { id: "a", text: "Opposite a planet's exaltation — its most awkward sign", correct: true, explanation: "Yes — the weakest dignity, across the wheel from exaltation." },
+              { id: "a", text: "Opposite a planet's exaltation — its most awkward sign", correct: true, explanation: "Yes — fall sits across the wheel from exaltation, where the planet feels undervalued." },
               { id: "b", text: "Where a planet rules", correct: false, explanation: "That's domicile." },
               { id: "c", text: "Where a planet is exalted", correct: false, explanation: "Fall is the opposite of exaltation." },
               { id: "d", text: "Opposite a planet's domicile", correct: false, explanation: "That's detriment, not fall." },
@@ -199,7 +205,7 @@ export const astrologyIntermediate: Course = {
           blocks: [
             { kind: "text", text: "The lunar nodes aren't bodies — they're the two points where the Moon's orbit crosses the ecliptic (the Sun's apparent path). The North Node (☊, Caput Draconis or 'dragon's head') is where the Moon crosses going north; the South Node (☋, Cauda Draconis or 'dragon's tail') is the opposite crossing. They always sit exactly 180° apart, forming a single axis of growth." },
             { kind: "list", items: [
-              "**North Node** — your soul's growth edge: qualities and experiences you're here to lean into, even though they feel unfamiliar or uncomfortable at first.",
+              "**North Node** — traditionally read as your growth edge: qualities and experiences worth leaning into, even though they feel unfamiliar or uncomfortable at first. Some astrologers call it your soul's direction; you can use it as a compass without taking it as a set path.",
               "**South Node** — your comfort zone: gifts and patterns you arrived with that come easily but can become a crutch if you over-rely on them.",
             ] },
             { kind: "text", text: "Astrologers read the nodal axis as a story of direction: the South Node is 'where you've been' (familiar, automatic) and the North Node is 'where you're going' (the stretch that fosters growth). Both the sign and the house of each node matter — the sign describes the quality to develop, the house describes the area of life in which to develop it." },
@@ -228,7 +234,7 @@ export const astrologyIntermediate: Course = {
               { id: "t", text: "True", correct: true, explanation: "Correct — they form one 180° axis." },
               { id: "f", text: "False", correct: false, explanation: "They are always exactly opposite." },
             ] },
-            { id: "q5", type: "recall", prompt: "Type the direction (North or South) of the node that represents your growth edge — what you're here to lean into.", options: [], answer: "North", accept: ["north", "north node", "the north node"], explanation: "The North Node is the growth edge; the South Node is the comfort zone." },
+            { id: "q5", type: "recall", prompt: "Type the direction (North or South) of the node traditionally read as your growth edge, the direction worth leaning into.", options: [], answer: "North", accept: ["north", "north node", "the north node"], explanation: "The North Node is the growth edge; the South Node is the comfort zone." },
           ],
         },
         {
@@ -472,7 +478,7 @@ export const astrologyIntermediate: Course = {
       { id: "c", text: "Saturn", correct: false },
       { id: "d", text: "The Moon", correct: false },
     ] },
-    { id: "f3", type: "mcq", prompt: "The traditional chart ruler for a Capricorn Ascendant is…", options: [
+    { id: "f3", type: "mcq", prompt: "The chart ruler for a Capricorn Ascendant is…", options: [
       { id: "a", text: "Saturn", correct: true },
       { id: "b", text: "Jupiter", correct: false },
       { id: "c", text: "Mars", correct: false },

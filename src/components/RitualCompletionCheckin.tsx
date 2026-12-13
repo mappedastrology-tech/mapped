@@ -13,6 +13,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useToast } from "@/components/Toast";
+import { completionFromCheckin } from "@/lib/checkinSave";
 import {
   MOOD_PALETTE,
   FIT_RATING_OPTIONS,
@@ -22,6 +23,7 @@ import {
   type FitRating,
   type MoodCategory,
 } from "@/lib/feedback";
+import { ritualHistory } from "@/lib/practiceHistory";
 
 interface Props {
   ritualId: string;
@@ -64,21 +66,16 @@ export default function RitualCompletionCheckin({
   const [journal, setJournal] = useState("");
 
   // Computed once on mount so Date.now() never runs during render (keeps the
-  // streak + message stable across re-renders).
+  // message stable across re-renders).
   const [doneMsg] = useState(() => DONE_MESSAGES[Math.floor(Date.now() / 86400000) % DONE_MESSAGES.length]);
-  const [streakCount] = useState(() => {
-    try {
-      const history = getAllCompletions();
-      const uniqueDays = [...new Set(history.map((h) => new Date(h.completedAt).toDateString()))];
-      let streak = 1;
-      for (let i = 0; i < uniqueDays.length; i++) {
-        const checkDate = new Date(Date.now() - (i + 1) * 86400000).toDateString();
-        if (uniqueDays.includes(checkDate)) streak++;
-        else break;
-      }
-      return streak;
-    } catch { return 1; }
-  });
+  // Rituals logged this month, counted after this one is saved. This was a
+  // "day streak"; the Rituals page now shows history without a streak, and
+  // this screen says the same thing it does.
+  const [monthCount, setMonthCount] = useState(0);
+
+  // Escape does what the corner "Skip" does — save and close (see finish()).
+  const skipBtnRef = useRef<HTMLButtonElement>(null);
+  const savingRef = useRef(false);
 
   // Focus trap for check-in modal
   useEffect(() => {
@@ -91,7 +88,7 @@ export default function RitualCompletionCheckin({
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     const trap = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key === 'Escape') { skipBtnRef.current?.click(); return; }
       if (e.key !== 'Tab') return;
       if (e.shiftKey) {
         if (document.activeElement === first) { e.preventDefault(); last?.focus(); }
@@ -102,7 +99,7 @@ export default function RitualCompletionCheckin({
     first?.focus();
     document.addEventListener('keydown', trap);
     return () => document.removeEventListener('keydown', trap);
-  }, [step, onClose]);
+  }, [step]);
 
   function handleMoodSelect(mood: MoodWord) {
     setSelectedMood(mood);
@@ -127,26 +124,35 @@ export default function RitualCompletionCheckin({
     setTimeout(() => setStep(3), 300);
   }
 
-  function handleSubmit() {
-    if (!selectedMood || !fitRating) return;
+  /**
+   * Save the completion with whatever has been answered, and close. Every
+   * way out of the check-in comes through here — the corner "Skip", Escape
+   * and "Save" — so none of them loses the completion.
+   */
+  function finish() {
+    if (savingRef.current) return;
+    savingRef.current = true;
     try {
-      saveCompletion({
+      saveCompletion(completionFromCheckin({
         ritualId,
         ritualTitle,
-        moodWord: selectedMood.word,
-        moodCategory: selectedMood.category,
-        fitRating,
-        journalEntry: journal.trim() || undefined,
         moonPhase,
         zodiacSeason,
         wasRecommendation,
         wasOverride,
         wasUserSearched,
-      });
+        mood: selectedMood,
+        fit: fitRating,
+        journal,
+      }));
     } catch {
+      savingRef.current = false;
       toast.error("Couldn't save — try again");
       return;
     }
+    try {
+      setMonthCount(ritualHistory(getAllCompletions()).thisMonth);
+    } catch { /* the count is a nicety; the save already happened */ }
     setStep("done");
     setTimeout(() => {
       onComplete?.();
@@ -154,11 +160,7 @@ export default function RitualCompletionCheckin({
     }, 1200);
   }
 
-  function handleSkipJournal() {
-    handleSubmit();
-  }
-
-  // ─── Done state: warm acknowledgment with streak ─────────────────
+  // ─── Done state: warm acknowledgment with this month's count ─────
 
   if (step === "done") {
     const msg = doneMsg;
@@ -172,9 +174,9 @@ export default function RitualCompletionCheckin({
           <p className="text-[15px] font-medium mb-2" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground)" }}>
             {msg}
           </p>
-          {streakCount > 1 && (
+          {monthCount > 1 && (
             <p className="text-[12px] mt-2" style={{ color: "var(--terracotta)" }}>
-              {streakCount} day streak
+              {monthCount} rituals this month
             </p>
           )}
         </div>
@@ -198,7 +200,8 @@ export default function RitualCompletionCheckin({
             {step === 1 ? "Step 1 of 3" : step === 2 ? "Step 2 of 3" : "Step 3 of 3"}
           </p>
           <button
-            onClick={onClose}
+            ref={skipBtnRef}
+            onClick={finish}
             className="text-[12px] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
             style={{ color: "var(--foreground-faint)" }}
           >
@@ -318,24 +321,15 @@ export default function RitualCompletionCheckin({
                 border: "1px solid var(--border)",
               }}
             />
-            <div className="flex gap-3">
-              <button
-                onClick={handleSkipJournal}
-                className="flex-1 py-3 rounded-xl text-[13px] font-medium"
-                style={{ backgroundColor: "var(--background-elevated)", color: "var(--foreground-muted)" }}
-              >
-                {journal.trim() ? "Save" : "Skip"}
-              </button>
-              {journal.trim() && (
-                <button
-                  onClick={handleSubmit}
-                  className="flex-1 py-3 rounded-xl text-[13px] font-medium"
-                  style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
-                >
-                  Save & close
-                </button>
-              )}
-            </div>
+            {/* One button. There used to be "Save" and "Save & close" side
+                by side doing the same thing. */}
+            <button
+              onClick={finish}
+              className="w-full py-3 rounded-xl text-[13px] font-medium"
+              style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+            >
+              Save
+            </button>
           </div>
         )}
       </div>

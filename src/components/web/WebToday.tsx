@@ -8,7 +8,7 @@
  * order persists to localStorage['mapped:web-daily'].
  *
  * Every value here is the signed-in person's own: their saved chart, their
- * personal day, their journal streak, today's real Moon. This page used to
+ * personal day, their journal history, today's real Moon. This page used to
  * ship the design prototype's sample data ("Sun Cancer · Moon Pisces · Leo
  * rising", "Personal Day 7", "7-day streak") and showed it to real accounts
  * whenever the live value hadn't arrived. While a value is loading the card
@@ -26,6 +26,8 @@ import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE } from "@/lib/tarot";
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 import { computeNumerology } from "@/lib/numerology";
 import { greetingFor } from "@/lib/greeting";
+import { useDailyHoroscope } from "@/lib/useDailyHoroscope";
+import TrialNote from "@/components/TrialNote";
 
 type Key = "sky" | "chart" | "tarot" | "ritual" | "journal" | "numbers";
 const DEFAULT: Key[] = ["sky", "chart", "tarot", "ritual", "journal", "numbers"];
@@ -169,6 +171,15 @@ export default function WebToday() {
   const chart = useSavedChart();
   const journal = useJournalEntries();
 
+  // Same name rule and same horoscope as mobile Home: the account's chosen
+  // name (else the chart's), first name only, and the shared daily reading.
+  const firstName = chart.status === "loading" ? null : chart.firstName;
+  const { horoscope, status: horoscopeStatus, upgrading: horoscopeUpgrading } = useDailyHoroscope({
+    enabled: chart.status === "ready",
+    userId: chart.status === "loading" ? null : chart.userId,
+    userName: firstName,
+  });
+
   // Personal day from the saved chart's birth date (same calculation as the
   // Numerology page). null while loading or when there is no birth date.
   const personalDay = useMemo(() => {
@@ -236,7 +247,7 @@ export default function WebToday() {
       case "journal":
         return [
           { kind: "quote", quote: JOURNAL_PROMPT },
-          ...(journal.streak > 0 ? [{ kind: "tag2" as const, tag2: `${journal.streak}-day streak` }] : []),
+          ...(journal.daysThisMonth > 0 ? [{ kind: "tag2" as const, tag2: `${journal.daysThisMonth} ${journal.daysThisMonth === 1 ? "day" : "days"} written this month` }] : []),
         ];
       case "numbers":
         if (chart.status === "loading") return loadingText("Working out today's number…");
@@ -259,8 +270,10 @@ export default function WebToday() {
         {/* greeting */}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 20, flexWrap: "wrap", marginBottom: 26 }}>
           <div>
-            <p style={{ fontFamily: "var(--script)", fontSize: 32, color: "var(--brass)", margin: "0 0 2px" }}>{greeting}</p>
+            <p style={{ fontFamily: "var(--script)", fontSize: 32, color: "var(--brass)", margin: "0 0 2px" }}>{firstName ? `${greeting} ${firstName}` : greeting}</p>
             <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 44, lineHeight: 1, margin: 0, color: "var(--fg)" }}>{dateLabel || " "}</h1>
+            {/* Trial days left, or the plain end-of-trial state. */}
+            <TrialNote className="mt-2" />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--muted)", display: "flex", alignItems: "center", gap: 8 }}>
@@ -286,6 +299,27 @@ export default function WebToday() {
           </div>
           <Link href="/almanac" style={{ position: "relative", flex: "0 0 auto", fontSize: 13, fontWeight: 700, padding: "11px 20px", borderRadius: 999, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#f3ecd8" }}>Full almanac →</Link>
         </div>
+
+        {/* your horoscope — the same reading mobile Home shows */}
+        {chart.status === "ready" && (
+          <section aria-label="Your horoscope" style={{ borderRadius: 22, border: "1px solid var(--hair)", background: "var(--card)", padding: "24px 30px", marginBottom: 22 }}>
+            <p style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 8px" }}>Your horoscope today</p>
+            {horoscope && horoscopeStatus === "done" ? (
+              <>
+                <p style={{ fontFamily: "var(--deco)", fontSize: 22, fontWeight: 500, color: "var(--fg)", margin: "0 0 8px" }}>{horoscope.headline}</p>
+                <p style={{ fontSize: 14.5, lineHeight: 1.65, color: "var(--fg2)", margin: 0, maxWidth: 820 }}>{horoscope.horoscope}</p>
+                {horoscope.vibes?.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 14 }}>
+                    {horoscope.vibes.map((v, i) => <span key={i} style={{ fontFamily: "var(--font-ui)", fontSize: 11, fontWeight: 600, padding: "5px 10px", borderRadius: 8, background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--muted)" }}>{v}</span>)}
+                  </div>
+                )}
+                {horoscopeUpgrading && <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, color: "var(--faint)", margin: "10px 0 0" }}>Personalizing your reading…</p>}
+              </>
+            ) : (
+              <p style={{ fontSize: 13.5, color: "var(--muted)", margin: 0 }}>Reading today&apos;s sky for you…</p>
+            )}
+          </section>
+        )}
 
         {/* widget grid */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 18, paddingBottom: 10 }}>

@@ -19,6 +19,7 @@ import Interpretations from "@/components/Interpretations";
 import AuthModal from "@/components/AuthModal";
 import { saveChart } from "@/lib/saveChart";
 import { supabase } from "@/lib/supabase";
+import { degreeInSign } from "@/lib/astro/degrees";
 
 // Types for chart data (matches what our Python script returns)
 interface Planet {
@@ -55,6 +56,8 @@ interface ChartData {
   };
   planets: Planet[];
   houses: House[];
+  ascendant?: { absPosition: number } | null;
+  midheaven?: { absPosition: number } | null;
   aspects: Array<{
     p1Name: string;
     p2Name: string;
@@ -191,7 +194,7 @@ export default function ChartResult() {
       {/* Chart Wheel — the hero visual */}
       <div className="mb-8 relative">
         <div className="absolute inset-0 bg-terracotta/5 rounded-full blur-2xl" />
-        <ChartWheel planets={planets} houses={houses} />
+        <ChartWheel planets={planets} houses={houses} ascendant={chartData.unknownTime ? null : chartData.ascendant?.absPosition} midheaven={chartData.unknownTime ? null : chartData.midheaven?.absPosition} />
       </div>
 
       {/* Big 3 pills */}
@@ -254,7 +257,7 @@ export default function ChartResult() {
                 {SIGN_NAMES[planet.sign] || planet.sign}
               </span>
               <span className="text-muted text-xs ml-2">
-                {planet.position.toFixed(0)}&deg;
+                {degreeInSign(planet.position)}&deg;
                 {planet.house && ` · ${formatHouse(planet.house)}`}
               </span>
             </div>
