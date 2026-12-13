@@ -5241,7 +5241,7 @@ export default function MapsTab() {
             {personPlanets.length > 0 && (
                   <div className="mb-6 relative">
                     <div className="absolute inset-0 bg-terracotta/5 rounded-full blur-2xl" />
-                    <ChartWheel planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} />
+                    <ChartWheel planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} midheaven={selected.unknown_time ? null : (selected.midheaven as { absPosition?: number } | null)?.absPosition} />
                   </div>
                 )}
 

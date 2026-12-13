@@ -55,6 +55,8 @@ interface ChartData {
   };
   planets: Planet[];
   houses: House[];
+  ascendant?: { absPosition: number } | null;
+  midheaven?: { absPosition: number } | null;
   aspects: Array<{
     p1Name: string;
     p2Name: string;
@@ -191,7 +193,7 @@ export default function ChartResult() {
       {/* Chart Wheel — the hero visual */}
       <div className="mb-8 relative">
         <div className="absolute inset-0 bg-terracotta/5 rounded-full blur-2xl" />
-        <ChartWheel planets={planets} houses={houses} />
+        <ChartWheel planets={planets} houses={houses} ascendant={chartData.unknownTime ? null : chartData.ascendant?.absPosition} midheaven={chartData.unknownTime ? null : chartData.midheaven?.absPosition} />
       </div>
 
       {/* Big 3 pills */}

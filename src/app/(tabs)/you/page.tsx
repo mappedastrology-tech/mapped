@@ -296,7 +296,7 @@ const ASPECT_SYMBOLS: Record<string, string> = {
   "semi-sextile": "\u26BA",
   quincunx: "\u26BB",
   "semi-square": "\u2220",
-  sesquiquadrate: "\u2A3E",
+  sesquiquadrate: "\u26BC",
 };
 
 const ASPECT_TYPE_INFO: Record<string, { label: string; nature: string; color: string; beginnerDesc: string }> = {
@@ -1300,7 +1300,9 @@ export default function YouTab() {
   useEffect(() => {
     if (!chartData || backfillDone) return;
     const hasLilith = chartData.specialPoints?.some((p) => p.name === "Lilith");
-    if (hasLilith && chartData.midheaven) return;
+    // An untimed chart never has a Midheaven, so its absence is not a reason
+    // to refetch (that ran the backfill on every visit).
+    if (hasLilith && (chartData.midheaven || chartData.unknownTime)) return;
     if (!chartData.birthDate || !chartData.birthTime) return;
     if (!chartData.latitude || !chartData.longitude) return;
 
