@@ -163,6 +163,18 @@ test("step 1 asks for birth details only", () => {
   assert.match(src, /"Build my chart"/, "the button still hides what it does");
 });
 
+test("step 1's \"Already have an account? Sign in\" opens the sign-in screen", () => {
+  // It ticked "I already have an account" and focused #signup-email, which is
+  // on the Keep this step, not this one, so pressing it did nothing.
+  const src = read("src/app/onboarding/page.tsx");
+  const s1 = src.slice(src.indexOf("Screen 1: Birth Data"), src.indexOf("Screen 4: Keep this"));
+  const at = s1.indexOf("Already have an account?");
+  assert.ok(at > 0, "the link is gone from step 1");
+  const button = s1.slice(s1.lastIndexOf("<button", at), at);
+  assert.match(button, /router\.push\("\/welcome\?mode=signin"\)/);
+  assert.doesNotMatch(button, /getElementById\("signup-email"\)/);
+});
+
 test("the chart is calculated with no account at all", () => {
   const src = read("src/app/onboarding/page.tsx");
   const fn = src.slice(src.indexOf("async function handleBirthSubmit"), src.indexOf("async function handleAccountSubmit"));
