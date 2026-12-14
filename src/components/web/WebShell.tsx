@@ -119,7 +119,10 @@ function ProfileMenu() {
             ))}
             <div style={{ height: 1, background: "var(--line)", margin: "6px 4px" }} />
             <Link href="/profile" onClick={() => setOpen(false)} style={{ display: "block", padding: "10px 12px", borderRadius: 9, fontSize: 14, fontWeight: 600, color: "var(--fg)" }}>
-              Profile &amp; settings
+              Profile
+            </Link>
+            <Link href="/account" onClick={() => setOpen(false)} style={{ display: "block", padding: "10px 12px", borderRadius: 9, fontSize: 14, fontWeight: 600, color: "var(--fg)" }}>
+              Account &amp; Settings
             </Link>
           </div>
         </>
