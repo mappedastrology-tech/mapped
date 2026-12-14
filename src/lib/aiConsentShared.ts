@@ -41,8 +41,16 @@ export const AI_DECLINED_KEY = "ai-consent-declined";
  *       answered, newest first — with the most recent filling a budget if
  *       there are a great many. That is materially more of someone's writing
  *       leaving the device, so it is a new permission, not a reword.
+ *   5 — Dolly is given the rest of what they have in the app
+ *       (lib/dollyUserData.ts): their numerology numbers (worked out from the
+ *       full name they gave the Numerology tab), Human Design and Chinese
+ *       zodiac, the compatibility already calculated for each person on the
+ *       map, their recent tarot pulls, the rituals they did and how they felt,
+ *       their palm-reading results, personality matches, journal reflections,
+ *       what they've studied in Learn and the day's horoscope. New kinds of
+ *       their information reaching the provider, so a new permission.
  */
-export const AI_CONSENT_VERSION = 4;
+export const AI_CONSENT_VERSION = 5;
 
 /** The provider, named — Apple wants the company, not "an AI". */
 export const AI_PROVIDER_NAME = "Anthropic";
@@ -51,7 +59,10 @@ export const AI_PROVIDER_NAME = "Anthropic";
  * What actually leaves Mapped, in the words a reader would use.
  *
  * This has to match the code, not the intention. Checked against:
- *   - api/dolly/route.ts + lib/dollyCrossFeature.ts: every message carries the
+ *   - api/dolly/route.ts + lib/dollyCrossFeature.ts + lib/dollyUserData.ts:
+ *     every message carries the rest of their app data (numerology, Human
+ *     Design, Chinese zodiac, synastry, tarot history, rituals, palm
+ *     readings, matches, reflections, Learn, today's horoscope), and the
  *     journal entries in full (buildJournalContext — text, date, title, mood
  *     and prompt, newest first, to a character budget), the latest
  *     tarot/oracle pull, the memory note, and up to
@@ -67,6 +78,7 @@ export const AI_SHARED_ITEMS = [
   "With every message to Dolly: your journal entries in full — their text, dates, titles and the moods you tagged, newest first. Entries you burn are never stored and never sent",
   "With every message to Dolly: up to twelve people on your map — their names, how you know them, and their charts",
   "With every message to Dolly: the cards in your latest tarot or oracle pull, and the start of any note you wrote on a single-card pull",
+  "With every message to Dolly: the rest of what you have in Mapped, so she can answer from all of it — your numerology numbers (from the full name you gave the Numerology tab), Human Design and Chinese zodiac, the compatibility worked out for the people on your map, your recent tarot pulls, the rituals you did and how they felt, your palm-reading results, your personality matches, your journal reflections, what you've studied in Learn and today's horoscope. Never your payments, devices, location or email",
   "Your journal entries for a week or month, when you ask for a reflection on them",
   "A photograph of your palm, when you ask for a palmistry reading",
 ] as const;

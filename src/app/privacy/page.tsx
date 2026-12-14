@@ -92,6 +92,12 @@ export default function PrivacyPage() {
         never stored and never sent. A journal <em>reflection</em> sends the entries in the period being reflected
         on.<br />
         &bull; <strong>Your latest tarot or oracle pull</strong>, including any note you wrote about it.<br />
+        &bull; <strong>The rest of what you have in Mapped, when you talk to Dolly.</strong> So she can answer from
+        all of it: your numerology numbers (worked out from the full name you gave the Numerology tab), your Human
+        Design and Chinese zodiac, the compatibility already calculated for the people you have saved, your recent
+        tarot pulls, the rituals you did and how they felt, your palm-reading results, your personality matches,
+        your journal reflections, what you have studied in Learn and the day&rsquo;s horoscope. Only your own
+        account&rsquo;s records are read, and never your payments, devices, location or email.<br />
         &bull; <strong>People you have saved as connections.</strong> When you ask about a relationship, that
         person&rsquo;s name, their relationship to you and their birth chart are sent as part of the question.
         They are not Mapped users and have not agreed to this, so please only save people whose birth details you
