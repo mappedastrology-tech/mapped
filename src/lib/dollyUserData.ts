@@ -41,8 +41,15 @@ import { buildJournalContext } from "@/lib/dollyCrossFeature";
 // ── Limits ────────────────────────────────────────────────────────────────────
 
 export const USER_DATA_LIMITS = {
-  /** The whole stable block, after every section has been built. */
-  stableTotal: 9_000,
+  /** The whole stable block, after every section has been built. A backstop. */
+  stableTotal: 10_000,
+  /**
+   * Each group gets its own share, so a full map of people can never crowd
+   * out the tarot, rituals and the rest (a single trim at the end would cut
+   * whatever came last).
+   */
+  relationshipsChars: 3_600,
+  activityChars: 4_000,
   people: 12,
   aspectsPerPerson: 4,
   themesPerPerson: 2,
@@ -50,7 +57,7 @@ export const USER_DATA_LIMITS = {
   rituals: 8,
   customRituals: 10,
   reflections: 2,
-  reflectionChars: 700,
+  reflectionChars: 500,
   palmOthers: 6,
 } as const;
 
@@ -191,9 +198,11 @@ export async function loadDollyUserData(
 
   // A query builder is a thenable, not a Promise; wrap each so one bad table
   // never rejects the rest.
-  const safe = async <T>(q: PromiseLike<{ data: T | null; error: unknown }>, fallback: T): Promise<T> => {
+  // Takes a function, not the query, so a throw while BUILDING the query
+  // (a client that rejects an unknown table synchronously) is caught too.
+  const safe = async <T>(q: () => PromiseLike<{ data: T | null; error: unknown }>, fallback: T): Promise<T> => {
     try {
-      const { data, error } = await q;
+      const { data, error } = await q();
       return error || data == null ? fallback : data;
     } catch {
       return fallback;
@@ -205,72 +214,72 @@ export async function loadDollyUserData(
     resonance, reflections, journal, courses, certificates, horoscope,
   ] = await Promise.all([
     safe<UdChartRow | null>(
-      supabase.from("charts").select("name, birth_date, birth_time, unknown_time, latitude, longitude, timezone")
+      () => supabase.from("charts").select("name, birth_date, birth_time, unknown_time, latitude, longitude, timezone")
         .eq("user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
       null,
     ),
     safe<UdProfileRow | null>(
-      supabase.from("profiles").select("name, birth_time_precision, birth_time_window, day_night_known, is_daytime, birth_time_rectified_data")
+      () => supabase.from("profiles").select("name, birth_time_precision, birth_time_window, day_night_known, is_daytime, birth_time_rectified_data")
         .eq("id", userId).maybeSingle(),
       null,
     ),
     safe<{ value: unknown } | null>(
-      supabase.from("user_settings").select("value").eq("user_id", userId).eq("key", "numerology-fullname").maybeSingle(),
+      () => supabase.from("user_settings").select("value").eq("user_id", userId).eq("key", "numerology-fullname").maybeSingle(),
       null,
     ),
     safe<UdConnectionRow[]>(
-      supabase.from("connections").select("name, relationship, unknown_time, synastry")
+      () => supabase.from("connections").select("name, relationship, unknown_time, synastry")
         .eq("user_id", userId).order("created_at", { ascending: true }).limit(USER_DATA_LIMITS.people),
       [],
     ),
     safe<UdTarotRow[]>(
-      supabase.from("tarot_readings").select("read_at, spread_name, deck, cards")
+      () => supabase.from("tarot_readings").select("read_at, spread_name, deck, cards")
         .eq("user_id", userId).order("read_at", { ascending: false }).limit(USER_DATA_LIMITS.tarot),
       [],
     ),
     safe<UdRitualRow[]>(
-      supabase.from("ritual_completions").select("ritual_title, completed_at, mood_word, fit_rating, moon_phase")
+      () => supabase.from("ritual_completions").select("ritual_title, completed_at, mood_word, fit_rating, moon_phase")
         .eq("user_id", userId).order("completed_at", { ascending: false }).limit(USER_DATA_LIMITS.rituals),
       [],
     ),
     safe<UdCustomRitualRow[]>(
-      supabase.from("custom_rituals").select("data")
+      () => supabase.from("custom_rituals").select("data")
         .eq("user_id", userId).order("updated_at", { ascending: false }).limit(USER_DATA_LIMITS.customRituals),
       [],
     ),
     safe<UdPalmRow[]>(
-      supabase.from("palm_readings").select("person_name, is_self, hand, reading")
+      () => supabase.from("palm_readings").select("person_name, is_self, hand, reading")
         .eq("user_id", userId).order("updated_at", { ascending: false }).limit(1 + USER_DATA_LIMITS.palmOthers * 2),
       [],
     ),
     safe<UdResonanceRow[]>(
-      supabase.from("resonance_assignments").select("library, primary_id")
+      () => supabase.from("resonance_assignments").select("library, primary_id")
         .eq("user_id", userId).eq("is_current", true),
       [],
     ),
     safe<UdReflectionRow[]>(
-      supabase.from("journal_reflections").select("cadence, period_start, period_end, content")
+      () => supabase.from("journal_reflections").select("cadence, period_start, period_end, content")
         .eq("user_id", userId).order("period_end", { ascending: false }).limit(USER_DATA_LIMITS.reflections),
       [],
     ),
     opts.needJournal
       ? safe<unknown[]>(
-        supabase.from("journal_entries").select("date, prompt_text, content, mood, tags, is_burn, created_at")
+        () => supabase.from("journal_entries").select("date, prompt_text, content, mood, tags, is_burn, created_at")
           .eq("user_id", userId).order("created_at", { ascending: false }).limit(200),
         [],
       )
       : Promise.resolve([] as unknown[]),
     safe<UdCourseRow[]>(
-      supabase.from("course_progress").select("course_id, completed_lesson_ids, completed_at, best_score")
+      () => supabase.from("course_progress").select("course_id, completed_lesson_ids, completed_at, best_score")
         .eq("user_id", userId),
       [],
     ),
     safe<UdCertificateRow[]>(
-      supabase.from("certificates").select("course_title, score, issued_at").eq("user_id", userId),
+      () => supabase.from("certificates").select("course_title, score, issued_at").eq("user_id", userId),
       [],
     ),
     safe<UdHoroscopeRow | null>(
-      supabase.from("horoscope_cache").select("date, response")
+      () => supabase.from("horoscope_cache").select("date, response")
         .eq("user_id", userId).gte("date", yesterday).order("date", { ascending: false }).limit(1).maybeSingle(),
       null,
     ),
@@ -382,8 +391,12 @@ export function buildRelationshipsSection(conns: UdConnectionRow[]): string {
     "## Compatibility the app already calculated (synastry between THE USER and each person)",
     "In each aspect line the first planet is THE USER's, the second is the OTHER person's. Never swap them.",
   ];
-  for (const c of withSyn.slice(0, USER_DATA_LIMITS.people)) {
+  const people = withSyn.slice(0, USER_DATA_LIMITS.people);
+  let used = lines.join("\n").length;
+  for (let i = 0; i < people.length; i++) {
+    const c = people[i];
     const s = c.synastry!;
+    const before = lines.length;
     const head = [`### You and ${clean(c.name, 60)}${c.relationship ? ` (${clean(c.relationship, 40)})` : ""}`];
     if (typeof s.harmony === "number" || typeof s.tension === "number") {
       head.push(`Tight easy contacts: ${s.harmony ?? 0}; tight tense contacts: ${s.tension ?? 0}.`);
@@ -400,6 +413,14 @@ export function buildRelationshipsSection(conns: UdConnectionRow[]): string {
       .slice(0, USER_DATA_LIMITS.themesPerPerson)
       .map((t) => `  - ${clean(t.title, 60)}${t.summary ? `: ${clean(t.summary, 160)}` : ""}`);
     if (themes.length) lines.push("Themes:", ...themes);
+    const added = lines.slice(before).join("\n").length + 1;
+    if (used + added > USER_DATA_LIMITS.relationshipsChars && i > 0) {
+      lines.length = before;
+      const left = people.length - i;
+      lines.push(`(${left} more ${left === 1 ? "person" : "people"} on their map: ${people.slice(i).map((p) => clean(p.name, 40)).join(", ")}. Their compatibility is in the Maps tab; work from their charts above if asked.)`);
+      break;
+    }
+    used += added;
   }
   return lines.join("\n");
 }
@@ -620,11 +641,19 @@ export async function buildDollyUserData(
   }
   const rel = buildRelationshipsSection(rows.connections);
   if (rel) parts.push(`\n${rel}`);
-  if (activity.length) {
+  // Most useful first, whole sections only, within the group's share.
+  const keptActivity: string[] = [];
+  let activityUsed = 0;
+  for (const sec of activity) {
+    if (activityUsed + sec.length > USER_DATA_LIMITS.activityChars && keptActivity.length) continue;
+    keptActivity.push(sec.length > USER_DATA_LIMITS.activityChars ? `${sec.slice(0, USER_DATA_LIMITS.activityChars)}…` : sec);
+    activityUsed += Math.min(sec.length, USER_DATA_LIMITS.activityChars) + 2;
+  }
+  if (keptActivity.length) {
     parts.push(
       "\n## What they've done in the app (their own records, newest first)\n"
       + "Bring these up when they help answer what they asked: warmly, as things they did, never as a list read back to them.\n\n"
-      + activity.join("\n\n"),
+      + keptActivity.join("\n\n"),
     );
   }
 
