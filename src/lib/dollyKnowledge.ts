@@ -1,52 +1,44 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+/**
+ * Dolly's reference knowledge for one question.
+ *
+ * Until Dec 2026 this queried the kb_passages table (562 distilled book
+ * passages) with an any-word full-text search, which pulled unrelated
+ * passages for most questions outside astrology and never reached the app's
+ * own content. It now searches lib/dolly/knowledgeIndex — the book passages
+ * plus the tarot meanings, numerology, Human Design, rituals and
+ * correspondences, the Learn courses, the Library, the glossary and the
+ * practice notes — in memory, with a relevance floor.
+ *
+ * The kb_passages table stays in the database (nothing else reads it); the
+ * passages Dolly searches are the same rows, exported to
+ * lib/dolly/bookPassages.json by scripts/ingest/exportPassagesJson.mjs.
+ */
+import { buildKnowledgeBlock } from "@/lib/dolly/knowledgeIndex";
 
 /**
- * Distilled, attributed reference passages that power Dolly's retrieval.
- * Rows live in the `kb_passages` table and are searched via the
- * `search_kb_passages` Postgres function (full-text ranked).
+ * The question to search with. A short follow-up ("and reversed?", "what
+ * about for my sister?") carries little on its own, so the previous thing
+ * they asked is searched alongside it.
  */
-export interface KbPassage {
-  id: string;
-  domain: string;
-  topic: string | null;
-  title: string;
-  body: string;
-  summary: string | null;
-  keywords: string[];
-  entities: string[];
-  source_title: string | null;
-  source_author: string | null;
-  source_year: number | null;
-  public_domain: boolean;
+export function knowledgeQuery(message: string, history: { role: string; content: string }[] = []): string {
+  const m = (message || "").trim();
+  if (m.length >= 60) return m;
+  const prev = [...history].reverse().find((h) => h?.role === "user" && typeof h.content === "string" && h.content.trim());
+  return prev ? `${m} ${prev.content.slice(0, 300)}` : m;
 }
 
 /**
- * Retrieve the most relevant distilled passages for a Dolly question and
- * format them as a context block. Returns "" when nothing relevant is found
- * or on any error (retrieval must never break a conversation).
+ * The knowledge block for this question, or "" when nothing in the library is
+ * a good match (she then answers from her own general knowledge). Never
+ * throws: retrieval must never break a conversation.
  */
-export async function retrieveDollyKnowledge(
-  supabase: SupabaseClient,
+export function retrieveDollyKnowledge(
   message: string,
-  opts: { domain?: string | null; limit?: number } = {}
-): Promise<string> {
-  const q = (message || "").slice(0, 400).trim();
-  if (!q) return "";
+  history: { role: string; content: string }[] = [],
+  opts: { limit?: number; budget?: number } = {},
+): string {
   try {
-    const { data, error } = await supabase.rpc("search_kb_passages", {
-      q,
-      d: opts.domain ?? null,
-      lim: opts.limit ?? 5,
-    });
-    if (error || !Array.isArray(data) || data.length === 0) return "";
-    const lines = (data as KbPassage[]).map((p) => `- **${p.title}**: ${p.body}`);
-    return (
-      `\n## Relevant background knowledge\n` +
-      `${lines.join("\n")}\n` +
-      `This is your own understanding — weave it in naturally as part of what you know. ` +
-      `Do NOT cite sources, books, or authors, and do not quote it verbatim. ` +
-      `Where traditions differ, speak to it as perspective, and always tie back to their chart.`
-    );
+    return buildKnowledgeBlock(knowledgeQuery(message, history), opts);
   } catch {
     return "";
   }
