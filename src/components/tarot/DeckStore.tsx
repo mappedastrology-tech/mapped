@@ -29,6 +29,7 @@ import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
 import DeckStack from "@/components/tarot/DeckStack";
 import { fetchDeckEntitlements, claimFreeDeck, NO_ENTITLEMENTS, type DeckEntitlements } from "@/lib/freeDeck";
 import { openCheckout } from "@/lib/openCheckout";
+import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
 import { buyDeckInStore, getDeckPrices, NotSignedInError, storeBillingAvailable } from "@/lib/iap";
 
 interface Props {
@@ -87,8 +88,18 @@ export default function DeckStore({ justPurchased }: Props) {
     return () => { alive = false; };
   }, [storeMode]);
   const priceOf = (deck: StoreDeck) => (storeMode && storePrices[deck.id]) || formatPrice(deck.priceCents);
+  /**
+   * The safety net for an app build without the store keys. Such a build has
+   * no in-app purchase, so its only way to sell is a link out to Stripe — and
+   * that is only allowed on the US App Store storefront, and nowhere on
+   * Android (lib/checkoutPolicy). Everywhere else paid decks show "Not sold in the app" with no price; the free pick still works.
+   * With the keys set (storeMode) this never applies; the web is unaffected.
+   */
+  const checkout = useCheckoutAvailability();
+  const canSell = storeMode || checkout === "allowed";
 
   async function buy(deck: StoreDeck) {
+    if (!canSell) return;
     setError(null);
     setBuying(deck.id);
     if (storeMode) {
@@ -242,7 +253,7 @@ export default function DeckStore({ justPurchased }: Props) {
 
           <div className="flex items-baseline gap-2.5 mt-3.5">
             <span className="text-[26px] font-bold leading-none" style={{ color: "var(--foreground)" }}>
-              {freeHere ? "Free" : priceOf(openDeck)}
+              {freeHere ? "Free" : canSell ? priceOf(openDeck) : null}
             </span>
             {freeHere && (
               <span className="text-[14px] line-through" style={{ color: "var(--foreground-muted)" }}>
@@ -315,7 +326,7 @@ export default function DeckStore({ justPurchased }: Props) {
               <Row term="Format" value="Oracle deck — read inside the Tarot tab" />
               <Row term="Purchase" value="One-time. No subscription, no expiry." />
               <Row term="Delivery" value="Unlocks instantly after payment." />
-              <Row term="Payment" value={storeMode ? "Paid through your app store account." : "Secure checkout by Stripe."} />
+              {canSell && <Row term="Payment" value={storeMode ? "Paid through your app store account." : "Secure checkout by Stripe."} />}
             </dl>
           </Section>
         </div>
@@ -330,7 +341,7 @@ export default function DeckStore({ justPurchased }: Props) {
           ) : (
             <button
               onClick={() => (freeHere ? claim(openDeck) : buy(openDeck))}
-              disabled={buying === openDeck.id || claiming === openDeck.id || soldOut}
+              disabled={buying === openDeck.id || claiming === openDeck.id || soldOut || (!freeHere && !canSell)}
               className="w-full px-5 py-3.5 rounded-lg text-[15px] font-bold active:scale-[0.99] transition-transform disabled:opacity-60"
               style={{ backgroundColor: "var(--brass)", color: "var(--btn-ink)", boxShadow: "0 6px 22px color-mix(in srgb, var(--brass) 26%, transparent)" }}
             >
@@ -342,7 +353,9 @@ export default function DeckStore({ justPurchased }: Props) {
                     ? "Opening checkout…"
                     : freeHere
                       ? "Choose this one — free"
-                      : `Buy now · ${priceOf(openDeck)}`}
+                      : !canSell
+                        ? "Not sold in the app"
+                        : `Buy now · ${priceOf(openDeck)}`}
             </button>
           )}
         </div>
@@ -453,7 +466,7 @@ export default function DeckStore({ justPurchased }: Props) {
               <div className="px-3 pb-3 pt-2 mt-auto">
                 <button
                   onClick={() => (free ? claim(deck) : buy(deck))}
-                  disabled={buying === deck.id || claiming === deck.id || soldOut}
+                  disabled={buying === deck.id || claiming === deck.id || soldOut || (!free && !canSell)}
                   className="w-full py-2.5 rounded-lg text-[12.5px] font-bold active:scale-[0.99] transition-transform disabled:opacity-60"
                   style={{ minHeight: 44, backgroundColor: "var(--brass)", color: "var(--btn-ink)" }}
                 >
@@ -465,7 +478,9 @@ export default function DeckStore({ justPurchased }: Props) {
                         ? "Opening…"
                         : free
                           ? "Get it free"
-                          : "Buy now"}
+                          : !canSell
+                            ? "Not sold in the app"
+                            : "Buy now"}
                 </button>
               </div>
             </div>
@@ -486,8 +501,8 @@ export default function DeckStore({ justPurchased }: Props) {
       <ul className="flex flex-col gap-1.5 rounded-xl px-4 py-3.5 text-[11.5px]"
         style={{ border: "1px solid var(--border-card)", color: "var(--foreground-muted)" }}>
         <li>✓ {ent.hasFreePick ? "Your first deck is free — no card needed" : "One-time purchase — no subscription"}</li>
-        <li>✓ Unlocks instantly after payment</li>
-        <li>✓ {storeMode ? "Paid through your app store account" : "Secure checkout by Stripe"}</li>
+        {canSell && <li>✓ Unlocks instantly after payment</li>}
+        {canSell && <li>✓ {storeMode ? "Paid through your app store account" : "Secure checkout by Stripe"}</li>}
       </ul>
       )}
     </div>
