@@ -14,6 +14,8 @@
  * values.
  */
 
+import { SIGN_FULL } from "@/lib/knowledge";
+import { dollyChartFromRow, type DollyChart } from "@/lib/dollyChart";
 import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -35,9 +37,14 @@ export type SavedChart =
       birthDate: string | null;
     };
 
-function validBigThree(b: unknown): BigThree | null {
+export function displayPlacements(b: unknown, unknownTime = false, range?: DollyChart["moonRange"]): BigThree | null {
   const v = b as Partial<BigThree> | null | undefined;
-  return v?.sun && v?.moon && v?.rising ? { sun: v.sun, moon: v.moon, rising: v.rising } : null;
+  if (!v?.sun || !v.moon) return null;
+  const sign = (s: string) => SIGN_FULL[s] || s;
+  const rising = !unknownTime && v.rising ? sign(v.rising) : "";
+  const moon = rising ? sign(v.moon) : !range ? "Time needed"
+    : range.changesSign ? `${sign(range.start)} or ${sign(range.end)}` : sign(range.start);
+  return { sun: sign(v.sun), moon, rising };
 }
 
 export function useSavedChart(): SavedChart {
@@ -55,7 +62,7 @@ export function useSavedChart(): SavedChart {
         if (userId) {
           const { data: row } = await supabase
             .from("charts")
-            .select("name, big_three, birth_date")
+            .select("name, big_three, birth_date, unknown_time, latitude, longitude, zodiac_system, ayanamsa")
             .eq("user_id", userId)
             .order("created_at", { ascending: false })
             .limit(1)
@@ -66,7 +73,7 @@ export function useSavedChart(): SavedChart {
               userId,
               firstName: firstNameOf(accountName) ?? firstNameOf(row.name),
               chartName: row.name || accountName || "",
-              bigThree: validBigThree(row.big_three),
+              bigThree: displayPlacements(row.big_three, row.unknown_time ?? false, dollyChartFromRow(row).moonRange),
               birthDate: row.birth_date ?? null,
             });
             return;
@@ -78,7 +85,7 @@ export function useSavedChart(): SavedChart {
       try {
         const raw = sessionStorage.getItem("chartResult");
         const p = raw ? JSON.parse(raw) : null;
-        const bigThree = validBigThree(p?.bigThree || p?.big_three);
+        const bigThree = displayPlacements(p?.bigThree || p?.big_three, p?.unknownTime, p?.previewMoon);
         if (bigThree) {
           if (!cancelled) setState({
             status: "ready",
