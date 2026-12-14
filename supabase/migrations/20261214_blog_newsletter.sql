@@ -18,7 +18,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.blog_posts (
   id              uuid primary key default gen_random_uuid(),
   slug            text not null unique,
-  kind            text not null default 'week-ahead' check (kind in ('week-ahead', 'article')),
+  kind            text not null default 'week-ahead' check (kind in ('week-ahead', 'explainer', 'article')),
   week_start      date,                          -- the Monday (Central) a week-ahead post covers
   title           text not null,
   dek             text not null default '',
@@ -28,6 +28,13 @@ create table if not exists public.blog_posts (
   dates_to_know   jsonb not null default '[]'::jsonb,   -- ["Wednesday night brings ..."]
   events          jsonb not null default '[]'::jsonb,   -- the computed sky the post was written from
   hero_image      text,                          -- a path under /public, e.g. /moons/full-moon.webp
+  -- Explainers (the public glossary) only:
+  term            text,                          -- "Rising sign"
+  category        text,                          -- lib/blog/explainers CATEGORY_NAMES
+  answer          text not null default '',      -- the short direct answer search and AI tools quote
+  explainer_sections jsonb not null default '[]'::jsonb,  -- [{heading, body}]
+  faq             jsonb not null default '[]'::jsonb,     -- [{q, a}]
+  related         jsonb not null default '[]'::jsonb,     -- ["Sun sign", ...]
   status          text not null default 'draft' check (status in ('draft', 'published')),
   published_at    timestamptz,
   created_at      timestamptz not null default now(),

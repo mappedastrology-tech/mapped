@@ -10,6 +10,7 @@
  * refuses to send without it.
  */
 
+import { appLaunched } from "@/lib/launch";
 import { signCards, signsLine, type Subscriber } from "@/lib/newsletter/personalize";
 import { siteOrigin } from "@/lib/newsletter/config";
 
@@ -73,13 +74,16 @@ export function weeklyEmail(sub: Subscriber, post: PostForEmail, links: { unsubs
     <div style="font:14px ${SANS};color:#c4b8a0;margin-top:6px">${esc(post.week_label)}${line ? ` · ${esc(line)}` : ""}</div>
   </td></tr>
   <tr><td style="padding:22px 24px 6px;font:15.5px/1.6 ${SANS};color:#3a3528">${esc(post.intro)}</td></tr>
-  <tr><td style="padding:10px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${cardHtml}</table></td></tr>
+  ${cards.length ? `<tr><td style="padding:10px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${cardHtml}</table></td></tr>`
+    : `<tr><td style="padding:10px 24px 0;font:14.5px/1.55 ${SANS};color:#3a3528">Add your Sun, Moon and Rising and part of this email will be written for your signs. <a href="${esc(links.manage)}" style="color:${BRASS};font-weight:600">Add my signs</a></td></tr>`}
   ${dates ? `<tr><td style="padding:10px 24px 0"><div style="font:400 22px ${SERIF};color:${INK};margin-bottom:6px">The dates to know</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${dates}</table></td></tr>` : ""}
   <tr><td style="padding:20px 24px 8px" align="center">
     <a href="${esc(postUrl)}" style="display:inline-block;background:${BRASS};color:#fbf6ea;font:600 16px ${SANS};text-decoration:none;padding:14px 28px;border-radius:999px">Read the whole week</a>
   </td></tr>
   <tr><td style="padding:4px 24px 24px" align="center">
-    <a href="${esc(origin)}/welcome" style="font:600 14px ${SANS};color:${BRASS}">Open my chart in Mapped</a>
+    ${appLaunched()
+      ? `<a href="${esc(origin)}/welcome" style="font:600 14px ${SANS};color:${BRASS}">Open my chart in Mapped</a>`
+      : `<a href="${esc(origin)}/glossary" style="font:600 14px ${SANS};color:${BRASS}">New to a term? Look it up in the glossary</a>`}
   </td></tr>
   <tr><td style="padding:16px 24px 24px;border-top:1px solid #e2dacb;font:12px/1.6 ${SANS};color:${MUTED};text-align:center">
     You're getting this because you signed up for Mapped's week ahead.<br>
@@ -94,7 +98,9 @@ export function weeklyEmail(sub: Subscriber, post: PostForEmail, links: { unsubs
     "",
     post.intro,
     "",
-    ...cards.flatMap((c) => [`${c.heading}: ${c.sign}`, c.body, ...(c.moonNote ? [c.moonNote] : []), ""]),
+    ...(cards.length
+      ? cards.flatMap((c) => [`${c.heading}: ${c.sign}`, c.body, ...(c.moonNote ? [c.moonNote] : []), ""])
+      : [`Add your Sun, Moon and Rising and part of this email will be written for your signs: ${links.manage}`, ""]),
     ...(post.dates_to_know.length ? ["The dates to know:", ...post.dates_to_know.map((d) => `- ${d}`), ""] : []),
     `Read the whole week: ${postUrl}`,
     "",

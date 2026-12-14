@@ -8,12 +8,15 @@
  *      { action: "publish" | "unpublish", id }
  *      { action: "test-email", id, sun, moon, rising }  sends the email to the
  *                                                    admin's own address only
+ *      { action: "draft-explainer", term, question?, category? }  a glossary draft
+ *      { action: "save-explainer", id, title, answer, dek, explainer_sections, faq, related }
  */
 import { NextResponse } from "next/server";
 import { getAuthedUserId } from "@/lib/apiAuth";
 import { isAdmin } from "@/lib/admin";
 import { serviceDb } from "@/lib/newsletter/db";
 import { draftNextWeek, type BlogPost } from "@/lib/blog/posts";
+import { draftExplainer, STARTER_TERMS, CATEGORY_NAMES, termSlug, type ExplainerCategory } from "@/lib/blog/explainers";
 import { normalizeSign } from "@/lib/newsletter/personalize";
 import { weeklyEmail, weeklySubject } from "@/lib/newsletter/email";
 import { missingForSending, newsletterConfig, siteOrigin } from "@/lib/newsletter/config";
@@ -32,7 +35,7 @@ async function handleGET(request: Request) {
   if (!isAdmin(await getAuthedUserId(request))) return NOT_FOUND();
   const db = serviceDb();
   const [{ data: posts }, active, pending, { data: rows }] = await Promise.all([
-    db.from("blog_posts").select("*").order("week_start", { ascending: false }).limit(12),
+    db.from("blog_posts").select("*").eq("kind", "week-ahead").order("week_start", { ascending: false }).limit(12),
     db.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "active"),
     db.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("newsletter_subscribers").select("status, utm_source, utm_campaign, source, created_at").limit(10000),
@@ -52,8 +55,16 @@ async function handleGET(request: Request) {
     const wk = monday.toISOString().slice(0, 10);
     byWeek.set(wk, (byWeek.get(wk) ?? 0) + 1);
   }
+  const { data: explainers } = await db.from("blog_posts")
+    .select("id, slug, term, title, answer, dek, explainer_sections, faq, related, category, status, published_at, updated_at")
+    .eq("kind", "explainer").order("term");
+  const have = new Set((explainers ?? []).map((e) => e.slug));
   return NextResponse.json({
     admin: true,
+    explainers: explainers ?? [],
+    // The beginner questions not yet drafted, in the order worth writing them.
+    starters: STARTER_TERMS.filter((t) => !have.has(termSlug(t.term))),
+    categories: CATEGORY_NAMES,
     posts: posts ?? [],
     subscribers: { active: active.count ?? 0, pending: pending.count ?? 0 },
     sources: [...bySource].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.total - a.total).slice(0, 20),
@@ -74,6 +85,24 @@ async function handlePOST(request: Request) {
     case "draft": {
       try { return NextResponse.json(await draftNextWeek(db, new Date(), body.force === true)); }
       catch (err) { return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 }); }
+    }
+    case "draft-explainer": {
+      const cat = typeof body.category === "string" && body.category in CATEGORY_NAMES ? (body.category as ExplainerCategory) : undefined;
+      try { return NextResponse.json(await draftExplainer(db, str(body.term, 80), str(body.question, 160) || undefined, cat)); }
+      catch (err) { return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 }); }
+    }
+    case "save-explainer": {
+      const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (typeof body.title === "string") update.title = str(body.title, 160);
+      if (typeof body.answer === "string") update.answer = str(body.answer, 800);
+      if (typeof body.dek === "string") update.dek = str(body.dek, 300);
+      if (Array.isArray(body.explainer_sections)) update.explainer_sections = (body.explainer_sections as Record<string, unknown>[]).slice(0, 8)
+        .map((s) => ({ heading: str(s.heading, 160), body: str(s.body, 2500) })).filter((s) => s.heading || s.body);
+      if (Array.isArray(body.faq)) update.faq = (body.faq as Record<string, unknown>[]).slice(0, 8)
+        .map((f) => ({ q: str(f.q, 200), a: str(f.a, 800) })).filter((f) => f.q && f.a);
+      if (Array.isArray(body.related)) update.related = (body.related as unknown[]).slice(0, 8).map((r) => str(r, 80)).filter(Boolean);
+      const { error } = await db.from("blog_posts").update(update).eq("id", id).eq("kind", "explainer");
+      return error ? NextResponse.json({ error: error.message }, { status: 400 }) : NextResponse.json({ ok: true });
     }
     case "save": {
       const signs: Record<string, string> = {};

@@ -1,0 +1,20 @@
+import type { MetadataRoute } from "next";
+import { publishedPosts } from "@/lib/blog/posts";
+import { publishedExplainers } from "@/lib/blog/explainers";
+
+/**
+ * /blog/sitemap.xml — every published weekly outlook and glossary page, read
+ * on request so a page is listed the moment it is published. Website only:
+ * the blog folder is parked out of the app build, so this can be dynamic.
+ */
+export const dynamic = "force-dynamic";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://mapped-astrology.netlify.app";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [posts, terms] = await Promise.all([publishedPosts(200), publishedExplainers()]);
+  return [
+    ...posts.map((p) => ({ url: `${SITE_URL}/blog/${p.slug}`, lastModified: new Date(p.updated_at), changeFrequency: "monthly" as const, priority: 0.7 })),
+    ...terms.map((t) => ({ url: `${SITE_URL}/glossary/${t.slug}`, lastModified: new Date(t.updated_at), changeFrequency: "monthly" as const, priority: 0.7 })),
+  ];
+}

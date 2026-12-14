@@ -60,16 +60,16 @@ function NewsletterPage() {
     state === "bad-link" ? "That link didn't work." :
     token ? "Your week-ahead email" : "The week ahead, in your inbox";
   const sub =
-    state === "confirmed" ? "Your first week ahead arrives on Sunday morning. Check that your signs are right below." :
+    state === "confirmed" ? "Your first week ahead arrives on Sunday morning. If you know your Sun, Moon or Rising, add them below and part of each email will be written for your signs. You can skip this." :
     state === "unsubscribed" ? "You won't get any more weekly emails. If that was a mistake, you can come back below." :
     state === "bad-link" ? "It may be old or cut off. You can sign up again below and we'll send a fresh link." :
     token ? "Change your signs or your name here. It takes effect from next Sunday." :
-    "Every Sunday morning: the week's sky in plain words, with a part written for your Sun, Moon and Rising.";
+    "Every Sunday morning: the week's sky in plain words, what it means, and which days it peaks.";
 
   return (
     <main className="min-h-dvh px-5 py-10" style={{ background: "var(--background)" }}>
       <div className="max-w-md mx-auto">
-        <Link href="/blog" className="text-[13px] underline underline-offset-2" style={{ color: "var(--foreground-muted)" }}>← The week ahead</Link>
+        <Link href="/blog" className="text-[13px] underline underline-offset-2" style={{ color: "var(--foreground-muted)" }}>← The weekly outlook</Link>
         <h1 className="mt-5 text-[40px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>{title}</h1>
         <p className="mt-2 text-[16px]" style={{ color: "var(--foreground-secondary)" }}>{sub}</p>
 
@@ -85,7 +85,7 @@ function NewsletterPage() {
                 <label key={k} className="block text-[12px]" style={{ color: "var(--foreground-secondary)" }}>{k[0].toUpperCase() + k.slice(1)}
                   <select value={me[k] ?? ""} onChange={(e) => setMe({ ...me, [k]: e.target.value || null })}
                     className="mt-1 w-full rounded-xl px-2.5 py-3 text-[15px] text-foreground outline-none" style={{ background: "var(--background)" }}>
-                    {k !== "sun" && <option value="">Not sure</option>}
+                    <option value="">Not sure</option>
                     {SIGN_NAMES.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </label>

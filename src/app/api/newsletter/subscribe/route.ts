@@ -1,6 +1,6 @@
 /**
  * POST /api/newsletter/subscribe
- *   { email, sun, moon, rising, first_name?, source?, website? }
+ *   { email, sun?, moon?, rising?, first_name?, source?, website?, touch? }
  *
  * Saves the person as 'pending' and emails them a confirm link (double
  * opt-in): nobody gets the weekly email until they tap it, so a typo or a
@@ -39,8 +39,9 @@ async function handlePOST(request: Request) {
 
   const email = cleanEmail(body.email);
   if (!email) return NextResponse.json({ error: "That email address doesn't look right." }, { status: 400 });
+  // Signs are optional here: the sign-up asks only for an email, and readers
+  // add their Sun, Moon and Rising after they confirm (app/newsletter).
   const sun = normalizeSign(body.sun);
-  if (!sun) return NextResponse.json({ error: "Pick your Sun sign so we know whose week to write." }, { status: 400 });
   const moon = normalizeSign(body.moon);
   const rising = normalizeSign(body.rising);
   const first_name = cleanName(body.first_name);
@@ -66,7 +67,10 @@ async function handlePOST(request: Request) {
     lastConfirm = existing.confirm_sent_at;
     needsConfirm = existing.status !== "active";
     await db.from("newsletter_subscribers").update({
-      sun, moon, rising, ...(first_name ? { first_name } : {}),
+      // Only what this form actually gave: an email-only sign-up must not
+      // wipe signs the reader saved earlier.
+      ...(sun ? { sun } : {}), ...(moon ? { moon } : {}), ...(rising ? { rising } : {}),
+      ...(first_name ? { first_name } : {}),
       ...(existing.status === "unsubscribed" ? { status: "pending", unsubscribed_at: null } : {}),
     }).eq("id", existing.id);
   } else {

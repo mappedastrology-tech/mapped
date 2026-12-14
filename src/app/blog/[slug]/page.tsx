@@ -8,7 +8,9 @@ import { notFound } from "next/navigation";
 import BlogShell from "@/components/blog/BlogShell";
 import SignPicker from "@/components/blog/SignPicker";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
+import Link from "next/link";
 import { publishedPost } from "@/lib/blog/posts";
+import { publishedExplainers, termsMentioned } from "@/lib/blog/explainers";
 import { centralWhen } from "@/lib/weekAhead/sky";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,8 @@ export default async function BlogPost({ params }: Params) {
   const { slug } = await params;
   const post = await publishedPost(slug);
   if (!post) notFound();
+  // Glossary pages for the terms this week uses, so a beginner can look one up.
+  const terms = termsMentioned([post.intro, ...post.sections.map((s) => `${s.heading} ${s.body}`)].join(" "), await publishedExplainers());
 
   // The Mon to Sun strip: which days have something worth reading about.
   const monday = post.week_start ? new Date(`${post.week_start}T12:00:00Z`) : null;
@@ -46,6 +50,7 @@ export default async function BlogPost({ params }: Params) {
     "@context": "https://schema.org", "@type": "BlogPosting",
     headline: post.title, description: post.dek, datePublished: post.published_at, dateModified: post.updated_at,
     author: { "@type": "Organization", name: "Mapped" }, publisher: { "@type": "Organization", name: "Mapped" },
+    mainEntityOfPage: `/blog/${post.slug}`, image: post.hero_image || undefined,
   };
 
   return (
@@ -56,7 +61,7 @@ export default async function BlogPost({ params }: Params) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={post.hero_image || "/moons/full-moon.webp"} alt="" width={180} height={180}
               className="absolute right-0 top-0 w-[120px] h-[120px] sm:w-[180px] sm:h-[180px] rounded-full opacity-95" />
-            <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: "#c9a961", fontFamily: "var(--font-editorial)" }}>The week ahead</p>
+            <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: "#c9a961", fontFamily: "var(--font-editorial)" }}>Weekly outlook</p>
             <h1 className="mt-3 max-w-[70%] text-[38px] sm:text-[48px] leading-[1.05]" style={{ fontFamily: "var(--font-display)" }}>{post.title.replace(/^The week ahead:\s*/i, "")}</h1>
             <p className="mt-3 max-w-[75%] text-[16px]" style={{ color: "#c4b8a0" }}>{post.dek}</p>
           </div>
@@ -94,6 +99,17 @@ export default async function BlogPost({ params }: Params) {
               </section>
             );
           })}
+
+          {terms.length > 0 && (
+            <section className="mt-8 rounded-2xl px-5 py-4" style={{ background: "var(--background-card)" }}>
+              <h2 className="text-[19px] text-foreground" style={{ fontFamily: "var(--font-display)" }}>New to these terms?</h2>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {terms.map((t) => (
+                  <Link key={t.slug} href={`/glossary/${t.slug}`} className="rounded-full px-3 py-1 text-[14px]" style={{ border: "1px solid var(--brass)", color: "var(--brass)" }}>{t.term}</Link>
+                ))}
+              </div>
+            </section>
+          )}
 
           <div className="mt-8"><SubscribeForm tone="dark" source={`post:${post.slug}`} /></div>
         </div>

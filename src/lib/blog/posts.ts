@@ -13,7 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export interface BlogPost {
   id: string;
   slug: string;
-  kind: "week-ahead" | "article";
+  kind: "week-ahead" | "explainer" | "article";
   week_start: string | null;
   title: string;
   dek: string;
@@ -36,7 +36,7 @@ function anon(): SupabaseClient | null {
 export async function publishedPosts(limit = 30): Promise<BlogPost[]> {
   const db = anon();
   if (!db) return [];
-  const { data } = await db.from("blog_posts").select("*").eq("status", "published")
+  const { data } = await db.from("blog_posts").select("*").eq("kind", "week-ahead").eq("status", "published")
     .order("published_at", { ascending: false }).limit(limit);
   return (data ?? []) as BlogPost[];
 }
@@ -44,7 +44,7 @@ export async function publishedPosts(limit = 30): Promise<BlogPost[]> {
 export async function publishedPost(slug: string): Promise<BlogPost | null> {
   const db = anon();
   if (!db) return null;
-  const { data } = await db.from("blog_posts").select("*").eq("slug", slug).eq("status", "published").maybeSingle();
+  const { data } = await db.from("blog_posts").select("*").eq("kind", "week-ahead").eq("slug", slug).eq("status", "published").maybeSingle();
   return (data as BlogPost) ?? null;
 }
 

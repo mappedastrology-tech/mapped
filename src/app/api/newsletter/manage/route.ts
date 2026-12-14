@@ -32,7 +32,6 @@ export async function POST(request: Request) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Bad request" }, { status: 400 }); }
   if (!isToken(body.token)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const sun = normalizeSign(body.sun);
-  if (!sun) return NextResponse.json({ error: "Pick your Sun sign." }, { status: 400 });
   const update: Record<string, unknown> = {
     sun, moon: normalizeSign(body.moon), rising: normalizeSign(body.rising), first_name: cleanName(body.first_name),
   };

@@ -13,8 +13,8 @@ import { publishedPosts } from "@/lib/blog/posts";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "The week ahead — Mapped",
-  description: "Every Sunday, the week's sky in plain words and what it means for your Sun, Moon and Rising.",
+  title: "Weekly astrology outlook — Mapped",
+  description: "Every Sunday, the week's sky in plain words: what is happening, which days it peaks, and what it means for you.",
   alternates: { canonical: "/blog" },
 };
 
@@ -24,8 +24,8 @@ export default async function BlogIndex() {
   return (
     <BlogShell>
       <main className="max-w-3xl mx-auto px-5 pt-8">
-        <h1 className="text-[44px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>The week ahead</h1>
-        <p className="mt-2 text-[17px]" style={{ color: "var(--foreground-secondary)" }}>Every Sunday, the week&rsquo;s sky in plain words and what it means for you.</p>
+        <h1 className="text-[44px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>The weekly outlook</h1>
+        <p className="mt-2 text-[17px]" style={{ color: "var(--foreground-secondary)" }}>Every Sunday, the week&rsquo;s sky in plain words and what it means for you. New to a term? The <Link href="/glossary" className="underline underline-offset-2" style={{ color: "var(--brass)" }}>glossary</Link> explains it.</p>
 
         {latest ? (
           <Link href={`/blog/${latest.slug}`} className="block mt-6 rounded-[20px] overflow-hidden" style={{ background: "#14110E", color: "#EDE6D6" }}>

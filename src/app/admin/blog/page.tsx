@@ -87,6 +87,7 @@ export default function AdminBlogPage() {
         <p className="mt-1 text-[14px]" style={{ color: "var(--foreground-muted)" }}>
           A draft is written every Saturday morning. Read it, fix anything, and press Publish. The Sunday email only goes out for a published post.
         </p>
+        <Link href="/admin/glossary" className="mt-2 inline-block text-[14px] underline underline-offset-2" style={{ color: "var(--brass)" }}>Glossary explainers →</Link>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
           <div className="rounded-xl px-4 py-3" style={card}>

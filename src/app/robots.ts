@@ -36,6 +36,8 @@ export default function robots(): MetadataRoute.Robots {
         "/api",
       ],
     },
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    // The second lists every published weekly outlook and glossary page. It is
+    // read from the database on request, so it lives with the website-only blog.
+    sitemap: [`${SITE_URL}/sitemap.xml`, `${SITE_URL}/blog/sitemap.xml`],
   };
 }
