@@ -9,6 +9,9 @@ const KEY = "mapped:blog-sign";
 export default function SignPicker({ signs }: { signs: Record<string, string> }) {
   const [pick, setPick] = useState<string | null>(null);
   useEffect(() => {
+    // localStorage exists only after mount; reading it in render would make the
+    // server HTML and the first client paint disagree.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     try { const s = localStorage.getItem(KEY); if (s && SIGNS.includes(s)) setPick(s); } catch { /* private mode */ }
   }, []);
   const choose = (s: string) => {

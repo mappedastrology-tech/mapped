@@ -58,7 +58,6 @@ create table if not exists public.newsletter_subscribers (
   -- One secret per person for the confirm, unsubscribe and change-my-signs links.
   token            text not null unique default encode(gen_random_bytes(24), 'hex'),
   source           text check (char_length(source) <= 60),
-  user_id          uuid references auth.users (id) on delete set null,
   created_at       timestamptz not null default now(),
   confirmed_at     timestamptz,
   unsubscribed_at  timestamptz,
