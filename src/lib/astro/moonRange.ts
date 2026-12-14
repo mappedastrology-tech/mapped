@@ -22,6 +22,7 @@ import { getUtcOffsetHours } from "./calculateChart";
 import { SIGN_NAMES } from "./constants";
 import { getPlanetLongitude, julday } from "./ephemeris";
 import { ayanamsaDegrees, type AyanamsaName } from "./vedic/ayanamsa";
+import { birthPhaseForAngle, norm360, type BirthMoonPhase } from "./birthMoonPhase";
 
 export interface MoonRangeInput {
   birthDate: string; // "YYYY-MM-DD"
@@ -57,4 +58,53 @@ export function moonSignRange(input: MoonRangeInput): MoonRange | null {
   const start = moonSignAt(year, month, day, 0, input);
   const end = moonSignAt(year, month, day, 23 + 59 / 60, input);
   return { start, end, changesSign: start !== end };
+}
+
+// ─── Moon phase across the birth date ──────────────────────────────────────────
+//
+// Same idea as the sign range above. The Moon gains about 12° a day on the Sun,
+// so on some dates the birth phase (Moon minus Sun, in 45° steps) changes
+// between midnight and midnight. It never gains 45° in a day, so if the two
+// ends differ the phase is one of exactly those two neighbours.
+
+export interface MoonPhaseRangeInput {
+  birthDate: string; // "YYYY-MM-DD"
+  latitude: number;
+  longitude: number;
+}
+
+export interface MoonPhaseRange {
+  /** Phase at 00:00 local on the birth date. */
+  start: BirthMoonPhase;
+  /** Phase at 23:59 local on the birth date. */
+  end: BirthMoonPhase;
+  changesPhase: boolean;
+}
+
+function elongationAt(year: number, month: number, day: number, localHour: number, input: MoonPhaseRangeInput): number {
+  const offset = getUtcOffsetHours(input.latitude, input.longitude, year, month, day, localHour);
+  const jd = julday(year, month, day, localHour - offset);
+  // Moon minus Sun is the same in tropical and sidereal (the ayanamsa cancels).
+  return norm360(getPlanetLongitude(jd, "Moon") - getPlanetLongitude(jd, "Sun"));
+}
+
+/** The Moon-minus-Sun angle at a moment given in UTC. Exposed for tests. */
+export function elongationAtUtc(date: Date): number {
+  const jd = julday(
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate(),
+    date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600,
+  );
+  return norm360(getPlanetLongitude(jd, "Moon") - getPlanetLongitude(jd, "Sun"));
+}
+
+/** Possible birth phases across the whole birth date (for unknown birth times). */
+export function moonPhaseRange(input: MoonPhaseRangeInput): MoonPhaseRange | null {
+  const [year, month, day] = String(input.birthDate || "").split("-").map(Number);
+  if (!year || !month || !day) return null;
+  if (!Number.isFinite(input.latitude) || !Number.isFinite(input.longitude)) return null;
+  const start = birthPhaseForAngle(elongationAt(year, month, day, 0, input));
+  const end = birthPhaseForAngle(elongationAt(year, month, day, 23 + 59 / 60, input));
+  return { start, end, changesPhase: start.name !== end.name };
 }

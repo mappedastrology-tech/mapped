@@ -28,7 +28,8 @@ import { getMeanLilithData } from "@/lib/astro/lilithClient";
 import { SIGN_FULL } from "@/lib/knowledge";
 import { RISING_DESCRIPTIONS } from "@/lib/risingDescriptions";
 import { getChartRuler } from "@/lib/chartRuler";
-import { moonSignRange } from "@/lib/astro/moonRange";
+import { moonSignRange, moonPhaseRange } from "@/lib/astro/moonRange";
+import { birthPhaseForAngle, birthPhaseLabel } from "@/lib/astro/birthMoonPhase";
 import { getSectLight, getLordOfTheYear, type SectLightInfo, type LordOfTheYearInfo } from "@/lib/rulers";
 import { detectContradictions, detectStelliums, type Contradiction, type Stellium } from "@/lib/contradictions";
 import { analyzeChart, type ChartAnalysis } from "@/lib/chartAnalysis";
@@ -1499,6 +1500,30 @@ export default function YouTab() {
     }
   }, [chartData]);
 
+  // The Moon's phase at birth, for the line under the birth details. Uses the
+  // same 45° phases as the Insights tab's "Your birth moon" card. With no birth
+  // time the phase can change during the day, so both ends of the date are
+  // checked and both phases named when they differ.
+  const birthMoon = useMemo(() => {
+    if (!chartData) return null;
+    if (chartData.unknownTime) {
+      try {
+        const r = moonPhaseRange({
+          birthDate: chartData.birthDate,
+          latitude: chartData.latitude,
+          longitude: chartData.longitude,
+        });
+        if (r) return { phases: r.changesPhase ? [r.start, r.end] : [r.start] };
+      } catch {
+        /* fall through to the chart's own Sun and Moon */
+      }
+    }
+    const sun = chartData.planets?.find((p: { name: string }) => p.name === "Sun");
+    const moon = chartData.planets?.find((p: { name: string }) => p.name === "Moon");
+    if (!sun || !moon || typeof sun.absPosition !== "number" || typeof moon.absPosition !== "number") return null;
+    return { phases: [birthPhaseForAngle(moon.absPosition - sun.absPosition)] };
+  }, [chartData]);
+
   if (isLoading) {
     return (
       <main className="flex-1 flex items-center justify-center">
@@ -1556,6 +1581,27 @@ export default function YouTab() {
             unknownTime={unknownTime}
             onChange={changeBirthZone}
           />
+        )}
+        {birthMoon && (
+          <p
+            className="text-[11.5px] mt-1.5 inline-flex items-center justify-center gap-1.5 w-full"
+            style={{ color: "var(--foreground-muted)" }}
+            data-testid="birth-moon-phase"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/moons/${birthMoon.phases[0].image}.webp`}
+              alt=""
+              aria-hidden="true"
+              width={16}
+              height={16}
+              className="rounded-full"
+              style={{ width: 16, height: 16, objectFit: "cover" }}
+            />
+            <span>
+              Born under {birthMoon.phases.map((ph) => `a ${birthPhaseLabel(ph)}`).join(" or ")}
+            </span>
+          </p>
         )}
         {chartData.polarFallback && !unknownTime && (
           <p className="text-[10.5px] mt-0.5 leading-snug" style={{ color: "var(--foreground-faint)" }}>
