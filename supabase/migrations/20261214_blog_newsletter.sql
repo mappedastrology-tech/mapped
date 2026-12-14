@@ -57,7 +57,14 @@ create table if not exists public.newsletter_subscribers (
   status           text not null default 'pending' check (status in ('pending', 'active', 'unsubscribed')),
   -- One secret per person for the confirm, unsubscribe and change-my-signs links.
   token            text not null unique default encode(gen_random_bytes(24), 'hex'),
-  source           text check (char_length(source) <= 60),
+  source           text check (char_length(source) <= 60),   -- which form: blog, homepage, a post
+  -- Where they first came from on that visit (UTM tags, or the ad's click id):
+  utm_source       text check (char_length(utm_source) <= 80),
+  utm_medium       text check (char_length(utm_medium) <= 80),
+  utm_campaign     text check (char_length(utm_campaign) <= 80),
+  utm_content      text check (char_length(utm_content) <= 80),
+  referrer         text check (char_length(referrer) <= 120),
+  landing_page     text check (char_length(landing_page) <= 120),
   created_at       timestamptz not null default now(),
   confirmed_at     timestamptz,
   unsubscribed_at  timestamptz,

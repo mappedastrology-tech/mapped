@@ -14,6 +14,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { apiUrl } from "@/lib/apiBase";
+import { firstTouch, trackLead } from "@/lib/tracking";
 
 export const SIGN_NAMES = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"] as const;
 
@@ -39,11 +40,11 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
     try {
       const res = await fetch(apiUrl("/api/newsletter/subscribe"), {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, sun, moon: moon || null, rising: rising || null, source, website }),
+        body: JSON.stringify({ email, sun, moon: moon || null, rising: rising || null, source, website, touch: firstTouch() }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) setState({ kind: "error", msg: j.error || "Something went wrong. Please try again." });
-      else setState({ kind: "done" });
+      else { setState({ kind: "done" }); trackLead(source); }
     } catch {
       setState({ kind: "error", msg: "We couldn't reach Mapped. Check your connection and try again." });
     }

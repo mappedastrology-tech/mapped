@@ -31,15 +31,33 @@ const str = (x: unknown, max: number) => (typeof x === "string" ? x.slice(0, max
 async function handleGET(request: Request) {
   if (!isAdmin(await getAuthedUserId(request))) return NOT_FOUND();
   const db = serviceDb();
-  const [{ data: posts }, active, pending] = await Promise.all([
+  const [{ data: posts }, active, pending, { data: rows }] = await Promise.all([
     db.from("blog_posts").select("*").order("week_start", { ascending: false }).limit(12),
     db.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "active"),
     db.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("newsletter_subscribers").select("status, utm_source, utm_campaign, source, created_at").limit(10000),
   ]);
+  // Where sign-ups came from, and how many arrived each week: the numbers
+  // that say whether an ad is working.
+  const bySource = new Map<string, { total: number; confirmed: number }>();
+  const byWeek = new Map<string, number>();
+  for (const r of (rows ?? []) as { status: string; utm_source: string | null; utm_campaign: string | null; created_at: string }[]) {
+    const key = [r.utm_source || "direct or unknown", r.utm_campaign].filter(Boolean).join(" · ");
+    const b = bySource.get(key) ?? { total: 0, confirmed: 0 };
+    b.total++;
+    if (r.status === "active") b.confirmed++;
+    bySource.set(key, b);
+    const d = new Date(r.created_at);
+    const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7)));
+    const wk = monday.toISOString().slice(0, 10);
+    byWeek.set(wk, (byWeek.get(wk) ?? 0) + 1);
+  }
   return NextResponse.json({
     admin: true,
     posts: posts ?? [],
     subscribers: { active: active.count ?? 0, pending: pending.count ?? 0 },
+    sources: [...bySource].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.total - a.total).slice(0, 20),
+    weeks: [...byWeek].map(([week, count]) => ({ week, count })).sort((a, b) => a.week.localeCompare(b.week)).slice(-26),
     email: { missing: missingForSending(), sendingOn: newsletterConfig().sendingOn },
   });
 }

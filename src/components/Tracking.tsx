@@ -1,0 +1,89 @@
+"use client";
+
+/**
+ * Loads the website's analytics and ad pixels (see lib/tracking for what,
+ * when and when never). Mounted once in the root layout; renders nothing.
+ *
+ * Page views: GA4 and the pixels count the first load themselves; client-side
+ * navigation after that is counted here on every path change.
+ */
+
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { IDS, adsOptedOut, rememberFirstTouch, trackingAllowedHere } from "@/lib/tracking";
+
+type W = Window & {
+  dataLayer?: unknown[];
+  gtag?: (...a: unknown[]) => void;
+  fbq?: (...a: unknown[]) => void;
+  ttq?: { page: () => void };
+};
+
+/** IDs come from our own environment, but check them before they go into script text. */
+const SAFE_ID = /^[A-Za-z0-9-]{4,40}$/;
+
+function addScript(src: string) {
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = src;
+  document.head.appendChild(s);
+}
+
+function loadGtag(w: W, ads: boolean) {
+  if (!IDS.ga4 && !(ads && IDS.googleAds)) return;
+  if ((IDS.ga4 && !SAFE_ID.test(IDS.ga4)) || (IDS.googleAds && !SAFE_ID.test(IDS.googleAds))) return;
+  w.dataLayer = w.dataLayer || [];
+  // gtag.js reads the arguments object itself, so this must stay a plain function.
+  // eslint-disable-next-line prefer-rest-params
+  w.gtag = function gtag() { (w.dataLayer as unknown[]).push(arguments); };
+  w.gtag("js", new Date());
+  if (IDS.ga4) w.gtag("config", IDS.ga4, { allow_google_signals: ads, allow_ad_personalization_signals: ads });
+  if (ads && IDS.googleAds) w.gtag("config", IDS.googleAds);
+  addScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(IDS.ga4 || IDS.googleAds)}`);
+}
+
+function addInline(code: string) {
+  const s = document.createElement("script");
+  s.text = code;
+  document.head.appendChild(s);
+}
+
+/** Meta's standard pixel base code, as Meta publishes it. */
+function loadMeta(w: W) {
+  if (!IDS.meta || !SAFE_ID.test(IDS.meta) || w.fbq) return;
+  addInline(`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${IDS.meta}');fbq('track','PageView');`);
+}
+
+/** TikTok's standard pixel base code, as TikTok publishes it. */
+function loadTikTok(w: W) {
+  if (!IDS.tiktok || !SAFE_ID.test(IDS.tiktok) || w.ttq) return;
+  addInline(`!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=d.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=d.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};ttq.load('${IDS.tiktok}');ttq.page();}(window,document,'ttq');`);
+}
+
+export default function Tracking() {
+  const pathname = usePathname() || "/";
+  const started = useRef(false);
+  const lastPath = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!trackingAllowedHere(pathname)) return;
+    const w = window as unknown as W;
+    if (!started.current) {
+      started.current = true;
+      rememberFirstTouch();
+      const ads = !adsOptedOut();
+      loadGtag(w, ads);
+      if (ads) { loadMeta(w); loadTikTok(w); }
+      lastPath.current = pathname;
+      return;
+    }
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    try {
+      if (IDS.ga4) w.gtag?.("event", "page_view", { page_path: pathname, page_location: location.href });
+      if (!adsOptedOut()) { w.fbq?.("track", "PageView"); w.ttq?.page(); }
+    } catch { /* never break navigation */ }
+  }, [pathname]);
+
+  return null;
+}

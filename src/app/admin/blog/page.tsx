@@ -23,7 +23,10 @@ interface Post {
   sections: Section[]; signs: Record<string, string>; dates_to_know: string[];
   status: "draft" | "published"; published_at: string | null; updated_at: string;
 }
-interface Data { posts: Post[]; subscribers: { active: number; pending: number }; email: { missing: string[]; sendingOn: boolean } }
+interface Data {
+  posts: Post[]; subscribers: { active: number; pending: number }; email: { missing: string[]; sendingOn: boolean };
+  sources: { name: string; total: number; confirmed: number }[]; weeks: { week: string; count: number }[];
+}
 
 const card = { background: "var(--background-card)", border: "1px solid color-mix(in srgb, var(--foreground) 12%, transparent)" };
 const input = "mt-1 w-full rounded-lg px-3 py-2.5 text-[15px] text-foreground outline-none";
@@ -99,6 +102,32 @@ export default function AdminBlogPage() {
             </div>
           </div>
         </div>
+
+        {data && data.weeks.length > 0 && (
+          <div className="mt-3 rounded-xl px-4 py-3" style={card}>
+            <div className="text-[12px]" style={{ color: "var(--foreground-muted)" }}>New sign-ups each week</div>
+            <div className="mt-2 flex items-end gap-1 h-20">
+              {data.weeks.map((w) => {
+                const max = Math.max(...data.weeks.map((x) => x.count), 1);
+                return <div key={w.week} title={`Week of ${w.week}: ${w.count}`} className="flex-1 rounded-t" style={{ height: `${Math.max(4, (w.count / max) * 100)}%`, background: "var(--brass)" }} />;
+              })}
+            </div>
+            <div className="mt-1 flex justify-between text-[11px]" style={{ color: "var(--foreground-faint)" }}>
+              <span>Week of {data.weeks[0].week}</span><span>This week: {data.weeks[data.weeks.length - 1].count}</span>
+            </div>
+          </div>
+        )}
+        {data && data.sources.length > 0 && (
+          <div className="mt-3 rounded-xl px-4 py-3" style={card}>
+            <div className="text-[12px]" style={{ color: "var(--foreground-muted)" }}>Where sign-ups came from</div>
+            <table className="mt-2 w-full text-[13px] text-foreground">
+              <thead><tr style={{ color: "var(--foreground-faint)" }}><th className="text-left font-normal">Source and campaign</th><th className="text-right font-normal">Signed up</th><th className="text-right font-normal">Confirmed</th></tr></thead>
+              <tbody>{data.sources.map((s) => (
+                <tr key={s.name}><td className="py-1">{s.name}</td><td className="text-right">{s.total}</td><td className="text-right">{s.confirmed}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
 
         <div className="mt-5 flex flex-wrap gap-2">
           {data?.posts.map((p) => (

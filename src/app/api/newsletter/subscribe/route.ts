@@ -45,6 +45,14 @@ async function handlePOST(request: Request) {
   const rising = normalizeSign(body.rising);
   const first_name = cleanName(body.first_name);
   const source = typeof body.source === "string" ? body.source.slice(0, 60) : "website";
+  // Where they came from, as the page recorded it (lib/tracking). Kept only on
+  // the first sign-up, so a later visit doesn't overwrite the ad that found them.
+  const t = (body.touch && typeof body.touch === "object" ? body.touch : {}) as Record<string, unknown>;
+  const clip = (x: unknown, n: number) => (typeof x === "string" && x.trim() ? x.trim().slice(0, n) : null);
+  const touch = {
+    utm_source: clip(t.source, 80), utm_medium: clip(t.medium, 80), utm_campaign: clip(t.campaign, 80),
+    utm_content: clip(t.content, 80), referrer: clip(t.referrer, 120), landing_page: clip(t.landing, 120),
+  };
 
   const db = serviceDb();
   const { data: existing } = await db.from("newsletter_subscribers")
@@ -63,7 +71,7 @@ async function handlePOST(request: Request) {
     }).eq("id", existing.id);
   } else {
     const { data, error } = await db.from("newsletter_subscribers")
-      .insert({ email, sun, moon, rising, first_name, source, status: "pending" })
+      .insert({ email, sun, moon, rising, first_name, source, status: "pending", ...touch })
       .select("token").single();
     if (error || !data) return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
     token = data.token;
