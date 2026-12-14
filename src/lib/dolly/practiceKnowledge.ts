@@ -10,7 +10,9 @@
  * this practice work" and "how do I do it".
  *
  * Written for Mapped in plain words, as common knowledge of each tradition,
- * not copied from any book. Claims are framed as tradition, never as fact
+ * not copied from any book. Dec 14 2026: every note here was audited against
+ * reputable sources and 17 were corrected (history, dates, the simian line,
+ * retrograde cycles and more); see docs/dolly-knowledge-sources.md. Claims are framed as tradition, never as fact
  * about the world, and safety notes sit with anything a reader could misuse
  * (fire, herbs, oils, stones).
  */
@@ -35,7 +37,7 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "craft-wicca",
     domain: "witchcraft",
     title: "Wicca and the Wiccan Rede",
-    text: "Wicca was brought to public attention by Gerald Gardner in the 1950s and grew into several lineages (Gardnerian, Alexandrian) plus many eclectic forms. It honors a Goddess and a God, marks eight seasonal sabbats and the full moons (esbats), and works ritual inside a cast circle. Its best-known ethic is the Wiccan Rede, 'an it harm none, do what ye will', usually read as: act freely as long as you harm no one, yourself included. The Threefold Law (what you send out returns three times) is a later idea that many Wiccans hold and many other witches do not.",
+    text: "Wicca was brought to public attention by Gerald Gardner in the 1950s and grew into initiatory lineages (Gardnerian, Alexandrian) plus eclectic and solitary forms; most Wiccans today practise alone. It honours a Goddess and a God, marks eight sabbats and the full moons (esbats), and works ritual inside a cast circle. Its best-known ethic is the Wiccan Rede, 'an it harm none, do what ye will', first made public by Doreen Valiente in 1964. The Threefold Law (what you send out returns three times) grew out of a scene in Gardner's 1949 novel High Magic's Aid and was stated as a rule by Raymond Buckland in the late 1960s; many Wiccans hold it and many other witches do not.",
     keywords: ["wicca", "wiccan", "gardner", "rede", "harm none", "threefold law", "rule of three", "esbat", "sabbat", "coven", "goddess", "god"],
   },
   {
@@ -112,14 +114,14 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "craft-protection",
     domain: "witchcraft",
     title: "Protection magic",
-    text: "Protection work is among the oldest folk magic. Traditional forms: hanging rosemary, bay or rowan by the door; a line of salt across a threshold or windowsill; iron (an old nail or horseshoe) by the entry; a protection jar or witch bottle filled with salt, herbs and sharp things and kept by the home; visualizing a shield of light around yourself; and stones like black tourmaline, obsidian and smoky quartz. Black candles and waning-moon timing are common. Folk protection is for peace of mind; if you feel unsafe because of a real person, real-world help (a trusted person, police, a domestic violence line) comes first.",
+    text: "Protection work is among the oldest folk magic. Common forms include hanging rosemary, bay or rowan by the door, a line of salt across a threshold, iron (an old nail or horseshoe) by the entry, and stones like black tourmaline. Modern protection jars of salt, herbs and sharp things adapt the historical witch bottle: in 17th-century England people sealed bent pins, nails, hair, nail clippings and often urine in a stoneware or glass bottle and buried it under a hearth, floor or threshold as counter-magic against a suspected witch. Folk protection is for peace of mind; if a real person makes you feel unsafe, real-world help (a trusted person, police, a domestic violence line) comes first.",
     keywords: ["protection", "protection spell", "protect", "ward", "warding", "witch bottle", "protection jar", "salt line", "threshold", "evil eye", "iron", "rowan", "black tourmaline", "shield", "psychic protection", "banish", "banishing"],
   },
   {
     id: "craft-jar-spells",
     domain: "witchcraft",
     title: "Jar spells, honey jars and freezer spells",
-    text: "Jar spells hold an intention in a sealed container: layers of herbs, salt, sugar, stones or written words, often sealed with candle wax. A honey jar, a folk sweetening spell, puts a written name and a wish into honey (or sugar) so a relationship becomes sweeter toward you; a small candle is often burned on the lid. A freezer spell writes a name or situation on paper and freezes it in water to stop or 'freeze' someone's effect on you, a boundary rather than harm. Mapped's ritual library includes both. Many practitioners keep sweetening and boundary work but avoid anything meant to control or hurt a person.",
+    text: "Jar spells hold an intention in a sealed container: layers of herbs, salt, sugar, stones or written words, often sealed with candle wax. The honey jar is a sweetening spell from African American Hoodoo (rootwork): a written name and a wish go into honey or sugar so a person becomes sweeter toward you, and a small candle is often burned on the lid. Practitioners also trace freezer work to Hoodoo: a name or situation written on paper is frozen to stop someone's effect on you, a boundary rather than harm. Mapped's ritual library includes both. Many practitioners keep sweetening and boundary work but avoid anything meant to control or hurt a person, and credit Hoodoo when they use these methods.",
     keywords: ["jar spell", "spell jar", "honey jar", "sweetening", "sweeten", "freezer spell", "freeze", "freezing", "bottle spell", "boundary spell", "name in honey"],
   },
   {
@@ -175,7 +177,7 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "craft-crystal-practice",
     domain: "witchcraft",
     title: "Crystals in practice: cleansing, charging and grids",
-    text: "Practitioners cleanse stones between uses with smoke, sound, moonlight, or by resting them on selenite or a bed of salt (salt touching the stone can scratch or damage some). Water cleansing is not safe for every stone: selenite, halite, and many soft or porous stones dissolve or degrade, and malachite and some others contain toxic minerals, so never make drinkable elixirs from them. Sunlight fades amethyst, rose quartz and many colored stones. A crystal grid arranges stones in a pattern around a center stone and written intention. Crystal work is a reflective tradition, not a treatment for any illness.",
+    text: "Practitioners cleanse stones between uses with smoke, sound, moonlight, or by resting them on selenite or a bed of salt (salt touching the stone can scratch or damage some). Water cleansing is not safe for every stone: selenite, halite, and many soft or porous stones dissolve or degrade, and malachite and some others contain toxic minerals, so never make drinkable elixirs from them. Long exposure to strong sunlight can fade some coloured stones, such as amethyst, kunzite, rose quartz, fluorite and some citrine. A crystal grid arranges stones in a pattern around a center stone and written intention. Crystal work is a reflective tradition, not a treatment for any illness.",
     keywords: ["crystals", "crystal", "cleanse crystals", "charge crystals", "crystal grid", "selenite", "elixir", "gem water", "program a crystal", "stone safety"],
   },
   {
@@ -203,7 +205,7 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "craft-closed-practices",
     domain: "witchcraft",
     title: "Closed and living traditions",
-    text: "Some traditions are tied to a specific people and are learned through community and initiation rather than books: for example Hoodoo (rootwork, from African American communities in the US South), Vodou, Santería or Lucumí, and many Indigenous ceremonies. People outside them are encouraged to learn the history with respect, buy from practitioners of that tradition, and not claim titles or ceremonies that are given, not taken. Open folk practices, like Western European kitchen and garden magic, need no permission.",
+    text: "Some traditions are tied to a specific people and history. Vodou, Santería or Lucumí, and many Indigenous ceremonies are passed on through community and, for many roles, initiation rather than books. Hoodoo (also called conjure or rootwork) is African American folk magic from the US South. It has no required initiation and is usually learned through family and community, but it grew out of Black American history, and practitioners differ on whether outsiders should practise it. People outside these traditions are encouraged to learn the history with respect, buy from practitioners of that tradition, credit sources, and not claim titles or ceremonies that are given, not taken. Open folk practices, like Western European kitchen and garden magic, need no permission.",
     keywords: ["closed practice", "hoodoo", "rootwork", "conjure", "vodou", "voodoo", "santeria", "lucumi", "brujeria", "indigenous", "appropriation", "open practice"],
   },
   {
@@ -232,7 +234,7 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "palm-what-is",
     domain: "palmistry",
     title: "What palmistry is and which hand to read",
-    text: "Palmistry (chiromancy) reads the shape of the hand, the lines, the fleshy mounts and the fingers as a map of temperament. It has roots in India, China and ancient Greece and became popular in Europe in the 1800s. A common rule: the non-dominant hand shows what you were born with and the dominant hand shows what you've made of it, though readers vary. Lines change over a lifetime. In Mapped, palm reading is for reflection; it does not predict lifespan, health or events.",
+    text: "Palmistry (chiromancy) reads the shape of the hand, the lines, the fleshy mounts and the fingers as a map of temperament. Hand reading appears in old Indian texts and in ancient Greece, spread through medieval Europe, and had a big revival in the 1800s. A common rule: the non-dominant hand shows what you were born with and the dominant hand shows what you've made of it, though traditions differ. The main creases form before birth and stay put; finer lines can come and go, and palmists read those changes. In Mapped, palm reading is for reflection; it does not predict lifespan, health or events.",
     keywords: ["palmistry", "palm reading", "chiromancy", "which hand", "dominant hand", "left hand", "right hand", "palm"],
   },
   {
@@ -260,7 +262,7 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "palm-life-line",
     domain: "palmistry",
     title: "The life line",
-    text: "The life line curves around the base of the thumb. Despite the name, palmists do not read its length as how long you'll live; it describes vitality, how you meet change, and major turning points. A wide arc out into the palm is read as energetic and outgoing; a tight arc close to the thumb as more reserved or easily tired. Breaks or a second parallel line (a 'sister line') are read as big life changes and support through them.",
+    text: "The life line curves around the base of the thumb. Older manuals such as Cheiro's and Benham's claimed it showed how long a person would live; Benham even marked ages along it up to 70. Modern readers have dropped that idea. Most studies measuring life lines after death found no link with age at death; one 1990 study did, but a 2019 study using its method could not repeat it. Today the line is read for vitality and turning points. A wide arc into the palm is read as energetic and outgoing, a tight arc near the thumb as reserved. Breaks are read as big changes, and a parallel 'sister line' as support.",
     keywords: ["life line", "short life line", "broken life line", "vitality", "palm life line", "lifespan"],
   },
   {
@@ -281,14 +283,14 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "palm-markings",
     domain: "palmistry",
     title: "Marks and special features",
-    text: "Palmists read small marks where they appear. A star is a sudden event or bright moment; a cross, a challenge or turning point; a square, protection (it often encloses a break); an island, a period of strain or scattered energy; a chain, uncertainty; a triangle, talent. The mystic cross, an X between the head and heart lines, is traditionally linked to intuition. A simian line is a single line where the head and heart lines merge, read as intense focus; it also appears with some genetic conditions, so it says nothing on its own about health.",
+    text: "Palmists read small marks by where they sit. A star is read as a sudden, intense event; on the Jupiter or Sun mount it is lucky, but older books call it ominous on Saturn. A cross marks a challenge or turning point; a square, protection (it often encloses a break); an island, a period of strain; a chain, scattered energy; a triangle, talent; a grille, obstacles. The mystic cross, an X between the head and heart lines, is linked to intuition. A simian line is one crease where the head and heart lines merge, read as intense focus. Doctors call it a single palmar crease; about 1 in 30 people have one, and it is usually just a normal variation.",
     keywords: ["star", "cross", "square", "island", "chain", "triangle", "mystic cross", "simian line", "markings", "rare markings", "palm marks"],
   },
   {
     id: "palm-fingers-thumb",
     domain: "palmistry",
     title: "Fingers and the thumb",
-    text: "Each finger carries its mount's theme: index (Jupiter) for self-confidence and ambition, middle (Saturn) for responsibility, ring (Apollo) for creativity, little (Mercury) for communication. A long index finger relative to the ring finger is read as a natural leader; a ring finger longer than the index, as a risk-taker and creative. The thumb shows willpower (the top section) and reasoning (the lower section); a flexible thumb that bends back is read as adaptable and generous, a stiff one as determined and reserved.",
+    text: "Each finger carries its mount's theme: index (Jupiter) for confidence and ambition, middle (Saturn) for responsibility, ring (Apollo) for creativity, little (Mercury) for communication. A long index finger relative to the ring finger is read as a natural leader; a ring finger longer than the index, as a risk-taker and creative. The thumb is read in three parts: the tip joint for willpower, the middle joint for logic, and the fleshy base (the Mount of Venus) for warmth and love. A supple thumb that bends back is read as adaptable and generous; a stiff one as determined, cautious and reserved.",
     keywords: ["fingers", "thumb", "index finger", "ring finger", "little finger", "pinky", "finger length", "flexible thumb", "phalanges"],
   },
   // ── Tarot practice ───────────────────────────────────────────────────────
@@ -303,7 +305,7 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "tarot-structure",
     domain: "tarot",
     title: "The structure of the deck",
-    text: "A tarot deck has 78 cards. The 22 Major Arcana, The Fool (0) through The World (21), are big life lessons, often read as the Fool's journey. The 56 Minor Arcana form four suits: Wands (fire: drive, creativity, work), Cups (water: feelings, love, relationships), Swords (air: thoughts, conflict, truth) and Pentacles (earth: money, body, home, work). Each suit runs Ace to Ten plus four court cards, Page, Knight, Queen and King. Numbers carry themes across suits: Aces beginnings, Twos choices and partnership, Threes growth, Fours stability, Fives conflict, Sixes harmony, Sevens challenge, Eights movement, Nines near-completion, Tens endings.",
+    text: "A tarot deck has 78 cards. The 22 Major Arcana, The Fool (0) through The World (21), are big life lessons, often read as the Fool's journey. The 56 Minor Arcana form four suits: Wands (fire: drive, creativity, work), Cups (water: feelings, love, relationships), Swords (air: thoughts, conflict, truth) and Pentacles (earth: money, body, home). That element scheme is the Rider-Waite-Smith convention; a few decks swap Wands and Swords. Each suit runs Ace to Ten plus four court cards, Page, Knight, Queen and King. Numbers carry themes across suits: Aces beginnings, Twos choices and partnership, Threes growth, Fours stability, Fives conflict, Sixes harmony, Sevens challenge, Eights movement, Nines near-completion, Tens completion, sometimes tipping into excess.",
     keywords: ["tarot deck", "major arcana", "minor arcana", "suits", "wands", "cups", "swords", "pentacles", "court cards", "page", "knight", "queen", "king", "fool's journey", "numbers in tarot", "78 cards"],
   },
   {
@@ -317,7 +319,7 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "tarot-history",
     domain: "tarot",
     title: "Where tarot comes from",
-    text: "Tarot began as a card game, tarocchi, in northern Italy in the mid-1400s. Its use for divination started in France in the late 1700s, when writers wrongly claimed an ancient Egyptian origin. The most widely used deck today, the Rider-Waite-Smith, was published in 1909, conceived by A. E. Waite and illustrated by Pamela Colman Smith, who drew scenes on every card; Mapped's tarot follows that tradition. Oracle decks are freer: any number of cards with their own themes and no fixed structure.",
+    text: "Tarot began as a card game in northern Italy in the 1430s or 1440s, when the extra picture cards were called trionfi, or triumphs; the name tarocchi only appears around 1500. Fortune-telling with tarot is first clearly recorded in the 1700s and took off in France after Antoine Court de Gebelin claimed in 1781 that the cards held ancient Egyptian wisdom; there is no evidence for that. The reader Etteilla then published a tarot fortune-telling manual and, in 1789, his own deck. The most widely used deck today, the Rider-Waite-Smith, was published in London in 1909, conceived by A. E. Waite and drawn by Pamela Colman Smith, who gave every card a scene; Mapped's tarot follows it.",
     keywords: ["tarot history", "history of tarot", "rider waite", "rider-waite-smith", "pamela colman smith", "tarocchi", "oracle deck", "oracle vs tarot", "difference between tarot and oracle"],
   },
   {
@@ -339,14 +341,14 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "num-how-calculated",
     domain: "numerology",
     title: "How the core numbers are calculated",
-    text: "Mapped uses Pythagorean numerology by default. Letters take the values 1 to 9 in order and repeat (A, J, S = 1; B, K, T = 2; and so on to I and R = 9). Life Path: reduce the birth month, day and year separately to single digits, add them, and reduce again, keeping 11, 22 and 33 as master numbers. Expression (Destiny): all letters of the full birth name. Soul Urge (Heart's Desire): the vowels. Personality: the consonants. Birthday: the day of the month. Personal Year: birth month plus birth day plus the current calendar year, reduced; it runs on a nine-year cycle. Chaldean numerology, an older system, uses values 1 to 8 based on sound and treats 9 as sacred.",
+    text: "Mapped uses Pythagorean numerology. Letters take the values 1 to 9 in order and repeat (A, J, S = 1; B, K, T = 2; on to I and R = 9). Life Path: reduce the birth month, day and year separately (keeping 11 and 22), add them, and reduce again. Mapped keeps 11, 22 and 33 as master numbers, though not every numerologist counts 33. Expression uses every letter of the full birth name, Soul Urge the vowels, Personality the consonants, and Birthday the day of the month. Personal Year adds birth month, birth day and the current year, changing each 1 January. Chaldean numerology uses a different chart, values 1 to 8, popularised by Cheiro in 1926.",
     keywords: ["how to calculate", "life path", "life path number", "calculate life path", "expression number", "destiny number", "soul urge", "heart's desire", "personality number", "birthday number", "personal year", "pythagorean", "chaldean", "letter values", "master numbers"],
   },
   {
     id: "num-master-karmic",
     domain: "numerology",
     title: "Master numbers and karmic debt numbers",
-    text: "Master numbers 11, 22 and 33 are kept unreduced because tradition sees them as heightened versions of 2, 4 and 6: 11 the intuitive messenger, 22 the master builder, 33 the master teacher. They carry more potential and more pressure. Karmic debt numbers 13, 14, 16 and 19 show up when one of those appears before the final reduction: 13 (work and discipline), 14 (freedom and moderation), 16 (ego and rebuilding after upheaval), 19 (independence and asking for help). They're read as lessons, not punishments.",
+    text: "Master numbers are totals kept unreduced because tradition reads them as heightened versions of their root: 11 (from 2) the intuitive messenger, 22 (from 4) the master builder, and, in many modern systems, 33 (from 6) the master teacher. The earliest writers used only 11 and 22, and some numerologists still read 33 as a strong 6. Karmic debt numbers 13, 14, 16 and 19 show up when a core number passes through one of them on its last step, or when you were born on the 13th, 14th, 16th or 19th: 13 is about work and discipline, 14 freedom and moderation, 16 ego and rebuilding after upheaval, and 19 independence and accepting help. They're read as lessons, not punishments.",
     keywords: ["master number", "master numbers", "11", "22", "33", "karmic debt", "13", "14", "16", "19", "karmic lesson"],
   },
   {
@@ -368,14 +370,14 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "hd-types-summary",
     domain: "human-design",
     title: "The five types at a glance",
-    text: "Generator (about 37% of people): sustainable life-force energy; strategy is to respond; signature satisfaction, not-self frustration. Manifesting Generator (about 33%): a Generator who moves fast and skips steps; respond, then inform; satisfaction and peace, not-self frustration and anger. Manifestor (about 9%): initiators; strategy is to inform before acting; peace, not-self anger. Projector (about 20%): guides who see others clearly; wait for the invitation; success, not-self bitterness. Reflector (about 1%): no defined centers, mirrors their environment; wait a lunar cycle (about 28 days) for big decisions; surprise, not-self disappointment.",
+    text: "Human Design names five types, though its founding school counts four and treats the Manifesting Generator as a kind of Generator. Generator (the system estimates about 37% of people): steady life-force energy; strategy is to wait to respond; signature satisfaction, not-self frustration. Manifesting Generator (about 33%): a Generator who moves fast and may skip steps; strategy is to respond, and many teachers add 'then inform'; signature satisfaction, not-self frustration, often with anger. Manifestor (about 9%): initiators; strategy is to inform before acting; peace, not-self anger. Projector (about 20%): guides; wait for recognition and the invitation; success, not-self bitterness. Reflector (about 1%): no defined centers; wait about a lunar month before big decisions; surprise, not-self disappointment.",
     keywords: ["types", "generator", "manifesting generator", "mg", "manifestor", "projector", "reflector", "strategy", "signature", "not-self", "wait to respond", "invitation", "inform"],
   },
   {
     id: "hd-authority-profile",
     domain: "human-design",
     title: "Authority, profile and definition",
-    text: "Authority is how you make decisions well: Emotional (wait out the wave, never decide in the high or low), Sacral (a gut 'uh-huh' or 'unh-unh' in the moment), Splenic (a quiet instant knowing), Ego (what your heart truly wants), Self-Projected (hear yourself talk it out), Environmental or Mental (talk it through with trusted people, in the right place), and Lunar for Reflectors. Profile is two numbers from the lines of your Sun gates (for example 1/3 or 4/6), describing your role and how you learn. Definition says how your defined centers connect: single, split, triple-split or quadruple-split.",
+    text: "Authority is how you make decisions well: Emotional (wait out the wave, never decide at the high or the low), Sacral (a gut 'uh-huh' or 'unh-unh' in the moment), Splenic (a quiet instant knowing), Ego or Heart (what you truly want and will commit to), Self-Projected (hear yourself talk it out), Mental, also called Environmental or Sounding Board (Projectors only: talk it through with trusted people, in the right place), and Lunar for Reflectors. Profile is two numbers: the line of your Personality (black) Sun, then the line of your Design (red) Sun, for example 1/3 or 4/6. Definition says how your defined centers connect: single, split, triple split, quadruple split, or none for Reflectors.",
     keywords: ["authority", "emotional authority", "sacral authority", "splenic authority", "ego authority", "self-projected", "mental authority", "lunar authority", "profile", "lines", "1/3", "2/4", "3/5", "4/6", "5/1", "6/2", "definition", "split definition"],
   },
   {
@@ -397,7 +399,7 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "astro-progressions",
     domain: "astrology",
     title: "Secondary progressions",
-    text: "Secondary progressions move the birth chart forward on a 'day for a year' rule: the sky about 30 days after your birth describes your inner development around age 30. The progressed Moon moves about one sign every two and a half years and shows your shifting emotional focus; the progressed Sun changes sign roughly every 30 years, a major shift in identity; and a progressed new or full Moon marks the start or peak of a roughly 30-year inner cycle. Progressions describe inner growth, while transits describe outside events and pressures.",
+    text: "Secondary progressions move the birth chart forward on a 'day for a year' rule: the sky about 30 days after your birth describes your inner development around age 30. The progressed Moon moves about 12 to 15 degrees a year, so it changes sign roughly every two to two and a half years and comes back to its birth position at about 27; it shows your shifting emotional focus. The progressed Sun changes sign roughly every 30 years, a major shift in identity, and a progressed new or full Moon marks the start or peak of a roughly 30-year inner cycle. Progressions describe inner growth, while transits describe outside events and pressures.",
     keywords: ["progressions", "progressed", "secondary progressions", "progressed moon", "progressed sun", "progressed chart", "day for a year", "progressed lunar phase"],
   },
   {
@@ -411,7 +413,7 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     id: "astro-retrograde-general",
     domain: "astrology",
     title: "What retrograde means",
-    text: "A planet is retrograde when, seen from Earth, it appears to move backward through the zodiac for a while; it's an optical effect of orbits, but astrology reads it as that planet's themes turning inward: reviewing, revising, revisiting. Mercury goes retrograde three or four times a year for about three weeks (tradition: double-check plans, contracts, travel and messages, and expect old contacts to resurface). Venus retrograde, about every 18 months, revisits love and values; Mars retrograde, about every two years, redirects drive. The outer planets spend months of every year retrograde. A planet that was retrograde when you were born is read as a theme you work out in your own way.",
+    text: "A planet is retrograde when, seen from Earth, it appears to move backward through the zodiac for a while; it's an optical effect of orbits, but astrology reads it as that planet's themes turning inward: reviewing, revising, revisiting. Mercury goes retrograde three or four times a year for about three weeks (tradition: double-check plans, contracts, travel and messages, and expect old contacts to resurface). Venus retrograde, about every 19 months for roughly six weeks, revisits love and values; Mars retrograde, about every 26 months for roughly 60 to 80 days, redirects drive. The outer planets are retrograde for months every year. A planet retrograde when you were born is read as a theme you work out in your own way.",
     keywords: ["retrograde", "mercury retrograde", "venus retrograde", "mars retrograde", "retrograde meaning", "natal retrograde", "shadow period", "station", "stationing"],
   },
   {

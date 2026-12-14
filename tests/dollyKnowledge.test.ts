@@ -148,7 +148,7 @@ test("practice notes are written for tradition, with safety where it matters", (
   const herbs = PRACTICE_NOTES.find((n) => n.id === "craft-herbs-in-spells")!;
   assert.match(herbs.text, /don't ingest/i);
   const life = PRACTICE_NOTES.find((n) => n.id === "palm-life-line")!;
-  assert.match(life.text, /not read its length as how long you'll live/i);
+  assert.match(life.text, /Modern readers have dropped that idea/);
 });
 
 test("the app guide names menu items and tabs that really exist", () => {
@@ -179,6 +179,33 @@ test("Dolly's prompt carries the guide, the subjects and the practice safety rul
   assert.match(route, /Don't tell anyone to ingest an herb, essential oil or crystal elixir/);
   assert.match(route, /don't write a spell or ritual meant to harm, punish, control or coerce a real person/);
   assert.match(route, /retrieveDollyKnowledge\(message, /);
+});
+
+test("researched notes answer the questions the books never covered", () => {
+  const cases: [string, RegExp][] = [
+    ["which tarot card is my sign scorpio", /sign|zodiac|decan|death/i],
+    ["what is the thoth tarot", /thoth/i],
+    ["what is lenormand", /lenormand/i],
+    ["what is an incarnation cross in human design", /incarnation cross/i],
+    ["what is chaldean numerology", /chaldean/i],
+    ["which chinese zodiac signs are compatible", /san he|compatib|triangle|clash/i],
+    ["what does the girdle of venus mean in palmistry", /girdle of venus/i],
+    ["how were witches persecuted in the witch trials", /witch trials|trial/i],
+    ["what is a jupiter return", /jupiter return|return/i],
+  ];
+  const misses = cases.filter(([q, want]) => !searchKnowledge(q).slice(0, 3).some((h) => want.test(h.doc.title)))
+    .map(([q]) => `${q} → ${searchKnowledge(q).slice(0, 3).map((h) => h.doc.title).join(" | ")}`);
+  assert.deepEqual(misses, []);
+});
+
+test("researched notes are short, unique and keep their sources out of what Dolly sees", () => {
+  const raw = readFileSync("src/lib/dolly/researchNotes.json", "utf8");
+  assert.doesNotMatch(raw, /https?:\/\//);
+  const notes = JSON.parse(raw) as { id: string; text: string }[];
+  assert.ok(notes.length >= 150);
+  assert.equal(new Set(notes.map((n) => n.id)).size, notes.length);
+  for (const n of notes) assert.ok(n.text.split(/\s+/).length <= 130, n.id);
+  assert.ok(readFileSync("docs/dolly-knowledge-sources.md", "utf8").includes("Sources by note"));
 });
 
 test("tokenizing treats ordinals and common variants alike", () => {

@@ -24,6 +24,7 @@
  */
 import bookPassages from "./bookPassages.json";
 import { PRACTICE_NOTES } from "./practiceKnowledge";
+import researchNotes from "./researchNotes.json";
 import { ALL_REFERENCE } from "@/lib/learn/reference";
 import { ALL_COURSES } from "@/lib/learn/registry";
 import type { LessonBlock } from "@/lib/learn/types";
@@ -95,6 +96,15 @@ function buildDocs(): KnowledgeDoc[] {
 
   // Practice notes: witchcraft, palmistry, how-to for tarot/numerology/HD/astrology.
   for (const n of PRACTICE_NOTES) add({ id: n.id, domain: n.domain, title: n.title, text: n.text, keywords: n.keywords });
+
+  // Researched notes (Dec 2026): palmistry, tarot practice and Golden Dawn
+  // correspondences, numerology methods, the Chinese zodiac, Human Design,
+  // witchcraft history and practice, astrology cycles. Each fact was confirmed
+  // by at least three independent sources and checked again by a second and,
+  // where corrected, a third reviewer; sources are in docs/dolly-knowledge-sources.md.
+  for (const n of researchNotes as { id: string; domain: string; title: string; text: string; keywords: string[] }[]) {
+    add({ id: n.id, domain: n.domain, title: n.title, text: n.text, keywords: n.keywords });
+  }
 
   // The distilled book passages.
   (bookPassages as { domain: string; topic: string | null; title: string; body: string; keywords: string[]; entities: string[] }[])
@@ -235,8 +245,8 @@ function buildDocs(): KnowledgeDoc[] {
   }
 
   // Chinese zodiac.
-  for (const [animal, trait] of Object.entries(ANIMAL_TRAIT)) add({ id: `cz-${animal}`, domain: "chinese-zodiac", title: `${animal} (Chinese zodiac)`, text: trait, keywords: [animal, "chinese zodiac", "year of the"] });
-  for (const [el, trait] of Object.entries(ELEMENT_TRAIT)) add({ id: `cz-el-${el}`, domain: "chinese-zodiac", title: `${el} element (Chinese zodiac)`, text: trait, keywords: [el, "chinese zodiac", "element"] });
+  for (const [animal, trait] of Object.entries(ANIMAL_TRAIT)) add({ id: `cz-${animal}`, domain: "chinese-zodiac", title: `${animal} (Chinese zodiac)`, text: trait, keywords: [animal, "year of the"] });
+  for (const [el, trait] of Object.entries(ELEMENT_TRAIT)) add({ id: `cz-el-${el}`, domain: "chinese-zodiac", title: `${el} element (Chinese zodiac)`, text: trait, keywords: [el, "element"] });
 
   // Almanac categories.
   try {
@@ -261,6 +271,7 @@ const SYNONYMS: Record<string, string> = {
   spells: "spell", witches: "witch", witchy: "witch", wiccan: "wicca", magick: "magic",
   smudging: "smudge", tarrot: "tarot", taro: "tarot", numbers: "number", lifepath: "life",
   palms: "palm", reading: "read", readings: "read",
+  compatible: "compatibility", compatable: "compatibility",
   anxiety: "calm", anxious: "calm", stress: "calm", stressed: "calm", calming: "calm",
   sleep: "sleep", insomnia: "sleep",
 };
