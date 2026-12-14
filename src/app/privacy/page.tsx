@@ -66,6 +66,13 @@ export default function PrivacyPage() {
         operate, secure, and improve the Service.
       </p>
 
+      <p>
+        <strong>The weekly email.</strong> If you sign up for the week ahead, we keep your email address, the
+        Sun, Moon and Rising signs you choose, and your first name if you give it. We use them only to write and send
+        that email, which you can stop at any time with the unsubscribe link in every issue. We keep a record of which
+        weeks we emailed you so nobody gets the same email twice.
+      </p>
+
       <LegalH2>How we use your information</LegalH2>
       <p>
         We use your information to: calculate and personalize your charts and readings; run the app&rsquo;s
@@ -135,6 +142,7 @@ export default function PrivacyPage() {
         &bull; <strong>RevenueCat</strong> — confirming in-app purchases and keeping them linked to your account.<br />
         &bull; <strong>Netlify</strong> — application hosting and content delivery.<br />
         &bull; <strong>OpenStreetMap / Nominatim</strong> — converting a city name you search into coordinates.<br />
+        &bull; <strong>Resend</strong> — sending email, including the weekly email if you sign up for it.<br />
         &bull; <strong>Email and push delivery</strong> — to send you transactional messages and, if you opt in,
         push notifications.
       </p>

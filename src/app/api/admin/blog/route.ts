@@ -1,0 +1,116 @@
+/**
+ * /api/admin/blog — review, edit and publish week-ahead posts. Admins only;
+ * everyone else gets the same 404 as an unknown URL (see lib/admin).
+ *
+ * GET  → { posts, subscribers: { active, pending }, email: { missing, sendingOn } }
+ * POST { action: "draft", force? }                  write next week's draft now
+ *      { action: "save", id, title, dek, intro, sections, signs, dates_to_know }
+ *      { action: "publish" | "unpublish", id }
+ *      { action: "test-email", id, sun, moon, rising }  sends the email to the
+ *                                                    admin's own address only
+ */
+import { NextResponse } from "next/server";
+import { getAuthedUserId } from "@/lib/apiAuth";
+import { isAdmin } from "@/lib/admin";
+import { serviceDb } from "@/lib/newsletter/db";
+import { draftNextWeek, type BlogPost } from "@/lib/blog/posts";
+import { normalizeSign } from "@/lib/newsletter/personalize";
+import { weeklyEmail, weeklySubject } from "@/lib/newsletter/email";
+import { missingForSending, newsletterConfig, siteOrigin } from "@/lib/newsletter/config";
+import { sendEmail } from "@/lib/newsletter/send";
+import { weekLabel } from "@/lib/weekAhead/sky";
+import { withCors, corsPreflight } from "@/lib/cors";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const NOT_FOUND = () => NextResponse.json({ error: "Not found" }, { status: 404 });
+const str = (x: unknown, max: number) => (typeof x === "string" ? x.slice(0, max) : "");
+
+async function handleGET(request: Request) {
+  if (!isAdmin(await getAuthedUserId(request))) return NOT_FOUND();
+  const db = serviceDb();
+  const [{ data: posts }, active, pending] = await Promise.all([
+    db.from("blog_posts").select("*").order("week_start", { ascending: false }).limit(12),
+    db.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "active"),
+    db.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "pending"),
+  ]);
+  return NextResponse.json({
+    admin: true,
+    posts: posts ?? [],
+    subscribers: { active: active.count ?? 0, pending: pending.count ?? 0 },
+    email: { missing: missingForSending(), sendingOn: newsletterConfig().sendingOn },
+  });
+}
+
+async function handlePOST(request: Request) {
+  const userId = await getAuthedUserId(request);
+  if (!isAdmin(userId)) return NOT_FOUND();
+  let body: Record<string, unknown>;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Bad request" }, { status: 400 }); }
+  const db = serviceDb();
+  const id = str(body.id, 64);
+
+  switch (body.action) {
+    case "draft": {
+      try { return NextResponse.json(await draftNextWeek(db, new Date(), body.force === true)); }
+      catch (err) { return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 }); }
+    }
+    case "save": {
+      const signs: Record<string, string> = {};
+      if (body.signs && typeof body.signs === "object") {
+        for (const [k, v] of Object.entries(body.signs as Record<string, unknown>)) {
+          const s = normalizeSign(k);
+          if (s) signs[s] = str(v, 1200);
+        }
+      }
+      const sections = Array.isArray(body.sections) ? (body.sections as Record<string, unknown>[]).slice(0, 20).map((s) => ({
+        at: str(s.at, 40), heading: str(s.heading, 140), plainName: str(s.plainName, 80), body: str(s.body, 2000),
+      })) : undefined;
+      const dates = Array.isArray(body.dates_to_know) ? (body.dates_to_know as unknown[]).slice(0, 8).map((d) => str(d, 200)) : undefined;
+      const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (typeof body.title === "string") update.title = str(body.title, 160);
+      if (typeof body.dek === "string") update.dek = str(body.dek, 400);
+      if (typeof body.intro === "string") update.intro = str(body.intro, 2000);
+      if (sections) update.sections = sections;
+      if (Object.keys(signs).length) update.signs = signs;
+      if (dates) update.dates_to_know = dates;
+      const { error } = await db.from("blog_posts").update(update).eq("id", id);
+      return error ? NextResponse.json({ error: error.message }, { status: 400 }) : NextResponse.json({ ok: true });
+    }
+    case "publish":
+    case "unpublish": {
+      const publish = body.action === "publish";
+      const { error } = await db.from("blog_posts").update({
+        status: publish ? "published" : "draft",
+        published_at: publish ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString(),
+      }).eq("id", id);
+      return error ? NextResponse.json({ error: error.message }, { status: 400 }) : NextResponse.json({ ok: true });
+    }
+    case "test-email": {
+      const missing = missingForSending();
+      if (missing.length) return NextResponse.json({ error: `Email isn't set up yet: missing ${missing.join(", ")}.` }, { status: 400 });
+      const { data: post } = await db.from("blog_posts").select("*").eq("id", id).maybeSingle();
+      if (!post) return NextResponse.json({ error: "No such post" }, { status: 404 });
+      const { data: u } = await db.auth.admin.getUserById(userId!);
+      const to = u?.user?.email;
+      if (!to) return NextResponse.json({ error: "Your account has no email address" }, { status: 400 });
+      const p = post as BlogPost;
+      const sub = { sun: normalizeSign(body.sun), moon: normalizeSign(body.moon), rising: normalizeSign(body.rising), first_name: null };
+      const monday = new Date(`${p.week_start}T12:00:00Z`);
+      const forEmail = { slug: p.slug, title: p.title, intro: p.intro, signs: p.signs, dates_to_know: p.dates_to_know, week_label: weekLabel(monday) };
+      const origin = siteOrigin();
+      const { html, text } = weeklyEmail(sub, forEmail, { unsubscribe: `${origin}/newsletter`, manage: `${origin}/newsletter` }, newsletterConfig().postalAddress);
+      const r = await sendEmail({ to, subject: `[Test] ${weeklySubject(sub, forEmail)}`, html, text });
+      return r.ok ? NextResponse.json({ ok: true, to }) : NextResponse.json({ error: r.error }, { status: 502 });
+    }
+    default:
+      return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  }
+}
+
+export const GET = withCors(handleGET);
+export const POST = withCors(handlePOST);
+export const OPTIONS = corsPreflight;
