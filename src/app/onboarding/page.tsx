@@ -23,6 +23,7 @@ import CitySearch, { LocationResult } from "@/components/CitySearch";
 import SignPlate from "@/components/SignPlate";
 import { supabase } from "@/lib/supabase";
 import { saveChart } from "@/lib/saveChart";
+import { moonSignRange, type MoonRange } from "@/lib/astro/moonRange";
 import { SIGN_FULL } from "@/lib/knowledge";
 import { getSectLight, getLordOfTheYear } from "@/lib/rulers";
 import { TRIAL_DAYS } from "@/lib/tier";
@@ -76,6 +77,7 @@ interface ChartHouse {
   sign: string;
 }
 interface ChartData {
+  previewMoon?: MoonRange | null;
   planets: ChartPlanet[];
   houses: ChartHouse[];
   bigThree?: { sun?: string; moon?: string; rising?: string };
@@ -407,6 +409,15 @@ export default function OnboardingPage() {
       // Big 3 reading have it (the reading request is refused without one).
       const result = { ...(await res.json()), name: name.trim() };
 
+      if (timePrecision === "unknown") {
+        result.unknownTime = true;
+        try {
+          result.previewMoon = moonSignRange({
+            birthDate, latitude: Number(location!.lat), longitude: Number(location!.lon),
+            zodiacSystem, ayanamsa,
+          });
+        } catch { result.previewMoon = null; }
+      }
       setChartData(result as ChartData);
       sessionStorage.setItem("mapped:chartData", JSON.stringify(result));
       // Kept so the account step can save it once there is someone to save
@@ -713,6 +724,10 @@ export default function OnboardingPage() {
   };
   const houseNum = (h: string | null | undefined) => (h ? String(parseInt(String(h), 10)) : "");
   const where = (h: string | null | undefined) => { const n = houseNum(h); return HOUSE_PLAIN[n] ? `the part of your chart about ${HOUSE_PLAIN[n]}` : ""; };
+  const range = chartData?.previewMoon;
+  const uncertainMoon = (chartData?.unknownTime || timePrecision === "unknown")
+    ? range ? range.changesSign ? `${fullSign(range.start)} or ${fullSign(range.end)}` : null : "Time needed to confirm"
+    : null;
   const headlineCards = [
     chartRulerInfo
       ? {
@@ -993,7 +1008,7 @@ export default function OnboardingPage() {
                       used to appear only once someone had already picked
                       "Don't know", which is after the moment of hesitation. */}
                   <p className="text-muted text-[11px] -mt-1">
-                    Plenty of people don&rsquo;t know theirs. Your Sun and Moon barely move in a day.
+                    Plenty of people don&rsquo;t know theirs. Your Moon sign may depend on your birth hour.
                   </p>
 
                   {/* Precision selector */}
@@ -1283,7 +1298,7 @@ export default function OnboardingPage() {
               </p>
               <p className="text-muted text-[11px] mb-5 leading-relaxed">
                 {/* One string, so the number and "days" can never run together. */}
-                {`Your first ${TRIAL_DAYS} days include everything, Dolly and all — no card, no charge.`}
+                {`Your first ${TRIAL_DAYS} days include Mapped+ with Dolly. No card needed. You’ll move to Free unless you subscribe.`}
               </p>
 
               <div className="flex flex-col gap-3">
@@ -1599,9 +1614,9 @@ export default function OnboardingPage() {
                       <span aria-hidden="true" className="text-[14px] opacity-90">{b.glyph}</span>{b.label}
                     </span>
                     <span className="flex items-center gap-2.5">
-                      <SignPlate sign={b.sign} size={42} tile />
+                      {b.label === "Moon" && uncertainMoon ? null : <SignPlate sign={b.sign} size={42} tile />}
                       <span className="text-[18px] font-semibold" style={{ fontFamily: "var(--font-display)" }}>
-                        {b.sign ? fullSign(b.sign) : "needs a birth time"}
+                        {b.label === "Moon" && uncertainMoon ? <span className="block max-w-[145px] text-right text-sm">{uncertainMoon}</span> : b.sign ? fullSign(b.sign) : "needs a birth time"}
                       </span>
                     </span>
                   </div>
@@ -1625,9 +1640,7 @@ export default function OnboardingPage() {
                     Whether you&rsquo;re a day chart or a night chart, we can&rsquo;t say yet.
                   </p>
                   <p className="text-sm leading-relaxed max-w-xs opacity-75 mb-10">
-                    It depends on where the Sun sat at your birth hour, so it&rsquo;s the one thing a
-                    birth time is genuinely needed for. Everything else below holds without it &mdash;
-                    and if you find your time later, add it in Settings and this fills itself in.
+                    Your birth time tells us where the Sun was in relation to the horizon. It also gives us your rising sign and houses.
                   </p>
                 </>
               ) : (
@@ -1683,9 +1696,10 @@ export default function OnboardingPage() {
 
               {headlineCards.length === 0 && (
                 <p className="text-secondary text-sm leading-relaxed max-w-xs text-center mb-8">
-                  Your Sun and Moon are solid &mdash; they barely move in a day, so they hold whether or
-                  not you know your birth hour. Your rising sign, the twelve areas of life in your chart, and whether you&rsquo;re a day or night chart all need one.
-                  If you find it later, add it in Settings and the rest of your chart fills in.
+                  {range?.changesSign
+                    ? `The Moon moved from ${fullSign(range.start)} to ${fullSign(range.end)} that day. Your birth time tells us which sign is yours. `
+                    : range ? `The Moon stayed in ${fullSign(range.start)} all day. ` : "The Moon can change signs during the day. "}
+                  Add your birth time in your chart to see your rising sign and houses.
                 </p>
               )}
 

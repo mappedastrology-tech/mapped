@@ -138,7 +138,7 @@ export default function WebToday() {
   const [dragKey, setDragKey] = useState<Key | null>(null);
   const [overKey, setOverKey] = useState<Key | null>(null);
   const [dateLabel, setDateLabel] = useState("");
-  const [greeting, setGreeting] = useState("hello,");
+  const [greeting, setGreeting] = useState("hello");
 
   useEffect(() => {
     try {
@@ -147,7 +147,7 @@ export default function WebToday() {
     } catch { /* ignore */ }
     const now = new Date();
     setDateLabel(now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
-    setGreeting(`${greetingFor(now).toLowerCase()},`);
+    setGreeting(greetingFor(now).toLowerCase());
   }, []);
 
   const save = (o: Key[]) => { try { localStorage.setItem("mapped:web-daily", JSON.stringify(o)); } catch { /* ignore */ } };
@@ -220,8 +220,8 @@ export default function WebToday() {
         const bt = chart.bigThree;
         if (!bt) return loadingText("Your chart is saved — open it to see your placements.");
         return [
-          { kind: "text", text: `Sun in ${bt.sun}, Moon in ${bt.moon}, ${bt.rising} rising — your core placements.` },
-          { kind: "rows", rows: [["Sun", bt.sun], ["Moon", bt.moon], ["Rising", bt.rising]] },
+          { kind: "text", text: bt.rising ? "Your core placements" : "Add a birth time to see your rising sign." },
+          { kind: "rows", rows: [["Sun", bt.sun], ["Moon", bt.moon], ["Rising", bt.rising || "Time needed"]] },
         ];
       }
       case "tarot":
@@ -260,7 +260,7 @@ export default function WebToday() {
         {/* greeting */}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 20, flexWrap: "wrap", marginBottom: 26 }}>
           <div>
-            <p style={{ fontFamily: "var(--script)", fontSize: 32, color: "var(--brass)", margin: "0 0 2px" }}>{greeting}</p>
+            <p style={{ fontFamily: "var(--script)", fontSize: 32, color: "var(--brass)", margin: "0 0 2px" }}>{greeting}{chart.status !== "loading" && chart.firstName ? `, ${chart.firstName}` : ""}</p>
             <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 44, lineHeight: 1, margin: 0, color: "var(--fg)" }}>{dateLabel || " "}</h1>
             {/* Trial days left, or the plain end-of-trial state. */}
             <TrialNote className="mt-2" />

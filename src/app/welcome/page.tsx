@@ -214,7 +214,7 @@ function WelcomePage() {
               not having been told it would.
             */}
             <p className="mt-3 text-center text-muted text-sm leading-relaxed">
-              Your first {TRIAL_DAYS} days include everything, Dolly and all. No card, no charge.
+              Your first {TRIAL_DAYS} days include Mapped+ with Dolly. No card needed. You’ll move to Free unless you subscribe.
             </p>
             <div className="mt-12 w-full flex flex-col gap-3">
               <button

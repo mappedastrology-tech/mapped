@@ -451,9 +451,9 @@ export default function WebLanding() {
         */}
         <p style={{ maxWidth: 680, margin: "28px auto 0", textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 12.5, lineHeight: 1.6, color: "var(--muted)" }}>
           Every new account opens with {TRIAL_DAYS} days of {TIERS.mid.name}, no card needed.{" "}
-          After that, {TIERS.mid.name} and {TIERS.max.name}{" "}
+          You’ll move to Free unless you subscribe. Paid plans{" "}
           renew at the price shown until you cancel, and you keep access to the end of the period
-          you have paid for. Cancel any time from Account
+          you have paid for. Cancel any time from Account &amp; Settings
           &rarr; Your plan. Prices in USD. AI features have usage limits &mdash; see the{" "}
           <Link href="/terms" style={{ color: "inherit", textDecoration: "underline" }}>Terms</Link>.
         </p>
