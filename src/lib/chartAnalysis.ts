@@ -5,6 +5,7 @@
  */
 
 import { TRADITIONAL_RULER } from "./rulerships";
+import { birthPhaseForAngle } from "./astro/birthMoonPhase";
 
 // ─── Input Types ───────────────────────────────────────────────────────────────
 
@@ -648,22 +649,11 @@ function computeMoonPhase(planets: Planet[]): ChartAnalysis['moonPhase'] {
     return { phase: 'unknown', angle: 0, description: 'Sun or Moon not found' };
   }
 
-  let angle = normalizeAngle(moon.absPosition - sun.absPosition);
+  const angle = normalizeAngle(moon.absPosition - sun.absPosition);
+  // Shared with the chart header so both always name the same phase.
+  const phase = birthPhaseForAngle(angle);
 
-  const phases: { name: string; min: number; max: number; desc: string }[] = [
-    { name: 'New Moon', min: 0, max: 45, desc: 'Seed phase — new beginnings, instinct-driven' },
-    { name: 'Waxing Crescent', min: 45, max: 90, desc: 'Emergence — pushing forward despite resistance' },
-    { name: 'First Quarter', min: 90, max: 135, desc: 'Crisis in action — building, deciding' },
-    { name: 'Waxing Gibbous', min: 135, max: 180, desc: 'Refinement — analyzing, perfecting' },
-    { name: 'Full Moon', min: 180, max: 225, desc: 'Illumination — awareness, relationships, fulfillment' },
-    { name: 'Waning Gibbous', min: 225, max: 270, desc: 'Dissemination — sharing, teaching' },
-    { name: 'Last Quarter', min: 270, max: 315, desc: 'Crisis in consciousness — reorientation' },
-    { name: 'Balsamic', min: 315, max: 360, desc: 'Release — surrender, karmic completion' },
-  ];
-
-  const phase = phases.find(ph => angle >= ph.min && angle < ph.max) || phases[0];
-
-  return { phase: phase.name, angle, description: phase.desc };
+  return { phase: phase.name, angle, description: phase.description };
 }
 
 // ─── Hemisphere & Balance ──────────────────────────────────────────────────────
