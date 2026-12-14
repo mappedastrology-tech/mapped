@@ -19,8 +19,9 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 
 const SCREENS = [
+  // Desktop renders this same page (WebDolly embeds it), so it is the only
+  // Dolly screen. tests/desktopParity.test.ts pins the embed.
   "src/app/(tabs)/dolly/page.tsx",
-  "src/components/web/WebDolly.tsx",
 ];
 
 const read = (f: string) => readFileSync(f, "utf8");

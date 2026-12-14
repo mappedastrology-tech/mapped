@@ -125,50 +125,8 @@ test("the phone keyboard's return key is labelled as a return key", () => {
   assert.match(hint.getText(), /"enter"/);
 });
 
-test("the desktop composer behaves the same way, from the same keys", () => {
-  // Desktop and phone are the same person. It was a single-line <input> where
-  // Enter sent, so the only question you could ask Dolly on a laptop was one
-  // that fitted on one line.
-  const source = parse("src/components/web/WebDolly.tsx");
-  let el: ts.JsxSelfClosingElement | ts.JsxOpeningElement | undefined;
-  const walk = (node: ts.Node) => {
-    if ((ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node))
-      && node.tagName.getText() === "textarea") el = node;
-    ts.forEachChild(node, walk);
-  };
-  walk(source);
-  assert.ok(el, "the desktop composer is not a textarea, so it cannot hold a second line");
-
-  const attr = el.attributes.properties.find(
-    (a) => ts.isJsxAttribute(a) && a.name.getText() === "onKeyDown",
-  ) as ts.JsxAttribute | undefined;
-  assert.ok(attr && ts.isJsxExpression(attr.initializer!) && attr.initializer.expression);
-
-  const js = ts.transpileModule(`const handler = ${attr.initializer.expression!.getText()};`, {
-    compilerOptions: { target: ts.ScriptTarget.ES2020 },
-  }).outputText;
-
-  const fire = (init: Press) => {
-    let sent = 0;
-    let prevented = false;
-    const handler = new Function("send", `${js}\nreturn handler;`)(() => { sent += 1; }) as (e: unknown) => void;
-    handler({
-      key: init.key,
-      shiftKey: !!init.shiftKey,
-      metaKey: !!init.metaKey,
-      ctrlKey: !!init.ctrlKey,
-      nativeEvent: { isComposing: !!init.isComposing },
-      preventDefault() { prevented = true; },
-    });
-    return { sent, prevented };
-  };
-
-  assert.deepEqual(fire({ key: "Enter" }), { sent: 0, prevented: false });
-  assert.deepEqual(fire({ key: "Enter", shiftKey: true }), { sent: 0, prevented: false });
-  assert.deepEqual(fire({ key: "Enter", metaKey: true }), { sent: 1, prevented: true });
-  assert.deepEqual(fire({ key: "Enter", ctrlKey: true }), { sent: 1, prevented: true });
-  assert.deepEqual(fire({ key: "Enter", metaKey: true, isComposing: true }), { sent: 0, prevented: false });
-});
+// The desktop composer is the phone's composer: WebDolly renders the phone
+// Dolly page (tests/desktopParity.test.ts), so the checks above cover both.
 
 /* ── 2. The thread holds still when you read ────────────────────────────── */
 

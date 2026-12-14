@@ -19,8 +19,9 @@ import { AI_SHARED_ITEMS } from "../src/lib/aiConsent";
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
 const SCREENS = [
+  // Desktop renders this same page (WebDolly embeds it), so it is the only
+  // Dolly screen. tests/desktopParity.test.ts pins the embed.
   "src/app/(tabs)/dolly/page.tsx",
-  "src/components/web/WebDolly.tsx",
 ];
 
 test("both Dolly screens say she is an AI, in words", () => {
