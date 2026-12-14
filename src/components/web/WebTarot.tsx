@@ -10,6 +10,9 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTier } from "@/components/TierProvider";
+import { fetchDeckEntitlements, NO_ENTITLEMENTS } from "@/lib/freeDeck";
+import DeckStore from "@/components/tarot/DeckStore";
 import WebShell, { useWebTheme } from "./WebShell";
 import { supabase } from "@/lib/supabase";
 import { getTarotHistoryKey } from "@/lib/completionSync";
@@ -72,27 +75,114 @@ function panelStars(seed: number, n = 30): React.CSSProperties[] {
 const newReadingId = (): string => `web-${Date.now()}`;
 const nowIso = (): string => new Date().toISOString();
 
+function canOpenDeck(id: string, all: boolean, owned: Set<string>) {
+  return id === "classic" || all || owned.has(id);
+}
+
+function dailyKey(date: Date) {
+  return "desktop-tarot:" + [date.getFullYear(), date.getMonth() + 1, date.getDate()].join("-");
+}
+
+// The unique (user_id, key) pair lets simultaneous tabs agree on the first deck.
+async function dailyDeck(uid: string, date: Date, claim?: string): Promise<string | null> {
+  const key = dailyKey(date);
+  if (claim) {
+    const { error } = await supabase.from("user_settings").upsert(
+      { user_id: uid, key, value: claim },
+      { onConflict: "user_id,key", ignoreDuplicates: true }
+    );
+    if (error) throw error;
+  }
+  const { data, error } = await supabase.from("user_settings").select("value")
+    .eq("user_id", uid).eq("key", key).maybeSingle();
+  if (error || (claim && !data?.value)) throw error ?? new Error("Card not saved");
+  return data?.value ?? null;
+}
+
 export default function WebTarot() {
   const [spread, setSpread] = useState(0);
   const [deck, setDeck] = useState("classic");
   const [ready, setReady] = useState(false);
+  const { loading, hasAccess } = useTier();
+  const unlimited = hasAccess("unlimited_pulls");
+  const all = hasAccess("all_decks");
+  const [ent, setEnt] = useState(NO_ENTITLEMENTS);
+  const [store, setStore] = useState(false);
+  const [purchase, setPurchase] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [offerStore, setOfferStore] = useState(false);
+  const prompt = useRef<HTMLDialogElement>(null);
+  const { theme, toggle } = useWebTheme();
+  function show(message: string, decks = false) {
+    setNotice(message); setOfferStore(decks);
+    prompt.current?.showModal();
+  }
+  function openStore() {
+    prompt.current?.close();
+    setStore(true);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const bought = params.get("deck_purchased");
+    if (params.has("store") || bought) { setStore(true); setPurchase(bought); }
+  }, []);
+  useEffect(() => {
+    let live = true;
+    if (!store) {
+      void fetchDeckEntitlements().then(value => { if (live) setEnt(value); })
+        .catch(() => { if (live) setEnt(NO_ENTITLEMENTS); })
+        .finally(() => { if (live) setReady(true); });
+    }
+    return () => { live = false; };
+  }, [store]);
   useEffect(() => {
     try {
       const last = JSON.parse(localStorage.getItem("mapped:web-tarot-view") || localStorage.getItem("mapped:web-tarot") || "{}");
       if (WEB_DECKS.some(d => d.id === last.deckId)) setDeck(last.deckId);
       if (Number.isInteger(last.spread) && SPREADS[last.spread]) setSpread(last.spread);
     } catch { /* start with the classic deck */ }
-    setReady(true);
   }, []);
   function select(next: number, id: string) {
+    if (!canOpenDeck(id, all, ent.owned)) {
+      show(ent.hasFreePick ? "Choose your free oracle deck in the Deck Store. It’s yours to keep." : "This deck is available in the Deck Store. Mapped Complete includes every oracle deck while you’re subscribed.", true);
+      return;
+    }
+    if (!unlimited && next !== 1) {
+      show("Free includes one card a day. Mapped+ unlocks unlimited pulls and full spreads, including The Cross and Year Ahead.");
+      return;
+    }
     setSpread(next);
     setDeck(id);
     try { localStorage.setItem("mapped:web-tarot-view", JSON.stringify({ spread: next, deckId: id })); } catch { /* optional */ }
   }
-  return ready ? <Table key={spread + "-" + deck} spread={spread} deckId={deck} select={select} /> : null;
+  if (store) return <WebShell current="tarot" theme={theme} onToggleTheme={toggle} footerTagline="Your decks">
+    <div style={{ maxWidth: 780, margin: "32px auto", padding: 20 }}>
+      <button onClick={() => { setReady(false); setStore(false); setPurchase(null); window.history.replaceState({}, "", window.location.pathname); }}>← Back to Tarot</button>
+      <DeckStore justPurchased={purchase} />
+    </div>
+  </WebShell>;
+  if (!ready || loading) return <p role="status" style={{ padding: 40 }}>Loading your decks…</p>;
+  const active = unlimited ? spread : 1;
+  const current = canOpenDeck(deck, all, ent.owned) ? deck : "classic";
+  return <>
+    <Table key={active + "-" + current + "-" + unlimited} spread={active} deckId={current} select={select}
+      unlimited={unlimited} owned={ent.owned} all={all} openStore={openStore} show={show} />
+    <dialog ref={prompt} aria-labelledby="plan-title" style={{ background: "var(--background, #faf5ea)", color: "var(--foreground, #30271f)", padding: 32, width: "min(430px, 90vw)", margin: "auto", borderRadius: 22, border: "1px solid #aa8956" }}>
+      <h2 id="plan-title" style={{ fontFamily: "Georgia, serif", fontSize: 27, marginBottom: 12 }}>{offerStore ? "Explore the decks" : "Your daily card"}</h2>
+      <p style={{ lineHeight: 1.6 }}>{notice}</p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", marginTop: 22 }}>
+        {offerStore && <button onClick={openStore} style={{ textDecoration: "underline" }}>Deck Store</button>}
+        <a href="/account#your-plan" style={{ padding: "10px 16px", background: "#b99758", color: "#17130d", borderRadius: 24 }}>View plans</a>
+        <button onClick={() => prompt.current?.close()}>Back to Tarot</button>
+      </div>
+    </dialog>
+  </>;
 }
 
-function Table({ spread, deckId, select }: { spread: number; deckId: string; select: (n: number, id: string) => void }) {
+function Table({ spread, deckId, select, unlimited, owned, all, openStore, show }: {
+  unlimited: boolean; owned: Set<string>; all: boolean; openStore: () => void; show: (message: string) => void;
+  spread: number; deckId: string; select: (n: number, id: string) => void }) {
   const daily = spread === 1;
   const [today, setToday] = useState(() => new Date());
   const labels = [past, ["Today"], cross, months(today)][spread];
@@ -105,6 +195,8 @@ function Table({ spread, deckId, select }: { spread: number; deckId: string; sel
   const cards = deck.cards;
   const [slots, setSlots] = useState<(number | null)[]>(() => labels.map(() => null));
   const [order, setOrder] = useState<number[]>([]);
+  const pending = useRef(false);
+  const [problem, setProblem] = useState("");
   const [over, setOver] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const stars = useMemo(() => panelStars(70417), []);
@@ -122,6 +214,18 @@ function Table({ spread, deckId, select }: { spread: number; deckId: string; sel
       userIdRef.current = data.session?.user.id ?? null;
       const first = mixDailySeed(today, salt) % cards.length;
       setOrder(daily ? [first] : shuffle(cards.length));
+      if (!unlimited) {
+        const uid = userIdRef.current;
+        if (!uid) { setProblem("Sign in again to load your daily card."); return; }
+        try {
+          const chosen = await dailyDeck(uid, today);
+          if (stopped) return;
+          setSlots([chosen === deckId ? first : null]);
+          setProblem("");
+          setReady(true);
+        } catch { if (!stopped) setProblem("Couldn’t load your daily card. Refresh to try again."); }
+        return;
+      }
       try {
         const st = JSON.parse(localStorage.getItem(storage) || (spread === 0 && localStorage.getItem("mapped:web-tarot")) || "null");
         const valid = (x: number) => Number.isInteger(x) && x >= 0 && x < cards.length;
@@ -140,7 +244,7 @@ function Table({ spread, deckId, select }: { spread: number; deckId: string; sel
     }
     void restore();
     return () => { stopped = true; };
-  }, [cards, daily, deckId, labels.length, period, storage, today]);
+  }, [cards, daily, deckId, labels.length, period, storage, today, unlimited]);
 
   useEffect(() => {
     if (!daily && spread !== 3) return;
@@ -182,8 +286,25 @@ function Table({ spread, deckId, select }: { spread: number; deckId: string; sel
     } catch { /* non-fatal — Dolly just won't see this pull */ }
   };
 
-  const drawInto = (idx: number) => {
+  const drawInto = async (idx: number) => {
     if (!ready || idx < 0 || idx >= slots.length || slots[idx] != null || drawn >= cards.length) { setOver(null); setDragging(false); return; }
+    if (!unlimited) {
+      if (!daily || pending.current || !userIdRef.current || dailyKey(today) !== dailyKey(new Date())) return;
+      pending.current = true;
+      setDragging(false); setOver(null);
+      try {
+        const chosen = await dailyDeck(userIdRef.current, today, deckId);
+        if (chosen !== deckId) {
+          const original = WEB_DECKS.find(item => item.id === chosen)?.label ?? "your original deck";
+          show(`You’ve drawn today’s card from ${original}. Reopen that deck to read it again, come back tomorrow, or explore Mapped+ for unlimited pulls.`);
+          return;
+        }
+        setProblem("");
+      } catch {
+        setProblem("Couldn’t save your daily card. Please try again.");
+        return;
+      } finally { pending.current = false; }
+    }
     const next = slots.slice();
     next[idx] = order[drawn];
     setSlots(next); setOver(null); setDragging(false);
@@ -222,15 +343,20 @@ function Table({ spread, deckId, select }: { spread: number; deckId: string; sel
                   border: `1px solid ${active ? "var(--brass)" : "var(--hair)"}`,
                 }}
               >
-                {d.label}
+                {d.label}{!canOpenDeck(d.id, all, owned) && " · Locked"}
               </button>
             );
           })}
         </div>
 
+        <div style={{ textAlign: "center", marginBottom: 18 }}>
+          <button onClick={openStore} style={{ color: "var(--brass)", textDecoration: "underline" }}>Deck Store</button>
+          {!unlimited && <p style={{ marginTop: 8 }}>One card a day across your decks. <button style={{ textDecoration: "underline" }} onClick={() => show("Mapped+ includes unlimited pulls and full spreads. Your daily card is always free.")}>Explore Mapped+</button></p>}
+          {problem && <p role="alert">{problem}</p>}
+        </div>
         <nav aria-label="Choose a spread" style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", margin: "0 0 22px" }}>
           {SPREADS.map((sp, i) => <button key={sp.title} aria-pressed={spread === i} onClick={() => select(i, deckId)}
-            style={{ padding: "9px 14px", borderRadius: 10, cursor: "pointer", color: spread === i ? "var(--btn-ink)" : "var(--fg)", background: spread === i ? "var(--brass)" : "transparent", border: "1px solid var(--hair)" }}>{sp.title}</button>)}
+            style={{ padding: "9px 14px", borderRadius: 10, cursor: "pointer", color: spread === i ? "var(--btn-ink)" : "var(--fg)", background: spread === i ? "var(--brass)" : "transparent", border: "1px solid var(--hair)" }}>{sp.title}{!unlimited && i !== 1 && " · Mapped+"}</button>)}
         </nav>
         <div className="mp-night" style={{ position: "relative", borderRadius: 26, overflow: "hidden", border: "1px solid var(--hair)", background: "radial-gradient(120% 90% at 50% 0%, #24304A 0%, #100D0A 66%)", boxShadow: "0 20px 60px var(--shadow)", padding: "38px 40px 44px" }}>
           <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
@@ -256,6 +382,7 @@ function Table({ spread, deckId, select }: { spread: number; deckId: string; sel
                 )}
               </div>
               <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--muted)", margin: "16px auto 0", maxWidth: 170 }}>{drawn === slots.length ? "Reading complete" : "Click the deck or choose an empty space."}</p>
+              {!unlimited && drawn === 1 && <button style={{ color: "#f3ecd8", marginTop: 14, textDecoration: "underline" }} onClick={() => show("You’ve drawn your card for today. Come back tomorrow or choose Mapped+ for unlimited pulls.")}>Draw more</button>}
               {!daily && <button onClick={reshuffle} style={{ fontFamily: "var(--wbody)", fontSize: 12.5, fontWeight: 600, marginTop: 14, padding: "9px 18px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", color: "#f3ecd8" }}>Reshuffle</button>}
             </div>
 

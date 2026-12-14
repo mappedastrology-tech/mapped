@@ -23,6 +23,7 @@ import { useLiveSky } from "./useLiveSky";
 import { useSavedChart } from "./useSavedChart";
 import { useJournalEntries } from "./useJournalEntries";
 import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE } from "@/lib/tarot";
+import { useTier } from "@/components/TierProvider";
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 import { computeNumerology } from "@/lib/numerology";
 import { greetingFor } from "@/lib/greeting";
@@ -132,6 +133,8 @@ function bannerStars(seed: number, n = 18): React.CSSProperties[] {
 }
 
 export default function WebToday() {
+  const { loading: planLoading, hasAccess } = useTier();
+  const fullDraws = !planLoading && hasAccess("unlimited_pulls");
   const { theme, toggle } = useWebTheme();
 
   const [order, setOrder] = useState<Key[]>(DEFAULT);
@@ -225,6 +228,7 @@ export default function WebToday() {
         ];
       }
       case "tarot":
+        if (!fullDraws) return loadingText("Choose a deck to draw your daily card or revisit today’s reading.");
         if (!dailyCard) return loadingText("Drawing today's card…");
         return [{ kind: "card", src: dailyCard.src, name: dailyCard.name, kw: dailyCard.kw }];
       case "ritual":
@@ -252,7 +256,7 @@ export default function WebToday() {
   // No chart yet: the chart card's link goes where one gets made.
   const cardLink = (key: Key) => (key === "chart" && chart.status === "none"
     ? { href: "/chart/new", cta: "Create your chart" }
-    : { href: W[key].href, cta: W[key].cta });
+    : { href: W[key].href, cta: key === "tarot" && !fullDraws ? "Open daily card" : W[key].cta });
 
   return (
     <WebShell current="today" theme={theme} onToggleTheme={toggle} footerTagline="Your day, arranged the way you read it.">
