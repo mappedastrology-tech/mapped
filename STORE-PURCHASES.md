@@ -6,9 +6,14 @@ stores. Apple (Guideline 3.1.1) and Google Play (Payments policy) require their
 own billing for digital goods in every storefront outside the US, so this is
 what makes a worldwide launch possible.
 
-Nothing here is live until the keys below are set. Without them the app keeps
-the old behaviour: a link out to Stripe in the system browser, which is only
-allowed on the US storefronts.
+Nothing here is live until the keys below are set. Without them the app falls
+back to a link out to Stripe in the system browser, which Apple allows only on
+the US App Store storefront and Google Play only for apps enrolled in its
+link-out program. So in a build without the keys, the Stripe buttons show
+only on iOS with a US storefront, read from StoreKit; everywhere else the
+screens say "Plans can't be bought in the app here yet." and show no prices.
+See `src/lib/checkoutPolicy.ts` (the rule) and `src/lib/checkoutAvailability.ts`
+with the `Storefront` plugin in `ios/App/App/SceneDelegate.swift` (the lookup).
 
 ## How it works
 

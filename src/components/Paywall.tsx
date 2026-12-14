@@ -15,6 +15,8 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { type FeatureKey, type TierLevel, getFeatureInfo, getMinTier, TIERS, recordPaywallDismissed, FREE_PLAN_INCLUDES } from "@/lib/tier";
 import { AI_TIER_MULTIPLIER, AI_MULTIPLIER_WORD } from "@/lib/ai/dailyLimits";
 import { openCheckout } from "@/lib/openCheckout";
+import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
+import { CHECKOUT_UNAVAILABLE_MESSAGE } from "@/lib/checkoutPolicy";
 import { useTier } from "@/components/TierProvider";
 import {
   buyPlanInStore,
@@ -35,6 +37,9 @@ export default function Paywall({ feature, onDismiss, onSeePlans }: PaywallProps
   const info = getFeatureInfo(feature);
   const minTier = getMinTier(feature);
   const tierInfo = TIERS[minTier];
+  // No price where nothing can be bought: a price with nothing to press reads
+  // as a pointer to another way to pay (see lib/checkoutPolicy).
+  const stripeOk = useCheckoutAvailability() === "allowed";
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const handleDismiss = useCallback(() => {
@@ -102,7 +107,7 @@ export default function Paywall({ feature, onDismiss, onSeePlans }: PaywallProps
         <p className="text-muted text-xs mb-5">
           {/* Inside the apps the price is the store's, in local currency, and
               the plans screen shows it; a USD figure here would contradict it. */}
-          {storeBillingAvailable()
+          {storeBillingAvailable() || !stripeOk
             ? <>Available with {tierInfo.name}.</>
             : <>Available with {tierInfo.name} (${tierInfo.price.toFixed(2)}/month).</>}
         </p>
@@ -227,6 +232,15 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
    */
   const webBilledInApp = storeMode && hasSubscription;
   /**
+   * The safety net for an app build without the store keys. Such a build has
+   * no in-app purchase, so its only way to sell is a link out to Stripe — and
+   * that is only allowed on the US App Store storefront, and nowhere on
+   * Android (lib/checkoutPolicy). Everywhere else nothing Stripe is shown.
+   * With the keys set (storeMode) this never applies; the web is unaffected.
+   */
+  const checkout = useCheckoutAvailability();
+  const stripeBlocked = !storeMode && checkout !== "allowed";
+  /**
    * Annual was defined in TIERS from the start and shown nowhere, so every
    * subscriber was offered the most expensive way to pay and no other.
    */
@@ -298,6 +312,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
 
   async function handleUpgrade(plan: "mid" | "max") {
     if (storeMode) return handleStoreUpgrade(plan);
+    if (stripeBlocked) return;
     setLoadingPlan(plan);
     try {
       const { createClient } = await import("@supabase/supabase-js");
@@ -397,7 +412,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
     children: React.ReactNode;
   }) {
     const isCurrent = currentTier === plan;
-    const canBuy = rank[plan] > rank[currentTier] && plan !== "free" && !webBilledInApp;
+    const canBuy = rank[plan] > rank[currentTier] && plan !== "free" && !webBilledInApp && !stripeBlocked;
     const switching = storeMode ? storeSubscription : hasSubscription;
     return (
       <div className={`rounded-2xl border p-5 ${isCurrent ? "border-sage bg-sage/5" : "border-foreground/12 bg-card/40"}`}>
@@ -405,7 +420,9 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
           <h3 className="text-foreground text-base font-bold" style={{ fontFamily: "var(--font-display)" }}>
             {title}
           </h3>
-          <span className={isCurrent ? "text-secondary text-sm" : "text-foreground text-sm font-semibold"}>{price}</span>
+          {!stripeBlocked && (
+            <span className={isCurrent ? "text-secondary text-sm" : "text-foreground text-sm font-semibold"}>{price}</span>
+          )}
         </div>
 
         {children}
@@ -470,6 +487,13 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
           way rather than as two unrelated controls that happen to sit
           together.
         */}
+        {checkout === "blocked" && !storeMode && (
+          <p className="text-center text-secondary text-sm leading-relaxed">
+            {CHECKOUT_UNAVAILABLE_MESSAGE}
+          </p>
+        )}
+
+        {!stripeBlocked && (
         <div
           role="radiogroup"
           aria-label="Billing period"
@@ -494,6 +518,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
             );
           })}
         </div>
+        )}
 
         <PlanCard plan="free" title="Free" price="$0">
           <Bullets items={FREE_FEATURES} />
@@ -525,6 +550,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
           {/* Follows the toggle. Telling someone buying a year that it
               "renews every month" is exactly the kind of mismatch a store
               reviewer looks for. */}
+          {!stripeBlocked && (
           <p className="text-center text-muted text-xs leading-relaxed">
             {/* Explicit {" "}: JSX drops the space between an expression and
                 text that then wraps to the next line, and this rendered as
@@ -546,6 +572,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
               </>
             )}
           </p>
+          )}
           {storeError && (
             <p role="alert" className="text-center text-xs" style={{ color: "var(--danger-text)" }}>
               {storeError}

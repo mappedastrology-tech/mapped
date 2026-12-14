@@ -38,6 +38,17 @@
  */
 
 import { isNativeApp } from "@/lib/isNativeApp";
+import { checkoutAvailabilityNow } from "@/lib/checkoutAvailability";
+
+/** Stripe's hosted checkout and billing portal, as opposed to a store's own page. */
+function isStripeUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname;
+    return host === "stripe.com" || host.endsWith(".stripe.com");
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Open a Stripe Checkout or Billing Portal URL.
@@ -52,6 +63,12 @@ export function openCheckout(url: string): boolean {
     window.location.href = url;
     return true;
   }
+
+  // Backstop for the safety net in lib/checkoutAvailability: inside the app,
+  // never leave for Stripe unless the storefront check has said yes. The
+  // screens hide those buttons first; this only matters if one is missed. A
+  // store's own subscriptions page is not Stripe and is never blocked.
+  if (isStripeUrl(url) && checkoutAvailabilityNow() !== "allowed") return false;
 
   // Capacitor routes a _blank window for an off-origin https URL to the
   // system browser, because Stripe's host is not in server.allowNavigation

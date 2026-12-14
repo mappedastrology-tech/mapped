@@ -49,6 +49,8 @@ import { applyChartSystem, loadChartSystemPreference, saveChartSystemPreference 
 import { chartSystemFromRow, chartSystemLabel, type ChartSystem } from "@/lib/astro/vedic/system";
 import { defaultHouseSystem } from "@/lib/astro/vedic/houses";
 import { openCheckout } from "@/lib/openCheckout";
+import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
+import { CHECKOUT_UNAVAILABLE_MESSAGE } from "@/lib/checkoutPolicy";
 import { restoreStorePurchases, storeBillingAvailable, storeManagementUrl, storePlatform, NotSignedInError } from "@/lib/iap";
 
 export default function AccountPageWrapper() {
@@ -1293,6 +1295,15 @@ function SubscriptionSection() {
    * stores do not allow a link out to change it, so it is said, not linked.
    */
   const webPlanInApp = storeMode && hasSubscription === true;
+  /**
+   * The safety net for an app build without the store keys. Such a build has
+   * no in-app purchase, so its only way to sell is a link out to Stripe — and
+   * that is only allowed on the US App Store storefront, and nowhere on
+   * Android (lib/checkoutPolicy). Everywhere else this card shows the plan with no price and no Stripe buttons.
+   * With the keys set (storeMode) this never applies; the web is unaffected.
+   */
+  const checkout = useCheckoutAvailability();
+  const stripeBlocked = !storeMode && checkout !== "allowed";
 
   // Any paid tier, not just Mapped+. Testing for "mid" alone showed a Mapped
   // Complete subscriber the Free card and an upgrade button.
@@ -1484,7 +1495,7 @@ function SubscriptionSection() {
               <p className="text-xs mt-2" style={{ color: "var(--foreground-secondary)" }}>
                 Update it from the website where you subscribed.
               </p>
-            ) : (
+            ) : stripeBlocked ? null : (
               <button
                 onClick={handleManageSubscription}
                 className="mt-2.5 px-4 min-h-[44px] rounded-full text-sm font-semibold"
@@ -1506,9 +1517,11 @@ function SubscriptionSection() {
               {planName}
             </span>
           </div>
+          {!stripeBlocked && (
           <span className="text-muted text-sm">
             {planPrice}
           </span>
+          )}
         </div>
 
         {/*
@@ -1576,7 +1589,7 @@ function SubscriptionSection() {
             thinking about their plan. Shown only to Mapped+, because there is
             nothing above Complete.
           */}
-          {tier === "mid" && (
+          {tier === "mid" && !stripeBlocked && (
             <button
               onClick={() => setShowPlans(true)}
               className="w-full py-3 mb-2 rounded-full text-sm font-semibold active:scale-[0.98] transition-all"
@@ -1585,7 +1598,7 @@ function SubscriptionSection() {
               Compare with {TIERS.max.name}
             </button>
           )}
-          {!webPlanInApp && (
+          {!webPlanInApp && !(stripeBlocked && !storeBilled) && (
           <button
             onClick={storeBilled ? handleManageStore : handleManageSubscription}
             disabled={loadingPortal}
@@ -1602,6 +1615,10 @@ function SubscriptionSection() {
           </button>
           )}
           </>
+        ) : !isPaid && stripeBlocked ? (
+          checkout === "blocked" && (
+            <p className="text-center text-muted text-xs">{CHECKOUT_UNAVAILABLE_MESSAGE}</p>
+          )
         ) : !isPaid ? (
           <div className="flex flex-col gap-2">
             <button
@@ -1652,7 +1669,7 @@ function SubscriptionSection() {
             Your plan is billed on the web, so change or cancel it from the website where you subscribed.
           </p>
         )}
-        {isPaid && hasSubscription && !webPlanInApp && (
+        {isPaid && hasSubscription && !webPlanInApp && !stripeBlocked && (
           <p className="text-center text-muted text-[10px] mt-2">
             {cancelling
               ? "Changed your mind? You can restart it in the billing portal before it ends."
