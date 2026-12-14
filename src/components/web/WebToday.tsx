@@ -29,6 +29,7 @@ import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 import { computeNumerology } from "@/lib/numerology";
 import { greetingFor } from "@/lib/greeting";
 import TrialNote from "@/components/TrialNote";
+import BirthdayBanner from "@/components/BirthdayBanner";
 
 type Key = "sky" | "chart" | "tarot" | "ritual" | "journal" | "numbers";
 const DEFAULT: Key[] = ["sky", "chart", "tarot", "ritual", "journal", "numbers"];
@@ -278,6 +279,9 @@ export default function WebToday() {
             <button onClick={resetDash} style={{ fontFamily: "var(--wbody)", fontSize: 12.5, fontWeight: 600, padding: "9px 17px", borderRadius: 999, cursor: "pointer", background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--fg)" }}>Reset layout</button>
           </div>
         </div>
+
+        {/* happy birthday (only on their birthday, closable) */}
+        <BirthdayBanner web />
 
         {/* today's sky banner */}
         <div className="mp-night" style={{ position: "relative", overflow: "hidden", borderRadius: 22, border: "1px solid var(--hair)", background: "radial-gradient(120% 100% at 82% 0%, #24304A 0%, #1A1612 62%)", boxShadow: "0 12px 40px var(--shadow)", padding: "26px 30px", display: "flex", alignItems: "center", gap: 24, marginBottom: 22 }}>

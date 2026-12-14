@@ -25,6 +25,7 @@ import { usePaywall } from "@/hooks/usePaywall";
 import { useTier } from "@/components/TierProvider";
 import TrialNote from "@/components/TrialNote";
 import { BirthTimeRepromptBanner } from "@/components/BirthTimeCue";
+import BirthdayBanner from "@/components/BirthdayBanner";
 import { getPullUsageToday, incrementPullUsage } from "@/lib/tier";
 import { getLocalEntries } from "@/lib/journal";
 import { getTarotHistoryKey } from "@/lib/completionSync";
@@ -831,6 +832,9 @@ export default function HomeTab() {
             {moon.label.toLowerCase()} · moon in {currentMoonSign.full.toLowerCase()}
           </p>
         </div>
+
+        {/* ─── Happy birthday (only on their birthday, closable) ─── */}
+        <BirthdayBanner />
 
         {/* ─── First-session orientation (new users only, dismissible) ─── */}
         <StartHereCard />
