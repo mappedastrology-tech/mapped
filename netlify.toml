@@ -59,16 +59,3 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
-# The blog renders on request (it is not in the app build). Let Netlify's CDN
-# hold each page for five minutes, so a busy Sunday costs one render per
-# post every five minutes rather than one per reader. A new post shows up
-# within that time of being published.
-[[headers]]
-  for = "/blog/*"
-  [headers.values]
-    Netlify-CDN-Cache-Control = "public, durable, s-maxage=300, stale-while-revalidate=86400"
-
-[[headers]]
-  for = "/blog"
-  [headers.values]
-    Netlify-CDN-Cache-Control = "public, durable, s-maxage=300, stale-while-revalidate=86400"

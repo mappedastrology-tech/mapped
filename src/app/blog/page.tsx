@@ -2,8 +2,7 @@
  * /blog — the week ahead, newest first, with the email sign-up under the
  * current week. Website only (parked out of the app build, see
  * scripts/build-app.mjs), rendered on request so a post shows up the moment
- * it is published. Netlify's CDN holds each render for a few minutes
- * (netlify.toml).
+ * it is published.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
