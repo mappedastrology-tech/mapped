@@ -18,8 +18,6 @@ import { loadChartSystemPreference } from "@/lib/chartSystemSync";
 import { solarReturnInstant } from "@/lib/astro/calculateSolarReturn";
 import { birthdayCopy, birthdayDismissKey, isBirthdayToday, type BirthdayCopy } from "@/lib/birthday";
 
-export type BirthdayLook = "ribbon" | "night" | "plum";
-
 interface Loaded {
   userId: string | null;
   copy: BirthdayCopy;
@@ -112,7 +110,7 @@ function CloseButton({ onClick, color }: { onClick: () => void; color: string })
   );
 }
 
-export default function BirthdayBanner({ look = "night", web = false }: { look?: BirthdayLook; web?: boolean }) {
+export default function BirthdayBanner({ web = false }: { web?: boolean }) {
   const loaded = useBirthday();
   const [hidden, setHidden] = useState(false);
   const stars = useMemo(() => nightStars(20261112, web ? 40 : 26), [web]);
@@ -128,62 +126,7 @@ export default function BirthdayBanner({ look = "night", web = false }: { look?:
   const cream = "#f3ecd8";
   const creamSoft = "#cdc1a8";
 
-  // ── Ribbon: a brass line of spaced capitals and one quiet sentence, no box. ──
-  if (look === "ribbon") {
-    return (
-      <section aria-label="Happy birthday" className={`text-center ${web ? "mb-6" : "-mt-4 mb-8 px-2"}`}>
-        <div className="flex items-center justify-center gap-3" aria-hidden="true">
-          <span className="h-px flex-1 max-w-[64px]" style={{ background: `linear-gradient(90deg, transparent, ${brass})` }} />
-          <span className="text-[11px]" style={{ color: brass }}>✦</span>
-          <span className="h-px flex-1 max-w-[64px]" style={{ background: `linear-gradient(270deg, transparent, ${brass})` }} />
-        </div>
-        <p
-          className="text-[20px] tracking-[0.22em] uppercase mt-2"
-          style={{ fontFamily: "var(--font-greeting)", color: brass }}
-        >
-          Happy birthday
-        </p>
-        <p className="text-[13px] leading-relaxed mt-2 mx-auto max-w-[34ch]" style={{ fontFamily: "var(--font-greeting-line)", color: "var(--foreground)", opacity: 0.78 }}>
-          {copy.body}
-        </p>
-        <button type="button" onClick={dismiss} className="text-[11px] mt-2 min-h-[44px] px-3" style={{ color: "var(--foreground-muted)" }}>
-          Close
-        </button>
-      </section>
-    );
-  }
-
-  // ── Plum: the same card family as "New here?" (plum fill, brass hairline). ──
-  if (look === "plum") {
-    return (
-      <section
-        aria-label="Happy birthday"
-        className="rounded-2xl px-5 py-5 mb-8"
-        style={{ backgroundColor: "var(--plum)", border: "1px solid rgba(201,169,97,0.35)" }}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <span
-              className="text-[16px] w-9 h-9 flex items-center justify-center rounded-full shrink-0"
-              style={{ background: "rgba(201,169,97,0.16)", color: brass }}
-              aria-hidden="true"
-            >
-              ☉
-            </span>
-            <div className="min-w-0">
-              <p className="text-[9px] tracking-[0.25em] uppercase font-medium" style={{ color: brass }}>{copy.eyebrow}</p>
-              <p className="text-[18px] mt-1" style={{ fontFamily: "var(--font-heading)", color: "#f0e6d2" }}>{copy.title}</p>
-            </div>
-          </div>
-          <CloseButton onClick={dismiss} color="#f0e6d2" />
-        </div>
-        <p className="text-[13px] leading-relaxed mt-3" style={{ color: "rgba(240,230,210,0.78)" }}>{copy.body}</p>
-        <p className="text-[12px] italic mt-2" style={{ color: brass }}>{copy.signoff}</p>
-      </section>
-    );
-  }
-
-  // ── Night (default): the night-sky card from the desktop Today banner. ──
+  // The night-sky card, in the same colors and stars as the desktop Today banner.
   return (
     <section
       aria-label="Happy birthday"
