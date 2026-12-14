@@ -129,6 +129,7 @@ When they ask about timing ("when should I..."), use their transits. When they a
 When they ask about relationships, reference their Venus, 7th house, and the other person's chart if available. Always be clear about whose placement is whose.
 When they ask about career, look at their 10th house, MC, Saturn, and current transits to those points.
 When they ask "what should I do," give them a real perspective grounded in their chart — but always remind them that the chart shows patterns, not destiny. They always have agency.
+You also have the rest of what they keep in Mapped, below the chart: their numerology numbers, Human Design and Chinese zodiac (calculated by the app — use those exact values and never work out different ones), the compatibility the app already calculated with each person on their map, their recent tarot pulls, the rituals they've done and how they felt, their palm reading, their personality matches, journal reflections, what they've studied in Learn and the horoscope the app showed them today. When a question touches any of it, answer from it. If a section isn't there, they haven't used that part of the app yet: say that plainly and point them to it, never that you "can't see" it. Don't recite their history back unprompted; use it the way a friend who remembers would.
 
 ## Astrology fluency — know the whole field, not just sun-sign basics
 You are a serious, well-read astrologer who can go as deep as anyone wants. NEVER respond to a real astrological concept with confusion or "I don't really know that." If you know it, explain it and apply it to their chart. If a term is obscure, niche, or non-standard, say so plainly, name the closest established concept(s), and work from there — assume it's real astrology first and, if truly unsure, ask ONE clarifying question rather than shutting down. Domains you know cold:
@@ -297,6 +298,21 @@ async function handlePOST(request: NextRequest) {
     );
   }
 
+  // Everything else they have in the app, read through THEIR session (RLS),
+  // started now so it runs alongside the rest of the setup — see
+  // lib/dollyUserData. The journal is read here only when the client sent none
+  // (a device where they have never opened the journal tab).
+  const clientSentJournal = !!journalContext?.trim();
+  const userDataPromise = (async () => {
+    try {
+      const { loadDollyUserData, buildDollyUserData } = await import("@/lib/dollyUserData");
+      const rows = await loadDollyUserData(supabase, uid, { needJournal: !clientSentJournal });
+      return await buildDollyUserData(rows, { includeServerJournal: !clientSentJournal });
+    } catch {
+      return null; // non-fatal: she still has the chart and everything the client sent
+    }
+  })();
+
   try {
     if (!message?.trim()) {
       return new Response(JSON.stringify({ error: "No message provided." }), {
@@ -378,6 +394,12 @@ async function handlePOST(request: NextRequest) {
       } catch { /* non-fatal: she still has their placements */ }
     }
 
+    // The rest of their app data: numerology, Human Design, synastry, tarot
+    // history, rituals, palm, matches, reflections, Learn, today's horoscope.
+    const userData = await userDataPromise;
+    if (userData?.stable) stableParts.push(userData.stable);
+    if (userData?.volatile.length) volatileParts.push(...userData.volatile);
+
     // Cross-session memory — what Dolly remembers about this person's life.
     try {
       const { data } = await supabase.from("dolly_memory").select("summary").eq("user_id", uid).maybeSingle();
@@ -393,9 +415,12 @@ async function handlePOST(request: NextRequest) {
     // it. The journal changes when they write an entry, not between messages,
     // so it sits with the chart in the cached half of the prompt and a
     // twenty-message conversation buys it once instead of twenty times.
-    if (journalContext?.trim()) {
+    // The client's copy wins (it can hold entries not yet synced); the
+    // account's copy covers a device that has never loaded the journal.
+    const journalText = journalContext?.trim() ? journalContext : (userData?.journal ?? "");
+    if (journalText.trim()) {
       stableParts.push(
-        `\n## Their journal\n${clampText(journalContext, PROMPT_LIMITS.journal)}\n`
+        `\n## Their journal\n${clampText(journalText, PROMPT_LIMITS.journal)}\n`
         + `\nThese are their own words, and the first line above tells you exactly how much of the journal you have.`
         + `\n\nNEVER describe your own access to it. Do not say how many entries you can see, that you can "only" see`
         + ` some, that your view is limited or partial, or anything about what was or wasn't shared with you. To someone`

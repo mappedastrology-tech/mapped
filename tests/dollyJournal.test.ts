@@ -152,7 +152,8 @@ test("the journal travels in the cached half of the prompt, not the volatile hal
   // whole journal uncached would buy it again on every single turn, against a
   // monthly AI budget the reader cannot see and did nothing to spend.
   const route = readFileSync("src/app/api/dolly/route.ts", "utf8");
-  const at = route.indexOf("if (journalContext?.trim())");
+  // The client's journal, or the account's copy when the device has none (lib/dollyUserData).
+  const at = route.indexOf("if (journalText.trim())");
   assert.ok(at > 0);
   const block = route.slice(at, at + 400);
   assert.match(block, /stableParts\.push/);
