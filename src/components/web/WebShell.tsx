@@ -18,11 +18,14 @@ import { signedOutHref } from "@/lib/returnPath";
 import { useTonightMoon } from "./useTonightMoon";
 
 export type WebNavKey =
-  | "home" | "today" | "almanac" | "maps" | "library" | "journal" | "tarot" | "dolly";
+  | "home" | "today" | "almanac" | "chart" | "maps" | "library" | "journal" | "tarot" | "dolly";
 
 const NAV: { label: string; href: string; key: WebNavKey }[] = [
   { label: "Today", href: "/home", key: "today" },
   { label: "Almanac", href: "/almanac", key: "almanac" },
+  // Chart is one of the phone's six tabs; on the laptop it was tucked inside
+  // the profile menu.
+  { label: "Your chart", href: "/you", key: "chart" },
   // "Connections" was "Maps"; the route stays /maps. /library is the courses
   // page, so it is "Learn" here as it is in the phone's menu.
   { label: "Connections", href: "/maps", key: "maps" },
@@ -91,7 +94,6 @@ function ThemeToggle({ theme, onToggle }: { theme: "night" | "day"; onToggle: ()
 // The extra "self" tools that aren't part of the seven-item top nav live under
 // the profile avatar's dropdown.
 const PROFILE_LINKS = [
-  { label: "Your chart", href: "/you" },
   { label: "Rituals", href: "/learn" },
   { label: "Library", href: "/library/reference" },
 ];
@@ -205,7 +207,8 @@ export default function WebShell({
       <header style={{ position: "sticky", top: 0, zIndex: 35, backdropFilter: "blur(14px)", background: "var(--topbar)", borderBottom: "1px solid var(--hair)" }}>
         <div style={{ maxWidth: 1240, margin: "0 auto", padding: "0 32px", height: 76, display: "flex", alignItems: "center", gap: 28 }}>
           <Wordmark />
-          <nav style={{ display: "flex", alignItems: "center", gap: 26, marginLeft: 14, flex: 1 }}>
+          {/* Eight items: the gap narrows on smaller laptops so they fit on one line. */}
+          <nav style={{ display: "flex", alignItems: "center", gap: "clamp(14px, 1.6vw, 26px)", marginLeft: 14, flex: 1, whiteSpace: "nowrap" }}>
             {/* Signed out (the marketing page), app routes go via /welcome
                 with a return path instead of bouncing back to "/". */}
             {NAV.map((n) => (
