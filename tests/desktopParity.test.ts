@@ -1,0 +1,94 @@
+/**
+ * The website does what the app does.
+ *
+ * On a laptop (lg and wider) the tabs layout swaps each page for a desktop
+ * screen. Several of those were separate re-builds, and they fell behind the
+ * phone: desktop Dolly saved no conversations and ignored "Ask Dolly"
+ * hand-offs, desktop Journal could not open, edit or delete an entry and
+ * skipped the free plan's limit and the crisis check, desktop Almanac had no
+ * week or month view, desktop Today lacked most of Home, and nothing on the
+ * desktop chrome led to Account (sign out, plan, notifications, delete).
+ *
+ * Every signed-in desktop page now renders the phone's own page inside the
+ * web shell, so there is one implementation per page. These checks are
+ * structural because the components cannot be rendered under node.
+ */
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (p: string) => readFileSync(p, "utf8");
+const code = (p: string) => read(p).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+
+const WEB = "src/components/web";
+
+// Desktop screen → the phone page it must render.
+const EMBEDS: Record<string, RegExp> = {
+  "WebToday.tsx": /import\("@\/app\/\(tabs\)\/home\/page"\)/,
+  "WebAlmanac.tsx": /import\("@\/app\/\(tabs\)\/almanac\/AlmanacPageContent"\)/,
+  "WebJournal.tsx": /import\("@\/app\/\(tabs\)\/journal\/JournalClient"\)/,
+  "WebDolly.tsx": /import\("@\/app\/\(tabs\)\/dolly\/page"\)/,
+  "WebMaps.tsx": /from "@\/app\/\(tabs\)\/maps\/page"/,
+  "WebChart.tsx": /from "@\/app\/\(tabs\)\/you\/page"/,
+  "WebNumerology.tsx": /from "@\/app\/\(tabs\)\/numerology\/NumerologyPageContent"/,
+  "WebHumanDesign.tsx": /from "@\/app\/\(tabs\)\/human-design\/HumanDesignPageContent"/,
+  "WebPalmistry.tsx": /from "@\/app\/\(tabs\)\/palmistry\/PalmistryPageContent"/,
+  "WebRitual.tsx": /from "@\/app\/\(tabs\)\/learn\/RitualPageContent"/,
+  "WebProfile.tsx": /from "@\/app\/\(tabs\)\/profile\/ProfilePageContent"/,
+};
+
+for (const [file, embed] of Object.entries(EMBEDS)) {
+  test(`${file} renders the phone page`, () => {
+    const src = code(`${WEB}/${file}`);
+    assert.match(src, embed, `${file} no longer renders the phone page`);
+    // A desktop screen with its own data calls is a second implementation.
+    assert.doesNotMatch(src, /supabase|authedFetch|localStorage|sessionStorage/, `${file} has its own data logic again`);
+  });
+}
+
+test("every desktop screen in the tabs layout is one of these", () => {
+  const layout = read("src/app/(tabs)/layout.tsx");
+  const used = [...layout.matchAll(/import (Web\w+) from "@\/components\/web\/\1"/g)].map((m) => `${m[1]}.tsx`);
+  // WebLibrary is Learn's home: it shares its data with the phone through
+  // useLearnHome and is checked below. WebTarot is its own desktop screen on
+  // main (all four spreads, plan and deck checks); open PR #57 swaps it for the
+  // phone page.
+  for (const f of used.filter((f) => f !== "WebLibrary.tsx" && f !== "WebTarot.tsx")) {
+    assert.ok(EMBEDS[f], `${f} is a desktop screen that doesn't render the phone page`);
+  }
+});
+
+test("Dolly gets a full-height frame, so the composer stays on screen", () => {
+  assert.match(code(`${WEB}/WebDolly.tsx`), /<WebEmbed[^>]*\bfill\b/);
+  const embed = code(`${WEB}/WebEmbed.tsx`);
+  assert.match(embed, /hideFooter=\{fill\}/);
+  assert.match(embed, /calc\(100dvh - \$\{WEB_HEADER_PX\}px\)/);
+});
+
+test("the phone pages' sheets and modals cover the desktop header", () => {
+  const shell = code(`${WEB}/WebShell.tsx`);
+  const header = shell.match(/<header style=\{\{ position: "sticky", top: 0, zIndex: (\d+)/);
+  assert.ok(header, "header z-index not found");
+  // Phone overlays start at z 40 (WidgetSettingsPanel), sheets at 45–50.
+  assert.ok(Number(header[1]) < 40, "the header sits above the phone pages' overlays");
+  // A zIndex on <main> would trap every overlay beneath the header again.
+  assert.match(shell, /<main style=\{\{ position: "relative" \}\}>/);
+});
+
+test("Account can be reached from the desktop chrome", () => {
+  const shell = code(`${WEB}/WebShell.tsx`);
+  assert.match(shell, /href="\/account"/);
+  assert.doesNotMatch(shell, /Profile &amp; settings/, "/profile has no settings on it");
+});
+
+test("clicking the page you're on resets it, as the phone's tab bar does", () => {
+  assert.match(code(`${WEB}/WebShell.tsx`), /new CustomEvent\("nav:tab-tap", \{ detail: n\.href \}\)/);
+});
+
+test("desktop Learn has Jump back in and opens one-course topics directly", () => {
+  const src = code(`${WEB}/WebLibrary.tsx`);
+  assert.match(src, /Jump back in/);
+  assert.match(src, /inProgress/);
+  assert.match(src, /n === 1 \? `\/library\/\$\{courses\[0\]\.id\}`/);
+});

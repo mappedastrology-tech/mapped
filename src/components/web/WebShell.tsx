@@ -146,6 +146,7 @@ export default function WebShell({
   theme,
   onToggleTheme,
   footerTagline,
+  hideFooter = false,
   children,
 }: {
   current: WebNavKey;
@@ -153,6 +154,8 @@ export default function WebShell({
   theme: "night" | "day";
   onToggleTheme: () => void;
   footerTagline?: string;
+  /** For full-height screens (Dolly's chat) that end at the window's edge. */
+  hideFooter?: boolean;
   children: React.ReactNode;
 }) {
   const stars = useMemo(() => makeStars(40, 20260710), []);
@@ -197,14 +200,31 @@ export default function WebShell({
           .mp-web .mp-top-row { padding-inline: 10px; column-gap: 8px; justify-content: center; }
         }
       `}</style>
-      <header style={{ position: "sticky", top: 0, zIndex: 60, backdropFilter: "blur(14px)", background: "var(--topbar)", borderBottom: "1px solid var(--hair)" }}>
+      {/* zIndex 35, and no stacking context on <main>: the pages this shell
+          wraps are mostly the phone's own pages, and their sheets, check-ins
+          and paywalls are fixed overlays at z 40 and up. Inside a main with
+          its own zIndex they all sat under this header, so its links stayed
+          clickable through a modal and the top of every sheet (its Back or
+          close button) was hidden. In-page sticky bars are z 30 or lower and
+          still slide under the header. */}
+      <header style={{ position: "sticky", top: 0, zIndex: 35, backdropFilter: "blur(14px)", background: "var(--topbar)", borderBottom: "1px solid var(--hair)" }}>
         <div className="mp-top-row">
           <Wordmark />
           <nav aria-label="Main">
             {/* Signed out (the marketing page), app routes go via /welcome
                 with a return path instead of bouncing back to "/". */}
             {NAV.map((n) => (
-              <Link key={n.key} href={variant === "marketing" ? signedOutHref(n.href) : n.href} className="mp-nav-link" style={{ fontSize: 14.5, fontWeight: 500, color: n.key === current ? "var(--fg)" : "var(--fg2)" }}>
+              <Link
+                key={n.key}
+                href={variant === "marketing" ? signedOutHref(n.href) : n.href}
+                className="mp-nav-link"
+                aria-current={n.key === current ? "page" : undefined}
+                // Same reset signal the phone's tab bar sends, so clicking the
+                // page you're on takes it back to its start (Connections
+                // closes the open person or form, as it does on the phone).
+                onClick={() => window.dispatchEvent(new CustomEvent("nav:tab-tap", { detail: n.href }))}
+                style={{ fontSize: 14.5, fontWeight: 500, color: n.key === current ? "var(--fg)" : "var(--fg2)" }}
+              >
                 {n.label}
               </Link>
             ))}
@@ -221,10 +241,10 @@ export default function WebShell({
         </div>
       </header>
 
-      <main style={{ position: "relative", zIndex: 10 }}>{children}</main>
+      <main style={{ position: "relative" }}>{children}</main>
 
       {/* ===== FOOTER ===== */}
-      {variant === "marketing" ? <FullFooter /> : <CompactFooter tagline={footerTagline} />}
+      {hideFooter ? null : variant === "marketing" ? <FullFooter /> : <CompactFooter tagline={footerTagline} />}
     </div>
   );
 }
