@@ -2,8 +2,10 @@
  * Chinese zodiac — computed, not looked up.
  *
  * The zodiac year does NOT start on 1 January: it starts at Chinese New Year,
- * which is the second new moon after the December solstice (the lunar month
- * containing the solstice is month 11, so month 1 begins two new moons later).
+ * which is usually the second new moon after the December solstice (the lunar
+ * month containing the solstice is month 11, so month 1 begins two new moons
+ * later; a leap month right after month 11 pushes it one month later, as in
+ * 2034 — see chineseNewYearInstant).
  * Both are computed from real ephemeris in China Standard Time (UTC+8), the
  * meridian the calendar is defined against — so someone born in late January
  * gets the correct (previous) animal instead of an off-by-one-year answer.
@@ -42,17 +44,82 @@ export interface ChineseZodiac {
   secretAnimal: ZodiacAnimal;  // hour animal
 }
 
-/** Local-date string in China Standard Time (the calendar's reference meridian). */
-function cstDateString(d: Date): string {
-  return new Date(d.getTime() + CST_OFFSET_MS).toISOString().slice(0, 10);
+/**
+ * The calendar date of an instant on the meridian the Chinese calendar used,
+ * as a comparable "YYYY-MM-DD" string. Since 1929 that is China Standard Time
+ * (UTC+8); before it, the calendar was reckoned on Beijing's own meridian
+ * (116°25' E, UTC+7:45:40), which moves a new moon near midnight to the other
+ * day: Chinese New Year 1916 was 3 February, not 4.
+ */
+const BEIJING_LMT_MS = (7 * 3600 + 45 * 60 + 40) * 1000;
+const CST_START = Date.UTC(1928, 11, 31, 16); // 1929-01-01 00:00 CST
+function cstDay(d: Date): string {
+  const offset = d.getTime() < CST_START ? BEIJING_LMT_MS : CST_OFFSET_MS;
+  return new Date(d.getTime() + offset).toISOString().slice(0, 10);
 }
 
-/** The UTC instant of Chinese New Year: 2nd new moon after the prior December solstice. */
+/** The next new moon on or after `from` (searching forward). */
+function nextNewMoon(from: Date): Date {
+  return Astronomy.SearchMoonPhase(0, from, 40)!.date;
+}
+
+/**
+ * The new moon that starts the lunar month containing `instant`, judged by CST
+ * calendar day (a month runs from the day of one new moon up to, not including,
+ * the day of the next).
+ */
+function monthStartContaining(instant: Date): Date {
+  const day = cstDay(instant);
+  let nm = nextNewMoon(new Date(instant.getTime() - 32 * 86400000));
+  for (;;) {
+    const next = nextNewMoon(new Date(nm.getTime() + 86400000));
+    if (cstDay(next) > day) return nm;
+    nm = next;
+  }
+}
+
+/**
+ * The UTC instant of the new moon that begins Chinese New Year for `year`.
+ *
+ * Until Dec 2026 this was "the second new moon after the December solstice".
+ * That shortcut holds almost always, but not in a year whose leap month falls
+ * straight after month 11, which happens next in 2033 (the first time since
+ * 1645): it would have put Chinese New Year 2034 a month early, on 20 January
+ * instead of 19 February, and given everyone born between those dates the
+ * wrong animal. (H. Aslaksen, "The Mathematics of the Chinese Calendar".)
+ *
+ * The full rule, in China Standard Time:
+ *   - month 11 is the lunar month that contains the December solstice;
+ *   - if 13 new moons start between month 11 of last year and month 11 of
+ *     this year, one month in between is a leap month: the first one that
+ *     contains no principal solar term (the Sun crossing a multiple of 30°);
+ *   - New Year is the start of the second month after month 11, or the third
+ *     when the leap month is the first or second month after it.
+ */
 function chineseNewYearInstant(year: number): Date {
-  const solstice = Astronomy.Seasons(year - 1).dec_solstice.date;
-  let nm = Astronomy.SearchMoonPhase(0, solstice, 40)!.date;                       // 1st new moon
-  nm = Astronomy.SearchMoonPhase(0, new Date(nm.getTime() + 86400000), 40)!.date;  // 2nd
-  return nm;
+  const m11 = monthStartContaining(Astronomy.Seasons(year - 1).dec_solstice.date);
+  const nextM11 = monthStartContaining(Astronomy.Seasons(year).dec_solstice.date);
+
+  // Every month start from this year's month 11 up to next year's.
+  const starts: Date[] = [m11];
+  while (cstDay(starts[starts.length - 1]) < cstDay(nextM11)) {
+    starts.push(nextNewMoon(new Date(starts[starts.length - 1].getTime() + 86400000)));
+  }
+  const lunations = starts.length - 1; // 12 in an ordinary year, 13 with a leap month
+
+  let leapIndex = -1; // 1 = the month right after month 11
+  if (lunations === 13) {
+    for (let i = 1; i < starts.length - 1; i++) {
+      // Is there a principal term (Sun at a multiple of 30°) on any CST day
+      // of this month? Search from the first moment of its first day.
+      const dayStart = new Date(Date.parse(`${cstDay(starts[i])}T00:00:00Z`) - (starts[i].getTime() < CST_START ? BEIJING_LMT_MS : CST_OFFSET_MS));
+      const lon = Astronomy.SunPosition(dayStart).elon;
+      const term = Astronomy.SearchSunLongitude((Math.floor(lon / 30) + 1) * 30 % 360, dayStart, 40);
+      const hasTerm = !!term && cstDay(term.date) < cstDay(starts[i + 1]);
+      if (!hasTerm) { leapIndex = i; break; }
+    }
+  }
+  return starts[leapIndex === 1 || leapIndex === 2 ? 3 : 2];
 }
 
 /**
@@ -61,7 +128,7 @@ function chineseNewYearInstant(year: number): Date {
  * the UTC day often enough that using it directly is an off-by-one trap.)
  */
 export function chineseNewYear(year: number): string {
-  return cstDateString(chineseNewYearInstant(year));
+  return cstDay(chineseNewYearInstant(year));
 }
 
 /**
