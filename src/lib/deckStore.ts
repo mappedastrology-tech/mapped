@@ -83,7 +83,7 @@ export const STORE_DECKS: StoreDeck[] = [
     cardCount: 50,
     priceCents: 555,
     stripePriceEnv: "STRIPE_PRICE_DECK_ORDINARY_DOGS",
-    stripePriceLive: "",
+    stripePriceLive: "price_1Un450Rdq07zsKMQonXYggtq",
     stripePriceTest: "",
     coverImage: "/oracle/ordinary-dogs/1.webp",
     status: "available",
