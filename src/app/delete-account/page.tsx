@@ -61,8 +61,8 @@ export default function DeleteAccountPage() {
 
       <LegalH2>Delete it in the app</LegalH2>
       <p>
-        Open the menu, tap <strong>Account</strong>, scroll to the bottom and tap <strong>Delete account</strong>,
-        then confirm.
+        Open your profile menu, choose <strong>Account &amp; Settings</strong> on desktop or <strong>Account</strong> in the app, then select <strong>Delete account</strong>,
+        and confirm.
       </p>
 
       <LegalH2>Delete it here, without the app</LegalH2>

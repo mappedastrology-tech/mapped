@@ -19,6 +19,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import WebShell, { useWebTheme } from "./WebShell";
+import { journalPrompt } from "./journalPrompt";
 import { useLiveSky } from "./useLiveSky";
 import { useSavedChart } from "./useSavedChart";
 import { useJournalEntries } from "./useJournalEntries";
@@ -54,7 +55,6 @@ const W: Record<Key, { glyph: string; tag: string; title: string; href: string; 
   numbers: { glyph: "✡", tag: "Numerology", title: "Personal Day", href: "/numerology", cta: "Learn more" },
 };
 
-const JOURNAL_PROMPT = "Where are you carrying tension you could gently set down before the week turns?";
 
 /** A line on each personal-day number (1–9) — the tone of the day, not a forecast. */
 const PERSONAL_DAY_NOTE: Record<number, string> = {
@@ -170,6 +170,7 @@ export default function WebToday() {
 
   // Live sky, the saved chart, and the journal — each with its own loading state.
   const sky = useLiveSky();
+  const dailyPrompt = journalPrompt(sky);
   const chart = useSavedChart();
   const journal = useJournalEntries();
 
@@ -240,7 +241,7 @@ export default function WebToday() {
         ];
       case "journal":
         return [
-          { kind: "quote", quote: JOURNAL_PROMPT },
+          { kind: "quote", quote: dailyPrompt },
           ...(journal.daysThisMonth > 0 ? [{ kind: "tag2" as const, tag2: `${journal.daysThisMonth} ${journal.daysThisMonth === 1 ? "day" : "days"} written this month` }] : []),
         ];
       case "numbers":

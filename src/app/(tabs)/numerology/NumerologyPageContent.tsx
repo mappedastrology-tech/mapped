@@ -358,7 +358,7 @@ export default function NumerologyPageContent() {
               <>
                 <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>Your core numbers</p>
                 <p className="text-[12.5px] leading-relaxed mb-4" style={{ color: "var(--foreground-muted)" }}>
-                  Five numbers do most of the work in a chart — two from your birth date, three from the letters of your name. Tap any one to read it.
+                  Five numbers do most of the work in a chart — two from your birth date, three from the letters of your name. Select any number to read it.
                 </p>
                 <div className="flex flex-col gap-2 mb-6">
                   {coreDefs.map((d) => (

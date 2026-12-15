@@ -1291,15 +1291,15 @@ export default function OnboardingPage() {
           {!awaitingConfirm && step === 4 && (
             <div className="flex-1 overflow-y-auto px-5 pt-16 pb-8">
               <h1 tabIndex={-1} className="text-[26px] text-foreground mb-2 tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
-                Keep this
+                {hasAccount ? "Welcome back" : "Keep this"}
               </h1>
               <p className="text-secondary text-xs mb-1">
-                Your chart&rsquo;s built. Make an account and it&rsquo;s here whenever you open Mapped.
+                {existingUserId ? "Your chart is ready." : hasAccount ? "Sign in to continue with your account." : "Your chart’s built. Make an account to keep it."}
               </p>
-              <p className="text-muted text-[11px] mb-5 leading-relaxed">
+              {!hasAccount && !existingUserId && (<p className="text-muted text-[11px] mb-5 leading-relaxed">
                 {/* One string, so the number and "days" can never run together. */}
                 {`Your first ${TRIAL_DAYS} days include Mapped+ with Dolly. No card needed. You’ll move to Free unless you subscribe.`}
-              </p>
+              </p>)}
 
               <div className="flex flex-col gap-3">
                 {/* Account */}
@@ -1347,7 +1347,7 @@ export default function OnboardingPage() {
                       <div className="flex-1 h-px bg-foreground/12" />
                     </div>
                     <div className="flex flex-col gap-2">
-                      <label className={labelClass}>Create your account</label>
+                      <label className={labelClass}>{hasAccount ? "Sign in" : "Create your account"}</label>
                       <input
                         type="email"
                         value={email}
@@ -1363,12 +1363,12 @@ export default function OnboardingPage() {
                         type="password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Password (6+ characters)"
+                        placeholder={hasAccount ? "Password" : "Password (6+ characters)"}
                         id="signup-password"
                         autoComplete={hasAccount ? "current-password" : "new-password"}
                         minLength={6}
                         aria-label="Password"
-                        aria-describedby="password-hint"
+                        aria-describedby={!hasAccount && password.length < 6 ? "password-hint" : undefined}
                         className={inputClass}
                       />
                       {/*
@@ -1378,10 +1378,10 @@ export default function OnboardingPage() {
                         empty field it pointed at nothing — and an empty field
                         is exactly when someone needs to hear the rule.
                       */}
-                      {password.length < 6 && (
+                      {!hasAccount && password.length < 6 && (
                         <p id="password-hint" className="text-terracotta text-[11px] -mt-1" role="status">
                           {password.length === 0
-                            ? "At least 6 characters. A few unrelated words beats one clever one."
+                            ? "At least 6 characters. A few unrelated words beat one clever one."
                             : `Passwords need at least 6 characters — ${6 - password.length} more to go.`}
                         </p>
                       )}
@@ -1400,7 +1400,7 @@ export default function OnboardingPage() {
                         type="button"
                         role="checkbox"
                         aria-checked={hasAccount}
-                        onClick={() => setHasAccount(!hasAccount)}
+                        onClick={() => { setHasAccount(!hasAccount); setError(""); }}
                         className="flex items-center gap-2 self-start py-2 min-h-[44px]"
                       >
                         <span
@@ -1448,7 +1448,7 @@ export default function OnboardingPage() {
                       <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" role="status" aria-label="Saving your chart" />
                       Saving your chart…
                     </span>
-                  ) : hasAccount ? "Sign in & keep my chart" : "Create my account"}
+                  ) : hasAccount ? "Sign in" : "Create my account"}
                 </button>
               </div>
             </div>

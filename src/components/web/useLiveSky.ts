@@ -56,39 +56,51 @@ export interface LiveSky {
 export function useLiveSky(): LiveSky | null {
   const [sky, setSky] = useState<LiveSky | null>(null);
   useEffect(() => {
-    try {
+    let lastDay = "";
+    const refresh = () => {
       const d = new Date();
-      const s = getTodaySky(d);
-      const sab = getSabianSymbolForDate(d);
-      const good = getGoodForToday(d);
-      const hold = getHoldOffToday(d);
-      setSky({
-        date: d,
-        dateLabel: d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }),
-        weekday: d.toLocaleDateString("en-US", { weekday: "long" }),
-        longDate: d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
-        moonLabel: s.moonPhase.label,
-        moonImg: `/moons/${MOON_FILE[s.moonPhase.phase] ?? "waxing-gibbous"}.webp`,
-        illumination: s.moonPhase.illumination,
-        moonSign: s.moonSign,
-        moonSignTheme: moonSignTheme(s.moonSign),
-        sunrise: s.sunrise,
-        sunset: s.sunset,
-        daylight: `${s.dayLengthHours}h ${s.dayLengthMinutes}m`,
-        vocStart: s.voidOfCourseMoon?.start ?? null,
-        vocSummary: s.voidOfCourseMoon?.summary ?? null,
-        vocNextSign: s.voidOfCourseMoon?.nextSign ?? null,
-        sabian: sab,
-        goodFor: { why: good.why, activities: good.activities.map((a) => a.activity) },
-        holdOff: { reason: hold.reason, activities: hold.items.map((a) => a.activity) },
-        comingUp: getComingUp(d)
-          .filter((e) => e.date.getTime() >= d.getTime() - 12 * 3600 * 1000)
-          .sort((a, b) => a.date.getTime() - b.date.getTime())
-          .slice(0, 3)
-          .map((e) => ({ day: String(e.date.getDate()), mon: MONS[e.date.getMonth()], title: e.label })),
-        onThisDay: getOnThisDay(d).slice(0, 4).map((e) => ({ year: e.year, event: e.event, astroNote: e.astroNote })),
-      });
-    } catch { /* keep sample copy on any failure */ }
+      if (lastDay === d.toDateString()) return;
+      try {
+        const s = getTodaySky(d);
+        const sab = getSabianSymbolForDate(d);
+        const good = getGoodForToday(d);
+        const hold = getHoldOffToday(d);
+        setSky({
+          date: d,
+          dateLabel: d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }),
+          weekday: d.toLocaleDateString("en-US", { weekday: "long" }),
+          longDate: d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
+          moonLabel: s.moonPhase.label,
+          moonImg: `/moons/${MOON_FILE[s.moonPhase.phase] ?? "waxing-gibbous"}.webp`,
+          illumination: s.moonPhase.illumination,
+          moonSign: s.moonSign,
+          moonSignTheme: moonSignTheme(s.moonSign),
+          sunrise: s.sunrise,
+          sunset: s.sunset,
+          daylight: `${s.dayLengthHours}h ${s.dayLengthMinutes}m`,
+          vocStart: s.voidOfCourseMoon?.start ?? null,
+          vocSummary: s.voidOfCourseMoon?.summary ?? null,
+          vocNextSign: s.voidOfCourseMoon?.nextSign ?? null,
+          sabian: sab,
+          goodFor: { why: good.why, activities: good.activities.map((a) => a.activity) },
+          holdOff: { reason: hold.reason, activities: hold.items.map((a) => a.activity) },
+          comingUp: getComingUp(d)
+            .filter((e) => e.date.getTime() >= d.getTime() - 12 * 3600 * 1000)
+            .sort((a, b) => a.date.getTime() - b.date.getTime())
+            .slice(0, 3)
+            .map((e) => ({ day: String(e.date.getDate()), mon: MONS[e.date.getMonth()], title: e.label })),
+          onThisDay: getOnThisDay(d).slice(0, 4).map((e) => ({ year: e.year, event: e.event, astroNote: e.astroNote })),
+        });
+        lastDay = d.toDateString();
+      } catch { setSky(null); }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
   }, []);
   return sky;
 }

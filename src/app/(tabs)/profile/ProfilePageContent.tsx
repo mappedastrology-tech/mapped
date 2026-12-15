@@ -22,6 +22,8 @@ import { supabase } from "@/lib/supabase";
 import { fetchSetting, saveSetting } from "@/lib/syncedSettings";
 import { computeNumerology } from "@/lib/numerology";
 import { computeHumanDesign } from "@/lib/humanDesign/engine";
+import { dollyChartFromRow } from "@/lib/dollyChart";
+import type { MoonRange } from "@/lib/astro/moonRange";
 import { computeArchetype } from "@/lib/archetype/engine";
 import { ELEMENT_LABEL } from "@/lib/archetype/types";
 import { computeResonance, systemShares, type Placement } from "@/lib/resonance/engine";
@@ -38,6 +40,7 @@ const PHOTO_KEY = "mapped:profile-photo";
 const NAME_KEY = "mapped:numerology-fullname";
 
 interface ChartRow {
+  moonRange: MoonRange | null;
   name: string;
   birthDate: string;
   birthTime: string;
@@ -116,7 +119,7 @@ export default function ProfilePageContent() {
           chosenNameOf(session.user) || "";
         const { data } = await supabase
           .from("charts")
-          .select("name, birth_date, birth_time, latitude, longitude, unknown_time, timezone, big_three, planets, special_points")
+          .select("name, birth_date, birth_time, latitude, longitude, unknown_time, timezone, zodiac_system, ayanamsa, big_three, planets, special_points")
           .eq("user_id", session.user.id)
           .order("created_at", { ascending: false })
           .limit(1)
@@ -127,6 +130,7 @@ export default function ProfilePageContent() {
             birthDate: data.birth_date,
             birthTime: data.birth_time || "12:00",
             unknownTime: !!data.unknown_time,
+            moonRange: dollyChartFromRow(data).moonRange,
             latitude: data.latitude,
             longitude: data.longitude,
             timezone: data.timezone as string | null,
@@ -148,6 +152,7 @@ export default function ProfilePageContent() {
             birthDate: parsed.birthDate,
             birthTime: parsed.birthTime || "12:00",
             unknownTime: !!parsed.unknownTime,
+            moonRange: parsed.previewMoon ?? parsed.moonRange ?? null,
             latitude: parsed.latitude,
             longitude: parsed.longitude,
             timezone: parsed.timezone,
@@ -179,16 +184,25 @@ export default function ProfilePageContent() {
     });
   }, [row]);
 
+  // Keep both possibilities visible, but only score a confirmed Moon.
+  const range = row?.moonRange;
+  const moon = row?.unknownTime
+    ? range && !range.changesSign ? range.start : undefined
+    : row?.bigThree?.moon;
+  const moonLabel = moon ? SIGN_FULL[moon] ?? moon
+    : range?.changesSign ? `${SIGN_FULL[range.start] ?? range.start} or ${SIGN_FULL[range.end] ?? range.end}`
+    : row?.unknownTime ? "Birth time needed" : null;
+
   const result = useMemo(() => {
     if (!row) return null;
     return computeArchetype({
       sunSign: row.bigThree?.sun,
-      moonSign: row.bigThree?.moon,
-      risingSign: row.bigThree?.rising,
+      moonSign: moon,
+      risingSign: row.unknownTime ? undefined : row.bigThree?.rising,
       lifePath: numerology?.lifePath.value ?? null,
       hdType: hd?.type ?? null,
     });
-  }, [row, numerology, hd]);
+  }, [row, numerology, hd, moon]);
 
   // The exact input the engine matches on — shared so the "weighted N%" labels
   // are computed from the same features that produced the archetype.
@@ -208,7 +222,7 @@ export default function ProfilePageContent() {
     }
     return {
       sun: row.bigThree.sun,
-      moon: row.bigThree.moon,
+      moon,
       rising: row.unknownTime ? null : row.bigThree.rising,
       lifePath: numerology?.lifePath.value ?? null,
       expression: numerology?.expression.value ?? null,
@@ -222,10 +236,10 @@ export default function ProfilePageContent() {
       // When the birth time is unknown, house placements are unreliable — feed
       // sign features only (drop house data) so we don't invent a life-area layer.
       placements: row.unknownTime
-        ? row.placements.map((p) => ({ name: p.name, sign: p.sign, house: null }))
+        ? row.placements.filter(p => moon || p.name.toLowerCase() !== "moon").map((p) => ({ name: p.name, sign: p.sign, house: null }))
         : row.placements,
     };
-  }, [row, numerology, hd]);
+  }, [row, numerology, hd, moon]);
 
   // Resonance engine — the 96-archetype / 6-facet result. Deterministic and
   // computed from the fixed chart, so it never regenerates or costs credits.
@@ -329,7 +343,7 @@ export default function ProfilePageContent() {
       href: "/you",
       value: [
         row.bigThree.sun && `${SIGN_FULL[row.bigThree.sun] ?? row.bigThree.sun} Sun`,
-        row.bigThree.moon && `${SIGN_FULL[row.bigThree.moon] ?? row.bigThree.moon} Moon`,
+        moonLabel && (moon || range?.changesSign ? `${moonLabel} Moon` : "Moon needs a birth time"),
         !row.unknownTime && row.bigThree.rising && `${SIGN_FULL[row.bigThree.rising] ?? row.bigThree.rising} Rising`,
       ].filter(Boolean).join(" · "),
       contribution: "Where your energy naturally points, and the face it wears.",
@@ -559,7 +573,7 @@ export default function ProfilePageContent() {
           {/* ═══ C. Three more reads ═══ */}
           <section>
             <Kicker>Four more reads</Kicker>
-            <SubLine>The same pattern, matched against four other systems. Tap any card to read it in full.</SubLine>
+            <SubLine>The same pattern, matched against four other systems. Select any card to read it in full.</SubLine>
             <div className="grid grid-cols-2 gap-[9px] items-stretch">
               {animal && (
                 <ReadCard kicker="Animal guide" glyph={"\u2766"} title={animal.guide.name} body={animal.guide.tagline}
@@ -793,7 +807,7 @@ export default function ProfilePageContent() {
               {row?.bigThree && (row.bigThree.sun || row.bigThree.moon) && (
                 <SystemCard title="Astrology">
                   {row.bigThree.sun && <Row label="Sun" value={SIGN_FULL[row.bigThree.sun] ?? row.bigThree.sun} />}
-                  {row.bigThree.moon && <Row label="Moon" value={SIGN_FULL[row.bigThree.moon] ?? row.bigThree.moon} />}
+                  {moonLabel && <Row label="Moon" value={moonLabel} />}
                   {row.bigThree.rising && !row.unknownTime && <Row label="Rising" value={SIGN_FULL[row.bigThree.rising] ?? row.bigThree.rising} />}
                   {element && <Row label="Element" value={ELEMENT_LABEL[element]} accent />}
                 </SystemCard>
