@@ -74,6 +74,20 @@ export const STORE_DECKS: StoreDeck[] = [
     coverImage: "/oracle/bird/1.webp",
     status: "available",
   },
+  {
+    id: "ordinary-dogs",
+    name: "Fifty Ordinary Dogs",
+    tagline: "Fifty dogs, fifty small dignities.",
+    description:
+      "A 50-card oracle in five suits: Rest, Work, Want, Watch and Go. Every card is a different breed caught partway through a human life, like a Dalmatian on a smoke break or an Akita waiting on a platform. Every card has an upright meaning and a shadow, which is the same behaviour taken one step too far.",
+    cardCount: 50,
+    priceCents: 555,
+    stripePriceEnv: "STRIPE_PRICE_DECK_ORDINARY_DOGS",
+    stripePriceLive: "price_1Un450Rdq07zsKMQonXYggtq",
+    stripePriceTest: "",
+    coverImage: "/oracle/ordinary-dogs/1.webp",
+    status: "available",
+  },
 ];
 
 export const STORE_DECK_BY_ID: Record<string, StoreDeck> = Object.fromEntries(

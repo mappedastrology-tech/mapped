@@ -63,6 +63,7 @@ export const TIER_ENTITLEMENTS: Record<string, PaidTier> = {
 export const DECK_PRODUCTS: Record<string, string> = {
   "stitched-animal": "deck_stitched_animal",
   bird: "deck_bird",
+  "ordinary-dogs": "deck_ordinary_dogs",
 };
 
 /** The deck a store product id unlocks, if it is one. */
