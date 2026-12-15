@@ -19,6 +19,7 @@ import WebShell, { useWebTheme } from "./WebShell";
 import { addEntry, autoTag, type JournalEntry } from "@/lib/journal";
 import { getMoonPhase } from "@/lib/celestialCalendar";
 import { useJournalEntries } from "./useJournalEntries";
+import { journalPrompt } from "./journalPrompt";
 import { useLiveSky } from "./useLiveSky";
 
 type Entry = { key: string; day: string; mon: string; tag: string; moon: string; text: string };
@@ -47,7 +48,6 @@ function panelStars(seed: number, n = 18): React.CSSProperties[] {
   }));
 }
 
-const PROMPT_TEXT = "Where are you carrying tension you could gently set down before the week turns?";
 
 /** Map a real JournalEntry to the feed's display shape. */
 function toDisplay(e: JournalEntry, i: number): Entry {
@@ -73,6 +73,7 @@ export default function WebJournal() {
   const stars = useMemo(() => panelStars(33113), []);
   const journal = useJournalEntries();
   const sky = useLiveSky();
+  const dailyPrompt = journalPrompt(sky);
 
   useEffect(() => {
     try {
@@ -93,8 +94,8 @@ export default function WebJournal() {
       text: txt,
       content: txt,
       prompt_id: "web-prompt",
-      prompt_text: PROMPT_TEXT,
-      prompt: PROMPT_TEXT,
+      prompt_text: dailyPrompt,
+      prompt: dailyPrompt,
       is_burn: false,
       is_voice: false,
       tags: autoTag(txt, now, phase, null, []),
@@ -129,7 +130,7 @@ export default function WebJournal() {
               <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
               <div style={{ position: "relative" }}>
                 <p style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", margin: "0 0 12px" }}>{sky ? `Today’s prompt · Moon in ${sky.moonSign}` : "Today’s prompt"}</p>
-                <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, lineHeight: 1.4, color: "#f3ecd8", margin: "0 0 22px", textWrap: "pretty" }}>“Where are you carrying tension you could gently set down before the week turns?”</p>
+                <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, lineHeight: 1.4, color: "#f3ecd8", margin: "0 0 22px", textWrap: "pretty" }}>“{dailyPrompt}”</p>
                 <textarea
                   className="mp-ta"
                   value={draft}
@@ -138,7 +139,7 @@ export default function WebJournal() {
                   style={{ width: "100%", minHeight: 170, resize: "vertical", background: "rgba(0,0,0,0.28)", border: "1px solid var(--hair)", borderRadius: 14, padding: "16px 18px", color: "var(--fg)", fontFamily: "var(--wbody)", fontSize: 15.5, lineHeight: 1.75 }}
                 />
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, marginTop: 14 }}>
-                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "rgba(240,231,208,0.55)" }}>{wordCount} words · saved as you type</span>
+                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "rgba(240,231,208,0.55)" }}>{wordCount} words · draft saved on this device</span>
                   <button onClick={saveEntry} style={{ fontFamily: "var(--wbody)", fontSize: 14, fontWeight: 700, padding: "12px 26px", borderRadius: 999, cursor: "pointer", background: "var(--brass)", color: "var(--btn-ink)", border: "none" }}>Save entry</button>
                 </div>
               </div>

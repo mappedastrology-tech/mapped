@@ -53,7 +53,7 @@ type Msg = { from: "dolly" | "you"; text: string; at: number; notice?: boolean; 
  * attached that nothing ever read, left over from the design prototype. The
  * Cancer question is wrong for roughly eleven readers in twelve.
  */
-const GREET: Msg = { from: "dolly", at: 0, text: "Hi — I’m Dolly, your astrological guide. I read your birth chart and the live sky to answer in plain, kind language. Ask me anything, or tap a question below to begin." };
+const GREET: Msg = { from: "dolly", at: 0, text: "Hi — I’m Dolly, your astrological guide. I read your birth chart and the live sky to answer in plain, kind language. Ask me anything, or choose a question below to begin." };
 
 
 export default function WebDolly() {
