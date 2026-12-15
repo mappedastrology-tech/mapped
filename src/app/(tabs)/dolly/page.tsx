@@ -824,30 +824,38 @@ export default function DollyTab() {
   }
 
   /**
-   * Enter writes a new line. It does not send.
+   * Enter sends; Shift+Enter writes a new line — like Claude (Dec 2026,
+   * Taylor's call).
    *
-   * It used to be the other way round, which is the convention for a one-line
-   * chat box and the wrong one for this box. People bring Dolly whole
-   * paragraphs — a situation, then the part that actually worries them — and
-   * every attempt at a second line fired off half a thought instead. The
-   * recovery (Shift+Enter) is invisible, and on a phone there is no Shift to
-   * hold at all, so a phone user simply could not write two lines.
+   * Only where there's a real keyboard, though. On a phone there is no Shift
+   * to hold, so the return key stays a new line there (as it is in Claude's
+   * own apps) and the send button sends. "A real keyboard" is read from the
+   * pointer: a fine, hovering pointer means a mouse or trackpad and so a
+   * keyboard; a touch-only screen means the on-screen keyboard.
    *
-   * So: Enter is a new line everywhere, the send button is the way to send,
-   * and Cmd/Ctrl+Enter sends from the keyboard for anyone who wants it.
+   * Cmd/Ctrl+Enter still sends everywhere, for anyone used to it, and an IME's
+   * Enter is never a send: it is committing a candidate word, and without the
+   * isComposing check a Japanese, Chinese or Korean speaker could not finish
+   * a sentence.
    */
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key !== "Enter") return;
-    // isComposing: while an IME is open, Enter commits the candidate word.
-    // Without this check a Japanese, Chinese or Korean speaker cannot type a
-    // sentence — the first Enter would act on the half-finished one.
     if ((e.nativeEvent as KeyboardEvent).isComposing) return;
     if (e.metaKey || e.ctrlKey) {
       e.preventDefault();
       handleSend();
+      return;
     }
-    // Plain Enter, and Shift+Enter: left alone, so the textarea does what a
-    // textarea does.
+    if (e.shiftKey || e.altKey) return; // a new line
+    const hasKeyboard = typeof window !== "undefined"
+      && typeof window.matchMedia === "function"
+      && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (hasKeyboard) {
+      e.preventDefault();
+      handleSend();
+    }
+    // On a touch screen plain Enter is left alone, so the textarea writes a
+    // new line.
   }
 
   // Declared up here, not beside the sheet's markup: the early returns for the
@@ -2269,9 +2277,9 @@ export default function DollyTab() {
              */
             aria-busy={isStreaming}
             rows={1}
-            /* enterKeyHint="enter": the phone keyboard's return key says what
-               it now does. It was showing "send" on iOS and the arrow on
-               Android, both of which promised to send the message. */
+            /* enterKeyHint="enter": on a phone the return key writes a new
+               line (the send button sends), so it should not be labelled
+               "send". On a laptop the hint is ignored and Enter sends. */
             enterKeyHint="enter"
             className="flex-1 bg-transparent text-foreground placeholder:text-muted resize-none outline-none py-1.5"
             /* 16px exactly. Below that, iOS zooms the page in when the field
@@ -2294,10 +2302,8 @@ export default function DollyTab() {
             // without vanishing into the page.
             className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all disabled:opacity-45"
             aria-label={isStreaming ? "Stop generating" : "Send message"}
-            /* Says how to send without reaching for the button. Enter is a new
-               line now, and an unlabelled arrow is not going to tell anyone
-               that. */
-            title={isStreaming ? "Stop generating" : "Send (⌘/Ctrl + Enter)"}
+            /* Says how to send without reaching for the button. */
+            title={isStreaming ? "Stop generating" : "Send (Enter) · New line (Shift + Enter)"}
             /* Brass, like every other primary action in the app. This was
                --journal-accent, borrowed from the Journal tab, which is
                lavender in dark but SLATE BLUE (#5b6180) in light — a colour
