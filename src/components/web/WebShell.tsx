@@ -12,7 +12,7 @@
  */
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "@/components/ThemeProvider";
 import { signedOutHref } from "@/lib/returnPath";
 import { useTonightMoon } from "./useTonightMoon";
@@ -65,7 +65,8 @@ function ThemeToggle({ theme, onToggle }: { theme: "night" | "day"; onToggle: ()
   return (
     <button
       onClick={onToggle}
-      aria-label="Toggle theme"
+      aria-label={theme === "night" ? "Switch to the light theme" : "Switch to the dark theme"}
+      title={theme === "night" ? "Light theme" : "Dark theme"}
       style={{
         width: 42, height: 42, borderRadius: "50%", border: "1px solid var(--hair)",
         background: "var(--soft)", cursor: "pointer", display: "flex", alignItems: "center",
@@ -98,9 +99,19 @@ const PROFILE_LINKS = [
 
 function ProfileMenu() {
   const [open, setOpen] = useState(false);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  // Escape closes the menu and puts focus back on the button that opened it,
+  // so a keyboard user is never stranded inside an open menu.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); btnRef.current?.focus(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
     <div style={{ position: "relative", flex: "0 0 auto" }}>
       <button
+        ref={btnRef}
         onClick={() => setOpen((o) => !o)}
         aria-label="Your profile & tools"
         aria-expanded={open}
@@ -259,31 +270,31 @@ function FullFooter() {
           <div style={{ fontFamily: "var(--deco)", fontSize: 28, color: "var(--fg)", marginBottom: 12 }}>
             <span style={{ fontStyle: "italic" }}>mapp</span><span style={{ fontWeight: 700 }}>ed.</span>
           </div>
-          <p style={{ fontSize: 13.5, lineHeight: 1.6, color: "var(--muted)", maxWidth: 260, margin: 0 }}>
+          <p style={{ fontSize: 14.5, lineHeight: 1.6, color: "var(--muted)", maxWidth: 260, margin: 0 }}>
             An almanac for the modern sky-watcher. Read the sky, then trust yourself.
           </p>
         </div>
         {FOOT_COLS.map((fc) => (
           <div key={fc.head}>
-            <p style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--faint)", margin: "0 0 16px" }}>{fc.head}</p>
+            <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--faint)", margin: "0 0 16px" }}>{fc.head}</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
               {/* mailto: is not a route, so it goes through a plain anchor —
                   next/link would try to prefetch and client-navigate it. */}
               {fc.links.map((l) => (
                 l.href.startsWith("mailto:")
-                  ? <a key={l.label} href={l.href} style={{ fontSize: 13.5, color: "var(--fg2)" }}>{l.label}</a>
-                  : <Link key={l.label} href={signedOutHref(l.href)} style={{ fontSize: 13.5, color: "var(--fg2)" }}>{l.label}</Link>
+                  ? <a key={l.label} href={l.href} style={{ fontSize: 14.5, color: "var(--fg2)" }}>{l.label}</a>
+                  : <Link key={l.label} href={signedOutHref(l.href)} style={{ fontSize: 14.5, color: "var(--fg2)" }}>{l.label}</Link>
               ))}
             </div>
           </div>
         ))}
       </div>
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "22px 32px", borderTop: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--faint)" }}>© 2026 Mapped.{phaseWords ? ` Made under a ${phaseWords} moon.` : ""}</span>
+        <span style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>© 2026 Mapped.{phaseWords ? ` Made under a ${phaseWords} moon.` : ""}</span>
         <div style={{ display: "flex", gap: 22 }}>
-          <Link href="/privacy" style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--faint)" }}>Privacy</Link>
-          <Link href="/terms" style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--faint)" }}>Terms</Link>
-          <Link href="/delete-account" style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--faint)" }}>Delete account</Link>
+          <Link href="/privacy" style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>Privacy</Link>
+          <Link href="/terms" style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>Terms</Link>
+          <Link href="/delete-account" style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>Delete account</Link>
           {/*
             A mailto, not href="/".
             Both "Contact" and "About" pointed at the homepage, so from the
@@ -294,7 +305,7 @@ function FullFooter() {
             are told to use; inventing a second would be worse than the dead
             link.
           */}
-          <a href={`mailto:${SUPPORT_EMAIL}`} style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--faint)" }}>Contact</a>
+          <a href={`mailto:${SUPPORT_EMAIL}`} style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>Contact</a>
         </div>
       </div>
     </footer>
@@ -307,8 +318,8 @@ export function CompactFooter({ tagline = "Read the sky, then trust yourself." }
       {/* The extra bottom padding keeps this line above the floating
           bug-report button (bottom-left, lg:bottom-6) on signed-in pages. */}
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "34px 32px 80px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--faint)" }}>© 2026 Mapped. {tagline}</span>
-        <Link href="/" style={{ fontSize: 13, fontWeight: 600, color: "var(--fg2)" }}>← Back to home</Link>
+        <span style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>© 2026 Mapped. {tagline}</span>
+        <Link href="/" style={{ fontSize: 14, fontWeight: 600, color: "var(--fg2)" }}>← Back to home</Link>
       </div>
     </footer>
   );
