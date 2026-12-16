@@ -18,11 +18,14 @@ import { signedOutHref } from "@/lib/returnPath";
 import { useTonightMoon } from "./useTonightMoon";
 
 export type WebNavKey =
-  | "home" | "today" | "almanac" | "maps" | "library" | "journal" | "tarot" | "dolly";
+  | "home" | "today" | "almanac" | "chart" | "maps" | "library" | "journal" | "tarot" | "dolly";
 
 const NAV: { label: string; href: string; key: WebNavKey }[] = [
   { label: "Today", href: "/home", key: "today" },
   { label: "Almanac", href: "/almanac", key: "almanac" },
+  // Chart is one of the phone's six tabs; on the laptop it was tucked inside
+  // the profile menu.
+  { label: "Your chart", href: "/you", key: "chart" },
   { label: "Maps", href: "/maps", key: "maps" },
   { label: "Library", href: "/library", key: "library" },
   { label: "Journal", href: "/journal", key: "journal" },
@@ -89,7 +92,6 @@ function ThemeToggle({ theme, onToggle }: { theme: "night" | "day"; onToggle: ()
 // The extra "self" tools that aren't part of the seven-item top nav live under
 // the profile avatar's dropdown.
 const PROFILE_LINKS = [
-  { label: "Your chart", href: "/you" },
   { label: "Numerology", href: "/numerology" },
   { label: "Human Design", href: "/human-design" },
   { label: "Palmistry", href: "/palmistry" },
@@ -184,7 +186,7 @@ export default function WebShell({
           display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
         }
         .mp-web .mp-top-row > nav {
-          display: flex; align-items: center; gap: 26px; margin-left: 14px; flex: 1;
+          display: flex; align-items: center; gap: clamp(14px, 1.6vw, 26px); margin-left: 14px; flex: 1;
         }
         .mp-web .mp-top-row a { white-space: nowrap; }
         @media (max-width: 1023px) {
