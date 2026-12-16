@@ -3,7 +3,8 @@
 /**
  * BottomNav — dark forest green constant navigation bar.
  *
- * 6 tabs: Home, Almanac, Chart, Tarot, Maps, Dolly.
+ * 6 tabs: Home, Almanac, Chart, Tarot, Connections, Dolly.
+ * Connections was labelled "Maps"; the route is still /maps so links keep working.
  * Background is ink (#14110E) in both day and night modes — it's a constant.
  * Active item in brass with brass icon, inactive in muted cream.
  *
@@ -34,7 +35,7 @@ const tabs: NavTab[] = [
   { name: "Almanac", href: "/almanac", glyph: "◇" },
   { name: "Chart", href: "/you", glyph: "◉" },
   { name: "Tarot", href: "/tarot", glyph: "✸" },
-  { name: "Maps", href: "/maps", glyph: "✦" },
+  { name: "Connections", href: "/maps", glyph: "✦" },
   { name: "Dolly", href: "/dolly", glyph: "✺" },
 ];
 

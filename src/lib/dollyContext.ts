@@ -62,6 +62,8 @@ export interface ChartContext {
   /** Exact Ascendant / MC. Needed because with whole-sign houses the house-1 cusp is 0° of the sign. */
   ascendant?: { sign: string; position: number } | null;
   midheaven?: { sign: string; position: number } | null;
+  /** Descendant, IC, Part of Fortune, Vertex and the four main asteroids (lib/dollyChart). */
+  extraPoints?: { name: string; sign: string; position: number; house: number | string | null; retrograde?: boolean }[];
   zodiacSystem?: string;
   ayanamsa?: string;
   houseSystem?: string;
@@ -186,7 +188,17 @@ export function buildChartSummary(chart: ChartContext, userName?: string): strin
     lines.push("\nSpecial points:");
     for (const sp of chart.specialPoints) {
       const house = sp.house && !unknownTime ? ` [HOUSE: ${ordinalHouse(sp.house)}]` : "";
-      lines.push(`- ${nodeLabel(sp.name, sys.zodiacSystem)}: ${expandSign(sp.sign)}${house}`);
+      const deg = Number.isFinite(sp.position) ? ` at ${Math.floor(sp.position)}°` : "";
+      lines.push(`- ${nodeLabel(sp.name, sys.zodiacSystem)}: ${expandSign(sp.sign)}${deg}${house}`);
+    }
+  }
+
+  if (chart.extraPoints?.length) {
+    lines.push("\nMore placements (the same ones the user sees on their chart page; Part of Fortune uses the day/night formula):");
+    for (const ep of chart.extraPoints) {
+      const house = ep.house != null && !unknownTime ? ` [HOUSE: ${ordinalHouse(ep.house)}]` : "";
+      const retro = ep.retrograde ? " (retrograde at birth)" : "";
+      lines.push(`- ${ep.name}: ${expandSign(ep.sign)} at ${Math.floor(ep.position)}°${house}${retro}`);
     }
   }
 

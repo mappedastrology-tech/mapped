@@ -30,6 +30,15 @@ const TIMEZONE_ZONES: TzZone[] = [
   { tz: "Pacific/Honolulu", latMin: 18, latMax: 23, lonMin: -161, lonMax: -154 },
   // Pacific (West Coast US/Canada)
   { tz: "America/Los_Angeles", latMin: 32, latMax: 60, lonMin: -130, lonMax: -115 },
+  // Arizona. The state does not use daylight saving time (America/Phoenix),
+  // except the Navajo Nation in its north-east corner, which does
+  // (America/Denver). Both boxes are rough, like the rest of this table: the
+  // real lookup (geo-tz, lib/astro/geoTimezone) draws the true borders,
+  // including the Hopi Reservation inside the Navajo Nation, which stays on
+  // Phoenix time. Without these, an Arizona summer birth with no resolved
+  // zone was estimated on Denver's daylight time, an hour off.
+  { tz: "America/Denver", latMin: 35.3, latMax: 37, lonMin: -111.4, lonMax: -109.05 },
+  { tz: "America/Phoenix", latMin: 31.3, latMax: 37, lonMin: -114.82, lonMax: -109.05 },
   // Mountain
   { tz: "America/Denver", latMin: 31, latMax: 60, lonMin: -115, lonMax: -102 },
   // Central US

@@ -80,9 +80,22 @@ interface House {
 interface ChartWheelProps {
   planets: Planet[];
   houses: House[];
+  /** Exact Ascendant / Midheaven (absolute degrees), when known. */
+  ascendant?: number | null;
+  midheaven?: number | null;
 }
 
-export default function ChartWheel({ planets, houses }: ChartWheelProps) {
+/**
+ * Whole-sign houses put every cusp at 0° of a sign, so house 1's cusp is NOT
+ * the Ascendant and house 10's is not the Midheaven (the MC can even fall in
+ * the 9th or 11th whole-sign house). Detected from the cusps themselves so the
+ * wheel is right whatever the caller knows about the house system.
+ */
+export function isWholeSignCusps(houses: { position: number }[]): boolean {
+  return houses.length === 12 && houses.every((h) => Math.abs(h.position) < 0.005);
+}
+
+export default function ChartWheel({ planets, houses, ascendant, midheaven }: ChartWheelProps) {
   // Guard against bad data — filter out any planets/houses with NaN positions
   const safePlanets = (planets || []).filter(p => p && typeof p.absPosition === "number" && isFinite(p.absPosition));
   const safeHouses = (houses || []).filter(h => h && typeof h.absPosition === "number" && isFinite(h.absPosition));
@@ -97,10 +110,22 @@ export default function ChartWheel({ planets, houses }: ChartWheelProps) {
   const innerR = 40;
   const glyphSize = 20;
 
-  const ascDeg = safeHouses[0]?.absPosition || 0;
+  const wholeSign = isWholeSignCusps(safeHouses);
+  const hasAsc = ascendant != null && isFinite(ascendant);
+  const hasMc = midheaven != null && isFinite(midheaven);
+  // Orient on the real Ascendant when it is known; on quadrant charts house 1's cusp IS the Ascendant.
+  const ascDeg = hasAsc ? (ascendant as number) : (safeHouses[0]?.absPosition || 0);
+  // Where the four angles are drawn. Quadrant charts: the 1st/4th/7th/10th cusps.
+  // Whole-sign charts: only the real degrees passed in — never a 0° cusp.
+  const axisDegs: { label: string; deg: number }[] = [];
+  const ascAt = wholeSign ? (hasAsc ? (ascendant as number) : null) : (safeHouses[0]?.absPosition ?? null);
+  const mcAt = wholeSign ? (hasMc ? (midheaven as number) : null) : (safeHouses[9]?.absPosition ?? null);
+  if (ascAt != null) axisDegs.push({ label: "ASC", deg: ascAt }, { label: "DSC", deg: (ascAt + 180) % 360 });
+  if (mcAt != null) axisDegs.push({ label: "MC", deg: mcAt }, { label: "IC", deg: (mcAt + 180) % 360 });
 
   function eclipticToAngle(deg: number): number {
-    return 180 - (deg - ascDeg);
+    // Counterclockwise from the Ascendant, so the Midheaven is at the top.
+    return 180 + (deg - ascDeg);
   }
 
   function polarToXY(angleDeg: number, r: number): [number, number] {
@@ -213,7 +238,7 @@ export default function ChartWheel({ planets, houses }: ChartWheelProps) {
             const angle = eclipticToAngle(house.absPosition);
             const [x1, y1] = polarToXY(angle, signR);
             const [x2, y2] = polarToXY(angle, innerR);
-            const isAxis = i === 0 || i === 3 || i === 6 || i === 9;
+            const isAxis = !wholeSign && (i === 0 || i === 3 || i === 6 || i === 9);
 
             // Roman numeral in middle of house
             const next = safeHouses[(i + 1) % safeHouses.length];
@@ -296,14 +321,16 @@ export default function ChartWheel({ planets, houses }: ChartWheelProps) {
           <circle cx={cx} cy={cy} r={innerR - 8} fill="none" stroke={ink} strokeWidth="0.4" opacity="0.12" />
           <circle cx={cx} cy={cy} r="3" fill={ink} opacity="0.15" />
 
+          {/* Whole-sign charts: gold axes at the real angles (cusps are sign boundaries) */}
+          {wholeSign && axisDegs.map(({ label, deg }) => {
+            const [x1, y1] = polarToXY(eclipticToAngle(deg), signR);
+            const [x2, y2] = polarToXY(eclipticToAngle(deg), innerR);
+            return <line key={`ax-${label}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={axisInk} strokeWidth="1.8" opacity="0.35" />;
+          })}
+
           {/* Axis labels */}
-          {[
-            { label: "ASC", idx: 0 },
-            { label: "DSC", idx: 6 },
-            { label: "MC", idx: 9 },
-            { label: "IC", idx: 3 },
-          ].filter(({ idx }) => safeHouses[idx]).map(({ label, idx }) => {
-            const angle = eclipticToAngle(safeHouses[idx].absPosition);
+          {safeHouses.length > 0 && axisDegs.map(({ label, deg }) => {
+            const angle = eclipticToAngle(deg);
             const [lx, ly] = polarToXY(angle, outerR + 12);
             return (
               <text key={label} x={lx} y={ly}

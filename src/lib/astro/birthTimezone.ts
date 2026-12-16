@@ -32,12 +32,24 @@
  *    coarse box table in ./timezone and mark the result `estimated`, so the UI
  *    tells the user rather than presenting it as their chart.
  *
+ * 6. TEXAS BEFORE 1967: America/Chicago's history is Chicago's. Where Chicago
+ *    kept local daylight time and Texas did not (1920–1941, 1946–Apr 1967),
+ *    a Texas birth is read on Central Standard Time (texasStandardTime.ts).
+ *    A manual offset still wins.
+ *
+ * 7. EVERYWHERE ELSE IN THE US BEFORE 1970: the same problem exists (each
+ *    zone's history is its reference city's), but there is no table of what
+ *    each town did. The offset is left as the zone gives it, and
+ *    localDaylightTime.ts decides when the chart page and onboarding should
+ *    say so and offer a one-tap switch to standard time.
+ *
  * Client-safe: no filesystem, no geo-tz. Runs in the browser, the native app
  * and the API routes identically.
  */
 
 import { BACKZONE } from "./tzBackzone";
 import { getTimezoneForCoords } from "./timezone";
+import { texasKeptStandardTime, TEXAS_STANDARD_OFFSET } from "./texasStandardTime";
 
 /** 1970-01-01T00:00Z in seconds — the end of the backzone table's authority. */
 const BACKZONE_CUTOFF = 0;
@@ -212,6 +224,8 @@ export interface BirthOffset {
   backzone: boolean;
   /** The local time was skipped ("gap") or repeated ("overlap") by a clock change. */
   ambiguity: null | { kind: "gap" | "overlap"; usedOffsetHours: number; otherOffsetHours: number };
+  /** A documented regional correction to the zone's history (see texasStandardTime.ts). */
+  regionalRule?: "texas-standard-time";
 }
 
 /**
@@ -241,6 +255,18 @@ export function resolveBirthOffset(
 
   const zone = spec?.kind === "iana" ? spec.zone : getTimezoneForCoords(lat, lon);
   const at = (u: number) => zoneStateAt(zone, u, lon);
+
+  // Texas did not keep Chicago's local daylight time before 1967 (rule 6).
+  if (texasKeptStandardTime(zone, lat, lon, wall)) {
+    return {
+      offsetHours: TEXAS_STANDARD_OFFSET / 3600,
+      zone: spec ? zone : null,
+      zoneUsed: zone,
+      source: spec ? "zone" : "estimated",
+      abbreviation: "CST", dst: false, lmt: false, backzone: false, ambiguity: null,
+      regionalRule: "texas-standard-time",
+    };
+  }
 
   // Every offset in force within a day either side is a candidate; a candidate
   // is valid if the instant it implies really does carry that offset.
@@ -324,6 +350,12 @@ export function localClock(iso: string, zone: string) {
     zone,
     abbreviation: (parts.timeZoneName as string | undefined) || null,
   };
+}
+
+/** One sentence explaining a regional correction, or null. */
+export function describeRegionalRule(r: BirthOffset): string | null {
+  if (r.regionalRule !== "texas-standard-time") return null;
+  return "Most of Texas did not use daylight saving time before 1967, so this uses Central Standard Time. If your birthplace did set its clocks ahead that year, set UTC-05:00 below.";
 }
 
 /** One sentence about a skipped or repeated clock hour, or null. */

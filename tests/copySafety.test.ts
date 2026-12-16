@@ -30,6 +30,8 @@ const FILES = [
   "src/lib/chartRuler.ts",
   "src/lib/rulers.ts",
   "src/lib/sabianSymbols.ts",
+  "src/lib/astro/extraPointText.ts",
+  "src/lib/emptyHouses.ts",
   "supabase/seed_life_markers.sql",
 ];
 
