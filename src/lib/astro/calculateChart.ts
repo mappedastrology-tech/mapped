@@ -4,7 +4,8 @@
  * Uses astronomy-engine (see ephemeris.ts) to calculate:
  * - All 10 main planets + Chiron, North Node, South Node, Lilith
  * - 12 house cusps — Placidus or whole-sign (see vedic/houses.ts)
- * - Ascendant, Midheaven, Vertex
+ * - Ascendant, Midheaven, Descendant, IC, Vertex, Part of Fortune
+ * - Ceres, Pallas, Juno, Vesta (1900–2100; kept out of aspects)
  * - Aspects between all planets
  * - Tropical or Sidereal (Vedic) zodiac. Sidereal positions subtract the
  *   ayanamsa for the BIRTH INSTANT (vedic/ayanamsa.ts), and sidereal charts
@@ -21,7 +22,7 @@ import {
   posToSign, findAspect,
 } from "./constants";
 import {
-  julday, getAllPlanetPositions, getSpecialPoints, getHouses,
+  julday, getAllPlanetPositions, getSpecialPoints, getHouses, getAsteroidPositions,
 } from "./ephemeris";
 import { resolveBirthOffset, type BirthOffset } from "./birthTimezone";
 import { ayanamsaDegrees, normalizeAyanamsa, type AyanamsaName } from "./vedic/ayanamsa";
@@ -172,15 +173,66 @@ export function calculateChart(data: ChartInput) {
     midheaven = { sign: info.sign, signNum: info.signNum, position: info.position, absPosition: info.absPosition };
   }
 
+  // --- Descendant and IC --- Always exactly opposite the Ascendant and the
+  // Midheaven. Emitted as their own fields so every screen shows the same
+  // degree rather than each one working it out.
+  const opposite = (pt: { absPosition: number } | null) => {
+    if (!pt) return null;
+    const info = posToSign((pt.absPosition + 180) % 360);
+    return { sign: info.sign, signNum: info.signNum, position: info.position, absPosition: info.absPosition };
+  };
+  const descendant = opposite(ascendant);
+  const ic = opposite(midheaven);
+
   // --- Vertex (fated point) ---
   // Kept as a top-level field rather than a specialPoint so it powers synastry's
   // fated marks without leaking into the natal placement list / chart analysis.
   // Requires an accurate birth time, so it's omitted for unknown-time charts.
-  let vertex: { sign: string; signNum: number; position: number; absPosition: number } | null = null;
+  let vertex: { sign: string; signNum: number; position: number; absPosition: number; house: number } | null = null;
   if (!data.unknownTime) {
     const vInfo = posToSign(toZodiac(houseData.vertex));
-    vertex = { sign: vInfo.sign, signNum: vInfo.signNum, position: vInfo.position, absPosition: vInfo.absPosition };
+    vertex = {
+      sign: vInfo.sign, signNum: vInfo.signNum, position: vInfo.position, absPosition: vInfo.absPosition,
+      house: houseSystem === "whole_sign" ? wholeSignHouse(vInfo.absPosition, ascLon) : assignHouseFromCusps(vInfo.absPosition, houses),
+    };
   }
+
+  // --- Part of Fortune --- A calculated point, not a body. Day/night
+  // formula (the traditional one, and the same sect rule chartAnalysis uses:
+  // the Sun in houses 7–12 is above the horizon): day = Asc + Moon − Sun,
+  // night = Asc + Sun − Moon. Needs the birth time, like the Ascendant.
+  let partOfFortune: { sign: string; signNum: number; position: number; absPosition: number; house: number | null; isDayChart: boolean } | null = null;
+  if (ascendant && planets[0]?.house != null) {
+    const sun = planetLons[0];
+    const moon = planetLons[1];
+    const isDayChart = planets[0].house >= 7 && planets[0].house <= 12;
+    const lon = (((ascLon + (isDayChart ? moon - sun : sun - moon)) % 360) + 360) % 360;
+    const info = posToSign(lon);
+    partOfFortune = {
+      sign: info.sign, signNum: info.signNum, position: info.position, absPosition: info.absPosition,
+      house: houseSystem === "whole_sign" ? wholeSignHouse(info.absPosition, ascLon) : assignHouseFromCusps(info.absPosition, houses),
+      isDayChart,
+    };
+  }
+
+  // --- Asteroids --- Ceres, Pallas, Juno, Vesta. Shown as placements but
+  // kept out of the aspect list and chart analysis, like the Vertex.
+  const asteroids = getAsteroidPositions(jd).map((a) => {
+    const info = posToSign(toZodiac(a.longitude));
+    return {
+      name: a.name,
+      sign: info.sign,
+      signNum: info.signNum,
+      position: info.position,
+      absPosition: info.absPosition,
+      house: data.unknownTime
+        ? null
+        : houseSystem === "whole_sign"
+          ? wholeSignHouse(info.absPosition, ascLon)
+          : assignHouseFromCusps(info.absPosition, houses),
+      retrograde: a.retrograde,
+    };
+  });
 
   // --- Aspects ---
   // The South Node is always exactly opposite the North Node: its aspects are
@@ -255,7 +307,11 @@ export function calculateChart(data: ChartInput) {
     specialPoints,
     ascendant,
     midheaven,
+    descendant,
+    ic,
     vertex,
+    partOfFortune,
+    asteroids,
     // House cusps are time-dependent — emit none for unknown-time charts so no
     // consumer can render/interpret an assumed-noon house wheel as real.
     houses: data.unknownTime ? [] : houses,
