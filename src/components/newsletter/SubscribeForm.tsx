@@ -55,9 +55,9 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
   if (state.kind === "done") {
     return (
       <div className={wrap} style={wrapStyle} role="status">
-        <p className="text-[26px] leading-tight" style={{ fontFamily: "var(--font-display)" }}>Check your email.</p>
+        <p className="text-[26px] leading-tight" style={{ fontFamily: "var(--font-display)" }}>You&rsquo;re on the list.</p>
         <p className="mt-2 text-[15px]" style={{ color: c.muted }}>
-          We sent a link to {email}. Open it to confirm, and your first week ahead arrives on Sunday morning.
+          We&rsquo;ll email {email} a link to confirm before your first Sunday email. Open it, and the week ahead starts arriving.
         </p>
       </div>
     );
