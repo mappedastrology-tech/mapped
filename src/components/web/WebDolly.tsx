@@ -482,7 +482,7 @@ export default function WebDolly() {
               <span
                 aria-label="Dolly is an AI assistant"
                 style={{
-                  fontFamily: "var(--font-ui)", fontSize: 9.5, fontWeight: 700,
+                  fontFamily: "var(--font-ui)", fontSize: 11.5, fontWeight: 700,
                   letterSpacing: "0.12em", padding: "2px 6px", borderRadius: 4,
                   background: "var(--soft)", color: "var(--fg2)", border: "1px solid var(--hair)",
                 }}
@@ -490,7 +490,7 @@ export default function WebDolly() {
                 AI
               </span>
             </div>
-            <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, color: "var(--faint)" }}>{knows}</span>
+            <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--faint)" }}>{knows}</span>
           </div>
 
           {/*
@@ -519,7 +519,7 @@ export default function WebDolly() {
                     <p
                       role="status"
                       style={{
-                        textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 13,
+                        textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 14,
                         lineHeight: 1.6, color: "var(--fg2)", background: "var(--card2)",
                         border: "1px solid var(--hair)", borderRadius: 14, padding: "12px 16px", margin: 0,
                       }}
@@ -579,7 +579,7 @@ export default function WebDolly() {
                     {!!meta?.tags.length && (
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginBottom: 11 }}>
                         {meta.tags.map((tag) => (
-                          <span key={tag.label} style={{ padding: "4px 10px", borderRadius: 99, fontSize: 11, fontWeight: 500, background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--fg2)" }}>
+                          <span key={tag.label} style={{ padding: "4px 10px", borderRadius: 99, fontSize: 12, fontWeight: 500, background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--fg2)" }}>
                             {tag.label}
                           </span>
                         ))}
@@ -624,7 +624,7 @@ export default function WebDolly() {
           {/* suggestions */}
           <div style={{ padding: "4px 20px 14px", display: "flex", flexWrap: "wrap", gap: 8 }}>
             {STARTER_PROMPTS.map((x) => (
-              <button key={x.text} onClick={() => sendMsg(x.text)} className="mp-chip2" style={{ fontFamily: "var(--wbody)", fontSize: 12.5, fontWeight: 500, padding: "8px 14px", borderRadius: 999, cursor: "pointer", background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--fg2)" }}>{x.text}</button>
+              <button key={x.text} onClick={() => sendMsg(x.text)} className="mp-chip2" style={{ fontFamily: "var(--wbody)", fontSize: 13.5, fontWeight: 500, padding: "8px 14px", borderRadius: 999, cursor: "pointer", background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--fg2)" }}>{x.text}</button>
             ))}
           </div>
 
@@ -632,7 +632,7 @@ export default function WebDolly() {
               dialog, a downloads shelf — and on some devices cannot happen at
               all; a button that spins and settles says nothing either way. */}
           {transcriptNote && (
-            <div role="status" style={{ padding: "8px 20px 0", textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--muted)" }}>
+            <div role="status" style={{ padding: "8px 20px 0", textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--muted)" }}>
               {transcriptNote}
             </div>
           )}
@@ -696,7 +696,7 @@ export default function WebDolly() {
             </button>
           </div>
         </div>
-        <p style={{ textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 12, lineHeight: 1.6, color: "var(--faint)", margin: "16px auto 0", maxWidth: 540 }}>
+        <p style={{ textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 13, lineHeight: 1.6, color: "var(--faint)", margin: "16px auto 0", maxWidth: 540 }}>
           Dolly is an AI, not a person. She reads your real birth chart when you&rsquo;re signed in &mdash; the more complete your chart, the more specific her answers.
         </p>
 

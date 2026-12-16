@@ -1337,9 +1337,17 @@ input, select, textarea {
    persist it to localStorage['mapped:web-theme'].
    ═══════════════════════════════════════════════════════════════════════════ */
 .mp-web {
-  --deco: 'Bodoni Moda', Georgia, serif;
+  /* Headlines and titles: Instrument Serif, as the agreed type system says
+     (Nov 30 2026). The desktop shell was still setting every heading and card
+     title in Bodoni Moda, whose hairline strokes break up on a laptop screen
+     and made the pages read as faint. Bodoni stays for the wordmark only.
+     Instrument Serif has one weight, so the browser must not fake bold. */
+  --deco: 'Instrument Serif', Georgia, serif;
+  --wordmark: 'Bodoni Moda', Georgia, serif;
   --wbody: 'DM Sans', system-ui, sans-serif;
+  /* Le Jour Script is for a person's name only. */
   --script: 'Le Jour Script', cursive;
+  font-synthesis-weight: none;
 }
 /* .mp-night: the plum panels (Today/Almanac heroes, the Journal prompt, the
    Tarot table, the Library game, the Maps sky, the landing's dashboard and CTA)
@@ -1351,7 +1359,9 @@ input, select, textarea {
    same on either page. */
 .mp-web[data-theme="night"], .mp-web .mp-night {
   --bg:#100D0A; --bg2:#17130F; --topbar:rgba(20,17,14,0.82); --card:#1A1612; --card2:#14110E;
-  --fg:#e8dfc4; --fg2:#c4b8a0; --muted:#988b78;
+  /* --muted was #988b78 (5.4:1 on --card): it carries most card and caption
+     text, which read as grey haze on a laptop. Now #ab9f8a, 6.8:1. */
+  --fg:#e8dfc4; --fg2:#c4b8a0; --muted:#ab9f8a;
   /* --faint was #7a6f5c: 4.04:1 on --bg and 3.79:1 on --card, below AA for
      the small text it is used for (footer links, the uppercase eyebrow
      labels, the disclaimer under Dolly's composer). Now 5.07 / 4.75. */
@@ -1373,8 +1383,9 @@ input, select, textarea {
   /* --brass was #9a7322: 4.09:1 on --card, 3.50 on --bg, 3.31 on --bg2, and
      the cream label on a brass button 3.78. It carries every eyebrow label,
      every "Open … →" link and the primary buttons in day. Now 5.63 / 4.82 /
-     4.56, button label 5.21. --brass-hi is the hover state, kept darker. */
-  --brass:#7f5e19; --brass-hi:#6b4e12; --terra:#a4502f; --go:#34467A;
+     4.56, button label 5.21. --brass-hi is the hover state, kept darker.
+     --terra was #a4502f: 4.26:1 on --bg2 (Dec 2026 pass). Now 4.91 / 5.19. */
+  --brass:#7f5e19; --brass-hi:#6b4e12; --terra:#98472a; --go:#34467A;
   --hair:rgba(150,115,55,0.24); --line:rgba(80,60,30,0.10); --soft:rgba(80,60,30,0.035);
   --felt:url('/backgrounds/parchment-bg.webp'); --felt-op:0.55; --hero-plum:#24304A;
   --btn-ink:#f7efdc; --shadow:rgba(120,90,40,0.14); --bubble-you:#efe1c4;
@@ -1587,3 +1598,21 @@ input, select, textarea {
 .mp-web main.lib-felt { min-height: 0; border-radius: 22px; margin-top: 18px; }
 .mp-web .lib-felt .max-w-lg { max-width: 40rem; }
 
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESKTOP READING FLOOR (Dec 2026 accessibility pass)
+   The "fill-in" desktop pages (Your chart, Numerology, Human Design,
+   Palmistry, Rituals, Profile, Learn) wrap the phone screens inside the web
+   shell. Their type was sized for a phone held a foot away — 8–11px labels and
+   12–13px body — and on a laptop screen at arm's length it read as faint grey
+   specks. Inside .mp-web only (so phones and the native apps are unchanged),
+   every small size steps up by one or two pixels. Line heights in Tailwind v4
+   are ratios, so they follow.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.mp-web .text-\[8px\], .mp-web .text-\[8\.5px\] { font-size: 10.5px; }
+.mp-web .text-\[9px\], .mp-web .text-\[9\.5px\] { font-size: 11.5px; }
+.mp-web .text-\[10px\], .mp-web .text-\[10\.5px\] { font-size: 12px; }
+.mp-web .text-\[11px\], .mp-web .text-\[11\.5px\], .mp-web .text-xs { font-size: 12.5px; }
+.mp-web .text-\[12px\], .mp-web .text-\[12\.5px\] { font-size: 13.5px; }
+.mp-web .text-\[13px\], .mp-web .text-\[13\.5px\] { font-size: 14.5px; }
+.mp-web .text-sm { font-size: 15px; }

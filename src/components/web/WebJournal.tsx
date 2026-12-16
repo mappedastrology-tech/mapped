@@ -117,7 +117,7 @@ export default function WebJournal() {
     <WebShell current="journal" theme={theme} onToggleTheme={toggle} footerTagline="Your words, kept in rhythm with the sky.">
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "52px 32px 20px" }}>
         <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 40px" }}>
-          <p style={{ fontFamily: "var(--script)", fontSize: 34, color: "var(--brass)", margin: "0 0 4px" }}>your inner weather</p>
+          <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, color: "var(--brass)", margin: "0 0 4px" }}>your inner weather</p>
           <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 54, lineHeight: 1.05, margin: "0 0 14px", color: "var(--fg)" }}>The Journal</h1>
           <p style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>A private record kept in rhythm with the sky. Today&rsquo;s prompt is timed to the Moon — write freely, and your words are saved right here.</p>
         </div>
@@ -129,7 +129,7 @@ export default function WebJournal() {
             <div className="mp-night" style={{ position: "relative", overflow: "hidden", borderRadius: 22, border: "1px solid var(--hair)", background: "linear-gradient(165deg, #24304A, var(--card))", boxShadow: "0 12px 40px var(--shadow)", padding: "30px 32px 28px" }}>
               <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
               <div style={{ position: "relative" }}>
-                <p style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", margin: "0 0 12px" }}>{sky ? `Today’s prompt · Moon in ${sky.moonSign}` : "Today’s prompt"}</p>
+                <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", margin: "0 0 12px" }}>{sky ? `Today’s prompt · Moon in ${sky.moonSign}` : "Today’s prompt"}</p>
                 <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, lineHeight: 1.4, color: "#f3ecd8", margin: "0 0 22px", textWrap: "pretty" }}>“{dailyPrompt}”</p>
                 <textarea
                   className="mp-ta"
@@ -139,7 +139,7 @@ export default function WebJournal() {
                   style={{ width: "100%", minHeight: 170, resize: "vertical", background: "rgba(0,0,0,0.28)", border: "1px solid var(--hair)", borderRadius: 14, padding: "16px 18px", color: "var(--fg)", fontFamily: "var(--wbody)", fontSize: 15.5, lineHeight: 1.75 }}
                 />
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, marginTop: 14 }}>
-                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "rgba(240,231,208,0.55)" }}>{wordCount} words · draft saved on this device</span>
+                  <span style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: "rgba(240,231,208,0.72)" }}>{wordCount} words · draft saved on this device</span>
                   <button onClick={saveEntry} style={{ fontFamily: "var(--wbody)", fontSize: 14, fontWeight: 700, padding: "12px 26px", borderRadius: 999, cursor: "pointer", background: "var(--brass)", color: "var(--btn-ink)", border: "none" }}>Save entry</button>
                 </div>
               </div>
@@ -162,10 +162,10 @@ export default function WebJournal() {
                       <div style={{ display: "flex", alignItems: "center", gap: 11, marginBottom: 12 }}>
                         <span style={{ width: 38, textAlign: "center", flex: "0 0 auto" }}>
                           <span style={{ display: "block", fontFamily: "var(--deco)", fontSize: 20, fontWeight: 600, lineHeight: 1, color: "var(--brass)" }}>{e.day}</span>
-                          <span style={{ display: "block", fontFamily: "var(--font-ui)", fontSize: 9, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--faint)" }}>{e.mon}</span>
+                          <span style={{ display: "block", fontFamily: "var(--font-ui)", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--faint)" }}>{e.mon}</span>
                         </span>
-                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", padding: "4px 10px", borderRadius: 999, background: ts[0], color: ts[1] }}>{e.tag}</span>
-                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--faint)", marginLeft: "auto" }}>{e.moon}</span>
+                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", padding: "4px 10px", borderRadius: 999, background: ts[0], color: ts[1] }}>{e.tag}</span>
+                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: "var(--faint)", marginLeft: "auto" }}>{e.moon}</span>
                       </div>
                       <p style={{ fontSize: 15, lineHeight: 1.8, color: "var(--fg2)", margin: 0, textWrap: "pretty" }}>{e.text}</p>
                     </div>
@@ -179,16 +179,16 @@ export default function WebJournal() {
           <aside style={{ display: "flex", flexDirection: "column", gap: 20, position: "sticky", top: 96 }}>
             <div style={{ padding: 24, borderRadius: 18, background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 16px var(--shadow)", textAlign: "center" }}>
               <p style={{ fontFamily: "var(--deco)", fontSize: 48, fontWeight: 600, lineHeight: 1, color: "var(--brass)", margin: 0 }}>{daysThisMonth}</p>
-              <p style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--faint)", margin: "6px 0 0" }}>{daysThisMonth === 1 ? "day" : "days"} written this month</p>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--faint)", margin: "6px 0 0" }}>{daysThisMonth === 1 ? "day" : "days"} written this month</p>
               <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
                 <ActivityCalendar active={journal.activeDays} dot={11} gap={6} label={`Written on ${daysThisMonth} ${daysThisMonth === 1 ? "day" : "days"} this month`} />
               </div>
             </div>
             <div style={{ padding: 24, borderRadius: 18, background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 16px var(--shadow)" }}>
-              <p style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 14px" }}>Prompt library</p>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 14px" }}>Prompt library</p>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {PROMPTS.map((p, i) => (
-                  <p key={i} style={{ fontSize: 13.5, lineHeight: 1.5, color: "var(--fg2)", margin: 0, paddingBottom: 10, borderBottom: "0.5px solid var(--line)", textWrap: "pretty" }}>{p}</p>
+                  <p key={i} style={{ fontSize: 14.5, lineHeight: 1.5, color: "var(--fg2)", margin: 0, paddingBottom: 10, borderBottom: "0.5px solid var(--line)", textWrap: "pretty" }}>{p}</p>
                 ))}
               </div>
             </div>

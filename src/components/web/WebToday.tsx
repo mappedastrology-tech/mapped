@@ -78,18 +78,18 @@ function BodyNode({ parts }: { parts: BodyPart[] }) {
       {parts.map((p, i) => {
         switch (p.kind) {
           case "text":
-            return <p key={i} style={{ fontSize: 13, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>{p.text}</p>;
+            return <p key={i} style={{ fontSize: 14, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>{p.text}</p>;
           case "chips":
             return (
               <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {p.chips.map((c, j) => <span key={j} style={{ fontFamily: "var(--font-ui)", fontSize: 11, fontWeight: 600, padding: "5px 10px", borderRadius: 8, background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--muted)" }}>{c}</span>)}
+                {p.chips.map((c, j) => <span key={j} style={{ fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 600, padding: "5px 10px", borderRadius: 8, background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--muted)" }}>{c}</span>)}
               </div>
             );
           case "rows":
             return (
               <div key={i} style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                 {p.rows.map((r, j) => (
-                  <div key={j} style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--font-ui)", fontSize: 12.5, borderBottom: "0.5px solid var(--line)", paddingBottom: 6 }}>
+                  <div key={j} style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--font-ui)", fontSize: 13.5, borderBottom: "0.5px solid var(--line)", paddingBottom: 6 }}>
                     <span style={{ color: "var(--muted)" }}>{r[0]}</span><span style={{ color: "var(--fg)", fontWeight: 600 }}>{r[1]}</span>
                   </div>
                 ))}
@@ -101,7 +101,7 @@ function BodyNode({ parts }: { parts: BodyPart[] }) {
                 <img src={p.src} alt={p.name} style={{ height: 92, borderRadius: 7, border: "1px solid rgba(201,169,97,0.3)", boxShadow: "0 8px 20px rgba(0,0,0,0.45)" }} />
                 <div>
                   <p style={{ fontFamily: "var(--deco)", fontSize: 20, fontWeight: 600, color: "var(--fg)", margin: "0 0 3px" }}>{p.name}</p>
-                  <p style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--brass)", margin: 0 }}>{p.kw}</p>
+                  <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--brass)", margin: 0 }}>{p.kw}</p>
                 </div>
               </div>
             );
@@ -111,11 +111,11 @@ function BodyNode({ parts }: { parts: BodyPart[] }) {
             return (
               <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 2 }}>
                 <span style={{ fontFamily: "var(--deco)", fontSize: 40, fontWeight: 600, color: "var(--brass)", lineHeight: 1 }}>{p.big}</span>
-                <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--muted)" }}>of a 9-day cycle</span>
+                <span style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: "var(--muted)" }}>of a 9-day cycle</span>
               </div>
             );
           case "tag2":
-            return <span key={i} style={{ alignSelf: "flex-start", fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", padding: "5px 11px", borderRadius: 999, background: "color-mix(in srgb, var(--go) 14%, transparent)", color: "var(--go)" }}>{p.tag2}</span>;
+            return <span key={i} style={{ alignSelf: "flex-start", fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", padding: "5px 11px", borderRadius: 999, background: "color-mix(in srgb, var(--go) 14%, transparent)", color: "var(--go)" }}>{p.tag2}</span>;
         }
       })}
     </div>
@@ -155,6 +155,21 @@ export default function WebToday() {
   }, []);
 
   const save = (o: Key[]) => { try { localStorage.setItem("mapped:web-daily", JSON.stringify(o)); } catch { /* ignore */ } };
+  // Keyboard and single-click way to rearrange, beside dragging: the ⠿ handle
+  // is a button. Arrow keys move a card one place; a click moves it one place
+  // later (from the last place it wraps to the first).
+  const moveBy = (key: Key, delta: number, wrap = false) => {
+    setOrder((prev) => {
+      const from = prev.indexOf(key);
+      let to = from + delta;
+      if (wrap) to = (to + prev.length) % prev.length;
+      if (from === -1 || to < 0 || to >= prev.length || to === from) return prev;
+      const next = prev.slice();
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      save(next);
+      return next;
+    });
+  };
   const reorderTo = (target: Key) => {
     setOrder((prev) => {
       if (!dragKey || dragKey === target) return prev;
@@ -266,17 +281,19 @@ export default function WebToday() {
         {/* greeting */}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 20, flexWrap: "wrap", marginBottom: 26 }}>
           <div>
-            <p style={{ fontFamily: "var(--script)", fontSize: 32, color: "var(--brass)", margin: "0 0 2px" }}>{greeting}{chart.status !== "loading" && chart.firstName ? `, ${chart.firstName}` : ""}</p>
+            {/* Le Jour Script is for a person's name only, so the greeting is the
+                headline serif and just the name is in script. */}
+            <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, color: "var(--brass)", margin: "0 0 2px" }}>{greeting}{chart.status !== "loading" && chart.firstName ? <>, <span style={{ fontFamily: "var(--script)", fontStyle: "normal", fontSize: 32 }}>{chart.firstName}</span></> : ""}</p>
             <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 44, lineHeight: 1, margin: 0, color: "var(--fg)" }}>{dateLabel || " "}</h1>
             {/* Trial days left, or the plain end-of-trial state. */}
             <TrialNote className="mt-2" />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--muted)", display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--muted)", display: "flex", alignItems: "center", gap: 8 }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01" /></svg>
               drag any card to rearrange your view
             </span>
-            <button onClick={resetDash} style={{ fontFamily: "var(--wbody)", fontSize: 12.5, fontWeight: 600, padding: "9px 17px", borderRadius: 999, cursor: "pointer", background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--fg)" }}>Reset layout</button>
+            <button onClick={resetDash} style={{ fontFamily: "var(--wbody)", fontSize: 13.5, fontWeight: 600, padding: "9px 17px", borderRadius: 999, cursor: "pointer", background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--fg)" }}>Reset layout</button>
           </div>
         </div>
 
@@ -292,11 +309,11 @@ export default function WebToday() {
             {bannerMoon && <img src={bannerMoon} alt={sky?.moonLabel ?? "Moon"} style={{ position: "relative", width: 92, height: 92, objectFit: "contain", filter: "drop-shadow(0 8px 20px rgba(0,0,0,0.5))", animation: "mp-floaty 8s ease-in-out infinite" }} />}
           </div>
           <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
-            <p style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "#d8c285", margin: "0 0 5px" }}>{bannerEyebrow}</p>
+            <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "#d8c285", margin: "0 0 5px" }}>{bannerEyebrow}</p>
             <p style={{ fontFamily: "var(--deco)", fontSize: 22, fontWeight: 500, color: "#f3ecd8", margin: "0 0 4px" }}>{bannerTitle}</p>
-            <p style={{ fontSize: 13.5, lineHeight: 1.55, color: "#cdc1a8", margin: 0, maxWidth: 640 }}>{bannerBody}</p>
+            <p style={{ fontSize: 14.5, lineHeight: 1.55, color: "#cdc1a8", margin: 0, maxWidth: 640 }}>{bannerBody}</p>
           </div>
-          <Link href="/almanac" style={{ position: "relative", flex: "0 0 auto", fontSize: 13, fontWeight: 700, padding: "11px 20px", borderRadius: 999, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#f3ecd8" }}>Full almanac →</Link>
+          <Link href="/almanac" style={{ position: "relative", flex: "0 0 auto", fontSize: 14, fontWeight: 700, padding: "11px 20px", borderRadius: 999, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#f3ecd8" }}>Full almanac →</Link>
         </div>
 
         {/* widget grid */}
@@ -319,13 +336,22 @@ export default function WebToday() {
                 <div style={{ display: "flex", alignItems: "center", gap: 11, marginBottom: 14 }}>
                   <span style={{ width: 40, height: 40, flex: "0 0 auto", borderRadius: 11, background: "color-mix(in srgb, var(--brass) 15%, transparent)", border: "1px solid var(--hair)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--brass)", fontSize: 19 }}>{w.glyph + VS}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontFamily: "var(--font-ui)", fontSize: 9.5, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 2px" }}>{w.tag}</p>
+                    <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 2px" }}>{w.tag}</p>
                     <p style={{ fontFamily: "var(--deco)", fontSize: 19, fontWeight: 600, color: "var(--fg)", margin: 0, lineHeight: 1.1 }}>{cardTitle(key)}</p>
                   </div>
-                  <span style={{ color: "var(--faint)", fontSize: 17, lineHeight: 1 }}>⠿</span>
+                  <button
+                    type="button"
+                    aria-label={`Move ${cardTitle(key)}. Arrow keys move it; a click moves it one place later.`}
+                    onClick={() => moveBy(key, 1, true)}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); moveBy(key, -1); }
+                      else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); moveBy(key, 1); }
+                    }}
+                    style={{ color: "var(--faint)", fontSize: 17, lineHeight: 1, background: "none", border: "none", padding: 4, margin: -4, cursor: "pointer", fontFamily: "inherit" }}
+                  >⠿</button>
                 </div>
                 <BodyNode parts={liveBody(key)} />
-                <Link href={cardLink(key).href} style={{ marginTop: "auto", paddingTop: 14, fontFamily: "var(--font-ui)", fontSize: 12.5, fontWeight: 700, color: "var(--brass)" }}>{cardLink(key).cta} →</Link>
+                <Link href={cardLink(key).href} style={{ marginTop: "auto", paddingTop: 14, fontFamily: "var(--font-ui)", fontSize: 13.5, fontWeight: 700, color: "var(--brass)" }}>{cardLink(key).cta} →</Link>
               </div>
             );
           })}
