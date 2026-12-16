@@ -19,6 +19,8 @@ import ChartWheelStar from "@/components/ChartWheelStar";
 import SignPlate from "@/components/SignPlate";
 // Interpretations removed — Big 3 section no longer shown
 import PlacementAccordion from "@/components/PlacementAccordion";
+import ExtraPlacementCard, { degreeAndHouse, type ExtraPointKey } from "@/components/ExtraPlacementCard";
+import { degreeInSign } from "@/lib/astro/degrees";
 import InfoTip from "@/components/InfoTip";
 import ShareCard from "@/components/ShareCard";
 import { getGlossaryEntry } from "@/lib/glossary";
@@ -44,7 +46,6 @@ import BirthTimezoneLine from "@/components/BirthTimezoneLine";
 import LocalDaylightNote from "@/components/LocalDaylightNote";
 import { localDaylightNote } from "@/lib/astro/localDaylightTime";
 import { useTheme } from "@/components/ThemeProvider";
-import { degreeInSign } from "@/lib/astro/degrees";
 
 interface Planet {
   name: string;
@@ -110,6 +111,13 @@ interface ChartData {
     position: number;
     absPosition: number;
   } | null;
+  /** Exactly opposite the Ascendant and the Midheaven (time-dependent). */
+  descendant?: { sign: string; signNum: number; position: number; absPosition: number } | null;
+  ic?: { sign: string; signNum: number; position: number; absPosition: number } | null;
+  vertex?: { sign: string; signNum: number; position: number; absPosition: number; house?: number | null } | null;
+  partOfFortune?: { sign: string; signNum: number; position: number; absPosition: number; house: number | null; isDayChart: boolean } | null;
+  /** Ceres, Pallas, Juno, Vesta (1900–2100). */
+  asteroids?: Array<{ name: string; sign: string; signNum: number; position: number; absPosition: number; house: number | null; retrograde: boolean }>;
   /** Exact Ascendant (with whole-sign houses, house 1 starts at 0° of the sign instead). */
   ascendant?: { sign: string; signNum: number; position: number; absPosition: number } | null;
   /** Zodiac / ayanamsa / houses / nodes the positions are in. */
@@ -122,6 +130,11 @@ const PLANET_SYMBOLS: Record<string, string> = {
   Sun: "\u2609", Moon: "\u263D", Mercury: "\u263F", Venus: "\u2640",
   Mars: "\u2642", Jupiter: "\u2643", Saturn: "\u2644", Uranus: "\u2645",
   Neptune: "\u2646", Pluto: "\u2647",
+};
+
+// U+FE0E asks for the text glyph, not an emoji, where a font has both.
+const ASTEROID_SYMBOLS: Record<string, string> = {
+  Ceres: "\u26B3\uFE0E", Pallas: "\u26B4\uFE0E", Juno: "\u26B5\uFE0E", Vesta: "\u26B6\uFE0E",
 };
 
 const MC_DESCRIPTIONS: Record<string, { summary: string; career: string; shadow: string; advice: string }> = {
@@ -1270,6 +1283,11 @@ export default function YouTab() {
               specialPoints: recalc.specialPoints || [],
               midheaven: recalc.midheaven || null,
               ascendant: recalc.ascendant || null,
+              descendant: recalc.descendant || null,
+              ic: recalc.ic || null,
+              vertex: recalc.vertex || null,
+              partOfFortune: recalc.partOfFortune || null,
+              asteroids: recalc.asteroids || [],
               system,
               vedic: recalc.vedic || null,
             });
@@ -1382,6 +1400,11 @@ export default function YouTab() {
       specialPoints: r.specialPoints || [],
       midheaven: r.midheaven || null,
       ascendant: r.ascendant || null,
+      descendant: r.descendant || null,
+      ic: r.ic || null,
+      vertex: r.vertex || null,
+      partOfFortune: r.partOfFortune || null,
+      asteroids: r.asteroids || [],
       vedic: r.vedic || null,
     };
   }
@@ -1990,9 +2013,14 @@ export default function YouTab() {
                 <span className="placement-card-text text-sm font-medium">Rising Sign</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className={`text-sm font-medium ${elementColor(effectiveBigThree.rising)}`}>
-                  {SIGN_NAMES[effectiveBigThree.rising] || effectiveBigThree.rising}
-                </span>
+                <div className="text-right">
+                  <span className={`text-sm font-medium ${elementColor(effectiveBigThree.rising)}`}>
+                    {SIGN_NAMES[effectiveBigThree.rising] || effectiveBigThree.rising}
+                  </span>
+                  {chartData.ascendant && chartData.ascendant.sign === effectiveBigThree.rising && (
+                    <span className="placement-card-text-secondary text-xs ml-2">{degreeInSign(chartData.ascendant.position)}&deg;</span>
+                  )}
+                </div>
                 <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_Rising" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
@@ -2041,6 +2069,16 @@ export default function YouTab() {
           </div>
         )}
 
+        {/* ═══ DESCENDANT (opposite the Ascendant) ═══ */}
+        {!unknownTime && chartData.descendant && (
+          <ExtraPlacementCard
+            pointKey="Descendant" title="Descendant" symbol="DSC"
+            sign={chartData.descendant.sign} position={chartData.descendant.position}
+            isOpen={openPlanet === "_Descendant"}
+            onToggle={() => setOpenPlanet(openPlanet === "_Descendant" ? null : "_Descendant")}
+          />
+        )}
+
         {/* ═══ MIDHEAVEN ═══ */}
         {!unknownTime && midheaven && (
           <div className="placement-card transition-colors duration-200">
@@ -2053,9 +2091,12 @@ export default function YouTab() {
                 <span className="placement-card-text text-sm font-medium">Midheaven</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className={`text-sm font-medium ${elementColor(midheaven.sign)}`}>
-                  {SIGN_NAMES[midheaven.sign] || midheaven.sign}
-                </span>
+                <div className="text-right">
+                  <span className={`text-sm font-medium ${elementColor(midheaven.sign)}`}>
+                    {SIGN_NAMES[midheaven.sign] || midheaven.sign}
+                  </span>
+                  <span className="placement-card-text-secondary text-xs ml-2">{degreeInSign(midheaven.position)}&deg;</span>
+                </div>
                 <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_MC" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
@@ -2100,6 +2141,16 @@ export default function YouTab() {
           </div>
         )}
 
+        {/* ═══ IC (opposite the Midheaven) ═══ */}
+        {!unknownTime && chartData.ic && (
+          <ExtraPlacementCard
+            pointKey="IC" title="IC" symbol="IC"
+            sign={chartData.ic.sign} position={chartData.ic.position}
+            isOpen={openPlanet === "_IC"}
+            onToggle={() => setOpenPlanet(openPlanet === "_IC" ? null : "_IC")}
+          />
+        )}
+
         {/* ═══ CHIRON ═══ */}
         {(() => {
           const chiron = specialPoints.find((p) => p.name === "Chiron");
@@ -2120,8 +2171,7 @@ export default function YouTab() {
                       {SIGN_NAMES[chiron.sign] || chiron.sign}
                     </span>
                     <span className="placement-card-text-secondary text-xs ml-2">
-                      {degreeInSign(chiron.position)}&deg;
-                      {chiron.house && ` · ${ORDINAL[houseToNum(chiron.house) || 0] || ""} House`}
+                      {degreeAndHouse(chiron.position, houseToNum(chiron.house))}
                     </span>
                   </div>
                   <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_Chiron" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -2195,13 +2245,17 @@ export default function YouTab() {
                   <span className="placement-card-text text-sm font-medium">Nodal Axis</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`text-sm font-medium ${elementColor(northNode.sign)}`}>
-                    {SIGN_NAMES[northNode.sign] || northNode.sign}
-                  </span>
-                  <span className="placement-card-text-secondary text-xs mx-1">/</span>
-                  <span className={`text-sm font-medium ${elementColor(southNode?.sign || "")}`}>
-                    {southNode ? SIGN_NAMES[southNode.sign] || southNode.sign : ""}
-                  </span>
+                  <div className="text-right">
+                    <span className={`text-sm font-medium ${elementColor(northNode.sign)}`}>
+                      {SIGN_NAMES[northNode.sign] || northNode.sign}
+                    </span>
+                    <span className="placement-card-text-secondary text-xs ml-1">{degreeInSign(northNode.position)}&deg;</span>
+                    <span className="placement-card-text-secondary text-xs mx-1">/</span>
+                    <span className={`text-sm font-medium ${elementColor(southNode?.sign || "")}`}>
+                      {southNode ? SIGN_NAMES[southNode.sign] || southNode.sign : ""}
+                    </span>
+                    {southNode && <span className="placement-card-text-secondary text-xs ml-1">{degreeInSign(southNode.position)}&deg;</span>}
+                  </div>
                   <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_Nodes" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
@@ -2284,9 +2338,12 @@ export default function YouTab() {
                   <span className="placement-card-text text-sm font-medium">Black Moon Lilith</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`text-sm font-medium ${elementColor(lilith.sign)}`}>
-                    {SIGN_NAMES[lilith.sign] || lilith.sign}
-                  </span>
+                  <div className="text-right">
+                    <span className={`text-sm font-medium ${elementColor(lilith.sign)}`}>
+                      {SIGN_NAMES[lilith.sign] || lilith.sign}
+                    </span>
+                    <span className="placement-card-text-secondary text-xs ml-2">{degreeAndHouse(lilith.position, houseToNum(lilith.house))}</span>
+                  </div>
                   <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_Lilith" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
@@ -2352,6 +2409,40 @@ export default function YouTab() {
             </div>
           );
         })()}
+
+        {/* ═══ PART OF FORTUNE + VERTEX (need the birth time) ═══ */}
+        {!unknownTime && chartData.partOfFortune && (
+          <ExtraPlacementCard
+            pointKey="Part of Fortune" title="Part of Fortune" symbol="⊗"
+            sign={chartData.partOfFortune.sign} position={chartData.partOfFortune.position} house={chartData.partOfFortune.house}
+            isOpen={openPlanet === "_Part of Fortune"}
+            onToggle={() => setOpenPlanet(openPlanet === "_Part of Fortune" ? null : "_Part of Fortune")}
+          />
+        )}
+        {!unknownTime && chartData.vertex && (
+          <ExtraPlacementCard
+            pointKey="Vertex" title="Vertex" symbol="Vx"
+            sign={chartData.vertex.sign} position={chartData.vertex.position} house={chartData.vertex.house ?? null}
+            isOpen={openPlanet === "_Vertex"}
+            onToggle={() => setOpenPlanet(openPlanet === "_Vertex" ? null : "_Vertex")}
+          />
+        )}
+
+        {/* ═══ ASTEROIDS (Ceres, Pallas, Juno, Vesta) ═══ */}
+        {(chartData.asteroids || []).map((a) => (
+          <ExtraPlacementCard
+            key={a.name}
+            pointKey={a.name as ExtraPointKey}
+            title={a.name}
+            symbol={ASTEROID_SYMBOLS[a.name] || "?"}
+            sign={a.sign}
+            position={a.position}
+            house={unknownTime ? null : a.house}
+            retrograde={a.retrograde}
+            isOpen={openPlanet === `_${a.name}`}
+            onToggle={() => setOpenPlanet(openPlanet === `_${a.name}` ? null : `_${a.name}`)}
+          />
+        ))}
       </div>
       </>)}
 
