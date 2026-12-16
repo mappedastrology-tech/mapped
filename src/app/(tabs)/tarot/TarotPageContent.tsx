@@ -28,6 +28,7 @@ import DeckStore from "@/components/tarot/DeckStore";
 import { shareReadingAsImage } from "@/lib/shareCard";
 import Image from "next/image";
 import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
+import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
 
 /* ─── Types ─── */
 type View = "decks" | "spreads" | "intention" | "picking" | "spread-view" | "card-detail" | "freestyle-fan";
@@ -786,6 +787,13 @@ export default function TarotTab() {
             </button>
           ))}
         </div>
+
+        {/* The free-deck pick, moved here from onboarding. Shows once. */}
+        {deckTab === "my-decks" && (
+          <div className="mt-6">
+            <FreeDeckPrompt />
+          </div>
+        )}
 
         {deckTab === "store" && (
           <div className="mt-6">
