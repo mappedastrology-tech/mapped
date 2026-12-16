@@ -77,9 +77,14 @@ export interface CompletionRecord {
   ritualId: string;
   ritualTitle: string;
   completedAt: string; // ISO timestamp
+  /** "" when the check-in was skipped before a word was picked. */
   moodWord: string;
   moodCategory: MoodCategory;
-  fitRating: FitRating;
+  /**
+   * Missing when the check-in was skipped before step 2. The completion still
+   * counts — the person did the ritual — it just carries fewer answers.
+   */
+  fitRating?: FitRating;
   journalEntry?: string;
   // Auto-captured context
   moonPhase: string;
@@ -197,7 +202,7 @@ export function generateWeeklyReport(): WeeklyReport | null {
   // Most felt word
   const wordCounts: Record<string, number> = {};
   records.forEach((r) => {
-    wordCounts[r.moodWord] = (wordCounts[r.moodWord] || 0) + 1;
+    if (r.moodWord) wordCounts[r.moodWord] = (wordCounts[r.moodWord] || 0) + 1;
   });
   const sortedWords = Object.entries(wordCounts).sort(([, a], [, b]) => b - a);
 
@@ -227,10 +232,10 @@ export function generateMonthlyReport(): MonthlyReport | null {
   const categoryCounts: Record<string, number> = {};
 
   records.forEach((r) => {
-    wordCounts[r.moodWord] = (wordCounts[r.moodWord] || 0) + 1;
+    if (r.moodWord) wordCounts[r.moodWord] = (wordCounts[r.moodWord] || 0) + 1;
     if (!ritualCounts[r.ritualTitle]) ritualCounts[r.ritualTitle] = { count: 0, ratings: [] };
     ritualCounts[r.ritualTitle].count++;
-    ritualCounts[r.ritualTitle].ratings.push(r.fitRating === "yes" ? 3 : r.fitRating === "some" ? 2 : 1);
+    if (r.fitRating) ritualCounts[r.ritualTitle].ratings.push(r.fitRating === "yes" ? 3 : r.fitRating === "some" ? 2 : 1);
     categoryCounts[r.zodiacSeason] = (categoryCounts[r.zodiacSeason] || 0) + 1;
   });
 

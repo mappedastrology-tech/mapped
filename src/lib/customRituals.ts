@@ -235,6 +235,98 @@ export function markHistoryAsSaved(id: string): void {
   }
 }
 
+// ─── Showing a saved ritual like a library one ─────────────────────────────────
+
+/** A saved custom ritual in the shape the ritual page's detail card reads. */
+export interface CustomRitualCard {
+  id: string;
+  title: string;
+  description: string;
+  steps: string[];
+  mood: string;
+  element: string;
+  duration?: string;
+  toolsNeeded: string[];
+  affirmation?: string;
+  afterInstructions?: string;
+  isCustom: true;
+}
+
+/**
+ * Rituals saved from the builder were written to localStorage and then shown
+ * nowhere. This turns one into the card shape the library uses, so "My
+ * rituals" opens them exactly like any other ritual.
+ */
+export function customRitualToCard(r: CustomRitual): CustomRitualCard {
+  return {
+    id: r.id,
+    title: stripMarkdown(r.title || "") || "My ritual",
+    description: stripMarkdown(r.whyThisForYou || ""),
+    steps: (r.steps || []).map(stripMarkdown),
+    mood: "",
+    element: "spirit",
+    duration: r.duration || (r.minutes ? `${r.minutes} min` : undefined),
+    toolsNeeded: (r.materials || "").split(",").map((s) => stripMarkdown(s.trim())).filter(Boolean),
+    affirmation: stripMarkdown(r.affirmation || "") || undefined,
+    afterInstructions: stripMarkdown(r.astroFootnote || "") || undefined,
+    isCustom: true,
+  };
+}
+
+// ─── Markdown ──────────────────────────────────────────────────────────────────
+
+/**
+ * Plain text from a line the model may have dressed in markdown.
+ *
+ * The builder's output was shown raw, so emphasis arrived as literal
+ * asterisks ("*You don't have a candle…*"). Ritual text never needs an
+ * asterisk, so any left over after unwrapping emphasis — including a half
+ * of a pair still streaming in — is dropped.
+ */
+export function stripMarkdown(line: string): string {
+  return line
+    .replace(/^#{1,6}\s+/, "")
+    .replace(/^>\s?/, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/(^|[^\w])_(?=\S)(.+?)(?<=\S)_(?!\w)/g, "$1$2")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/**
+ * What to show while the builder is still writing: the title, the "why" and
+ * the steps so far, with the TITLE:/WHY:/STEPS: labels and any markdown taken
+ * out. (They used to scroll past raw behind a "One sec.")
+ */
+export function previewWizardStream(text: string): { title: string; why: string; steps: string[] } {
+  const out = { title: "", why: "", steps: [] as string[] };
+  if (isCrisisReply(text)) return out; // same rule as the final check
+  let section = "";
+  for (const raw of text.split("\n")) {
+    const line = stripMarkdown(raw.trim());
+    if (!line) continue;
+    const m = line.match(/^(TITLE|TIME|WHY|STEPS|AFFIRMATION|ASTRO):\s*(.*)$/);
+    if (m) {
+      section = m[1];
+      if (section === "TITLE") out.title = m[2];
+      else if (section === "WHY") out.why = m[2];
+      continue;
+    }
+    // A label that has only half arrived ("STE").
+    if (/^[A-Z]{1,12}$/.test(line)) continue;
+    if (section === "WHY") out.why = `${out.why} ${line}`.trim();
+    else if (section === "STEPS") {
+      const step = line.match(/^\d+[.)]\s*(.*)/);
+      if (step) out.steps.push(step[1]);
+      else if (out.steps.length > 0) out.steps[out.steps.length - 1] += ` ${line}`;
+    }
+  }
+  return out;
+}
+
 // ─── Parse wizard output into CustomRitual ─────────────────────────────────────
 
 /**
@@ -268,7 +360,9 @@ export function parseWizardOutput(
       return null; // Signal to show crisis response instead
     }
 
-    const lines = rawText.split("\n").map(l => l.trim()).filter(Boolean);
+    // Markdown out first, so "**TITLE:**" still reads as a label and no
+    // asterisks reach the saved ritual.
+    const lines = rawText.split("\n").map(l => stripMarkdown(l.trim())).filter(Boolean);
 
     let title = "";
     let duration = "";
