@@ -1,91 +1,39 @@
-"use client";
-
-// Landing page — first thing users see.
-// Signed-in users skip straight to /home. Signed-out users see the web
-// marketing landing (design_handoff_mapped_web) — except inside the app
-// (native or Home Screen), which goes to /welcome. See the redirect below.
-
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
-import WebLanding from "@/components/web/WebLanding";
-import { isInstalledApp } from "@/lib/isNativeApp";
-
 /**
- * A phone-sized browser, measured rather than sniffed.
+ * "/" — two different pages from one route.
  *
- * The same 1024px line the app uses everywhere else to mean "desktop" (see
- * lib/useIsDesktop). A tablet in landscape counts as a desktop here, which is
- * right: it has the room for the landing page.
+ *   website   the marketing homepage (components/home/MarketingHome),
+ *             rendered on the server so search engines and AI tools read it
+ *   app build the app's front door (components/home/AppFrontDoor): create a
+ *             chart or sign in, never a marketing page (App Review 4.2)
  *
- * Read inside the effect, never during render, so it cannot desync the
- * server-rendered HTML from the first client paint.
+ * APP_BUILD is set by scripts/build-app.mjs, so the choice is made when the
+ * page is built.
  */
-function onAPhone(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.matchMedia("(max-width: 1023px)").matches;
-  } catch {
-    return false;
-  }
-}
+import type { Metadata } from "next";
+import AppFrontDoor from "@/components/home/AppFrontDoor";
+import MarketingHome from "@/components/home/MarketingHome";
+import HomeRedirect from "@/components/home/HomeRedirect";
+import { appLaunched } from "@/lib/launch";
+
+export const metadata: Metadata = {
+  title: "Mapped: astrology in plain words, and the week ahead every Sunday",
+  description: "Mapped explains the sky in plain words for people who are new to their chart. Get the weekly astrology outlook free every Sunday, and look up any term in the beginner's glossary.",
+  alternates: { canonical: "/" },
+};
+
+const ORG_LD = {
+  "@context": "https://schema.org", "@type": "Organization", name: "Mapped",
+  description: "Mapped explains astrology in plain words for beginners, with a free weekly outlook and an astrology glossary.",
+};
 
 export default function Home() {
-  const router = useRouter();
-  const [checked, setChecked] = useState(false);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (session?.user) {
-        try {
-          const { data: profile, error: profileErr } = await supabase
-            .from("profiles")
-            .select("onboarding_completed")
-            .eq("id", session.user.id)
-            .single();
-          if (profileErr || profile?.onboarding_completed !== false) {
-            router.replace("/home");
-          } else {
-            router.replace("/onboarding");
-          }
-        } catch {
-          // Supabase unreachable but user has a session — send to home
-          router.replace("/home");
-        }
-      } else if (isInstalledApp() || onAPhone()) {
-        // Inside the app — native, or opened from the Home Screen — this must
-        // never be the marketing page. Someone who has the app open doesn't
-        // need to be sold it, and a native app that opens on a website (site
-        // nav, "Start free", a footer) is the shape App Review rejects under
-        // Guideline 4.2. They get the app's own front door: create a chart,
-        // or sign in.
-        //
-        // And now a phone browser too. Nearly every link to Mapped is opened
-        // on a phone — it is sent in a message — and what landed was the
-        // desktop marketing site squeezed into 390px: a seven-item nav bar, a
-        // hero, a pricing table, a footer. The thing the sender wanted them to
-        // do, which is start a chart, was several screens down behind all of
-        // it. A laptop still gets the landing page, where it has room to work
-        // and where somebody researching rather than being invited arrives.
-        router.replace("/welcome");
-      } else {
-        setChecked(true);
-      }
-    }).catch(() => {
-      // Can't reach Supabase at all. Same split: the app still has an
-      // onboarding flow to show, the web has its landing page.
-      if (isInstalledApp() || onAPhone()) router.replace("/welcome");
-      else setChecked(true);
-    });
-  }, [router]);
-
-  if (!checked) {
-    return (
-      <main className="flex-1 flex items-center justify-center bg-background">
-        <div className="w-6 h-6 border-2 border-brass/30 border-t-brass rounded-full animate-spin" role="status" aria-label="Loading" />
-      </main>
-    );
-  }
-
-  return <WebLanding />;
+  if (process.env.APP_BUILD === "1") return <AppFrontDoor />;
+  const launched = appLaunched();
+  return (
+    <>
+      <HomeRedirect launched={launched} />
+      <MarketingHome launched={launched} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_LD) }} />
+    </>
+  );
 }

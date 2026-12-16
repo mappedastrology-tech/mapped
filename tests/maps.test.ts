@@ -125,7 +125,9 @@ test("a phone browser lands on the begin screen", () => {
   // Nearly every link to Mapped is opened on a phone, and what landed was the
   // desktop marketing site squeezed into 390px — a seven-item nav bar, a hero,
   // a pricing table — with "create a chart" several screens down behind it.
-  const src = read("src/app/page.tsx");
+  // Since Dec 14 2026 this is the app build's front door; the website shows
+  // phones the marketing homepage until launch (tests/welcomeRouting).
+  const src = read("src/components/home/AppFrontDoor.tsx");
   assert.match(src, /function onAPhone\(\)/);
   assert.match(src, /isInstalledApp\(\) \|\| onAPhone\(\)/);
   assert.match(src, /max-width: 1023px/, "the breakpoint does not match the app's desktop line");
