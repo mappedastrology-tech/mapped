@@ -47,6 +47,12 @@ const C = {
   neutral: "rgba(232,235,245,0.4)",
 };
 
+/** Pictures redrawn for this dark pop-up: the dragon's white clouds are
+ *  toned to the indigo so they don't read as a white backdrop. */
+const NIGHT_ART: Partial<Record<Animal, string>> = {
+  Dragon: "/zodiac/zodiac.dragon.night.webp",
+};
+
 const TABS = ["You", "This year", "Matches", "3 animals"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -224,16 +230,13 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now, 
                     {expressions} and HTML entities can lose its spaces when
                     compiled ("Dragonis"). */}
                 <Card label="Your closest allies">
-                  <div className="flex gap-2.5">{allies.map((a) => <Tile key={a} animal={a} label="Ally" />)}</div>
-                  <Para>{alliesLine(allies)}</Para>
+                  <MatchRow animals={allies} text={alliesLine(allies)} />
                 </Card>
                 <Card label="Your secret friend">
-                  <div className="flex gap-2.5"><Tile animal={friend} label="Secret friend" /></div>
-                  <Para>{friendLine(friend)}</Para>
+                  <MatchRow animals={[friend]} text={friendLine(friend)} />
                 </Card>
                 <Card label="Your clash">
-                  <div className="flex gap-2.5"><Tile animal={clash} label="Clash" /></div>
-                  <Para>{clashLine(clash)}</Para>
+                  <MatchRow animals={[clash]} text={clashLine(clash)} />
                 </Card>
                 <Small>{FULL_CHART_LINE}</Small>
               </>
@@ -282,7 +285,7 @@ export function clashLine(clash: string): string {
 function Art({ animal, size }: { animal: Animal; size: number }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={ZODIAC_ART[animal]} alt="" aria-hidden style={{ width: size, height: size, objectFit: "contain" }}
+    <img src={NIGHT_ART[animal] ?? ZODIAC_ART[animal]} alt="" aria-hidden style={{ width: size, height: size, objectFit: "contain" }}
       onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
   );
 }
@@ -311,12 +314,18 @@ function Dot({ tone }: { tone: string }) {
   );
 }
 
-function Tile({ animal, label }: { animal: Animal; label: string }) {
+function MatchRow({ animals, text }: { animals: Animal[]; text: string }) {
   return (
-    <div className="flex-1 text-center" style={{ maxWidth: 128, background: C.chip, borderRadius: 14, padding: "8px 6px 9px", border: `1px solid ${C.line}` }}>
-      <span className="flex justify-center"><Art animal={animal} size={72} /></span>
-      <p className="text-[9px] font-bold uppercase mt-0.5" style={{ letterSpacing: "0.12em", color: C.accent }}>{label}</p>
-      <p style={{ fontFamily: "var(--font-display)", fontSize: 20, lineHeight: 1.1 }}>{animal}</p>
+    <div className="flex items-center gap-3.5">
+      <div className="flex flex-col gap-2 flex-shrink-0">
+        {animals.map((a) => (
+          <div key={a} className="text-center" style={{ width: 108, background: C.chip, borderRadius: 14, padding: "6px 4px 8px", border: `1px solid ${C.line}` }}>
+            <span className="flex justify-center"><Art animal={a} size={92} /></span>
+            <p style={{ fontFamily: "var(--font-display)", fontSize: 19, lineHeight: 1.1 }}>{a}</p>
+          </div>
+        ))}
+      </div>
+      <Para>{text}</Para>
     </div>
   );
 }

@@ -201,5 +201,5 @@ test("the pop-up uses the Indigo night tabbed layout with animal art", () => {
   assert.match(sheet, /const TABS = \["You", "This year", "Matches", "3 animals"\]/);
   assert.match(sheet, /role="tablist"/);
   assert.match(sheet, /band: "#1a2548"/);
-  for (const piece of ["<Tile", "<AnimalRow", "BASICS", "CAVEAT", "LICHUN_NOTE", "nextRelations", "elementToYear"]) assert.ok(sheet.includes(piece), piece);
+  for (const piece of ["<MatchRow", "NIGHT_ART", "<AnimalRow", "BASICS", "CAVEAT", "LICHUN_NOTE", "nextRelations", "elementToYear"]) assert.ok(sheet.includes(piece), piece);
 });
