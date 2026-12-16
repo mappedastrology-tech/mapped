@@ -175,3 +175,9 @@ test("laptop Today: a colored calendar date opens a window that says what happen
   assert.match(cal, /<FolderPop/);
   assert.match(read("src/app/globals.css"), /\.desk-cal-day\.tint-fest \{/);
 });
+
+test("Almanac: Good for today, Hold off on and Your day sit on cards in readable text", () => {
+  const a = read("src/app/(tabs)/almanac/AlmanacPageContent.tsx");
+  assert.equal((a.match(/className="almanac-list-card"/g) ?? []).length, 3);
+  assert.doesNotMatch(a, /text-\[14px\]" style=\{\{ color: "var\(--foreground-muted\)" \}\}>\{item\.activity\}/);
+});
