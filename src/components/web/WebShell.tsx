@@ -119,7 +119,10 @@ function ProfileMenu() {
             ))}
             <div style={{ height: 1, background: "var(--line)", margin: "6px 4px" }} />
             <Link href="/profile" onClick={() => setOpen(false)} style={{ display: "block", padding: "10px 12px", borderRadius: 9, fontSize: 14, fontWeight: 600, color: "var(--fg)" }}>
-              Profile &amp; settings
+              Profile
+            </Link>
+            <Link href="/account" onClick={() => setOpen(false)} style={{ display: "block", padding: "10px 12px", borderRadius: 9, fontSize: 14, fontWeight: 600, color: "var(--fg)" }}>
+              Account &amp; Settings
             </Link>
           </div>
         </>
@@ -171,11 +174,33 @@ export default function WebShell({
         ))}
       </div>
 
-      {/* ===== HEADER ===== */}
+      {/* Keep account actions visible when a desktop window narrows after load. */}
+      <style>{`
+        .mp-web .mp-top-row {
+          max-width: 1240px; margin: 0 auto; padding: 0 32px; min-height: 76px;
+          display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+        }
+        .mp-web .mp-top-row > nav {
+          display: flex; align-items: center; gap: 26px; margin-left: 14px; flex: 1;
+        }
+        .mp-web .mp-top-row a { white-space: nowrap; }
+        @media (max-width: 1023px) {
+          .mp-web .mp-top-row { padding: 10px 18px; gap: 6px 16px; }
+          .mp-web .mp-top-row > a:first-child { margin-right: auto; }
+          .mp-web .mp-top-row > nav {
+            order: 1; flex: 0 0 100%; margin: 0; justify-content: center;
+            gap: 4px clamp(12px, 3vw, 26px); flex-wrap: wrap;
+          }
+          .mp-web .mp-top-row > nav a { padding-block: 6px; }
+        }
+        @media (max-width: 440px) {
+          .mp-web .mp-top-row { padding-inline: 10px; column-gap: 8px; justify-content: center; }
+        }
+      `}</style>
       <header style={{ position: "sticky", top: 0, zIndex: 60, backdropFilter: "blur(14px)", background: "var(--topbar)", borderBottom: "1px solid var(--hair)" }}>
-        <div style={{ maxWidth: 1240, margin: "0 auto", padding: "0 32px", height: 76, display: "flex", alignItems: "center", gap: 28 }}>
+        <div className="mp-top-row">
           <Wordmark />
-          <nav style={{ display: "flex", alignItems: "center", gap: 26, marginLeft: 14, flex: 1 }}>
+          <nav aria-label="Main">
             {/* Signed out (the marketing page), app routes go via /welcome
                 with a return path instead of bouncing back to "/". */}
             {NAV.map((n) => (

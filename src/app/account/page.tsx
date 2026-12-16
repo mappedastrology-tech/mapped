@@ -1470,7 +1470,7 @@ function SubscriptionSection() {
   return (
     <>
       <div className="rounded-2xl bg-surface border border-foreground/15 p-5">
-        <h2 className="text-xs uppercase tracking-widest text-muted mb-3">Your plan</h2>
+        <h2 id="your-plan" style={{ scrollMarginTop: 96 }} className="text-xs uppercase tracking-widest text-muted mb-3">Your plan</h2>
 
         {/*
           A failed renewal, said out loud.

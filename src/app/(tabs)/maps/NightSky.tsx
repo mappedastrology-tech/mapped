@@ -397,7 +397,7 @@ export default function NightSky({
                 <span style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--font-ui)", fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>
                   {c.label} <span aria-hidden="true" style={{ opacity: 0.85, fontSize: 13 }}>›</span>
                 </span>
-                <span style={{ fontFamily: "var(--font-ui)", fontSize: 8.5, fontWeight: 500, letterSpacing: ".06em", textTransform: "none", opacity: 0.8 }}>tap for traits &amp; patterns</span>
+                <span style={{ fontFamily: "var(--font-ui)", fontSize: 8.5, fontWeight: 500, letterSpacing: ".06em", textTransform: "none", opacity: 0.8 }}>View traits &amp; patterns</span>
               </button>
             ) : (
               <span key={`l-${c.group}`} style={{
@@ -542,7 +542,7 @@ export default function NightSky({
       {/* Hint pill */}
       <div style={{ position: "absolute", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 34, display: "flex", alignItems: "center", gap: 7, padding: "7px 14px", borderRadius: 999, background: "rgba(20,26,42,.55)", border: "1px solid rgba(232,223,196,.12)", backdropFilter: "blur(8px)", pointerEvents: "none" }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9a8662" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" /></svg>
-        <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, color: "#b8a886", letterSpacing: ".02em" }}>Drag to roam · pinch to zoom · tap a star</span>
+        <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, color: "#b8a886", letterSpacing: ".02em" }}>Drag to explore · <span className="hidden lg:inline">scroll</span><span className="lg:hidden">pinch</span> to zoom · select a star</span>
       </div>
     </div>
   );

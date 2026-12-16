@@ -20,7 +20,7 @@ import CrisisCard from "@/components/CrisisCard";
 import ReportReplyButton from "@/components/ReportReplyButton";
 import AiConsentScreen from "@/components/AiConsentScreen";
 import { readAiConsent, type AiConsentState } from "@/lib/aiConsent";
-import { useBigThree } from "./useLiveSky";
+import { displayPlacements } from "./useSavedChart";
 import { authedFetch } from "@/lib/authedFetch";
 import { supabase } from "@/lib/supabase";
 import { gatherCrossFeatureContext } from "@/lib/dollyCrossFeature";
@@ -29,10 +29,7 @@ import { dollyChartFromRow, type DollyChart } from "@/lib/dollyChart";
 import TrialNote from "@/components/TrialNote";
 
 // U+FE0E forces monochrome text (not color-emoji) rendering of zodiac glyphs.
-const SIGN_GLYPH: Record<string, string> = {
-  Aries: "♈︎", Taurus: "♉︎", Gemini: "♊︎", Cancer: "♋︎", Leo: "♌︎", Virgo: "♍︎",
-  Libra: "♎︎", Scorpio: "♏︎", Sagittarius: "♐︎", Capricorn: "♑︎", Aquarius: "♒︎", Pisces: "♓︎",
-};
+
 
 /**
  * `notice` marks a rule rather than a reply — see the non-OK branch in
@@ -56,12 +53,12 @@ type Msg = { from: "dolly" | "you"; text: string; at: number; notice?: boolean; 
  * attached that nothing ever read, left over from the design prototype. The
  * Cancer question is wrong for roughly eleven readers in twelve.
  */
-const GREET: Msg = { from: "dolly", at: 0, text: "Hi — I’m Dolly, your astrological guide. I read your birth chart and the live sky to answer in plain, kind language. Ask me anything, or tap a question below to begin." };
+const GREET: Msg = { from: "dolly", at: 0, text: "Hi — I’m Dolly, your astrological guide. I read your birth chart and the live sky to answer in plain, kind language. Ask me anything, or choose a question below to begin." };
 
 
 export default function WebDolly() {
   const { theme, toggle } = useWebTheme();
-  const bt = useBigThree();
+
   const [messages, setMessages] = useState<Msg[]>([GREET]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
@@ -181,7 +178,7 @@ export default function WebDolly() {
         if (cancelled) return;
         if (chart) {
           chartRef.current = chart;
-          setChartBigThree(chart.bigThree ?? null);
+          setChartBigThree(displayPlacements(chart.bigThree, chart.unknownTime, chart.moonRange));
         }
         if (!userId) return;
 
@@ -226,11 +223,10 @@ export default function WebDolly() {
     return () => { cancelled = true; };
   }, []);
 
-  // The chart this screen loaded, else whatever the tab had cached. useBigThree
-  // alone reads sessionStorage once at mount, so on a fresh tab the header
-  // said "Reading your sky" for good, even after the chart had arrived.
-  const big = chartBigThree ?? bt;
-  const knows = big ? `Knows: Sun ${SIGN_GLYPH[big.sun] ?? ""} · Moon ${SIGN_GLYPH[big.moon] ?? ""} · ${big.rising} rising` : "Reading your sky";
+  const big = chartBigThree;
+  const knows = big
+    ? `Sun ${big.sun} · Moon ${big.moon === "Time needed" ? "uncertain" : big.moon} · ${big.rising ? big.rising + " rising" : "Rising needs birth time"}`
+    : "Reading your sky";
 
   const sendMsg = async (userText: string) => {
     if (typing) return;

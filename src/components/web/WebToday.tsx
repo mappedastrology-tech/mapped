@@ -19,10 +19,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import WebShell, { useWebTheme } from "./WebShell";
+import { journalPrompt } from "./journalPrompt";
 import { useLiveSky } from "./useLiveSky";
 import { useSavedChart } from "./useSavedChart";
 import { useJournalEntries } from "./useJournalEntries";
 import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE } from "@/lib/tarot";
+import { useTier } from "@/components/TierProvider";
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 import { computeNumerology } from "@/lib/numerology";
 import { greetingFor } from "@/lib/greeting";
@@ -53,7 +55,6 @@ const W: Record<Key, { glyph: string; tag: string; title: string; href: string; 
   numbers: { glyph: "✡", tag: "Numerology", title: "Personal Day", href: "/numerology", cta: "Learn more" },
 };
 
-const JOURNAL_PROMPT = "Where are you carrying tension you could gently set down before the week turns?";
 
 /** A line on each personal-day number (1–9) — the tone of the day, not a forecast. */
 const PERSONAL_DAY_NOTE: Record<number, string> = {
@@ -132,13 +133,15 @@ function bannerStars(seed: number, n = 18): React.CSSProperties[] {
 }
 
 export default function WebToday() {
+  const { loading: planLoading, hasAccess } = useTier();
+  const fullDraws = !planLoading && hasAccess("unlimited_pulls");
   const { theme, toggle } = useWebTheme();
 
   const [order, setOrder] = useState<Key[]>(DEFAULT);
   const [dragKey, setDragKey] = useState<Key | null>(null);
   const [overKey, setOverKey] = useState<Key | null>(null);
   const [dateLabel, setDateLabel] = useState("");
-  const [greeting, setGreeting] = useState("hello,");
+  const [greeting, setGreeting] = useState("hello");
 
   useEffect(() => {
     try {
@@ -147,7 +150,7 @@ export default function WebToday() {
     } catch { /* ignore */ }
     const now = new Date();
     setDateLabel(now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
-    setGreeting(`${greetingFor(now).toLowerCase()},`);
+    setGreeting(greetingFor(now).toLowerCase());
   }, []);
 
   const save = (o: Key[]) => { try { localStorage.setItem("mapped:web-daily", JSON.stringify(o)); } catch { /* ignore */ } };
@@ -167,6 +170,7 @@ export default function WebToday() {
 
   // Live sky, the saved chart, and the journal — each with its own loading state.
   const sky = useLiveSky();
+  const dailyPrompt = journalPrompt(sky);
   const chart = useSavedChart();
   const journal = useJournalEntries();
 
@@ -220,11 +224,12 @@ export default function WebToday() {
         const bt = chart.bigThree;
         if (!bt) return loadingText("Your chart is saved — open it to see your placements.");
         return [
-          { kind: "text", text: `Sun in ${bt.sun}, Moon in ${bt.moon}, ${bt.rising} rising — your core placements.` },
-          { kind: "rows", rows: [["Sun", bt.sun], ["Moon", bt.moon], ["Rising", bt.rising]] },
+          { kind: "text", text: bt.rising ? "Your core placements" : "Add a birth time to see your rising sign." },
+          { kind: "rows", rows: [["Sun", bt.sun], ["Moon", bt.moon], ["Rising", bt.rising || "Time needed"]] },
         ];
       }
       case "tarot":
+        if (!fullDraws) return loadingText("Choose a deck to draw your daily card or revisit today’s reading.");
         if (!dailyCard) return loadingText("Drawing today's card…");
         return [{ kind: "card", src: dailyCard.src, name: dailyCard.name, kw: dailyCard.kw }];
       case "ritual":
@@ -236,7 +241,7 @@ export default function WebToday() {
         ];
       case "journal":
         return [
-          { kind: "quote", quote: JOURNAL_PROMPT },
+          { kind: "quote", quote: dailyPrompt },
           ...(journal.daysThisMonth > 0 ? [{ kind: "tag2" as const, tag2: `${journal.daysThisMonth} ${journal.daysThisMonth === 1 ? "day" : "days"} written this month` }] : []),
         ];
       case "numbers":
@@ -252,7 +257,7 @@ export default function WebToday() {
   // No chart yet: the chart card's link goes where one gets made.
   const cardLink = (key: Key) => (key === "chart" && chart.status === "none"
     ? { href: "/chart/new", cta: "Create your chart" }
-    : { href: W[key].href, cta: W[key].cta });
+    : { href: W[key].href, cta: key === "tarot" && !fullDraws ? "Open daily card" : W[key].cta });
 
   return (
     <WebShell current="today" theme={theme} onToggleTheme={toggle} footerTagline="Your day, arranged the way you read it.">
@@ -260,7 +265,7 @@ export default function WebToday() {
         {/* greeting */}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 20, flexWrap: "wrap", marginBottom: 26 }}>
           <div>
-            <p style={{ fontFamily: "var(--script)", fontSize: 32, color: "var(--brass)", margin: "0 0 2px" }}>{greeting}</p>
+            <p style={{ fontFamily: "var(--script)", fontSize: 32, color: "var(--brass)", margin: "0 0 2px" }}>{greeting}{chart.status !== "loading" && chart.firstName ? `, ${chart.firstName}` : ""}</p>
             <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 44, lineHeight: 1, margin: 0, color: "var(--fg)" }}>{dateLabel || " "}</h1>
             {/* Trial days left, or the plain end-of-trial state. */}
             <TrialNote className="mt-2" />

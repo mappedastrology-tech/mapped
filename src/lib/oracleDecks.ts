@@ -7,6 +7,7 @@
 
 import { STITCHED_ANIMAL_ORACLE, type OracleDeckInfo, type OracleCard } from "./stitchedAnimalOracle";
 import { BIRD_ORACLE, type BirdOracleCard } from "./birdOracle";
+import { ORDINARY_DOGS_ORACLE } from "./ordinaryDogsOracle";
 
 export type { OracleDeckInfo, OracleCard, BirdOracleCard };
 
@@ -29,6 +30,24 @@ export const ORACLE_DECKS: OracleDeckInfo[] = [
       meaning: c.meaning,
       image: c.image,
       media: c.media,
+    })),
+  },
+  // Fifty Ordinary Dogs: the shadow reading follows the upright one, since
+  // the deck's base card shape has a single meaning field.
+  {
+    id: ORDINARY_DOGS_ORACLE.id,
+    name: ORDINARY_DOGS_ORACLE.name,
+    description: ORDINARY_DOGS_ORACLE.description,
+    cardCount: ORDINARY_DOGS_ORACLE.cardCount,
+    coverImage: ORDINARY_DOGS_ORACLE.coverImage,
+    backImage: ORDINARY_DOGS_ORACLE.backImage,
+    cards: ORDINARY_DOGS_ORACLE.cards.map(c => ({
+      id: c.id,
+      number: c.number,
+      animal: c.animal,
+      keyword: c.keyword,
+      meaning: `${c.meaning} Shadow: ${c.shadow}`,
+      image: c.image,
     })),
   },
 ];

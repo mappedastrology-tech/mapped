@@ -3,20 +3,29 @@
 /* eslint-disable @next/next/no-img-element */
 
 /**
- * WebTarot — drag-from-deck three-card spread (design_handoff_mapped_web "Tarot").
+ * WebTarot — desktop tarot and oracle spreads.
  * Drag the deck onto a slot to draw the next card from a shuffled order; the
  * card flips up and a plain-language reading builds below. State persists to
  * localStorage['mapped:web-tarot'].
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTier } from "@/components/TierProvider";
+import { fetchDeckEntitlements, NO_ENTITLEMENTS } from "@/lib/freeDeck";
+import DeckStore from "@/components/tarot/DeckStore";
 import WebShell, { useWebTheme } from "./WebShell";
 import { supabase } from "@/lib/supabase";
 import { getTarotHistoryKey } from "@/lib/completionSync";
 import { ORACLE_DECKS } from "@/lib/oracleDecks";
 import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE, TAROT_REFLECTION_NOTE } from "@/lib/tarot";
 
-const LABELS = ["Where you've been", "Where you are", "Where you're headed"];
+import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
+const past = ["Where you've been", "Where you are", "Where you're headed"];
+const cross = ["The heart", "The challenge", "The root", "The guidance", "The resolution"];
+function months(start: Date) {
+  return Array.from({ length: 12 }, (_, i) => new Date(start.getFullYear(), start.getMonth() + i, 1)
+    .toLocaleDateString("en-US", { month: "short", year: "numeric" }));
+}
 
 // Unified card model so the classic tarot deck and the oracle decks share one
 // draw/render path.
@@ -44,6 +53,7 @@ function shuffle(n: number): number[] {
 }
 
 const SPREADS = [
+  { glyph: "☽", title: "Past · Present · Future", desc: "Three cards to trace where you’ve been, where you are and what lies ahead." },
   { glyph: "✧", title: "Card of the Day", desc: "One card, every morning — a single image to carry with you through the hours ahead." },
   { glyph: "✣", title: "The Cross", desc: "A five-card spread for a real question: the heart of it, what crosses it, and what resolves it." },
   { glyph: "✦", title: "Year Ahead", desc: "Twelve cards, one per month — a season-by-season look at the road in front of you." },
@@ -65,13 +75,128 @@ function panelStars(seed: number, n = 30): React.CSSProperties[] {
 const newReadingId = (): string => `web-${Date.now()}`;
 const nowIso = (): string => new Date().toISOString();
 
+function canOpenDeck(id: string, all: boolean, owned: Set<string>) {
+  return id === "classic" || all || owned.has(id);
+}
+
+function dailyKey(date: Date) {
+  return "desktop-tarot:" + [date.getFullYear(), date.getMonth() + 1, date.getDate()].join("-");
+}
+
+// The unique (user_id, key) pair lets simultaneous tabs agree on the first deck.
+async function dailyDeck(uid: string, date: Date, claim?: string): Promise<string | null> {
+  const key = dailyKey(date);
+  if (claim) {
+    const { error } = await supabase.from("user_settings").upsert(
+      { user_id: uid, key, value: claim },
+      { onConflict: "user_id,key", ignoreDuplicates: true }
+    );
+    if (error) throw error;
+  }
+  const { data, error } = await supabase.from("user_settings").select("value")
+    .eq("user_id", uid).eq("key", key).maybeSingle();
+  if (error || (claim && !data?.value)) throw error ?? new Error("Card not saved");
+  return data?.value ?? null;
+}
+
 export default function WebTarot() {
+  const [spread, setSpread] = useState(0);
+  const [deck, setDeck] = useState("classic");
+  const [ready, setReady] = useState(false);
+  const { loading, hasAccess } = useTier();
+  const unlimited = hasAccess("unlimited_pulls");
+  const all = hasAccess("all_decks");
+  const [ent, setEnt] = useState(NO_ENTITLEMENTS);
+  const [store, setStore] = useState(false);
+  const [purchase, setPurchase] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [offerStore, setOfferStore] = useState(false);
+  const prompt = useRef<HTMLDialogElement>(null);
   const { theme, toggle } = useWebTheme();
-  const [deckId, setDeckId] = useState<string>("classic");
+  function show(message: string, decks = false) {
+    setNotice(message); setOfferStore(decks);
+    prompt.current?.showModal();
+  }
+  function openStore() {
+    prompt.current?.close();
+    setStore(true);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const bought = params.get("deck_purchased");
+    if (params.has("store") || bought) { setStore(true); setPurchase(bought); }
+  }, []);
+  useEffect(() => {
+    let live = true;
+    if (!store) {
+      void fetchDeckEntitlements().then(value => { if (live) setEnt(value); })
+        .catch(() => { if (live) setEnt(NO_ENTITLEMENTS); })
+        .finally(() => { if (live) setReady(true); });
+    }
+    return () => { live = false; };
+  }, [store]);
+  useEffect(() => {
+    try {
+      const last = JSON.parse(localStorage.getItem("mapped:web-tarot-view") || localStorage.getItem("mapped:web-tarot") || "{}");
+      if (WEB_DECKS.some(d => d.id === last.deckId)) setDeck(last.deckId);
+      if (Number.isInteger(last.spread) && SPREADS[last.spread]) setSpread(last.spread);
+    } catch { /* start with the classic deck */ }
+  }, []);
+  function select(next: number, id: string) {
+    if (!canOpenDeck(id, all, ent.owned)) {
+      show(ent.hasFreePick ? "Choose your free oracle deck in the Deck Store. It’s yours to keep." : "This deck is available in the Deck Store. Mapped Complete includes every oracle deck while you’re subscribed.", true);
+      return;
+    }
+    if (!unlimited && next !== 1) {
+      show("Free includes one card a day. Mapped+ unlocks unlimited pulls and full spreads, including The Cross and Year Ahead.");
+      return;
+    }
+    setSpread(next);
+    setDeck(id);
+    try { localStorage.setItem("mapped:web-tarot-view", JSON.stringify({ spread: next, deckId: id })); } catch { /* optional */ }
+  }
+  if (store) return <WebShell current="tarot" theme={theme} onToggleTheme={toggle} footerTagline="Your decks">
+    <div style={{ maxWidth: 780, margin: "32px auto", padding: 20 }}>
+      <button onClick={() => { setReady(false); setStore(false); setPurchase(null); window.history.replaceState({}, "", window.location.pathname); }}>← Back to Tarot</button>
+      <DeckStore justPurchased={purchase} />
+    </div>
+  </WebShell>;
+  if (!ready || loading) return <p role="status" style={{ padding: 40 }}>Loading your decks…</p>;
+  const active = unlimited ? spread : 1;
+  const current = canOpenDeck(deck, all, ent.owned) ? deck : "classic";
+  return <>
+    <Table key={active + "-" + current + "-" + unlimited} spread={active} deckId={current} select={select}
+      unlimited={unlimited} owned={ent.owned} all={all} openStore={openStore} show={show} />
+    <dialog ref={prompt} aria-labelledby="plan-title" style={{ background: "var(--background, #faf5ea)", color: "var(--foreground, #30271f)", padding: 32, width: "min(430px, 90vw)", margin: "auto", borderRadius: 22, border: "1px solid #aa8956" }}>
+      <h2 id="plan-title" style={{ fontFamily: "Georgia, serif", fontSize: 27, marginBottom: 12 }}>{offerStore ? "Explore the decks" : "Your daily card"}</h2>
+      <p style={{ lineHeight: 1.6 }}>{notice}</p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", marginTop: 22 }}>
+        {offerStore && <button onClick={openStore} style={{ textDecoration: "underline" }}>Deck Store</button>}
+        <a href="/account#your-plan" style={{ padding: "10px 16px", background: "#b99758", color: "#17130d", borderRadius: 24 }}>View plans</a>
+        <button onClick={() => prompt.current?.close()}>Back to Tarot</button>
+      </div>
+    </dialog>
+  </>;
+}
+
+function Table({ spread, deckId, select, unlimited, owned, all, openStore, show }: {
+  unlimited: boolean; owned: Set<string>; all: boolean; openStore: () => void; show: (message: string) => void;
+  spread: number; deckId: string; select: (n: number, id: string) => void }) {
+  const daily = spread === 1;
+  const [today, setToday] = useState(() => new Date());
+  const labels = [past, ["Today"], cross, months(today)][spread];
+  const storage = `mapped:web-tarot:${spread}:${deckId}`;
+  const period = daily ? today.toDateString() : spread === 3 ? labels[0] : "";
+  const [ready, setReady] = useState(false);
+  const { theme, toggle } = useWebTheme();
+
   const deck = WEB_DECKS.find((d) => d.id === deckId) ?? WEB_DECKS[0];
   const cards = deck.cards;
-  const [slots, setSlots] = useState<(number | null)[]>([null, null, null]);
-  const [order, setOrder] = useState<number[]>(() => Array.from({ length: CLASSIC_CARDS.length }, (_, i) => i));
+  const [slots, setSlots] = useState<(number | null)[]>(() => labels.map(() => null));
+  const [order, setOrder] = useState<number[]>([]);
+  const pending = useRef(false);
+  const [problem, setProblem] = useState("");
   const [over, setOver] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const stars = useMemo(() => panelStars(70417), []);
@@ -81,38 +206,64 @@ export default function WebTarot() {
   const readingIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    try {
-      const st = JSON.parse(localStorage.getItem("mapped:web-tarot") || "null");
-      if (st) {
-        const savedId = typeof st.deckId === "string" && WEB_DECKS.some((d) => d.id === st.deckId) ? st.deckId : "classic";
-        const d = WEB_DECKS.find((x) => x.id === savedId) ?? WEB_DECKS[0];
-        if (savedId !== "classic") setDeckId(savedId);
-        if (Array.isArray(st.slots) && st.slots.length === 3 && Array.isArray(st.order) && st.order.length === d.cards.length) {
-          setSlots(st.slots); setOrder(st.order); return;
-        }
-        setOrder(shuffle(d.cards.length)); return;
+    let stopped = false;
+    async function restore() {
+      const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+      const salt = daily ? await getCardSalt().catch(() => 0) : 0;
+      if (stopped) return;
+      userIdRef.current = data.session?.user.id ?? null;
+      const first = mixDailySeed(today, salt) % cards.length;
+      setOrder(daily ? [first] : shuffle(cards.length));
+      if (!unlimited) {
+        const uid = userIdRef.current;
+        if (!uid) { setProblem("Sign in again to load your daily card."); return; }
+        try {
+          const chosen = await dailyDeck(uid, today);
+          if (stopped) return;
+          setSlots([chosen === deckId ? first : null]);
+          setProblem("");
+          setReady(true);
+        } catch { if (!stopped) setProblem("Couldn’t load your daily card. Refresh to try again."); }
+        return;
       }
-    } catch { /* ignore */ }
-    setOrder(shuffle(CLASSIC_CARDS.length));
-  }, []);
+      try {
+        const st = JSON.parse(localStorage.getItem(storage) || (spread === 0 && localStorage.getItem("mapped:web-tarot")) || "null");
+        const valid = (x: number) => Number.isInteger(x) && x >= 0 && x < cards.length;
+        if (st?.deckId === deckId && (st.period ?? "") === period &&
+            Array.isArray(st.slots) && st.slots.length === labels.length &&
+            st.slots.every((x: number | null) => x === null || valid(x)) &&
+            Array.isArray(st.order) && st.order.length === (daily ? 1 : cards.length) &&
+            st.order.every(valid) && new Set(st.order).size === st.order.length &&
+            (!daily || st.order[0] === first)) {
+          setSlots(st.slots);
+          setOrder(st.order);
+          readingIdRef.current = st.readingId ?? null;
+        }
+      } catch { /* use the fresh order */ }
+      setReady(true);
+    }
+    void restore();
+    return () => { stopped = true; };
+  }, [cards, daily, deckId, labels.length, period, storage, today, unlimited]);
 
   useEffect(() => {
-    (async () => {
-      try { const { data: { session } } = await supabase.auth.getSession(); userIdRef.current = session?.user?.id ?? null; } catch { /* */ }
-    })();
-  }, []);
+    if (!daily && spread !== 3) return;
+    const refresh = () => {
+      const now = new Date();
+      if (daily ? now.toDateString() !== today.toDateString() : now.getMonth() !== today.getMonth() || now.getFullYear() !== today.getFullYear()) {
+        setReady(false); setSlots(prev => prev.map(() => null)); readingIdRef.current = null;
+        setToday(now);
+      }
+    };
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [daily, spread, today]);
 
   const drawn = slots.filter((x) => x != null).length;
   const remaining = cards.length - drawn;
-  const save = (s: (number | null)[], o: number[]) => { try { localStorage.setItem("mapped:web-tarot", JSON.stringify({ deckId, slots: s, order: o })); } catch { /* */ } };
-
-  const switchDeck = (id: string) => {
-    if (id === deckId) return;
-    const d = WEB_DECKS.find((x) => x.id === id) ?? WEB_DECKS[0];
-    const s: (number | null)[] = [null, null, null];
-    const o = shuffle(d.cards.length);
-    setDeckId(id); setSlots(s); setOrder(o); setOver(null); setDragging(false); readingIdRef.current = null;
-    try { localStorage.setItem("mapped:web-tarot", JSON.stringify({ deckId: id, slots: s, order: o })); } catch { /* */ }
+  const save = (s: (number | null)[], o: number[]) => {
+    try { localStorage.setItem(storage, JSON.stringify({ deckId, period, slots: s, order: o, readingId: readingIdRef.current })); } catch { /* optional */ }
   };
 
   // Write the current spread into the shared tarot history so Dolly sees it
@@ -120,7 +271,7 @@ export default function WebTarot() {
   const recordPull = (s: (number | null)[]) => {
     try {
       const picked = s
-        .map((ci, idx) => (ci == null ? null : { name: cards[ci].name, keywords: [cards[ci].keyword], reversed: false, position: LABELS[idx] }))
+        .map((ci, idx) => (ci == null ? null : { name: cards[ci].name, keywords: [cards[ci].keyword], reversed: false, position: labels[idx] }))
         .filter(Boolean);
       if (!picked.length) return;
       const key = getTarotHistoryKey(userIdRef.current);
@@ -128,23 +279,45 @@ export default function WebTarot() {
       try { const raw = localStorage.getItem(key); if (raw) hist = JSON.parse(raw) || []; } catch { /* */ }
       if (!Array.isArray(hist)) hist = [];
       if (!readingIdRef.current) readingIdRef.current = newReadingId();
-      const spreadName = deck.id === "classic" ? "Past · Present · Future" : `${deck.label} — Past · Present · Future`;
+      const spreadName = (deck.id === "classic" ? "" : deck.label + " — ") + SPREADS[spread].title;
       const entry = { id: readingIdRef.current, date: nowIso(), deck: deck.id, spreadName, cards: picked };
       const rest = (hist as Array<Record<string, unknown>>).filter((h) => h && h.id !== readingIdRef.current);
       localStorage.setItem(key, JSON.stringify([entry, ...rest].slice(0, 50)));
     } catch { /* non-fatal — Dolly just won't see this pull */ }
   };
 
-  const drawInto = (idx: number) => {
-    if (slots[idx] != null || drawn >= cards.length) { setOver(null); setDragging(false); return; }
+  const drawInto = async (idx: number) => {
+    if (!ready || idx < 0 || idx >= slots.length || slots[idx] != null || drawn >= cards.length) { setOver(null); setDragging(false); return; }
+    if (!unlimited) {
+      if (!daily || pending.current || !userIdRef.current || dailyKey(today) !== dailyKey(new Date())) return;
+      pending.current = true;
+      setDragging(false); setOver(null);
+      try {
+        const chosen = await dailyDeck(userIdRef.current, today, deckId);
+        if (chosen !== deckId) {
+          const original = WEB_DECKS.find(item => item.id === chosen)?.label ?? "your original deck";
+          show(`You’ve drawn today’s card from ${original}. Reopen that deck to read it again, come back tomorrow, or explore Mapped+ for unlimited pulls.`);
+          return;
+        }
+        setProblem("");
+      } catch {
+        setProblem("Couldn’t save your daily card. Please try again.");
+        return;
+      } finally { pending.current = false; }
+    }
     const next = slots.slice();
     next[idx] = order[drawn];
-    setSlots(next); setOver(null); setDragging(false); save(next, order);
-    recordPull(next);
+    setSlots(next); setOver(null); setDragging(false);
+    recordPull(next); save(next, order);
   };
-  const reshuffle = () => { const o = shuffle(cards.length); const s: (number | null)[] = [null, null, null]; setSlots(s); setOrder(o); setOver(null); setDragging(false); save(s, o); readingIdRef.current = null; };
+  const reshuffle = () => {
+    const o = shuffle(cards.length);
+    const s = labels.map(() => null);
+    readingIdRef.current = null;
+    setSlots(s); setOrder(o); setOver(null); setDragging(false); save(s, o);
+  };
 
-  const reading = slots.map((ci, idx) => (ci == null ? null : { label: LABELS[idx], card: cards[ci] })).filter(Boolean) as { label: string; card: UCard }[];
+  const reading = slots.map((ci, idx) => (ci == null ? null : { label: labels[idx], card: cards[ci] })).filter(Boolean) as { label: string; card: UCard }[];
 
   return (
     <WebShell current="tarot" theme={theme} onToggleTheme={toggle} footerTagline="The cards are a mirror, not a map.">
@@ -152,7 +325,7 @@ export default function WebTarot() {
         <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 36px" }}>
           <p style={{ fontFamily: "var(--script)", fontSize: 34, color: "var(--brass)", margin: "0 0 4px" }}>draw your day</p>
           <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 54, lineHeight: 1.05, margin: "0 0 14px", color: "var(--fg)" }}>Tarot</h1>
-          <p style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>Drag a card from the deck into each place in the spread. Past, present, and where you&rsquo;re headed — read in plain language.</p>
+          <p style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>{SPREADS[spread].desc}</p>
         </div>
 
         {/* deck selector — classic tarot + oracle decks */}
@@ -162,7 +335,7 @@ export default function WebTarot() {
             return (
               <button
                 key={d.id}
-                onClick={() => switchDeck(d.id)}
+                onClick={() => select(spread, d.id)}
                 style={{
                   fontFamily: "var(--wbody)", fontSize: 12.5, fontWeight: 600, padding: "9px 18px", borderRadius: 999, cursor: "pointer",
                   background: active ? "var(--brass)" : "rgba(255,255,255,0.06)",
@@ -170,13 +343,21 @@ export default function WebTarot() {
                   border: `1px solid ${active ? "var(--brass)" : "var(--hair)"}`,
                 }}
               >
-                {d.label}
+                {d.label}{!canOpenDeck(d.id, all, owned) && " · Locked"}
               </button>
             );
           })}
         </div>
 
-        {/* SPREAD TABLE */}
+        <div style={{ textAlign: "center", marginBottom: 18 }}>
+          <button onClick={openStore} style={{ color: "var(--brass)", textDecoration: "underline" }}>Deck Store</button>
+          {!unlimited && <p style={{ marginTop: 8 }}>One card a day across your decks. <button style={{ textDecoration: "underline" }} onClick={() => show("Mapped+ includes unlimited pulls and full spreads. Your daily card is always free.")}>Explore Mapped+</button></p>}
+          {problem && <p role="alert">{problem}</p>}
+        </div>
+        <nav aria-label="Choose a spread" style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", margin: "0 0 22px" }}>
+          {SPREADS.map((sp, i) => <button key={sp.title} aria-pressed={spread === i} onClick={() => select(i, deckId)}
+            style={{ padding: "9px 14px", borderRadius: 10, cursor: "pointer", color: spread === i ? "var(--btn-ink)" : "var(--fg)", background: spread === i ? "var(--brass)" : "transparent", border: "1px solid var(--hair)" }}>{sp.title}{!unlimited && i !== 1 && " · Mapped+"}</button>)}
+        </nav>
         <div className="mp-night" style={{ position: "relative", borderRadius: 26, overflow: "hidden", border: "1px solid var(--hair)", background: "radial-gradient(120% 90% at 50% 0%, #24304A 0%, #100D0A 66%)", boxShadow: "0 20px 60px var(--shadow)", padding: "38px 40px 44px" }}>
           <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
           <div style={{ position: "relative", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 26, flexWrap: "wrap" }}>
@@ -188,7 +369,7 @@ export default function WebTarot() {
                   <>
                     <span aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: 12, background: `url('${deck.back}') center/cover`, transform: "rotate(4deg)", boxShadow: "0 10px 24px rgba(0,0,0,0.45)" }} />
                     <span aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: 12, background: `url('${deck.back}') center/cover`, transform: "rotate(2deg)", boxShadow: "0 10px 24px rgba(0,0,0,0.45)" }} />
-                    <div
+                  <button type="button" aria-label="Draw next card" disabled={!ready || drawn === slots.length} onClick={() => drawInto(slots.indexOf(null))}
                       draggable
                       onDragStart={(e) => { try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "deck"); } catch { /* */ } setDragging(true); }}
                       onDragEnd={() => { setDragging(false); setOver(null); }}
@@ -200,32 +381,33 @@ export default function WebTarot() {
                   <div style={{ position: "absolute", inset: 0, borderRadius: 12, border: "1px dashed var(--hair)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 20, fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--faint)" }}>The deck is spent. Reshuffle to draw again.</div>
                 )}
               </div>
-              <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--muted)", margin: "16px auto 0", maxWidth: 170 }}>Drag me onto a slot →</p>
-              <button onClick={reshuffle} style={{ fontFamily: "var(--wbody)", fontSize: 12.5, fontWeight: 600, marginTop: 14, padding: "9px 18px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", color: "#f3ecd8" }}>Reshuffle</button>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--muted)", margin: "16px auto 0", maxWidth: 170 }}>{drawn === slots.length ? "Reading complete" : "Click the deck or choose an empty space."}</p>
+              {!unlimited && drawn === 1 && <button style={{ color: "#f3ecd8", marginTop: 14, textDecoration: "underline" }} onClick={() => show("You’ve drawn your card for today. Come back tomorrow or choose Mapped+ for unlimited pulls.")}>Draw more</button>}
+              {!daily && <button onClick={reshuffle} style={{ fontFamily: "var(--wbody)", fontSize: 12.5, fontWeight: 600, marginTop: 14, padding: "9px 18px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", color: "#f3ecd8" }}>Reshuffle</button>}
             </div>
 
             {/* slots */}
-            <div style={{ flex: "1 1 560px", display: "flex", gap: 18, justifyContent: "center" }}>
+            <div style={{ flex: "1 1 560px", display: "grid", gridTemplateColumns: `repeat(${[3,1,3,4][spread]}, minmax(0, 190px))`, gap: 18, justifyContent: "center" }}>
               {slots.map((ci, idx) => {
                 const filled = ci != null;
                 const card = filled ? cards[ci as number] : null;
                 return (
                   <div key={idx} style={{ flex: 1, maxWidth: 190, textAlign: "center" }}>
-                    <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 15, color: "var(--brass)", margin: "0 0 12px", minHeight: 20 }}>{LABELS[idx]}</p>
-                    <div
+                    <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 15, color: "var(--brass)", margin: "0 0 12px", minHeight: 20 }}>{labels[idx]}</p>
+                    <button type="button" disabled={filled || !ready} aria-label={filled ? labels[idx] + ": " + card!.name : "Draw for " + labels[idx]} onClick={() => drawInto(idx)}
                       onDragEnter={(e) => { e.preventDefault(); setOver(idx); }}
                       onDragOver={(e) => { e.preventDefault(); try { e.dataTransfer.dropEffect = "move"; } catch { /* */ } if (over !== idx) setOver(idx); }}
                       onDragLeave={() => { if (over === idx) setOver(null); }}
                       onDrop={(e) => { e.preventDefault(); drawInto(idx); }}
                       className={`mp-slot${over === idx ? " over" : ""}`}
-                      style={{ position: "relative", width: "100%", aspectRatio: "0.57", borderRadius: 12, transition: "box-shadow .18s ease", ...(filled ? { background: "transparent" } : { background: "rgba(0,0,0,0.25)", border: "1px dashed var(--hair)" }) }}
+                      style={{ cursor: filled ? "default" : "pointer", display: "block", padding: 0, position: "relative", width: "100%", aspectRatio: "0.57", borderRadius: 12, transition: "box-shadow .18s ease", ...(filled ? { background: "transparent" } : { background: "rgba(0,0,0,0.25)", border: "1px dashed var(--hair)" }) }}
                     >
                       {filled ? (
                         <img src={card!.image} alt={card!.name} className="mp-reveal" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", borderRadius: 12, boxShadow: "0 12px 30px rgba(0,0,0,0.5)" }} />
                       ) : (
                         <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--faint)", fontSize: 30 }}>✧</span>
                       )}
-                    </div>
+                    </button>
                     {filled && (
                       <>
                         <p style={{ fontFamily: "var(--deco)", fontSize: 17, fontWeight: 600, color: "#f3ecd8", margin: "12px 0 2px" }}>{card!.name}</p>
@@ -262,15 +444,15 @@ export default function WebTarot() {
         <div style={{ margin: "64px 0 20px" }}>
           <div style={{ textAlign: "center", maxWidth: 600, margin: "0 auto 40px" }}>
             <h2 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 40, margin: "0 0 12px", color: "var(--fg)" }}>More ways to read</h2>
-            <p style={{ fontSize: 16, color: "var(--fg2)", margin: 0 }}>Every card carries upright and reversed meanings — pull one, or lay a full spread.</p>
+            <p style={{ fontSize: 16, color: "var(--fg2)", margin: 0 }}>Choose a spread to begin or return to a reading.</p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 18 }}>
-            {SPREADS.map((sp) => (
-              <div key={sp.title} style={{ borderRadius: 18, padding: 24, background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 16px var(--shadow)" }}>
+            {SPREADS.map((sp, i) => i === spread ? null : (
+              <button key={sp.title} onClick={() => { select(i, deckId); window.scrollTo(0, 0); }} style={{ color: "var(--fg)", textAlign: "left", cursor: "pointer", borderRadius: 18, padding: 24, background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 16px var(--shadow)" }}>
                 <span style={{ fontSize: 24 }}>{sp.glyph}</span>
                 <h3 style={{ fontFamily: "var(--deco)", fontSize: 22, fontWeight: 500, margin: "12px 0 6px", color: "var(--fg)" }}>{sp.title}</h3>
                 <p style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--muted)", margin: 0, textWrap: "pretty" }}>{sp.desc}</p>
-              </div>
+              </button>
             ))}
           </div>
         </div>
