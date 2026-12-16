@@ -1337,9 +1337,17 @@ input, select, textarea {
    persist it to localStorage['mapped:web-theme'].
    ═══════════════════════════════════════════════════════════════════════════ */
 .mp-web {
-  --deco: 'Bodoni Moda', Georgia, serif;
+  /* Headlines and titles: Instrument Serif, as the agreed type system says
+     (Nov 30 2026). The desktop shell was still setting every heading and card
+     title in Bodoni Moda, whose hairline strokes break up on a laptop screen
+     and made the pages read as faint. Bodoni stays for the wordmark only.
+     Instrument Serif has one weight, so the browser must not fake bold. */
+  --deco: 'Instrument Serif', Georgia, serif;
+  --wordmark: 'Bodoni Moda', Georgia, serif;
   --wbody: 'DM Sans', system-ui, sans-serif;
+  /* Le Jour Script is for a person's name only. */
   --script: 'Le Jour Script', cursive;
+  font-synthesis-weight: none;
 }
 /* .mp-night: the plum panels (Today/Almanac heroes, the Journal prompt, the
    Tarot table, the Library game, the Maps sky, the landing's dashboard and CTA)
@@ -1351,7 +1359,9 @@ input, select, textarea {
    same on either page. */
 .mp-web[data-theme="night"], .mp-web .mp-night {
   --bg:#100D0A; --bg2:#17130F; --topbar:rgba(20,17,14,0.82); --card:#1A1612; --card2:#14110E;
-  --fg:#e8dfc4; --fg2:#c4b8a0; --muted:#988b78;
+  /* --muted was #988b78 (5.4:1 on --card): it carries most card and caption
+     text, which read as grey haze on a laptop. Now #ab9f8a, 6.8:1. */
+  --fg:#e8dfc4; --fg2:#c4b8a0; --muted:#ab9f8a;
   /* --faint was #7a6f5c: 4.04:1 on --bg and 3.79:1 on --card, below AA for
      the small text it is used for (footer links, the uppercase eyebrow
      labels, the disclaimer under Dolly's composer). Now 5.07 / 4.75. */

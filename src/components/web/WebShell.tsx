@@ -144,7 +144,7 @@ function ProfileMenu() {
 
 function Wordmark({ size = 30 }: { size?: number }) {
   return (
-    <Link href="/" style={{ fontFamily: "var(--deco)", fontSize: size, letterSpacing: "-0.01em", color: "var(--fg)", flex: "0 0 auto" }}>
+    <Link href="/" style={{ fontFamily: "var(--wordmark)", fontSize: size, letterSpacing: "-0.01em", color: "var(--fg)", flex: "0 0 auto" }}>
       <span style={{ fontStyle: "italic", fontWeight: 400 }}>mapp</span>
       <span style={{ fontWeight: 700 }}>ed.</span>
     </Link>
@@ -267,7 +267,7 @@ function FullFooter() {
     <footer style={{ position: "relative", zIndex: 10, borderTop: "1px solid var(--hair)", background: "var(--bg2)" }}>
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "60px 32px 30px", display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 1fr", gap: 36 }}>
         <div>
-          <div style={{ fontFamily: "var(--deco)", fontSize: 28, color: "var(--fg)", marginBottom: 12 }}>
+          <div style={{ fontFamily: "var(--wordmark)", fontSize: 28, color: "var(--fg)", marginBottom: 12 }}>
             <span style={{ fontStyle: "italic" }}>mapp</span><span style={{ fontWeight: 700 }}>ed.</span>
           </div>
           <p style={{ fontSize: 14.5, lineHeight: 1.6, color: "var(--muted)", maxWidth: 260, margin: 0 }}>

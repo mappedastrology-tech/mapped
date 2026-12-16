@@ -281,7 +281,9 @@ export default function WebToday() {
         {/* greeting */}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 20, flexWrap: "wrap", marginBottom: 26 }}>
           <div>
-            <p style={{ fontFamily: "var(--script)", fontSize: 32, color: "var(--brass)", margin: "0 0 2px" }}>{greeting}{chart.status !== "loading" && chart.firstName ? `, ${chart.firstName}` : ""}</p>
+            {/* Le Jour Script is for a person's name only, so the greeting is the
+                headline serif and just the name is in script. */}
+            <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, color: "var(--brass)", margin: "0 0 2px" }}>{greeting}{chart.status !== "loading" && chart.firstName ? <>, <span style={{ fontFamily: "var(--script)", fontStyle: "normal", fontSize: 32 }}>{chart.firstName}</span></> : ""}</p>
             <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 44, lineHeight: 1, margin: 0, color: "var(--fg)" }}>{dateLabel || " "}</h1>
             {/* Trial days left, or the plain end-of-trial state. */}
             <TrialNote className="mt-2" />

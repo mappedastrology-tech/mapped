@@ -235,7 +235,8 @@ export default function WebLanding() {
   const pStars = useMemo(() => panelStars(77712), []);
   const cStars = useMemo(() => panelStars(31413), []);
 
-  const eyebrow: React.CSSProperties = { fontFamily: "var(--script)", color: "var(--brass)", margin: "0 0 4px" };
+  // Was Le Jour Script, which the type system keeps for a person's name.
+  const eyebrow: React.CSSProperties = { fontFamily: "var(--deco)", fontStyle: "italic", color: "var(--brass)", margin: "0 0 4px" };
   const sectionH2: React.CSSProperties = { fontFamily: "var(--deco)", fontWeight: 400, lineHeight: 1.08, color: "var(--fg)", margin: 0 };
 
   return (
@@ -243,7 +244,7 @@ export default function WebLanding() {
       {/* ===== HERO ===== */}
       <section style={{ maxWidth: 1240, margin: "0 auto", padding: "74px 32px 40px", display: "grid", gridTemplateColumns: "1.05fr 0.95fr", gap: 40, alignItems: "center" }}>
         <div>
-          <p style={{ ...eyebrow, fontSize: 38, lineHeight: 1, marginBottom: 6 }}>skeptic or witch, both welcome</p>
+          <p style={{ ...eyebrow, fontSize: 28, lineHeight: 1.1, marginBottom: 8 }}>skeptic or witch, both welcome</p>
           <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 72, lineHeight: 1.02, letterSpacing: "-0.01em", margin: "0 0 22px", color: "var(--fg)", textWrap: "balance" }}>
             Your chart called.<br /><span style={{ fontStyle: "italic" }}>It has notes.</span>
           </h1>
@@ -295,7 +296,7 @@ export default function WebLanding() {
       {/* ===== FEATURES ===== */}
       <section id="features" style={{ maxWidth: 1240, margin: "0 auto", padding: "88px 32px 20px", scrollMarginTop: 90 }}>
         <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 60px" }}>
-          <p style={{ ...eyebrow, fontSize: 30 }}>everything, in one sky</p>
+          <p style={{ ...eyebrow, fontSize: 24 }}>everything, in one sky</p>
           <h2 style={{ ...sectionH2, fontSize: 44, marginBottom: 16 }}>Six ways to read your days</h2>
           <p style={{ fontSize: 16.5, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>Each tool stands on its own — together they become a practice you&rsquo;ll actually keep.</p>
         </div>
@@ -426,7 +427,7 @@ export default function WebLanding() {
       {/* ===== PRICING ===== */}
       <section style={{ maxWidth: 1000, margin: "0 auto", padding: "96px 32px" }}>
         <div style={{ textAlign: "center", marginBottom: 52 }}>
-          <p style={{ ...eyebrow, fontSize: 30 }}>start free, stay for the depth</p>
+          <p style={{ ...eyebrow, fontSize: 24 }}>start free, stay for the depth</p>
           <h2 style={{ ...sectionH2, fontSize: 44, marginBottom: 12 }}>Simple, honest pricing</h2>
           <p style={{ fontSize: 16, color: "var(--fg2)", margin: 0 }}>Free forever for the daily basics. Go deeper whenever you&rsquo;re ready.</p>
         </div>

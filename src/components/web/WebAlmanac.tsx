@@ -164,7 +164,7 @@ export default function WebAlmanac() {
         <div className="mp-night" style={{ position: "relative", overflow: "hidden", borderRadius: 26, border: "1px solid var(--hair)", background: "radial-gradient(120% 100% at 78% 0%, #24304A 0%, #1A1612 62%)", boxShadow: "0 20px 60px var(--shadow)", padding: "46px 48px", display: "grid", gridTemplateColumns: "1fr auto", gap: 40, alignItems: "center" }}>
           <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
           <div style={{ position: "relative" }}>
-            <p style={{ fontFamily: "var(--script)", fontSize: 32, color: "var(--brass-hi)", margin: "0 0 2px" }}>{sky?.weekday ?? " "}</p>
+            <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, color: "var(--brass-hi)", margin: "0 0 2px" }}>{sky?.weekday ?? " "}</p>
             <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 52, letterSpacing: "0.02em", lineHeight: 1, margin: "0 0 8px", color: "#f3ecd8" }}>{sky?.longDate ?? "Today"}</h1>
             <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.2em", textTransform: "uppercase", fontWeight: 700, color: "#d8c285", margin: "14px 0 8px" }}>{sky ? `${sky.moonLabel} · ${sky.illumination}% · Moon in ${sky.moonSign}` : LOADING}</p>
             <p style={{ fontSize: 17, lineHeight: 1.6, color: "#cdc1a8", margin: "0 0 24px", maxWidth: 440, textWrap: "pretty" }}>{sky?.moonSignTheme ?? " "}</p>
