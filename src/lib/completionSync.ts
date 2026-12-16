@@ -32,6 +32,9 @@ export function getTarotHistoryKey(userId?: string | null): string {
  */
 export async function pushCompletionToSupabase(record: CompletionRecord): Promise<void> {
   try {
+    // The table requires a mood word and a fit rating (NOT NULL). A check-in
+    // skipped before those were answered stays on this device only.
+    if (!isSyncableCompletion(record)) return;
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return; // Not logged in — skip silently
 
@@ -56,6 +59,11 @@ export async function pushCompletionToSupabase(record: CompletionRecord): Promis
   } catch {
     // Network error — local copy is fine, will sync later
   }
+}
+
+/** Whether a completion has the answers the ritual_completions table requires. */
+export function isSyncableCompletion(r: CompletionRecord): boolean {
+  return !!r.moodWord && !!r.fitRating;
 }
 
 /**
@@ -83,7 +91,7 @@ export async function syncCompletions(): Promise<{ pushed: number; pulled: numbe
     const remoteIds = new Set(remoteRecords.map((r) => r.id as string));
 
     // Push local-only records to Supabase
-    const toPush = localRecords.filter((r) => !remoteIds.has(r.id));
+    const toPush = localRecords.filter((r) => !remoteIds.has(r.id) && isSyncableCompletion(r));
     if (toPush.length > 0) {
       await supabase.from(COMPLETIONS_TABLE).upsert(
         toPush.map((r) => ({

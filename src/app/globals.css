@@ -11,7 +11,7 @@
   Mapped — Design System Color Palette
 
   NIGHT MODE (default): Near-black canvas (#14110E), cream content, plum/forest/oxblood accents.
-  DAY MODE: Cream canvas (#f5f0e1), dark content, plum/forest accent cards.
+  DAY MODE: Cream canvas (#EDE6D6), dark content, plum/forest accent cards.
 
   Color encodes meaning:
     Brass    = primary action, current/active state, brand voice
@@ -478,7 +478,7 @@
   --foreground: #1a1815;
   --foreground-secondary: #3a3528;
   --foreground-muted: #655e4e;
-  --foreground-faint: #6f6857;
+  --foreground-faint: #6d6655; /* 4.6:1 on the #EDE6D6 cream (was #6f6857, 4.45:1) */
   --foreground-ghost: #b0a898;
 
   /* Text on card backgrounds — same as foreground in light mode */
@@ -486,7 +486,7 @@
   --foreground-on-card-muted: #655e4e;
   --foreground-on-card-faint: #8a8270;
 
-  --brass: #7e6526;
+  --brass: #7c6325; /* 4.6:1 on the #EDE6D6 cream (was #7e6526, 4.47:1) */
   --brass-light: #c9a961;
   --brass-dark: #8a7030;
   --plum: #2C2216;
@@ -542,7 +542,7 @@
   --border-accent: var(--brass);
 
   --tag-bg: #faf0e0;
-  --tag-text: var(--brass-dark);
+  --tag-text: var(--brass); /* 5.1:1 on --tag-bg; --brass-dark (#8a7030) was 4.2:1 */
   --tag-green-bg: #eef5e8;
   --tag-green-text: var(--sage);
 

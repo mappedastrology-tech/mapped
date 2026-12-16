@@ -23,11 +23,12 @@ export type WebNavKey =
 const NAV: { label: string; href: string; key: WebNavKey }[] = [
   { label: "Today", href: "/home", key: "today" },
   { label: "Almanac", href: "/almanac", key: "almanac" },
-  // Chart is one of the phone's six tabs; on the laptop it was tucked inside
-  // the profile menu.
+  // Chart is one of the phone's six tabs, and Taylor asked for it in the
+  // laptop menu (Dec 14 2026). "Connections" was "Maps"; the route stays
+  // /maps. /library is the courses page, so it is "Learn" as on the phone.
   { label: "Your chart", href: "/you", key: "chart" },
-  { label: "Maps", href: "/maps", key: "maps" },
-  { label: "Library", href: "/library", key: "library" },
+  { label: "Connections", href: "/maps", key: "maps" },
+  { label: "Learn", href: "/library", key: "library" },
   { label: "Journal", href: "/journal", key: "journal" },
   { label: "Tarot", href: "/tarot", key: "tarot" },
   { label: "Ask Dolly", href: "/dolly", key: "dolly" },
@@ -69,10 +70,15 @@ function ThemeToggle({ theme, onToggle }: { theme: "night" | "day"; onToggle: ()
 // The extra "self" tools that aren't part of the seven-item top nav live under
 // the profile avatar's dropdown.
 const PROFILE_LINKS = [
-  { label: "Numerology", href: "/numerology" },
-  { label: "Human Design", href: "/human-design" },
-  { label: "Palmistry", href: "/palmistry" },
   { label: "Rituals", href: "/learn" },
+  { label: "Library", href: "/library/reference" },
+];
+
+// Grouped the same way as the phone's menu.
+const MORE_SYSTEM_LINKS = [
+  { label: "Palmistry", href: "/palmistry" },
+  { label: "Human Design", href: "/human-design" },
+  { label: "Numerology", href: "/numerology" },
 ];
 
 function ProfileMenu() {
@@ -102,6 +108,12 @@ function ProfileMenu() {
           <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 70 }} aria-hidden="true" />
           <div style={{ position: "absolute", right: 0, top: 50, zIndex: 71, minWidth: 200, padding: 8, borderRadius: 14, background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 16px 40px var(--shadow)" }}>
             {PROFILE_LINKS.map((l) => (
+              <Link key={l.href} href={l.href} onClick={() => setOpen(false)} style={{ display: "block", padding: "10px 12px", borderRadius: 9, fontSize: 14, fontWeight: 500, color: "var(--fg2)" }}>
+                {l.label}
+              </Link>
+            ))}
+            <p style={{ margin: "8px 12px 2px", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--faint)" }}>More systems</p>
+            {MORE_SYSTEM_LINKS.map((l) => (
               <Link key={l.href} href={l.href} onClick={() => setOpen(false)} style={{ display: "block", padding: "10px 12px", borderRadius: 9, fontSize: 14, fontWeight: 500, color: "var(--fg2)" }}>
                 {l.label}
               </Link>
@@ -256,7 +268,7 @@ export default function WebShell({
 const SUPPORT_EMAIL = "mappedastrology@gmail.com";
 
 const FOOT_COLS = [
-  { head: "Explore", links: [ { label: "Almanac", href: "/almanac" }, { label: "Maps", href: "/maps" }, { label: "Library", href: "/library" }, { label: "Tarot", href: "/tarot" } ] },
+  { head: "Explore", links: [ { label: "Almanac", href: "/almanac" }, { label: "Connections", href: "/maps" }, { label: "Learn", href: "/library" }, { label: "Tarot", href: "/tarot" } ] },
   { head: "Practice", links: [ { label: "Journal", href: "/journal" }, { label: "Ask Dolly", href: "/dolly" }, { label: "Rituals", href: "/learn" }, { label: "Numerology", href: "/numerology" } ] },
   // "About" was href="/" too — a self-link from the page it sits on. It points
   // at the section that actually explains what Mapped is. "Help" goes to the

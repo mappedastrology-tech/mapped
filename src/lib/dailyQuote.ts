@@ -89,7 +89,9 @@ export function getDailyQuote(
   // Build reason string
   const reasons: string[] = [];
   reasons.push(`${season.sign} season`);
-  reasons.push(`${dayOfWeek.planet}'s day`);
+  // Plain words, matching Home's "Sunday belongs to the Sun" card.
+  const lights = dayOfWeek.planet === "Sun" || dayOfWeek.planet === "Moon";
+  reasons.push(`${dayOfWeek.day} belongs to ${lights ? "the " : ""}${dayOfWeek.planet}`);
 
   return {
     quote: pick.quote,

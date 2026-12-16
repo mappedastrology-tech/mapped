@@ -271,12 +271,12 @@ const PARA_GAP = 6;
 type RGB = [number, number, number];
 
 /** Mapped's light theme, straight from globals.css. */
-const PAPER: RGB = [245, 240, 225];   // --background
+const PAPER: RGB = [237, 230, 214];   // --background (#EDE6D6)
 const CARD: RGB = [255, 255, 255];    // --background-card
 const INK: RGB = [26, 24, 21];        // --foreground
 const MUTED: RGB = [101, 94, 78];     // --foreground-muted
-const BRASS: RGB = [126, 101, 38];    // --brass
-const PLUM: RGB = [74, 37, 64];       // --plum
+const BRASS: RGB = [124, 99, 37];     // --brass (#7c6325)
+const PLUM: RGB = [44, 34, 22];       // --plum (#2C2216)
 const CREAM: RGB = [240, 230, 210];   // --cream (on plum)
 const RULE: RGB = [216, 208, 192];    // --border-card
 

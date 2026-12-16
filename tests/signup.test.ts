@@ -220,19 +220,23 @@ test("notifications default to what the screen promises", () => {
   assert.doesNotMatch(strip(src), /Max a few per week/);
 });
 
-test("the demographics screen says who reads it", () => {
-  // It asks about divorce, bereavement, pregnancy and being out of work,
-  // justified by five words, and never said the answers go to Dolly.
-  const src = read("src/app/onboarding/page.tsx");
-  assert.match(src, /Dolly reads this when she answers/);
+test("the about-you questions say plainly what happens to the answers", () => {
+  // They moved from onboarding to Profile (components/firstVisit/AboutYouCard).
+  // The onboarding screen said "Dolly reads this when she answers", but no
+  // code outside onboarding reads these columns, so the card must not claim
+  // it. It says the answers stay on the profile and can be changed there.
+  const src = read("src/components/firstVisit/AboutYouCard.tsx");
+  assert.doesNotMatch(strip(src), /Dolly reads this/);
+  assert.match(src, /change or clear/);
   assert.doesNotMatch(strip(src), /All optional\. Helps us personalize what you see\./);
-  // And the group asking about breakups now has an opt-out, like the other one.
-  // Searched forward from the label: "Professional" also appears much
-  // earlier as a state name, so a plain indexOf gives a backwards slice and
-  // an empty string, which would pass or fail for the wrong reason.
-  const from = src.indexOf("Where you are in life");
-  const lifeStage = src.slice(from, src.indexOf("Professional", from));
+  // The group asking about breakups keeps its opt-out.
+  const from = src.indexOf("const LIFE_STAGE");
+  const lifeStage = src.slice(from, src.indexOf("const FAMILY", from));
   assert.match(lifeStage, /Prefer not to say/);
+  // Same columns as the old screen, so earlier answers still show up.
+  for (const col of ["pronouns", "life_stage", "family_situation", "professional_status"]) {
+    assert.match(src, new RegExp(col));
+  }
 });
 
 /* ─── Guideline 4.8: Sign in with Apple, wherever Google is ─── */

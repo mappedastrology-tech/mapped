@@ -33,14 +33,18 @@ import { getMoonPhase } from "@/lib/celestialCalendar";
 import { greetingFor } from "@/lib/greeting";
 import { TRIAL_DAYS } from "@/lib/tier";
 import { friendlyAuthError } from "@/lib/authErrors";
+import { ONBOARDING_STEP_KEY, STEP } from "@/lib/onboardingSteps";
 
 /**
  * Onboarding opens on its own "Hi. We're Mapped" screen. This page already
  * said hello, so "Create my chart" drops the person on the next screen instead
  * of greeting them twice. Onboarding restores its place from this key; any
  * step below 2 is restored without needing chart data.
+ *
+ * Imported rather than written out: this page used to set
+ * "mapped:onboarding-step" while onboarding read "mapped:onboarding-step-v2",
+ * so the skip never happened and everyone was greeted twice anyway.
  */
-const ONBOARDING_STEP_KEY = "mapped:onboarding-step";
 
 const INPUT = `w-full px-4 py-3.5 rounded-xl bg-surface border border-foreground/18 [font-family:inherit]
                text-foreground placeholder:text-muted text-base
@@ -101,7 +105,7 @@ function WelcomePage() {
   }, [router, next]);
 
   function createChart() {
-    try { localStorage.setItem(ONBOARDING_STEP_KEY, "1"); } catch { /* starts at the greeting instead */ }
+    try { localStorage.setItem(ONBOARDING_STEP_KEY, String(STEP.birth)); } catch { /* starts at the greeting instead */ }
     router.push("/onboarding");
   }
 

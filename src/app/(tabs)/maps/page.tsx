@@ -41,6 +41,7 @@ import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
 import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
 import NightSky from "./NightSky";
 import { chartCalcParams, chartSystemFromChart, chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
+import { degreeInSign } from "@/lib/astro/degrees";
 
 /* ═══════════════════════════════════════════
    Error Boundary — catches rendering crashes
@@ -4366,7 +4367,7 @@ export default function MapsTab() {
                         {(selfSolarReturn.houses || []).map((house: any) => (
                           <div key={house.number} className="text-center py-2 rounded-lg border border-foreground/15 bg-card/30">
                             <p className="text-muted text-[9px] uppercase tracking-widest">House {house.number}</p>
-                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position?.toFixed(0)}&deg;</p>
+                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
                           </div>
                         ))}
                       </div>
@@ -5241,7 +5242,7 @@ export default function MapsTab() {
             {personPlanets.length > 0 && (
                   <div className="mb-6 relative">
                     <div className="absolute inset-0 bg-terracotta/5 rounded-full blur-2xl" />
-                    <ChartWheel planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} />
+                    <ChartWheel planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} midheaven={selected.unknown_time ? null : (selected.midheaven as { absPosition?: number } | null)?.absPosition} />
                   </div>
                 )}
 
@@ -5345,7 +5346,7 @@ export default function MapsTab() {
                         <span className={`text-sm font-medium ${risingColor}`}>
                           {risingSign}
                           <span className="text-muted text-xs ml-2">
-                            {ascPt ? `${ascPt.position.toFixed(0)}°` : ""} · 1st House
+                            {ascPt ? `${degreeInSign(ascPt.position)}°` : ""} · 1st House
                           </span>
                         </span>
                       </div>
@@ -5918,7 +5919,7 @@ export default function MapsTab() {
                         {(compositeData.houses || []).map((house: any) => (
                           <div key={house.number} className="text-center py-2 rounded-lg border border-foreground/15 bg-card/30">
                             <p className="text-muted text-[9px] uppercase tracking-widest">House {house.number}</p>
-                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position?.toFixed(0)}&deg;</p>
+                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
                           </div>
                         ))}
                       </div>
@@ -6113,7 +6114,7 @@ export default function MapsTab() {
                         {(solarReturnData.houses || []).map((house: any) => (
                           <div key={house.number} className="text-center py-2 rounded-lg border border-foreground/15 bg-card/30">
                             <p className="text-muted text-[9px] uppercase tracking-widest">House {house.number}</p>
-                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position?.toFixed(0)}&deg;</p>
+                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
                           </div>
                         ))}
                       </div>
