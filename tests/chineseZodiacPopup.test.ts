@@ -116,16 +116,17 @@ test("profile opens the pop-up from both zodiac spots and hides the hour animal 
 });
 
 test("sentences that mix in animal names are plain strings, so no spaces get lost when compiled", async () => {
-  const { matchesLine, clashLine } = await import("../src/components/ChineseZodiacSheet");
+  const { alliesLine, friendLine, clashLine } = await import("../src/components/ChineseZodiacSheet");
   assert.equal(
-    matchesLine(["Ox", "Snake"], "Dragon"),
-    "In tradition your closest allies are the Ox and the Snake, because the three of you share a friendly triangle on the zodiac wheel. The Dragon is your “secret friend”, another pairing tradition treats as a good fit.",
+    alliesLine(["Ox", "Snake"]),
+    "You, the Ox and the Snake share a friendly triangle on the zodiac wheel, so tradition calls them your closest allies.",
   );
+  assert.equal(friendLine("Dragon"), "The Dragon is your secret friend, another pairing that tradition treats as a good fit.");
   for (const a of ZODIAC_ANIMALS) {
     const tri = triangleOf(a).filter((x) => x !== a);
-    const line = matchesLine(tri, secretFriendOf(a));
-    assert.match(line, new RegExp(`The ${secretFriendOf(a)} is your`));
-    assert.ok(!/[a-z][A-Z]|[A-Za-z]is your/.test(line.replace(/The \w+ is your/, "")), line);
+    const lines = [alliesLine(tri), friendLine(secretFriendOf(a)), clashLine(clashOf(a))];
+    for (const line of lines) assert.ok(!/[a-z][A-Z]|[A-Za-z]is your/.test(line), line);
+    assert.match(friendLine(secretFriendOf(a)), new RegExp(`^The ${secretFriendOf(a)} is your`));
     assert.match(clashLine(clashOf(a)), new RegExp(`^The ${clashOf(a)} sits`));
   }
   // No JSX text runs that sit right against an {expression} in the sheet.
@@ -193,4 +194,12 @@ test("the checked research notes are clean and reach Dolly", () => {
     if (!titles.some((t) => want.test(t))) misses.push(`${q} → ${titles.join(" | ")}`);
   }
   assert.deepEqual(misses, []);
+});
+
+test("the pop-up uses the Indigo night tabbed layout with animal art", () => {
+  const sheet = readFileSync("src/components/ChineseZodiacSheet.tsx", "utf8");
+  assert.match(sheet, /const TABS = \["You", "This year", "Matches", "3 animals"\]/);
+  assert.match(sheet, /role="tablist"/);
+  assert.match(sheet, /band: "#1a2548"/);
+  for (const piece of ["<Tile", "<AnimalRow", "BASICS", "CAVEAT", "LICHUN_NOTE", "nextRelations", "elementToYear"]) assert.ok(sheet.includes(piece), piece);
 });
