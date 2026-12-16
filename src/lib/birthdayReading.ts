@@ -26,6 +26,8 @@ import { getPlanetLongitude, julday } from "./astro/ephemeris";
 import { resolveBirthOffset } from "./astro/birthTimezone";
 import { getLordOfTheYear } from "./rulers";
 import { computeChineseZodiac, ZODIAC_ART, type ZodiacAnimal } from "./chineseZodiac";
+import { relationsToYear, type YearRelation } from "./chineseZodiacGuide";
+import { reduceNumber } from "./numerology";
 
 type SignKey = "Ari" | "Tau" | "Gem" | "Can" | "Leo" | "Vir" | "Lib" | "Sco" | "Sag" | "Cap" | "Aqu" | "Pis";
 
@@ -146,6 +148,42 @@ export const PLANET_ART: Record<string, string> = {
 };
 const signArt = (k: SignKey) => `/signs/sign.${SIGN_FILE[k]}.webp`;
 
+/**
+ * Numerology personal year, in plain words. Same arithmetic as the Numerology
+ * tab (lib/numerology): birth month + birth day + the year, each reduced,
+ * then reduced to 1-9. On the birthday itself the calendar-year and
+ * birthday-to-birthday ways of counting agree.
+ */
+export const PERSONAL_YEAR_PLAIN: Record<number, { title: string; body: string }> = {
+  1: { title: "A year for starting", body: "A new nine-year cycle starts with this year. It's a good year to begin the thing you've been putting off and to make choices on your own." },
+  2: { title: "A year for patience", body: "Things grow slowly this year. It favors partnerships, listening and letting plans take shape at their own pace." },
+  3: { title: "A year for expressing yourself", body: "This year favors friends, fun and making things. Saying what you think and sharing what you make tends to pay off." },
+  4: { title: "A year for building", body: "This is a year for steady work. Routines, budgets and practical steps now set you up for years to come." },
+  5: { title: "A year for change", body: "Expect more movement than usual, like travel, new people and plans that shift. Staying flexible helps more than holding on." },
+  6: { title: "A year for home and care", body: "Home, family and the people who count on you take center stage. Looking after yourself belongs on that list too." },
+  7: { title: "A year for reflection", body: "This year asks for more quiet than usual. Rest, study and time alone help you understand what you want next." },
+  8: { title: "A year for results", body: "Effort from the last few years tends to pay off now. The year favors money matters, ambition and stepping into a bigger role." },
+  9: { title: "A year for finishing", body: "The nine-year cycle closes this year. It favors wrapping things up, letting go of what's done and making room for what comes next." },
+};
+
+export function personalYearFor(birthMonth: number, birthDay: number, year: number): number {
+  return reduceNumber(
+    reduceNumber(birthMonth, false).value + reduceNumber(birthDay, false).value + reduceNumber(year, false).value,
+    false,
+  ).value;
+}
+
+/**
+ * The tarot year card (Angeles Arrien and Mary K. Greer): birth month + birth
+ * day + the year, then add the digits until the total is 22 or less. 22 is
+ * The Fool. Returns the Major Arcana number, 0-21.
+ */
+export function tarotYearCardNumber(birthMonth: number, birthDay: number, year: number): number {
+  let n = birthMonth + birthDay + year;
+  while (n > 22) n = String(n).split("").reduce((a, d) => a + Number(d), 0);
+  return n === 22 ? 0 : n;
+}
+
 export interface BirthdayReading {
   firstName: string | null;
   age: number;
@@ -158,6 +196,18 @@ export interface BirthdayReading {
   moons: { born: MoonLook | null; birthday: MoonLook; line: string };
   animals: { born: ZodiacAnimal; bornArt: string; birthday: ZodiacAnimal; birthdayArt: string };
   comingUp: { title: string; body: string; art: string } | null;
+  /** Numerology personal year for the year that starts on this birthday. */
+  personalYear: { number: number; title: string; body: string };
+  /** Major Arcana number (0-21) of the tarot year card. */
+  yearCard: number;
+  /** How the birth animal meets this birthday's animal, most important first. */
+  animalRelations: YearRelation[];
+  /**
+   * The year that just ended, birthday to birthday, for the look back. `lord`
+   * is last year's planet in charge (null without a birth time). Dates are
+   * "YYYY-MM-DD"; `to` is this birthday, exclusive.
+   */
+  lastYear: { from: string; to: string; lord: string | null };
   question: string;
 }
 
@@ -289,6 +339,22 @@ export function buildBirthdayReading(
     } catch { /* leave it out */ }
   }
 
+  // ── Last year, for the look back ──
+  // The birthday before this one: the latest birthday as of the day before.
+  const prev = latestBirthday(row.birth_date, new Date(b.y, b.m - 1, b.d - 1, 12));
+  let lastLord: string | null = null;
+  if (knownTime && row.houses?.length) {
+    try {
+      const lord = getLordOfTheYear(
+        row.birth_date,
+        planets.map((p) => ({ name: p.name, sign: p.sign, house: p.house == null ? null : String(p.house) })),
+        row.houses,
+        new Date(prev.y, prev.m - 1, prev.d, 12),
+      );
+      lastLord = lord?.lordPlanet ?? null;
+    } catch { /* leave it out */ }
+  }
+
   // ── Moons, then and now ──
   // Without a birth time, the birth moon is named only when it looked the same
   // all day (the Moon gains about 12° on the Sun in a day).
@@ -351,6 +417,17 @@ export function buildBirthdayReading(
     moons: { born, birthday: atBirthday, line },
     animals: { born: bornAnimal, bornArt: ZODIAC_ART[bornAnimal], birthday: nowAnimal, birthdayArt: ZODIAC_ART[nowAnimal] },
     comingUp,
+    personalYear: (() => {
+      const [, bm, bd] = row.birth_date.split("-").map(Number);
+      const n = personalYearFor(bm, bd, b.y);
+      return { number: n, ...PERSONAL_YEAR_PLAIN[n] };
+    })(),
+    yearCard: (() => {
+      const [, bm, bd] = row.birth_date.split("-").map(Number);
+      return tarotYearCardNumber(bm, bd, b.y);
+    })(),
+    animalRelations: relationsToYear(bornAnimal, nowAnimal),
+    lastYear: { from: `${prev.y}-${pad(prev.m)}-${pad(prev.d)}`, to: birthday, lord: lastLord },
     question: BIRTHDAY_QUESTION,
   };
 }

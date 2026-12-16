@@ -82,3 +82,38 @@ test("ordinals", () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 33, 101, 111].map(ordinal),
     ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "33rd", "101st", "111th"]);
 });
+
+test("the number for the year matches the Numerology tab", async () => {
+  const { personalYearFor } = await import("../src/lib/birthdayReading");
+  const { computeNumerology } = await import("../src/lib/numerology");
+  for (const [bd, y] of [["1993-11-12", 2026], ["1990-07-04", 2026], ["2000-02-29", 2027], ["1985-01-31", 2030]] as const) {
+    const [, m, d] = bd.split("-").map(Number);
+    const tab = computeNumerology("Test Person", bd, { now: new Date(y, m - 1, Math.min(d, 28)) })!.personalYear;
+    assert.equal(personalYearFor(m, d, y), tab, bd);
+  }
+});
+
+test("the tarot year card follows the month + day + year method", async () => {
+  const { tarotYearCardNumber } = await import("../src/lib/birthdayReading");
+  assert.equal(tarotYearCardNumber(11, 12, 2026), 15); // 2049 -> 15, The Devil
+  assert.equal(tarotYearCardNumber(3, 4, 2026), 8);    // 2033 -> 8
+  assert.equal(tarotYearCardNumber(1, 1, 2000), 4);    // 2002 -> 4
+  assert.equal(tarotYearCardNumber(12, 9, 2024), 11);  // 2045 -> 11
+  assert.equal(tarotYearCardNumber(0, 0, 22), 0);      // a total of 22 is The Fool
+  for (let m = 1; m <= 12; m++) for (let d = 1; d <= 31; d++) {
+    const n = tarotYearCardNumber(m, d, 2026);
+    assert.ok(n >= 0 && n <= 21, `${m}/${d}`);
+  }
+});
+
+test("the reading carries the extras for the overview", () => {
+  const r = buildBirthdayReading(rowFor("1993-11-12", "08:15"), "Taylor", {}, new Date(2026, 11, 16));
+  assert.equal(r.personalYear.number, 6);
+  assert.ok(r.personalYear.title && r.personalYear.body);
+  assert.equal(r.yearCard, 15);
+  assert.equal(r.animalRelations[0].kind, "neutral"); // Rooster and Horse
+  assert.deepEqual([r.lastYear.from, r.lastYear.to], ["2025-11-12", "2026-11-12"]);
+  assert.ok(r.lastYear.lord, "last year's planet in charge");
+  const r2 = buildBirthdayReading(rowFor("1993-11-12", "12:00", true), null, {}, new Date(2026, 11, 16));
+  assert.equal(r2.lastYear.lord, null);
+});

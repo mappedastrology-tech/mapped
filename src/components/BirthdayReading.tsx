@@ -8,7 +8,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ordinal, type BirthdayReading as Reading } from "@/lib/birthdayReading";
+import { ordinal, PLANET_ART, type BirthdayReading as Reading } from "@/lib/birthdayReading";
 
 const brass = "#c9a961";
 const goldSoft = "#d8c285";
@@ -126,7 +126,7 @@ function MoonPair({ r, size, onCard = false }: { r: Reading; size: number; onCar
  * text. On a laptop a `wide` card puts the picture on the left, and a narrow
  * one (two to a row) puts it on top.
  */
-function Section({ kicker, title, body, img, wide = false }: { kicker: string; title: string; body: string; img?: string | null; wide?: boolean }) {
+function Section({ kicker, title, body, img, wide = false, children }: { kicker: string; title: string; body: string; img?: string | null; wide?: boolean; children?: React.ReactNode }) {
   return (
     <section
       className={`rounded-2xl px-5 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6 flex flex-row-reverse items-start gap-4 ${wide ? "lg:flex-row lg:items-center lg:gap-6" : "lg:flex-col lg:gap-3"}`}
@@ -140,9 +140,75 @@ function Section({ kicker, title, body, img, wide = false }: { kicker: string; t
         <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>{kicker}</p>
         <h3 className="text-[24px] lg:text-[30px] leading-[1.1] mt-1" style={{ fontFamily: "var(--font-serif)", color: "var(--foreground-on-card)", fontWeight: 400 }}>{title}</h3>
         <p className="text-[14px] lg:text-[14.5px] leading-relaxed mt-2" style={{ color: "var(--foreground-on-card-muted)" }}>{body}</p>
+        {children}
       </div>
     </section>
   );
+}
+
+
+interface Extras {
+  card: { name: string; meaning: string; img: string | null } | null;
+  ritual: { title: string; duration: string; tools: string[]; steps: string[]; art: string } | null;
+  look: { count: number; near: { date: string; text: string } | null } | null;
+}
+
+const LOOK_BACK_RITUAL = "tier0-letter-to-future";
+
+/** "November 13, 2025" */
+function longDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
+/**
+ * The overview's heavier extras, loaded only once the overview opens: the
+ * tarot year card's meaning, the birthday ritual and last year's journal
+ * entries (which live on the device, see lib/journal).
+ */
+function useExtras(r: Reading): Extras {
+  const [extras, setExtras] = useState<Extras>({ card: null, ritual: null, look: null });
+  useEffect(() => {
+    let alive = true;
+    Promise.all([import("@/lib/tarot"), import("@/lib/ritualCatalog"), import("@/lib/journal")])
+      .then(([tarot, rituals, journal]) => {
+        if (!alive) return;
+        const c = tarot.getCardById(`major-${r.yearCard}`);
+        const rit = rituals.ALL_RITUALS.find((x) => x.id === LOOK_BACK_RITUAL);
+        let look: Extras["look"] = null;
+        try {
+          const { from, to } = r.lastYear;
+          const year = journal.getLocalEntries().filter((e) => !e.is_burn && e.date >= from && e.date < to);
+          const t0 = new Date(from).getTime();
+          const near = year
+            .map((e) => ({ e, gap: Math.abs(new Date(e.date).getTime() - t0) }))
+            .filter((x) => x.gap <= 14 * 86400000 && (x.e.text || x.e.content || "").trim())
+            .sort((a, b) => a.gap - b.gap)[0]?.e;
+          let text = near ? (near.text || near.content || "").trim().replace(/\s+/g, " ") : "";
+          if (text.length > 220) text = text.slice(0, 220).replace(/\s+\S*$/, "") + "…";
+          look = { count: year.length, near: near ? { date: near.date, text } : null };
+        } catch { look = null; }
+        setExtras({
+          card: c ? { name: c.name, meaning: c.uprightMeaning, img: tarot.getCardImagePath(c.id) } : null,
+          ritual: rit ? { title: rit.title, duration: rit.duration ?? "", tools: rit.toolsNeeded ?? [], steps: rit.steps ?? [], art: `/rituals/${rit.id}.webp` } : null,
+          look,
+        });
+      })
+      .catch(() => { /* the extras are optional */ });
+    return () => { alive = false; };
+  }, [r]);
+  return extras;
+}
+
+function lookBackBody(r: Reading, look: Extras["look"]): string {
+  const parts: string[] = [];
+  if (r.lastYear.lord) parts.push(`Last year your planet in charge was ${r.lastYear.lord}.`);
+  if (look) {
+    parts.push(look.count > 0
+      ? `You wrote ${look.count} journal ${look.count === 1 ? "entry" : "entries"} between your birthday on ${longDate(r.lastYear.from)} and this one.`
+      : `Your journal has no entries from between your birthday on ${longDate(r.lastYear.from)} and this one.`);
+  }
+  return parts.join(" ");
 }
 
 /** The closing question, with a button that opens the journal with it as the prompt. */
@@ -172,6 +238,9 @@ function Question({ r, night = false }: { r: Reading; night?: boolean }) {
  */
 function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
   const stars = useStars(1112, 44);
+  const extras = useExtras(r);
+  const animal = r.animalRelations;
+  const lookBody = lookBackBody(r, extras.look);
   const moon = r.moons.birthday;
   return (
     <div className="w-full max-w-[640px] lg:max-w-[1240px] mx-auto px-5 lg:px-8 pt-3 pb-16">
@@ -218,6 +287,22 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
           )}
           {r.planet && <Section wide kicker="The planet in charge" title={r.planet.name} body={r.planet.body} img={r.planet.art} />}
 
+          <div className="lg:grid lg:grid-cols-2 lg:gap-4">
+            <Section
+              kicker="Your number for the year"
+              title={`Personal year ${r.personalYear.number}`}
+              body={`In numerology, each year of your life gets a number from 1 to 9, worked out from your birthday. This year yours is ${r.personalYear.number}: ${r.personalYear.title.toLowerCase()}. ${r.personalYear.body}`}
+            />
+            {extras.card && (
+              <Section
+                kicker="Your tarot card for the year"
+                title={extras.card.name}
+                body={`A tarot tradition adds your birthday to the year's date to choose one card for the year ahead. ${extras.card.meaning}`}
+                img={extras.card.img}
+              />
+            )}
+          </div>
+
           <section className="rounded-2xl px-4 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
             <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold px-1 lg:px-0" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>Then and now</p>
             <div className="lg:flex lg:items-start lg:gap-7 mt-3">
@@ -226,7 +311,45 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
             </div>
           </section>
 
+          {animal.length > 0 && (
+            <Section
+              wide
+              kicker="Your animal and this year's"
+              title={`${r.animals.born} and ${r.animals.birthday}`}
+              body={animal.map((a) => a.text).join(" ")}
+              img={r.animals.birthdayArt}
+            />
+          )}
+
           {r.comingUp && <Section wide kicker="Coming up" title={r.comingUp.title} body={r.comingUp.body} img={r.comingUp.art} />}
+
+          {lookBody && (
+            <Section wide kicker="A look back at last year" title="The year you just finished" body={lookBody} img={r.lastYear.lord ? PLANET_ART[r.lastYear.lord] ?? null : null}>
+              {extras.look?.near && (
+                <blockquote className="mt-3 pl-3 text-[14px] leading-relaxed italic" style={{ borderLeft: "2px solid var(--border-card)", color: "var(--foreground-on-card)", fontFamily: "var(--font-serif)" }}>
+                  <span className="not-italic block text-[10px] tracking-[0.14em] uppercase font-bold mb-1" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>You wrote on {longDate(extras.look.near.date)}</span>
+                  {extras.look.near.text}
+                </blockquote>
+              )}
+            </Section>
+          )}
+
+          {extras.ritual && (
+            <Section
+              wide
+              kicker="A birthday ritual"
+              title={extras.ritual.title}
+              body={`Write a letter to yourself a year from now, seal it, and open it on your next birthday.${extras.ritual.duration ? ` It takes about ${extras.ritual.duration.replace(/\bmin\b/, "minutes")}.` : ""}${extras.ritual.tools.length ? ` You need ${extras.ritual.tools.join(", ").toLowerCase()}.` : ""}`}
+              img={extras.ritual.art}
+            >
+              <details className="mt-3">
+                <summary className="cursor-pointer text-[13px] font-semibold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>See the steps</summary>
+                <ol className="list-decimal pl-5 mt-2 space-y-1.5 text-[14px] leading-relaxed" style={{ color: "var(--foreground-on-card-muted)" }}>
+                  {extras.ritual.steps.map((st) => <li key={st}>{st}</li>)}
+                </ol>
+              </details>
+            </Section>
+          )}
 
           <div className="mt-10 lg:hidden"><Question r={r} /></div>
         </div>

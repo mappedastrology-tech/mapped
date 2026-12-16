@@ -284,7 +284,7 @@ export default function WebDolly() {
       const res = await authedFetch("/api/dolly", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: userText, history: history.slice(-20), chart, transits, connections: connectionsRef.current, userName: userNameRef.current, journalContext, tarotContext }),
+        body: JSON.stringify({ message: userText, history: history.slice(-20), chart, transits, connections: connectionsRef.current, userName: userNameRef.current, journalContext, tarotContext, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
         signal: controller.signal,
       });
       if (!res.ok) {
