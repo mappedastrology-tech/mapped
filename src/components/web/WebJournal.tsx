@@ -16,7 +16,8 @@
 import ActivityCalendar from "@/components/ActivityCalendar";
 import { useEffect, useMemo, useState } from "react";
 import WebShell, { useWebTheme } from "./WebShell";
-import { addEntry, autoTag, type JournalEntry } from "@/lib/journal";
+import { addEntry, autoTag, detectCrisisContent, CRISIS_RESPONSE, type JournalEntry } from "@/lib/journal";
+import CrisisCard from "@/components/CrisisCard";
 import { getMoonPhase } from "@/lib/celestialCalendar";
 import { useJournalEntries } from "./useJournalEntries";
 import { journalPrompt } from "./journalPrompt";
@@ -70,6 +71,8 @@ export default function WebJournal() {
   const { theme, toggle } = useWebTheme();
   const [draft, setDraft] = useState("");
   const [justSaved, setJustSaved] = useState(false);
+  // Support resources, shown after saving an entry that sounds like crisis.
+  const [showCrisis, setShowCrisis] = useState(false);
   const stars = useMemo(() => panelStars(33113), []);
   const journal = useJournalEntries();
   const sky = useLiveSky();
@@ -85,6 +88,9 @@ export default function WebJournal() {
   const saveEntry = () => {
     const txt = draft.trim();
     if (!txt) return;
+    // The same check the phone journal runs (lib/crisis.ts), on this device,
+    // with no network and no plan check. The entry is still saved.
+    if (detectCrisisContent(txt)) setShowCrisis(true);
     const now = new Date();
     const phase = (() => { try { return getMoonPhase(now).phase; } catch { return "unknown"; } })();
     const entry: JournalEntry = {
@@ -195,6 +201,25 @@ export default function WebJournal() {
           </aside>
         </div>
       </div>
+
+      {/* The wording and the numbers come from CrisisCard, so the journal,
+          Dolly and the ritual wizard all say the same thing on every screen. */}
+      {showCrisis && (
+        <div role="dialog" aria-modal="true" aria-label="Support resources"
+          style={{ position: "fixed", inset: 0, zIndex: 100, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+          <div style={{ width: "100%", maxWidth: 440, borderRadius: 18, padding: 20, background: "var(--background)" }}>
+            <CrisisCard />
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 16 }}>
+              {CRISIS_RESPONSE.options.map((opt, i) => (
+                <button key={opt} type="button" autoFocus={i === 0} onClick={() => setShowCrisis(false)}
+                  style={{ minHeight: 44, borderRadius: 12, cursor: "pointer", background: "transparent", border: "1px solid var(--border-card)", color: "var(--foreground)", fontSize: 14 }}>
+                  {opt}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </WebShell>
   );
 }

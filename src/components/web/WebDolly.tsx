@@ -124,6 +124,17 @@ export default function WebDolly() {
   const [transcriptNote, setTranscriptNote] = useState<string | null>(null);
 
   useEffect(() => () => { abortRef.current?.abort(); }, []);
+  /**
+   * Arriving from "Ask Dolly about this reading" on Tarot. The phone sends
+   * that message at once; here it is placed in the composer so the person
+   * reads it and presses send themselves. This screen used to ignore it.
+   */
+  useEffect(() => {
+    try {
+      const ctx = sessionStorage.getItem("dolly-context");
+      if (ctx) { sessionStorage.removeItem("dolly-context"); setInput(ctx); }
+    } catch { /* storage unavailable: she opens as usual */ }
+  }, []);
   // Was an unconditional `scrollTop = scrollHeight` on every message change,
   // which dragged the reader back down every few tokens if they had scrolled
   // up to re-read something. Same hook the mobile thread uses: follow only
