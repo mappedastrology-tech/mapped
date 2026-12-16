@@ -1465,7 +1465,7 @@ export { getCategoryDefinitions, isUnscoredTopic, readCategoryForDay, overallDay
 export function scoreCategoryForDate(categoryId: string, date: Date, _sky?: TodaySky, timeZone?: string | null): CategoryScore {
   const r = readCategoryForDay(categoryId, date, { timeZone });
   if (!r.scored) return { score: 5, topFactor: "Not scored by the sky" };
-  return { score: r.score, topFactor: r.reasons[0]?.label ?? "" };
+  return { score: r.score, topFactor: r.headline?.label ?? "" };
 }
 
 

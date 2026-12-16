@@ -13,7 +13,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { describeAmbiguity, describeBirthOffset, isResolvedZone, type BirthOffset } from "@/lib/astro/birthTimezone";
+import { describeAmbiguity, describeBirthOffset, describeRegionalRule, isResolvedZone, type BirthOffset } from "@/lib/astro/birthTimezone";
 
 interface Props {
   info: BirthOffset;
@@ -74,6 +74,7 @@ export default function BirthTimezoneLine({ info, birthTime, unknownTime, onChan
         <p className="mt-0.5">We couldn&rsquo;t confirm your birthplace&rsquo;s zone, so this is a best guess from the map. Your rising sign depends on it.</p>
       )}
       {ambiguity && <p className="mt-0.5">{ambiguity}</p>}
+      {!unknownTime && describeRegionalRule(info) && <p className="mt-0.5">{describeRegionalRule(info)}</p>}
       {editing && (
         <div className="mt-2 mx-auto max-w-xs text-left">
           <input

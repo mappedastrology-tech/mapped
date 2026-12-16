@@ -1971,7 +1971,7 @@ export default function AlmanacPageContent() {
             <div>
               {categoryReadings.map((r) => {
                 const accent = TIER_ACCENT[r.tier];
-                const top = [...r.reasons].sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))[0];
+                const top = r.headline;
                 return (
                   <button
                     key={r.id}
