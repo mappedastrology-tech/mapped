@@ -580,12 +580,13 @@ export default function BirthdayReading({ reading, start, onClose, web = false }
       data-theme={web ? (theme === "light" ? "day" : "night") : undefined}
       style={{ ...(web ? WEB_TOKENS : APP_TOKENS), background: "var(--r-bg)", overflowY: mode === "overview" ? "auto" : "hidden" }}
     >
+      {/* The paper or felt texture sits behind the cards, so the paintings keep their own colours. */}
       {web && (
-        <div aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "340px", opacity: "var(--felt-op)" as unknown as number, mixBlendMode: "soft-light" }} />
+        <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "340px", opacity: "var(--felt-op)" as unknown as number, mixBlendMode: "soft-light" }} />
       )}
       {mode === "slides"
         ? <Slides r={reading} onDone={() => setMode("overview")} onClose={onClose} />
-        : <div className="relative"><Overview r={reading} onClose={onClose} /></div>}
+        : <div className="relative z-[1]"><Overview r={reading} onClose={onClose} /></div>}
     </div>,
     document.body,
   );
