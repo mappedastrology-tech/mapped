@@ -129,14 +129,14 @@ test("laptop Today is a grid: greeting bar, reading, card pull, energy row, quot
 });
 
 test("personal day number follows the app's numerology cycle", async () => {
-  const { personalCycles } = await import("../src/lib/personalDay.ts");
+  const { personalCycles } = await import("../src/lib/personalDay");
   // Born Nov 12; on Dec 16 2026: year 2+3+1 = 6, month 6+12 -> 9, day 9+16 -> 7.
   assert.deepEqual(personalCycles("1993-11-12", new Date(2026, 11, 16)), { year: 6, month: 9, day: 7 });
   assert.equal(personalCycles("not a date", new Date()), null);
 });
 
 test("the quote backdrop takes turns through five night-sky pictures", async () => {
-  const { quoteBackdropIndex, moonFile } = await import("../src/lib/todayDesk.ts");
+  const { quoteBackdropIndex, moonFile } = await import("../src/lib/todayDesk");
   const seen = new Set<number>();
   for (let d = 1; d <= 5; d++) seen.add(quoteBackdropIndex(new Date(2026, 11, d)));
   assert.equal(seen.size, 5);
