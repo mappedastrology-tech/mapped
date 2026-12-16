@@ -236,11 +236,15 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
 }
 
 /** One idea per slide: a label, a big word, and a sentence or two. */
-function bigSlide(kicker: string, title: string, body: string) {
+function bigSlide(kicker: string, title: string, body: string, img?: string | null) {
   return (
     <>
+      {img && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={img} alt="" width={132} height={132} className="mb-5" style={{ width: 132, height: 132, objectFit: "contain" }} />
+      )}
       <Eyebrow>{kicker}</Eyebrow>
-      <h2 className="mt-4 uppercase" style={{ fontFamily: "var(--font-heading)", color: cream, fontSize: 30, fontWeight: 400 }}>{title}</h2>
+      <h2 className="mt-3 leading-[1.1]" style={{ fontFamily: "var(--font-serif)", color: cream, fontSize: 36, fontWeight: 400 }}>{title}</h2>
       <p className="text-[15px] leading-[1.6] mt-4 max-w-[30ch]" style={{ color: creamSoft }}>{body}</p>
     </>
   );
@@ -253,6 +257,15 @@ function Slides({ r, onDone, onClose }: { r: Reading; onDone: () => void; onClos
       key: "open",
       render: () => (
         <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/moons/${r.moons.birthday.image}.webp`}
+            alt=""
+            width={120}
+            height={120}
+            className="mb-5"
+            style={{ width: 120, height: 120, objectFit: "contain", transform: r.moons.birthday.image === "waning-crescent" ? "scaleX(-1)" : undefined }}
+          />
           <Eyebrow>Your {ordinal(r.age)} birthday</Eyebrow>
           <h2 className="mt-3 leading-[1.15]" style={{ fontFamily: "var(--font-script)", color: brass, fontSize: 46, fontWeight: 400 }}>
             {r.firstName ? `Happy birthday, ${r.firstName}.` : "Happy birthday."}
@@ -262,9 +275,9 @@ function Slides({ r, onDone, onClose }: { r: Reading; onDone: () => void; onClos
       ),
     }];
     const { feel, heart, planet } = r;
-    if (feel) out.push({ key: "feel", render: () => bigSlide("The feel of the year", feel.title, feel.body) });
-    if (heart) out.push({ key: "heart", render: () => bigSlide("What your heart needs", heart.title, heart.body) });
-    if (planet) out.push({ key: "planet", render: () => bigSlide("The planet in charge", planet.name, planet.body) });
+    if (feel) out.push({ key: "feel", render: () => bigSlide("The feel of the year", feel.title, feel.body, feel.art) });
+    if (heart) out.push({ key: "heart", render: () => bigSlide("What your heart needs", heart.title, heart.body, heart.art) });
+    if (planet) out.push({ key: "planet", render: () => bigSlide("The planet in charge", planet.name, planet.body, planet.art) });
     out.push({
       key: "moons",
       render: () => (
@@ -279,8 +292,10 @@ function Slides({ r, onDone, onClose }: { r: Reading; onDone: () => void; onClos
       key: "question",
       render: () => (
         <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/rituals/tier0-letter-to-future.webp" alt="" width={120} height={120} className="mb-5" style={{ width: 120, height: 120, objectFit: "contain" }} />
           <Eyebrow>One question to carry</Eyebrow>
-          <p className="mt-5 italic max-w-[22ch]" style={{ fontFamily: "var(--font-greeting-line)", color: cream, fontSize: 26, lineHeight: 1.3 }}>{r.question}</p>
+          <p className="mt-4 italic max-w-[22ch]" style={{ fontFamily: "var(--font-serif)", color: cream, fontSize: 32, lineHeight: 1.2 }}>{r.question}</p>
         </>
       ),
     });
