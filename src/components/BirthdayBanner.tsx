@@ -17,10 +17,23 @@ import { firstNameOf } from "@/lib/greeting";
 import { loadChartSystemPreference } from "@/lib/chartSystemSync";
 import { solarReturnInstant } from "@/lib/astro/calculateSolarReturn";
 import { birthdayCopy, birthdayDismissKey, isBirthdayToday, type BirthdayCopy } from "@/lib/birthday";
+import { buildBirthdayReading, type ChartRow } from "@/lib/birthdayReading";
+import BirthdayReading from "@/components/BirthdayReading";
 
 interface Loaded {
   userId: string | null;
   copy: BirthdayCopy;
+  row: ChartRow;
+  pref: Record<string, string | null>;
+  name: string | null;
+  preview: boolean;
+  /** Play the slides on arrival: the first visit on the birthday, or every visit in preview. */
+  autoSlides: boolean;
+}
+
+/** localStorage key: the birthday slides already played this year. */
+function slidesSeenKey(userId: string | null, now: Date = new Date()): string {
+  return `mapped:birthday-slides-seen-${userId ?? "local"}-${now.getFullYear()}`;
 }
 
 function useBirthday(): Loaded | null {
@@ -35,7 +48,7 @@ function useBirthday(): Loaded | null {
         if (!user) return;
         const { data: row } = await supabase
           .from("charts")
-          .select("name, birth_date, birth_time, unknown_time, latitude, longitude, timezone")
+          .select("name, birth_date, birth_time, unknown_time, latitude, longitude, timezone, planets, houses")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(1)
@@ -53,8 +66,8 @@ function useBirthday(): Loaded | null {
         }
 
         let instant: Date | null = null;
+        const pref = await loadChartSystemPreference(user.id).catch(() => ({} as Record<string, string | null>));
         try {
-          const pref = await loadChartSystemPreference(user.id).catch(() => ({} as Record<string, string | null>));
           instant = solarReturnInstant({
             birthDate: row.birth_date,
             birthTime: row.birth_time,
@@ -69,7 +82,16 @@ function useBirthday(): Loaded | null {
         } catch { instant = null; }
 
         const name = firstNameOf(chosenNameOf(user)) ?? firstNameOf(row.name);
-        if (!cancelled) setState({ userId: user.id, copy: birthdayCopy(name, instant, now) });
+        // On the birthday itself the slides play once, the first time the app
+        // opens that day. ?birthday=preview plays them every time, for checking.
+        let autoSlides = preview;
+        if (!preview) {
+          try {
+            const key = slidesSeenKey(user.id, now);
+            if (localStorage.getItem(key) !== "1") { localStorage.setItem(key, "1"); autoSlides = true; }
+          } catch { /* storage unavailable: don't autoplay */ }
+        }
+        if (!cancelled) setState({ userId: user.id, copy: birthdayCopy(name, instant, now), row: row as ChartRow, pref, name, preview, autoSlides });
       } catch { /* offline: no banner */ }
     })();
     return () => { cancelled = true; };
@@ -95,7 +117,7 @@ function nightStars(seed: number, count: number) {
   }));
 }
 
-function CloseButton({ onClick, color }: { onClick: () => void; color: string }) {
+function CloseButton({ onClick, color }: { onClick: (e: React.MouseEvent) => void; color: string }) {
   return (
     <button
       type="button"
@@ -113,7 +135,17 @@ function CloseButton({ onClick, color }: { onClick: () => void; color: string })
 export default function BirthdayBanner({ web = false }: { web?: boolean }) {
   const loaded = useBirthday();
   const [hidden, setHidden] = useState(false);
+  const [chosen, setOpen] = useState<"slides" | "overview" | null>(null);
+  const [autoDone, setAutoDone] = useState(false);
+  const open = chosen ?? (loaded?.autoSlides && !autoDone ? "slides" : null);
+  const close = () => { setOpen(null); setAutoDone(true); };
   const stars = useMemo(() => nightStars(20261112, web ? 40 : 26), [web]);
+
+  // The reading is only worked out when it is opened.
+  const reading = useMemo(() => {
+    if (!loaded || !open) return null;
+    try { return buildBirthdayReading(loaded.row, loaded.name, loaded.pref); } catch { return null; }
+  }, [loaded, open]);
 
   if (!loaded || hidden) return null;
   const { copy } = loaded;
@@ -127,10 +159,17 @@ export default function BirthdayBanner({ web = false }: { web?: boolean }) {
   const creamSoft = "#cdc1a8";
 
   // The night-sky card, in the same colors and stars as the desktop Today banner.
+  // The whole card opens the birthday overview.
   return (
+    <>
+    {open && reading && <BirthdayReading reading={reading} start={open} onClose={close} />}
     <section
       aria-label="Happy birthday"
-      className={`mp-night relative overflow-hidden ${web ? "" : "rounded-2xl mb-8"}`}
+      role="button"
+      tabIndex={0}
+      onClick={() => setOpen("overview")}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen("overview"); } }}
+      className={`mp-night relative overflow-hidden cursor-pointer ${web ? "" : "rounded-2xl mb-8"}`}
       style={{
         borderRadius: web ? 22 : undefined,
         marginBottom: web ? 22 : undefined,
@@ -155,10 +194,14 @@ export default function BirthdayBanner({ web = false }: { web?: boolean }) {
             {copy.title}
           </p>
         </div>
-        <CloseButton onClick={dismiss} color={cream} />
+        <CloseButton onClick={(e) => { e.stopPropagation(); dismiss(); }} color={cream} />
       </div>
       <p className="relative text-[13.5px] leading-[1.55] mt-2" style={{ color: creamSoft, maxWidth: 640 }}>{copy.body}</p>
       <p className="relative text-[12px] italic mt-2" style={{ fontFamily: "var(--font-greeting-line)", color: "#d8c285" }}>{copy.signoff}</p>
+      <p className="relative text-[12.5px] font-semibold mt-3" style={{ fontFamily: "var(--font-ui)", color: cream }}>
+        Open your birthday reading →
+      </p>
     </section>
+    </>
   );
 }
