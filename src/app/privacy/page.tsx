@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalShell, { LegalH2 } from "@/components/LegalShell";
+import AdTrackingChoice from "@/components/AdTrackingChoice";
 
 /*
  * ⚠️ REVIEW BEFORE LAUNCH (with legal counsel):
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalShell title="Privacy Policy" updated="December 9, 2026">
+    <LegalShell title="Privacy Policy" updated="December 14, 2026">
       <p>
         This Privacy Policy explains how Mapped (&ldquo;Mapped,&rdquo; &ldquo;we,&rdquo; &ldquo;us&rdquo;) collects,
         uses, and protects your information when you use our astrology app and website (the &ldquo;Service&rdquo;).
@@ -64,6 +65,13 @@ export default function PrivacyPage() {
         <strong>Technical information.</strong> Like most apps, we and our hosting provider automatically receive
         information such as your IP address, device and browser type, and basic usage and error logs, used to
         operate, secure, and improve the Service.
+      </p>
+
+      <p>
+        <strong>The weekly email.</strong> If you sign up for the week ahead, we keep your email address, the
+        Sun, Moon and Rising signs you choose, and your first name if you give it. We use them only to write and send
+        that email, which you can stop at any time with the unsubscribe link in every issue. We keep a record of which
+        weeks we emailed you so nobody gets the same email twice.
       </p>
 
       <LegalH2>How we use your information</LegalH2>
@@ -135,6 +143,9 @@ export default function PrivacyPage() {
         &bull; <strong>RevenueCat</strong> — confirming in-app purchases and keeping them linked to your account.<br />
         &bull; <strong>Netlify</strong> — application hosting and content delivery.<br />
         &bull; <strong>OpenStreetMap / Nominatim</strong> — converting a city name you search into coordinates.<br />
+        &bull; <strong>Resend</strong> — sending email, including the weekly email if you sign up for it.<br />
+        &bull; <strong>Google, Meta and TikTok</strong> — website analytics and measuring our ads, on the website only,
+        as described under Cookies and local storage.<br />
         &bull; <strong>Email and push delivery</strong> — to send you transactional messages and, if you opt in,
         push notifications.
       </p>
@@ -147,9 +158,18 @@ export default function PrivacyPage() {
       <p>
         We use essential cookies and your device&rsquo;s local storage to keep you signed in and to remember
         your preferences, cached readings, and copies of things like journal entries so the app works quickly and
-        offline. Signing out of a shared device, or deleting your account, clears them. We do not use third-party
-        advertising or cross-site tracking cookies.
+        offline. Signing out of a shared device, or deleting your account, clears them.
       </p>
+      <p>
+        <strong>On our website only</strong> (never inside the iPhone or Android app), we use Google Analytics to
+        count visits and see which pages people read and where they came from. When we run ads, we also use the
+        Meta (Instagram and Facebook), TikTok and Google Ads pixels to measure whether those ads lead people to sign
+        up. These tools set cookies and send the pages you visit and sign-up events to those companies. Under some
+        state laws, including in Texas and California, this can count as sharing your information for targeted
+        advertising. You can turn the ad pixels off below, and we turn them off automatically if your browser sends a
+        Global Privacy Control signal.
+      </p>
+      <AdTrackingChoice />
 
       <LegalH2>Data retention and deletion</LegalH2>
       <p>

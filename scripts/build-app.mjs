@@ -26,8 +26,12 @@ const root = process.cwd();
  *                           ones over HTTPS instead.
  *  - src/app/auth/callback — Supabase email-link redirect handler. Native apps
  *                           receive these via deep link, not an HTTP route.
+ *  - src/app/blog          — the website's blog. Its pages read posts on the
+ *                           server when they are requested, which a static
+ *                           export can't do, and the apps link to the website
+ *                           for it instead.
  */
-const SERVER_ONLY = ["src/app/api", "src/app/auth/callback"];
+const SERVER_ONLY = ["src/app/api", "src/app/auth/callback", "src/app/blog", "src/app/glossary", "src/app/llms.txt", "src/app/tarot-pull"];
 const PARK_ROOT = resolve(root, ".app-build-parked");
 
 const apiBase = process.env.NEXT_PUBLIC_API_BASE;

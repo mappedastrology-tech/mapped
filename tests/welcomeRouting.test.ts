@@ -52,13 +52,17 @@ test("signing out goes to the sign-in screen, not the website", () => {
 });
 
 test("the app's signed-out routes never send people to the marketing page", () => {
-  // The rule has since widened: a phone browser goes to /welcome too, because
-  // a link to Mapped is nearly always opened on a phone and the marketing site
-  // at 390px buries the one thing the sender wanted them to do. Still asserts
-  // that the signed-out root ends at /welcome, not at the website.
+  // "/" is two pages now (app/page.tsx): the app build renders the app's own
+  // front door, and on the website the installed app is still sent to
+  // /welcome before anything else. The front door keeps the phone rule: a
+  // signed-out phone or installed app ends at /welcome, not at the website.
   const root = readFileSync("src/app/page.tsx", "utf8");
-  assert.match(root, /isInstalledApp\(\) \|\| onAPhone\(\)\) \{?\s*(\/\/[^\n]*\n\s*)*/);
-  assert.match(root, /router\.replace\("\/welcome"\)/);
+  assert.match(root, /if \(process\.env\.APP_BUILD === "1"\) return <AppFrontDoor \/>/);
+  const door = readFileSync("src/components/home/AppFrontDoor.tsx", "utf8");
+  assert.match(door, /isInstalledApp\(\) \|\| onAPhone\(\)\) \{?\s*(\/\/[^\n]*\n\s*)*/);
+  assert.match(door, /router\.replace\("\/welcome"\)/);
+  const redirect = readFileSync("src/components/home/HomeRedirect.tsx", "utf8");
+  assert.match(redirect, /if \(isInstalledApp\(\)\) \{ router\.replace\("\/welcome"\)/);
   // The tabs gate: the app goes to /welcome; the website now goes to /welcome
   // too, carrying the page that was asked for (lib/returnPath) — it used to go
   // to "/", which from the landing page made every app link look dead.
@@ -67,11 +71,13 @@ test("the app's signed-out routes never send people to the marketing page", () =
   assert.doesNotMatch(tabs, /router\.replace\([^)]*"\/"\)/);
 });
 
-test("a laptop still gets the landing page", () => {
-  // The widening must not become "nobody ever sees the marketing site". A
-  // desktop visitor — somebody researching rather than being invited — is
-  // still who that page is for.
+test("the website's homepage is the marketing page, and phones see it until launch", () => {
+  // Taylor, Dec 14 2026: the website goes live to advertise before the app,
+  // so "/" is a marketing page every visitor can read, phone or laptop.
+  // After launch a signed-out phone goes to /welcome to start a chart again.
   const root = readFileSync("src/app/page.tsx", "utf8");
-  assert.match(root, /else \{\s*(\/\/[^\n]*\n\s*)*setChecked\(true\)/, "the desktop branch is gone");
-  assert.match(root, /return <WebLanding \/>/);
+  assert.match(root, /<MarketingHome launched=\{launched\} \/>/);
+  const redirect = readFileSync("src/components/home/HomeRedirect.tsx", "utf8");
+  assert.match(redirect, /else if \(launched && onAPhone\(\)\)/);
+  assert.match(redirect, /max-width: 1023px/);
 });

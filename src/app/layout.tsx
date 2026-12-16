@@ -10,6 +10,7 @@ import { TierProvider } from "@/components/TierProvider";
 import ErrorMonitorInit from "@/components/ErrorMonitorInit";
 import ApiBaseInit from "@/components/ApiBaseInit";
 import NativeAuthBridge from "@/components/NativeAuthBridge";
+import Tracking from "@/components/Tracking";
 
 // NOTE: We're using system fonts + CSS @import for Google Fonts
 // instead of next/font, because next/font downloads fonts at build time
@@ -127,6 +128,8 @@ export default function RootLayout({
         <CanonicalHost />
         <ApiBaseInit />
         <ErrorMonitorInit />
+        {/* Website analytics and ad pixels. Never runs in the apps or on /admin (lib/tracking). */}
+        <Tracking />
         <AccountIsolation />
         <NativeAuthBridge />
         <ThemeProvider>
