@@ -52,7 +52,10 @@ export function getMeanLilithData(birthDate: string, birthTime?: string): Lilith
   const [hr, min] = birthTime ? birthTime.split(":").map(Number) : [12, 0];
   const date = new Date(Date.UTC(y, m - 1, d, hr, min));
   const jd = dateToJD(date);
-  const lon = getMeanLilithLongitude(jd);
+  // The polynomial above is the lunar PERIGEE; Black Moon Lilith is the
+  // apogee, the opposite point. Without the +180 this fallback put Lilith in
+  // the opposite sign.
+  const lon = Math.floor(((getMeanLilithLongitude(jd) + 180) % 360) * 100) / 100;
   const { sign, position } = lonToSign(lon);
   const signIndex = SIGNS.indexOf(sign);
 
