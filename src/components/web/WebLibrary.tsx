@@ -8,7 +8,7 @@
  */
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import WebShell, { useWebTheme } from "./WebShell";
 import { DOMAINS, getCoursesByDomain } from "@/lib/learn/registry";
 import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
@@ -93,6 +93,7 @@ export default function WebLibrary() {
   // out by screen readers so the result is heard, not only seen.
   const [picked, setPicked] = useState<string | null>(null);
   const [said, setSaid] = useState("");
+  const poolRef = useRef<HTMLDivElement>(null);
   const placeSign = (el: El, id: string | null) => {
     const sign = SIGNS.find((s) => s.id === id);
     const bucket = BUCKETS.find((b) => b.el === el);
@@ -100,6 +101,9 @@ export default function WebLibrary() {
     if (sign.el === el) {
       const np = { ...placed, [sign.id]: el };
       setPlaced(np); setOver(null); setDrag(null); setWrong(null); setPicked(null); save(np);
+      // The placed sign's button is gone, so hand focus back to the next sign
+      // in the pool instead of leaving it on an element that is now inactive.
+      if (picked) requestAnimationFrame(() => poolRef.current?.querySelector<HTMLButtonElement>("button")?.focus());
       setSaid(`${sign.name} placed in ${bucket?.name ?? el}.`);
     } else {
       setOver(null); setDrag(null); setWrong(el);
@@ -148,7 +152,7 @@ export default function WebLibrary() {
             <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--faint)", margin: "0 0 12px" }}>Drag from here, or click a sign and then its element</p>
             <p role="status" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", margin: -1 }}>{said}</p>
             {pool.length === 0 && <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 18, color: "var(--go)", margin: "2px 0 8px" }}>✦ All twelve placed — beautifully done.</p>}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <div ref={poolRef} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
               {pool.map((c) => (
                 <button
                   type="button"
@@ -280,7 +284,11 @@ function LearnProgressBlock() {
       aria-label="Your progress"
       style={{ display: "grid", gridTemplateColumns: "minmax(0, 5fr) minmax(0, 7fr)", gap: 18, margin: "0 0 44px" }}
     >
+      {/* Both panels are dark in either theme, so they take the night tokens
+          (.mp-night). In the light theme the brass eyebrow read the day brass,
+          #7f5e19 on dark plum: 2.6:1. */}
       <div
+        className="mp-night"
         style={{
           padding: "26px 26px 24px", borderRadius: 26, background: "var(--plum)",
           border: "1px solid rgba(201,169,97,0.4)", boxShadow: "0 10px 26px -10px rgba(20,17,14,0.55)",
@@ -318,7 +326,7 @@ function LearnProgressBlock() {
 
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
         {brandNew ? (
-          <div style={{ padding: "22px 24px", borderRadius: 20, background: "var(--lib-plum-island)", boxShadow: "inset 0 0 0 0.5px rgba(201,169,97,0.4)" }}>
+          <div className="mp-night" style={{ padding: "22px 24px", borderRadius: 20, background: "var(--lib-plum-island)", boxShadow: "inset 0 0 0 0.5px rgba(201,169,97,0.4)" }}>
             <p style={{ fontFamily: "var(--font-body)", fontSize: 11.5, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--brass)", margin: 0 }}>Your path starts here</p>
             <p style={{ fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.6, color: "var(--lib-on-plum)", margin: "10px 0 0" }}>
               Finish your first lesson and this fills in — the days you&rsquo;ve learned, cards to review, and the topics you want more practice on.
