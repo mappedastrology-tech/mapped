@@ -31,6 +31,8 @@ import { TRIAL_DAYS } from "@/lib/tier";
 import { getChartRuler } from "@/lib/chartRuler";
 import Logo from "@/components/Logo";
 import { composeBigThreeReading } from "@/lib/bigThreeReading";
+import { localDaylightNote } from "@/lib/astro/localDaylightTime";
+import LocalDaylightNote from "@/components/LocalDaylightNote";
 import { ONBOARDING_STEP_KEY, LEGACY_ONBOARDING_STEP_KEY, STEP, TOTAL_STEPS, readSavedStep } from "@/lib/onboardingSteps";
 import { friendlyAuthError } from "@/lib/authErrors";
 import { signInWithProvider } from "@/lib/socialSignIn";
@@ -373,24 +375,28 @@ export default function OnboardingPage() {
     setError("");
 
     try {
+      // Kept so the reveal's "My town was on standard time" switch can ask
+      // for the same chart again with one thing changed (see switchBirthZone).
+      const chartRequest = {
+        name: name.trim(),
+        birthDate,
+        birthTime: timePrecision === "unknown" ? null : birthTime,
+        unknownTime: timePrecision === "unknown",
+        birthTimePrecision: timePrecision,
+        birthTimeWindow: timeWindow,
+        dayNightKnown,
+        isDaytime,
+        latitude: parseFloat(location!.lat),
+        longitude: parseFloat(location!.lon),
+        cityName: location!.display_name,
+        zodiacSystem,
+        ...(zodiacSystem === "sidereal" ? { ayanamsa } : {}),
+      };
+      sessionStorage.setItem("mapped:chartRequest", JSON.stringify(chartRequest));
       const res = await fetch("/api/chart/calculate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          birthDate,
-          birthTime: timePrecision === "unknown" ? null : birthTime,
-          unknownTime: timePrecision === "unknown",
-          birthTimePrecision: timePrecision,
-          birthTimeWindow: timeWindow,
-          dayNightKnown,
-          isDaytime,
-          latitude: parseFloat(location!.lat),
-          longitude: parseFloat(location!.lon),
-          cityName: location!.display_name,
-          zodiacSystem,
-          ...(zodiacSystem === "sidereal" ? { ayanamsa } : {}),
-        }),
+        body: JSON.stringify(chartRequest),
       });
       if (!res.ok) throw new Error("Chart calculation failed. Try again.");
       // The name rides along with the chart so the result screen and the
@@ -608,6 +614,47 @@ export default function OnboardingPage() {
    * built, with the same check the You tab uses.
    */
   const range = chartData?.previewMoon ?? null;
+
+  /**
+   * Births before 1970 that were read on daylight time only because the time
+   * zone's reference city used it (lib/astro/localDaylightTime). Null for
+   * everyone else, including every untimed birth.
+   */
+  const daylightNote = chartData && !chartData.unknownTime
+    ? localDaylightNote({
+        timezone: (chartData.timezone as string | null | undefined) ?? null,
+        latitude: Number(chartData.latitude),
+        longitude: Number(chartData.longitude),
+        birthDate: String(chartData.birthDate ?? ""),
+        birthTime: (chartData.birthTime as string | null | undefined) ?? null,
+      })
+    : null;
+
+  /**
+   * Recalculate the chart on standard time (zone = "UTC-06:00" and the like),
+   * or undo that (zone = null, which looks the birthplace's zone up again).
+   * Nothing is saved yet at this point in onboarding; the account step saves
+   * whatever chart is in sessionStorage, so this replaces it there too.
+   */
+  async function switchBirthZone(zone: string | null) {
+    if (!chartData) return;
+    const saved = sessionStorage.getItem("mapped:chartRequest");
+    const request = saved ? JSON.parse(saved) : {
+      name: chartData.name, birthDate: chartData.birthDate, birthTime: chartData.birthTime,
+      unknownTime: false, latitude: chartData.latitude, longitude: chartData.longitude,
+      cityName: chartData.cityName, zodiacSystem: chartData.zodiacSystem,
+    };
+    const res = await fetch("/api/chart/calculate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...request, timezone: zone }),
+    });
+    if (!res.ok) throw new Error("We couldn\u2019t update your chart. Try again.");
+    const result = { ...(await res.json()), name: chartData.name };
+    setChartData(result as ChartData);
+    sessionStorage.setItem("mapped:chartData", JSON.stringify(result));
+    sessionStorage.setItem("chartResult", JSON.stringify(result));
+  }
   const moonLabel = range?.changesSign
     ? `${fullSign(range.start)} or ${fullSign(range.end)}`
     : chartData?.bigThree?.moon
@@ -1462,6 +1509,10 @@ export default function OnboardingPage() {
                   </p>
                 )}
               </div>
+
+              {daylightNote && (
+                <LocalDaylightNote note={daylightNote} onSwitch={switchBirthZone} tone="dark" className="w-full max-w-[300px] mb-6" />
+              )}
 
               {/*
                 Three states, not two.

@@ -41,6 +41,8 @@ import { HOUSE_SYSTEM_LABELS } from "@/lib/astro/vedic/houses";
 import { applyBirthTimezone, chartColumns, fetchBirthTimezone, systemColumns, writeWithOptionalColumns } from "@/lib/chartSystemSync";
 import { isResolvedZone, type BirthOffset } from "@/lib/astro/birthTimezone";
 import BirthTimezoneLine from "@/components/BirthTimezoneLine";
+import LocalDaylightNote from "@/components/LocalDaylightNote";
+import { localDaylightNote } from "@/lib/astro/localDaylightTime";
 import { useTheme } from "@/components/ThemeProvider";
 import { degreeInSign } from "@/lib/astro/degrees";
 
@@ -1598,6 +1600,17 @@ export default function YouTab() {
             onChange={changeBirthZone}
           />
         )}
+        {/* Pre-1970 births read on the nearest big city's daylight time. */}
+        {(() => {
+          const note = unknownTime ? null : localDaylightNote({
+            timezone: chartData.timezone,
+            latitude: chartData.latitude,
+            longitude: chartData.longitude,
+            birthDate: chartData.birthDate,
+            birthTime: chartData.birthTime,
+          });
+          return note ? <LocalDaylightNote note={note} onSwitch={changeBirthZone} className="mt-2 mx-auto max-w-sm" /> : null;
+        })()}
         {birthMoon && (
           <p
             className="text-[11.5px] mt-1.5 inline-flex items-center justify-center gap-1.5 w-full"

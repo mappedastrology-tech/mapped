@@ -37,6 +37,12 @@
  *    a Texas birth is read on Central Standard Time (texasStandardTime.ts).
  *    A manual offset still wins.
  *
+ * 7. EVERYWHERE ELSE IN THE US BEFORE 1970: the same problem exists (each
+ *    zone's history is its reference city's), but there is no table of what
+ *    each town did. The offset is left as the zone gives it, and
+ *    localDaylightTime.ts decides when the chart page and onboarding should
+ *    say so and offer a one-tap switch to standard time.
+ *
  * Client-safe: no filesystem, no geo-tz. Runs in the browser, the native app
  * and the API routes identically.
  */
