@@ -168,3 +168,10 @@ test("laptop Today: a month calendar sits under the quote and the retrograde not
   assert.match(cal, /getCelestialEvents\(year\)/);
   assert.match(read("src/app/globals.css"), /grid-template-areas: "head body cta" "head others cta"/);
 });
+
+test("laptop Today: a colored calendar date opens a window that says what happens that day", () => {
+  const cal = read("src/components/home/DeskMonthCalendar.tsx");
+  assert.match(cal, /onClick=\{\(\) => setOpenDay\(d\)\}/);
+  assert.match(cal, /<FolderPop/);
+  assert.match(read("src/app/globals.css"), /\.desk-cal-day\.tint-fest \{/);
+});

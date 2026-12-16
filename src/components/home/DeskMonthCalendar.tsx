@@ -4,12 +4,14 @@
  * DeskMonthCalendar — a month calendar for laptop Today, under the quote
  * (Taylor asked for "a calendar for dates here", Dec 16 2026). It marks the
  * moon dates, solstices and equinoxes, and festivals from the app's own
- * celestial calendar; hovering a marked day names it. Arrows step through
+ * celestial calendar; a marked day is colored, and clicking it opens a
+ * window that says what happens that day. Arrows step through
  * months. (Taylor asked for the calendar alone, without a list.) Laptop only; the phone never renders it.
  */
 
 import { useState } from "react";
 import { getCelestialEvents, type CelestialEvent } from "@/lib/celestialCalendar";
+import FolderPop from "./FolderPop";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -24,6 +26,7 @@ function markOf(e: CelestialEvent): "full" | "new" | "sun" | "fest" {
 
 export default function DeskMonthCalendar({ today, className = "" }: { today: Date; className?: string }) {
   const [offset, setOffset] = useState(0);
+  const [openDay, setOpenDay] = useState<number | null>(null);
   const view = new Date(today.getFullYear(), today.getMonth() + offset, 1);
   const year = view.getFullYear();
   const month = view.getMonth();
@@ -55,8 +58,8 @@ export default function DeskMonthCalendar({ today, className = "" }: { today: Da
           <h2 className="desk-cal-title">{monthName}</h2>
         </div>
         <div className="flex gap-2">
-          <button type="button" className="desk-cal-arrow" aria-label="Previous month" onClick={() => setOffset((o) => o - 1)}>&larr;</button>
-          <button type="button" className="desk-cal-arrow" aria-label="Next month" onClick={() => setOffset((o) => o + 1)}>&rarr;</button>
+          <button type="button" className="desk-cal-arrow" aria-label="Previous month" onClick={() => { setOpenDay(null); setOffset((o) => o - 1); }}>&larr;</button>
+          <button type="button" className="desk-cal-arrow" aria-label="Next month" onClick={() => { setOpenDay(null); setOffset((o) => o + 1); }}>&rarr;</button>
         </div>
       </div>
 
@@ -69,24 +72,53 @@ export default function DeskMonthCalendar({ today, className = "" }: { today: Da
             if (d === null) return <div key={i} />;
             const dayEvents = byDay.get(d) ?? [];
             const isToday = isThisMonth && d === today.getDate();
+            if (dayEvents.length === 0) {
+              return (
+                <div key={i} className={`desk-cal-day${isToday ? " is-today" : ""}`}>
+                  <span>{d}</span>
+                </div>
+              );
+            }
+            const marks = [...new Set(dayEvents.map(markOf))];
             return (
-              <div
+              <button
                 key={i}
-                className={`desk-cal-day${isToday ? " is-today" : ""}${dayEvents.length ? " has-event" : ""}`}
-                title={dayEvents.map((e) => cleanName(e.name)).join(", ") || undefined}
-                aria-label={dayEvents.length ? `${d}: ${dayEvents.map((e) => cleanName(e.name)).join(", ")}` : undefined}
+                type="button"
+                onClick={() => setOpenDay(d)}
+                className={`desk-cal-day has-event tint-${marks[0]}${isToday ? " is-today" : ""}`}
+                aria-label={`${view.toLocaleDateString("en-US", { month: "long" })} ${d}: ${dayEvents.map((e) => cleanName(e.name)).join(", ")}`}
               >
                 <span>{d}</span>
-                {dayEvents.length > 0 && (
-                  <span className="desk-cal-marks" aria-hidden="true">
-                    {[...new Set(dayEvents.map(markOf))].slice(0, 3).map((m) => <i key={m} className={`desk-cal-mark m-${m}`} />)}
-                  </span>
-                )}
-              </div>
+                <span className="desk-cal-marks" aria-hidden="true">
+                  {marks.slice(0, 3).map((m) => <i key={m} className={`desk-cal-mark m-${m}`} />)}
+                </span>
+              </button>
             );
           })}
         </div>
       </div>
+      {openDay !== null && (byDay.get(openDay)?.length ?? 0) > 0 && (
+        <FolderPop
+          title={new Date(year, month, openDay).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+          eyebrow="In the sky"
+          onClose={() => setOpenDay(null)}
+        >
+          <div className="px-4 pb-4 space-y-5">
+            {byDay.get(openDay)!.map((e) => (
+              <div key={e.id} className="space-y-1.5">
+                <p className="flex items-center gap-2 text-[18px] font-semibold" style={{ color: "var(--foreground-on-card)" }}>
+                  <i className={`desk-cal-mark m-${markOf(e)}`} aria-hidden="true" />
+                  {cleanName(e.name)}
+                </p>
+                {e.description && <p className="text-[15.5px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{e.description}</p>}
+                {e.ritualHint && (
+                  <p className="text-[14.5px] italic leading-relaxed" style={{ color: "var(--foreground-on-card-muted)" }}>{e.ritualHint}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </FolderPop>
+      )}
     </section>
   );
 }

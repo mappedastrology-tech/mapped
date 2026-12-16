@@ -1695,15 +1695,21 @@ input, select, textarea {
   .desk-today .desk-cal-arrow { width: 40px; height: 40px; border-radius: 9999px; border: 1px solid var(--border-card); background: var(--background-card-hover); font-size: 16px; }
   .desk-today .desk-cal-weekday { text-align: center; font-family: var(--font-ui); font-size: 12px; font-weight: 600; color: var(--foreground-on-card-muted); padding: 4px 0; }
   .desk-today .desk-cal-day { position: relative; height: 46px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-ui); font-size: 15px; }
-  .desk-today .desk-cal-day.has-event { background: var(--background-card-hover); font-weight: 600; cursor: default; }
+  .desk-today .desk-cal-day.has-event { font-weight: 700; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .desk-today .desk-cal-day.has-event:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
+  .desk-today .desk-cal-day.has-event:focus-visible { outline: 2px solid #e3a9bd; outline-offset: 2px; }
+  .desk-today .desk-cal-day.tint-full { background: #efe4c6; color: #1E2740; }
+  .desk-today .desk-cal-day.tint-new { background: #1E2740; color: #f4f5fa; }
+  .desk-today .desk-cal-day.tint-sun { background: #e9b94e; color: #2a1d05; }
+  .desk-today .desk-cal-day.tint-fest { background: #b9577a; color: #fff6f9; }
   .desk-today .desk-cal-day.is-today { background: #e3a9bd; color: #14182a; font-weight: 700; }
   [data-theme="light"] .desk-today .desk-cal-day.is-today { background: #8a3d5a; color: #fbf8f1; }
   .desk-today .desk-cal-marks { display: flex; gap: 3px; margin-top: 3px; }
-  .desk-today .desk-cal-mark { display: inline-block; width: 7px; height: 7px; border-radius: 9999px; flex-shrink: 0; }
-  .desk-today .desk-cal-mark.m-full { background: #f1ead6; box-shadow: 0 0 0 1px rgba(30, 39, 64, 0.35); }
-  .desk-today .desk-cal-mark.m-new { background: #1E2740; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45); }
-  .desk-today .desk-cal-mark.m-sun { background: #d9a93b; }
-  .desk-today .desk-cal-mark.m-fest { background: #c96b8d; }
+  .desk-today .desk-cal-mark, .desk-pop .desk-cal-mark { display: inline-block; width: 7px; height: 7px; border-radius: 9999px; flex-shrink: 0; }
+  .desk-today .desk-cal-mark.m-full, .desk-pop .desk-cal-mark.m-full { background: #f1ead6; box-shadow: 0 0 0 1px rgba(30, 39, 64, 0.35); }
+  .desk-today .desk-cal-mark.m-new, .desk-pop .desk-cal-mark.m-new { background: #1E2740; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45); }
+  .desk-today .desk-cal-mark.m-sun, .desk-pop .desk-cal-mark.m-sun { background: #d9a93b; }
+  .desk-today .desk-cal-mark.m-fest, .desk-pop .desk-cal-mark.m-fest { background: #c96b8d; }
   .desk-today .desk-cal-list { display: flex; flex-direction: column; gap: 10px; font-family: var(--font-ui); font-size: 14.5px; padding-top: 6px; }
   .desk-today .desk-cal-list li { display: grid; grid-template-columns: 12px 56px 1fr; align-items: center; column-gap: 8px; }
   .desk-today .desk-cal-date { font-weight: 600; color: var(--foreground-on-card-muted); }
