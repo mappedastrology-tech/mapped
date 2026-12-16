@@ -139,12 +139,12 @@ const SIGN_FILE: Record<SignKey, string> = {
 };
 export const PLANET_ART: Record<string, string> = {
   Sun: "/images/learn/almanac-sunday-sun.webp",
-  Moon: "/images/learn/almanac-monday-moon.webp",
-  Mars: "/images/learn/almanac-tuesday-mars.webp",
-  Mercury: "/images/learn/almanac-wednesday-mercury.webp",
-  Jupiter: "/images/learn/almanac-thursday-jupiter.webp",
-  Venus: "/images/learn/almanac-friday-venus.webp",
-  Saturn: "/images/learn/almanac-saturday-saturn.webp",
+  Moon: "/moons/full-moon.webp",
+  Mercury: "/planets/mercury.webp",
+  Venus: "/planets/venus.webp",
+  Mars: "/planets/mars.webp",
+  Jupiter: "/planets/jupiter.webp",
+  Saturn: "/planets/saturn.webp",
 };
 const signArt = (k: SignKey) => `/signs/sign.${SIGN_FILE[k]}.webp`;
 

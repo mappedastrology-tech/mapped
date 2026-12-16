@@ -8,6 +8,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { ordinal, PLANET_ART, type BirthdayReading as Reading } from "@/lib/birthdayReading";
 
 const brass = "#c9a961";
@@ -126,15 +127,18 @@ function MoonPair({ r, size, onCard = false }: { r: Reading; size: number; onCar
  * text. On a laptop a `wide` card puts the picture on the left, and a narrow
  * one (two to a row) puts it on top.
  */
-function Section({ kicker, title, body, img, wide = false, tall = false, children }: { kicker: string; title: string; body: string; img?: string | null; wide?: boolean; tall?: boolean; children?: React.ReactNode }) {
+function Section({ kicker, title, body, img, wide = false, tall = false, center = false, numeral, children }: { kicker: string; title: string; body: string; img?: string | null; wide?: boolean; tall?: boolean; center?: boolean; numeral?: string; children?: React.ReactNode }) {
   return (
     <section
       className={`rounded-2xl px-5 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6 flex flex-row-reverse items-start gap-4 ${wide ? "lg:flex-row lg:items-center lg:gap-6" : "lg:flex-col lg:gap-3"}`}
       style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}
     >
+      {numeral && (
+        <p aria-hidden="true" className={`shrink-0 leading-none text-[64px] lg:text-[112px] ${center ? "lg:self-center" : ""}`} style={{ fontFamily: "var(--font-serif)", color: "var(--brass)", fontWeight: 400 }}>{numeral}</p>
+      )}
       {img && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={img} alt="" className={`shrink-0 object-contain ${tall ? "w-[56px] h-[96px] lg:w-[78px] lg:h-[134px] rounded-md" : `w-[56px] h-[56px] ${wide ? "lg:w-[108px] lg:h-[108px]" : "lg:w-[88px] lg:h-[88px]"}`}`} />
+        <img src={img} alt="" className={`shrink-0 object-contain ${center ? "lg:self-center" : ""} ${tall ? "w-[60px] h-[104px] lg:w-[88px] lg:h-[152px] rounded-md" : `w-[56px] h-[56px] ${wide ? "lg:w-[108px] lg:h-[108px]" : "lg:w-[88px] lg:h-[88px]"}`}`} />
       )}
       <div className="min-w-0 flex-1">
         <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>{kicker}</p>
@@ -252,7 +256,7 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
 
       <div className="lg:grid lg:gap-7 lg:items-start lg:mt-2" style={{ gridTemplateColumns: "minmax(340px, 420px) minmax(0, 1fr)" }}>
         <header
-          className="mp-night relative overflow-hidden rounded-2xl mt-2 lg:mt-0 px-5 py-6 lg:px-9 lg:py-10 lg:sticky lg:top-4 lg:flex lg:flex-col lg:justify-between lg:min-h-[calc(100dvh-96px)]"
+          className="mp-night relative overflow-hidden rounded-2xl mt-2 lg:mt-0 px-5 py-6 lg:px-9 lg:py-10 lg:sticky lg:top-4 lg:flex lg:flex-col lg:justify-between lg:h-[calc(100dvh-88px)] lg:min-h-[520px] lg:overflow-y-auto"
           style={{ background: night, border: "1px solid rgba(201,169,97,0.35)" }}
         >
           <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
@@ -262,7 +266,7 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
               {r.firstName ? `Happy birthday, ${r.firstName}.` : "Happy birthday."}
             </h2>
             <p className="text-[13.5px] lg:text-[15.5px] leading-[1.6] mt-3" style={{ color: creamSoft }}>{returnLine(r)}</p>
-            <div className="hidden lg:flex justify-center mt-10">
+            <div className="hidden lg:flex justify-center mt-8 [@media(max-height:760px)]:hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/moons/${moon.image}.webp`}
@@ -273,7 +277,7 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
               />
             </div>
           </div>
-          <div className="relative hidden lg:block mt-10 pt-6" style={{ borderTop: "1px solid rgba(201,169,97,0.35)" }}>
+          <div className="relative hidden lg:block mt-8 pt-6" style={{ borderTop: "1px solid rgba(201,169,97,0.35)" }}>
             <Question r={r} night />
           </div>
         </header>
@@ -289,6 +293,8 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
 
           <div className="lg:grid lg:grid-cols-2 lg:gap-4">
             <Section
+              center
+              numeral={String(r.personalYear.number)}
               kicker="Your number for the year"
               title={`Personal year ${r.personalYear.number}`}
               body={`In numerology, each year of your life gets a number from 1 to 9, worked out from your birthday. This year yours is ${r.personalYear.number}: ${r.personalYear.title.toLowerCase()}. ${r.personalYear.body}`}
@@ -300,6 +306,7 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
                 body={`A tarot tradition adds your birthday to the year's date to choose one card for the year ahead. ${extras.card.meaning}`}
                 img={extras.card.img}
                 tall
+                center
               />
             )}
           </div>
@@ -488,7 +495,11 @@ export default function BirthdayReading({ reading, start, onClose }: { reading: 
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [onClose]);
 
-  return (
+  // Portal to <body>: on desktop the page's <main> is its own stacking layer
+  // below the sticky top bar, so a fixed overlay inside it slid under the bar
+  // and the top of the reading looked cut off.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -499,6 +510,7 @@ export default function BirthdayReading({ reading, start, onClose }: { reading: 
       {mode === "slides"
         ? <Slides r={reading} onDone={() => setMode("overview")} onClose={onClose} />
         : <Overview r={reading} onClose={onClose} />}
-    </div>
+    </div>,
+    document.body,
   );
 }
