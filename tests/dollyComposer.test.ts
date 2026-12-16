@@ -1,9 +1,9 @@
 /**
  * The Dolly screen's three input behaviours, pinned.
  *
- *   1. Enter writes a new line. It used to send, which meant a phone user —
- *      with no Shift key to hold — could not write a second line at all, and
- *      every attempt fired off half a thought instead.
+ *   1. With a real keyboard, Enter sends and Shift+Enter writes a new line,
+ *      like Claude. On a touch screen, where there is no Shift key to hold,
+ *      the return key stays a new line and the send button sends.
  *   2. The thread holds still when you scroll up to re-read something, at any
  *      distance. It used to count "two lines from the end" as "at the end" and
  *      haul you back to the bottom on the next streamed token.
@@ -39,7 +39,7 @@ function findFunction(source: ts.SourceFile, name: string): ts.FunctionDeclarati
   return found;
 }
 
-/* ── 1. Enter writes a new line ─────────────────────────────────────────── */
+/* ── 1. Enter sends on a keyboard, writes a line on a phone ─────────────── */
 
 interface Press {
   key: string;
@@ -47,6 +47,19 @@ interface Press {
   metaKey?: boolean;
   ctrlKey?: boolean;
   isComposing?: boolean;
+  /** true: a laptop or desktop (fine, hovering pointer). false: a phone. */
+  keyboard?: boolean;
+}
+
+/** Pretends to be a laptop (fine pointer) or a phone (touch only) for one call. */
+function asDevice<T>(keyboard: boolean, run: () => T): T {
+  const g = globalThis as { window?: unknown };
+  const had = "window" in g;
+  const before = g.window;
+  g.window = {
+    matchMedia: (q: string) => ({ matches: keyboard && q === "(hover: hover) and (pointer: fine)" }),
+  };
+  try { return run(); } finally { if (had) g.window = before; else delete g.window; }
 }
 
 /** Runs the real handleKeyDown against a fake event. */
@@ -61,27 +74,42 @@ function press(init: Press): { sent: number; prevented: boolean } {
 
   let sent = 0;
   let prevented = false;
-  make(() => { sent += 1; })({
+  asDevice(init.keyboard ?? true, () => make(() => { sent += 1; })({
     key: init.key,
     shiftKey: !!init.shiftKey,
     metaKey: !!init.metaKey,
     ctrlKey: !!init.ctrlKey,
     nativeEvent: { isComposing: !!init.isComposing },
     preventDefault() { prevented = true; },
-  });
+  }));
   return { sent, prevented };
 }
 
-test("plain Enter does not send, and is left alone so a newline is typed", () => {
-  const r = press({ key: "Enter" });
-  assert.equal(r.sent, 0, "Enter still sends");
-  assert.equal(r.prevented, false, "Enter was preventDefault'd, so no newline is inserted");
+test("with a keyboard, plain Enter sends and leaves no stray newline", () => {
+  const r = press({ key: "Enter", keyboard: true });
+  assert.equal(r.sent, 1, "Enter did not send");
+  assert.equal(r.prevented, true, "Enter sent but also typed a newline");
 });
 
-test("Shift+Enter still writes a newline too", () => {
-  const r = press({ key: "Enter", shiftKey: true });
+test("with a keyboard, Shift+Enter writes a newline and does not send", () => {
+  const r = press({ key: "Enter", shiftKey: true, keyboard: true });
   assert.equal(r.sent, 0);
   assert.equal(r.prevented, false);
+});
+
+test("on a phone, the return key writes a newline (there is no Shift to hold)", () => {
+  const r = press({ key: "Enter", keyboard: false });
+  assert.equal(r.sent, 0, "return sent on a touch screen");
+  assert.equal(r.prevented, false);
+});
+
+test("with no window at all (server render), Enter does not throw or send", () => {
+  const decl = findFunction(parse(DOLLY), "handleKeyDown");
+  const js = ts.transpileModule(decl.getText(), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
+  const make = new Function("handleSend", `${js}\nreturn handleKeyDown;`) as (h: () => void) => (e: unknown) => void;
+  let sent = 0;
+  make(() => { sent += 1; })({ key: "Enter", shiftKey: false, metaKey: false, ctrlKey: false, nativeEvent: { isComposing: false }, preventDefault() {} });
+  assert.equal(sent, 0);
 });
 
 test("Cmd+Enter and Ctrl+Enter send", () => {
@@ -93,7 +121,7 @@ test("Cmd+Enter and Ctrl+Enter send", () => {
 });
 
 test("an IME's Enter is never a send — it is committing a candidate word", () => {
-  for (const mod of [{}, { metaKey: true }, { ctrlKey: true }]) {
+  for (const mod of [{}, { metaKey: true }, { ctrlKey: true }, { keyboard: false }]) {
     const r = press({ key: "Enter", isComposing: true, ...mod });
     assert.equal(r.sent, 0, `composing + ${JSON.stringify(mod)} sent`);
     assert.equal(r.prevented, false);
@@ -152,19 +180,21 @@ test("the desktop composer behaves the same way, from the same keys", () => {
     let sent = 0;
     let prevented = false;
     const handler = new Function("send", `${js}\nreturn handler;`)(() => { sent += 1; }) as (e: unknown) => void;
-    handler({
+    asDevice(init.keyboard ?? true, () => handler({
       key: init.key,
       shiftKey: !!init.shiftKey,
       metaKey: !!init.metaKey,
       ctrlKey: !!init.ctrlKey,
       nativeEvent: { isComposing: !!init.isComposing },
       preventDefault() { prevented = true; },
-    });
+    }));
     return { sent, prevented };
   };
 
-  assert.deepEqual(fire({ key: "Enter" }), { sent: 0, prevented: false });
+  assert.deepEqual(fire({ key: "Enter" }), { sent: 1, prevented: true });
   assert.deepEqual(fire({ key: "Enter", shiftKey: true }), { sent: 0, prevented: false });
+  assert.deepEqual(fire({ key: "Enter", keyboard: false }), { sent: 0, prevented: false });
+  assert.deepEqual(fire({ key: "Enter", isComposing: true }), { sent: 0, prevented: false });
   assert.deepEqual(fire({ key: "Enter", metaKey: true }), { sent: 1, prevented: true });
   assert.deepEqual(fire({ key: "Enter", ctrlKey: true }), { sent: 1, prevented: true });
   assert.deepEqual(fire({ key: "Enter", metaKey: true, isComposing: true }), { sent: 0, prevented: false });

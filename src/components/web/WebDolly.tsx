@@ -644,13 +644,10 @@ export default function WebDolly() {
                 text". */}
             <label htmlFor="web-dolly-input" className="sr-only">Ask Dolly a question about your chart</label>
             {/*
-              A textarea, and Enter writes a line in it.
+              A textarea, so a question can run to more than one line.
 
-              This was a single-line <input> where Enter sent, so the one
-              question you could ask Dolly here was a question you could fit on
-              one line — paste a paragraph and the newlines were silently
-              dropped. It now matches the phone: Enter is a new line,
-              Cmd/Ctrl+Enter sends, and so does the button.
+              Enter sends and Shift+Enter writes a new line, like Claude
+              (Dec 2026). Cmd/Ctrl+Enter also sends, and so does the button.
             */}
             <textarea
               id="web-dolly-input"
@@ -665,11 +662,19 @@ export default function WebDolly() {
                 // accepting it, so Japanese, Chinese and Korean input is
                 // unusable.
                 if ((e.nativeEvent as unknown as KeyboardEvent).isComposing) return;
-                if (e.metaKey || e.ctrlKey) { e.preventDefault(); send(); }
+                // Enter sends and Shift+Enter is a new line, like Claude (Dec
+                // 2026); on a touch-only screen Enter stays a new line, since a
+                // phone keyboard has no Shift. Cmd/Ctrl+Enter always sends.
+                if (e.metaKey || e.ctrlKey) { e.preventDefault(); send(); return; }
+                if (e.shiftKey || e.altKey) return;
+                const hasKeyboard = typeof window !== "undefined"
+                  && typeof window.matchMedia === "function"
+                  && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+                if (hasKeyboard) { e.preventDefault(); send(); }
               }}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask Dolly anything about your chart…"
-              title="Send with ⌘/Ctrl + Enter"
+              title="Enter to send, Shift + Enter for a new line"
               style={{ flex: 1, background: "var(--soft)", border: "1px solid var(--hair)", borderRadius: input.includes("\n") ? 18 : 999, padding: "13px 20px", color: "var(--fg)", fontFamily: "var(--wbody)", fontSize: 14.5, outline: "none", resize: "none", minHeight: 48, maxHeight: 200, lineHeight: 1.5 }}
             />
             {/* Take it with you. Desktop is where a person actually files a
@@ -686,7 +691,7 @@ export default function WebDolly() {
                 <path d="M7 10l5 5 5-5M12 15V3" />
               </svg>
             </button>
-            <button onClick={send} aria-label="Send message" title="Send (⌘/Ctrl + Enter)" style={{ width: 48, height: 48, flex: "0 0 auto", borderRadius: "50%", border: "none", cursor: "pointer", background: "var(--brass)", color: "var(--btn-ink)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <button onClick={send} aria-label="Send message" title="Send (Enter)" style={{ width: 48, height: 48, flex: "0 0 auto", borderRadius: "50%", border: "none", cursor: "pointer", background: "var(--brass)", color: "var(--btn-ink)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
             </button>
           </div>

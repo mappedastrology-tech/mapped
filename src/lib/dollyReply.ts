@@ -52,6 +52,9 @@ export interface ParsedReply {
 export const DOLLY_ROUTES = [
   "/you", "/almanac", "/tarot", "/journal", "/maps",
   "/numerology", "/human-design", "/palmistry", "/learn", "/profile",
+  // Dec 2026: /learn is the Rituals page, so Learn's courses and the Library
+  // need their own links, and Account is where most settings live.
+  "/library", "/library/reference", "/account",
 ] as const;
 
 const ROUTE_SET = new Set<string>(DOLLY_ROUTES);

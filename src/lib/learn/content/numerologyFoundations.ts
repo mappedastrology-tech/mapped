@@ -92,7 +92,7 @@ export const numerologyFoundations: Course = {
               { name: "Active (odd)", accent: "#c9881f", items: ["1", "3", "5", "7", "9"] },
               { name: "Receptive (even)", accent: "#5b6bb5", items: ["2", "4", "6", "8"] },
             ] },
-            { kind: "text", text: "Almost everything in numerology reduces to a single digit, 1–9, each with a core theme. Three 'master numbers' (11, 22, 33) are kept un-reduced because they're considered especially potent — a topic that gets its own lesson later." },
+            { kind: "text", text: "Almost everything in numerology reduces to a single digit, 1–9, each with a core theme. Three 'master numbers' (11, 22, 33; some older systems use only 11 and 22) are kept un-reduced because they're considered especially potent — a topic that gets its own lesson later." },
             { kind: "text", text: "A useful way to feel the sequence: the numbers tell a story. 1 begins alone, 2 finds a partner, 3 creates, 4 builds the structure, 5 breaks free of it, 6 returns to care for others, 7 turns inward to seek meaning, 8 masters the material world, and 9 lets go and gives back. Then the cycle resets." },
             { kind: "table", headers: ["Number", "Core theme", "Shadow side"], rows: [
               ["1", "Independence, leadership, initiative", "Domineering, isolated"],
@@ -121,7 +121,7 @@ export const numerologyFoundations: Course = {
               { id: "c", text: "9", correct: false, explanation: "9 is compassion/completion." },
             ] },
             { id: "q2", type: "mcq", prompt: "The 'master numbers' are…", options: [
-              { id: "a", text: "11, 22, and 33", correct: true, explanation: "Yes — kept un-reduced." },
+              { id: "a", text: "11, 22, and 33", correct: true, explanation: "Yes — kept un-reduced. (Older systems use only 11 and 22; most modern numerologists, and Mapped, add 33.)" },
               { id: "b", text: "10, 20, and 30", correct: false, explanation: "Those aren't master numbers." },
               { id: "c", text: "1, 2, and 3", correct: false, explanation: "Those are single digits." },
             ] },
@@ -168,7 +168,7 @@ export const numerologyFoundations: Course = {
             { kind: "keyfacts", items: [
               "Reduce month, day, and year separately, then add and reduce.",
               "Stop at 11, 22, or 33 at any stage — they're master numbers.",
-              "The Life Path is identical in Pythagorean and Chaldean systems.",
+              "The Life Path uses no letters, so the letter chart you choose doesn't change it.",
             ] },
           ],
           quiz: [
@@ -305,6 +305,7 @@ export const numerologyFoundations: Course = {
             { kind: "text", text: "Notice the pattern: 11 is a heightened 2, 22 a heightened 4, 33 a heightened 6 — each one reduces to an even, receptive number. Tradition frames master numbers as carrying both the everyday meaning of the reduced digit and a higher 'calling' that's harder to live up to." },
             { kind: "callout", tone: "tradition", title: "High potential, high pressure", text: "Numerologists often describe master numbers as 'high-voltage': more potential, but also more tension. An 11 is said to feel the pull of a 2 (partnership, sensitivity) amplified to the point of nervous intensity until it's channeled. The doubled digit and its single-digit root are both 'on' at once." },
             { kind: "callout", tone: "tip", title: "When NOT to keep them", text: "Only keep 11, 22, or 33 when they appear as a stage's result or a final total in a real chart. If a quiz or exercise asks you to 'reduce fully to one digit,' then 11 → 2, 22 → 4, 33 → 6. Context decides." },
+            { kind: "callout", tone: "history", title: "Not everyone counts 33", text: "The first numerologist credited with keeping totals unreduced, L. Dow Balliett, singled out only 11 and 22, and classic textbooks such as Matthew Goodwin's work with those two alone. 33 was added later, by writers such as Hans Decoz. Mapped keeps 11, 22 and 33; if you have a 33, it's worth reading it as 6 as well, since the 6 applies in every system." },
             { kind: "callout", tone: "evidence", title: "Modern extensions of the master numbers", text: "A few modern numerologists add 44, 55, and beyond as 'master numbers' too. There's no agreed-on tradition for this, and it's a good reminder that numerology is an evolving set of conventions, not a fixed law. Stick to 11/22/33 unless you have a reason not to." },
             { kind: "keyfacts", items: [
               "Master numbers are 11, 22, and 33 — kept un-reduced in a chart.",
@@ -405,8 +406,8 @@ export const numerologyFoundations: Course = {
               ["Ease of use", "Memorizable; do it by hand", "Must be looked up"],
               ["Name used", "Usually the birth name", "Often the name you go by"],
             ] },
-            { kind: "callout", tone: "tradition", title: "The big difference: no 9", text: "Chaldean numerology uses only 1–8 for letters. The number 9 is held as 'sacred' and isn't assigned to any letter, because adding 9 to a number and reducing returns the original number — a property that made it feel set apart." },
-            { kind: "callout", tone: "history", title: "Older roots, harder to use", text: "The Chaldean system is named for ancient Mesopotamia and is traditionally called the older of the two. The letter chart itself can't be Babylonian, though: it maps the Latin alphabet, which the Babylonians never used, and the version in use today (including Mapped's) was popularized by the palmist Cheiro in the 1920s. Its champions argue it's more 'accurate' because it follows sound; its critics note that the non-sequential chart varies between sources, so two practitioners can get different values for the same letter." },
+            { kind: "callout", tone: "tradition", title: "The big difference: no 9", text: "Chaldean numerology uses only 1–8 for letters. The number 9 is held as 'sacred' and isn't assigned to any letter: Cheiro, who made the chart famous, said 9 stood for the nine-lettered name of God. A name's total can still reduce to 9 — it just never comes from a single letter." },
+            { kind: "callout", tone: "history", title: "Older roots, harder to use", text: "The Chaldean system is named for ancient Mesopotamia and is traditionally called the older of the two. The letter chart itself can't be Babylonian, though: it maps the Latin alphabet, which the Babylonians never used, and a nearly identical chart first appears in print in 1911, in the English occultist Sepharial's Kabala of Numbers, before the palmist Cheiro made it famous in 1926. Its champions argue it's more 'accurate' because it follows sound; its critics note that the non-sequential chart varies between sources, so two practitioners can get different values for the same letter." },
             { kind: "callout", tone: "culture", title: "Which name it reads", text: "Chaldean practice often favors the name a person is actually known by — the working signature of a life — over the full birth-certificate name, on the logic that a name's vibration is what's spoken aloud day to day." },
             { kind: "keyfacts", items: [
               "Chaldean assigns values by sound, not alphabetical order.",
@@ -449,16 +450,17 @@ export const numerologyFoundations: Course = {
           blocks: [
             { kind: "text", text: "People often ask which system is 'right.' A useful fact resolves a lot of confusion:" },
             { kind: "keyfacts", items: [
-              "Date-derived numbers (Life Path, Personal Year/Month/Day) are IDENTICAL in both systems — they don't use letters at all.",
+              "Date-derived numbers (Life Path, Personal Year/Month/Day) use no letters, so when they're calculated the same way, the letter chart doesn't change them.",
               "Name-derived numbers (Expression, Soul Urge, Personality) DIFFER, because the two systems assign letters differently.",
             ] },
             { kind: "table", headers: ["Number", "Source", "Same in both systems?"], rows: [
-              ["Life Path", "Birth date", "Yes — identical"],
-              ["Personal Year", "Birth date + current year", "Yes — identical"],
+              ["Life Path", "Birth date", "Yes, if worked out the same way"],
+              ["Personal Year", "Birth date + current year", "Yes, if worked out the same way"],
               ["Expression", "All letters of name", "No — differs"],
               ["Soul Urge", "Vowels of name", "No — differs"],
               ["Personality", "Consonants of name", "No — differs"],
             ] },
+            { kind: "callout", tone: "history", title: "Cheiro's own birth number", text: "Cheiro, who made the Chaldean chart famous, didn't use a Life Path at all: his main 'birth number' was simply the day of the month you were born. Calling the Life Path the same in both systems really means the same in Pythagorean practice and in modern Chaldean practice, which borrowed it." },
             { kind: "callout", tone: "tip", title: "Common practice", text: "Many practitioners use Pythagorean for the Life Path (it's date-based anyway) and Chaldean for name analysis. There's no objective 'correct' answer — pick what's meaningful to you and, crucially, stay consistent within a single reading." },
             { kind: "callout", tone: "evidence", title: "Why neither can be 'proven'", text: "Because the two systems disagree on name numbers and there's no external fact for either to match, no experiment can crown a winner. That's not a flaw to fix — it's a sign you're working with a symbolic language, where coherence and meaning matter more than correctness." },
             { kind: "keyfacts", items: [

@@ -128,9 +128,9 @@ export const SYSTEM_NOTES: {
   karmicDebt: string;
 } = {
   pythagoreanVsChaldean:
-    "Two systems assign numbers to letters. Pythagorean is sequential — A through I map to 1 through 9, then the pattern repeats. Chaldean is older and follows the sound and vibration of each letter, never assigning 9 to a name. Because the letter values differ, the same name can reduce to a different number in each system.",
+    "Two systems assign numbers to letters. Pythagorean is sequential — A through I map to 1 through 9, then the pattern repeats. Chaldean, often called the older system (its letter chart is first known from early-1900s English books), follows the sound and vibration of each letter and never assigns 9 to a letter. Because the letter values differ, the same name can reduce to a different number in each system.",
   masterNumbers:
-    "Most numbers reduce to a single digit, but 11, 22, and 33 are held as master numbers and left unreduced. They carry a heightened, more demanding charge — 11 the inspired visionary, 22 the master builder, 33 the master teacher. Their power is real but asks more of the person who carries it.",
+    "Most numbers reduce to a single digit, but 11, 22, and 33 are held as master numbers and left unreduced (older systems keep only 11 and 22; most modern numerologists add 33). They carry a heightened, more demanding charge — 11 the inspired visionary, 22 the master builder, 33 the master teacher. Their power is real but asks more of the person who carries it.",
   karmicDebt:
     "When a core number arrives by way of 13, 14, 16, or 19, it carries a karmic debt — the memory of an energy once misused and now offered back for completion. Each debt names a specific theme: 13 the debt of work, 14 of freedom, 16 of love, 19 of independence. They are unfinished lessons, not sentences.",
 };
