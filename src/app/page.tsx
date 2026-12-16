@@ -16,14 +16,14 @@ import HomeRedirect from "@/components/home/HomeRedirect";
 import { appLaunched } from "@/lib/launch";
 
 export const metadata: Metadata = {
-  title: "Mapped: astrology in plain words, and the week ahead every Sunday",
-  description: "Mapped explains the sky in plain words for people who are new to their chart. Get the weekly astrology outlook free every Sunday, and look up any term in the beginner's glossary.",
+  title: "Mapped: your chart called. It has notes.",
+  description: "Mapped knows your chart, your people and your week, and tells you what to do about it. Ask Dolly, see how you fit with everyone in your life, and know what today holds. Make your free chart.",
   alternates: { canonical: "/" },
 };
 
 const ORG_LD = {
   "@context": "https://schema.org", "@type": "Organization", name: "Mapped",
-  description: "Mapped explains astrology in plain words for beginners, with a free weekly outlook and an astrology glossary.",
+  description: "Mapped is an astrology app that knows your chart, your people and your week, and tells you what to do about it.",
 };
 
 export default function Home() {
