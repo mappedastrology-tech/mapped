@@ -46,36 +46,31 @@ export default function PersonalDayCard({ className = "" }: { className?: string
 
   if (!cycles) return null;
 
+  const meaning = getApplication("personalDay", cycles.day);
+  // The first sentence is the day's headline; the rest reads under it.
+  const cut = meaning.search(/[.!?]\s/);
+  const lead = cut === -1 ? meaning : meaning.slice(0, cut + 1);
+  const rest = cut === -1 ? "" : meaning.slice(cut + 2).trim();
+
   return (
     <section
       aria-label="Your personal day number"
-      className={`desk-number items-center flex-wrap gap-x-7 gap-y-4 rounded-[20px] px-7 py-6 ${className}`}
+      className={`desk-number relative overflow-hidden items-center gap-9 rounded-[22px] px-10 py-8 ${className}`}
     >
-      <div
-        aria-hidden="true"
-        className="shrink-0 w-[92px] h-[92px] rounded-full flex items-center justify-center desk-number-ring"
-        style={{ fontFamily: "var(--font-serif)", fontSize: 58, lineHeight: 1 }}
-      >
+      <div aria-hidden="true" className="desk-number-numeral shrink-0">
         {cycles.day}
       </div>
-      <div className="flex-1 min-w-[280px]">
-        <p className="text-[12px] tracking-[0.12em] uppercase font-bold mb-2" style={{ color: "var(--brass)", fontFamily: "var(--font-ui)" }}>
-          Your personal day number: {cycles.day}
-        </p>
-        <p className="text-[16px] leading-[1.6]" style={{ color: "var(--foreground)", fontFamily: "var(--font-ui)" }}>
-          {getApplication("personalDay", cycles.day)}
-        </p>
-        <p className="text-[14px] mt-2" style={{ color: "var(--foreground-secondary)", fontFamily: "var(--font-ui)" }}>
+      <div className="relative flex-1 min-w-0">
+        <p className="desk-number-eyebrow">Your personal day number</p>
+        <h3 className="desk-number-lead">{lead}</h3>
+        {rest && <p className="desk-number-body">{rest}</p>}
+        <p className="desk-number-foot">
           Personal year {cycles.year} · personal month {cycles.month}
+          <Link href="/numerology" className="desk-number-link">
+            See your numbers <span aria-hidden="true">&rarr;</span>
+          </Link>
         </p>
       </div>
-      <Link
-        href="/numerology"
-        className="desk-cta-2 shrink-0 min-h-[48px] px-6 rounded-full flex items-center text-[15px] font-semibold"
-        style={{ fontFamily: "var(--font-ui)" }}
-      >
-        See your numbers <span aria-hidden="true" className="ml-1.5">&rarr;</span>
-      </Link>
     </section>
   );
 }

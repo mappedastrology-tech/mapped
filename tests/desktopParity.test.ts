@@ -143,3 +143,19 @@ test("the quote backdrop takes turns through five night-sky pictures", async () 
   assert.equal(moonFile("Waxing Crescent"), "waxing-crescent");
   assert.equal(moonFile("Last Quarter"), "third-quarter");
 });
+
+test("laptop Today: details pop out, the pulled card shows its meaning, headlines are readable", () => {
+  const home = read("src/app/(tabs)/home/page.tsx");
+  // Every unfolding card on Today opens in FolderPop, which is a window over the page on a laptop.
+  const folders = home.match(/\{openFolder === [^&]+&& \(/g) ?? [];
+  assert.ok(folders.length >= 6);
+  for (const f of folders) assert.ok(home.includes(f + "<FolderPop"), f);
+  const pop = read("src/components/home/FolderPop.tsx");
+  assert.match(pop, /useIsDesktop\(\)/);
+  assert.match(pop, /createPortal\(/);
+  // The revealed card's meaning and an Explore with Dolly button sit in the pull on a laptop.
+  assert.match(home, /desk-pull-meaning/);
+  assert.match(home, /Explore with Dolly/);
+  // Website headlines use Instrument Serif instead of the all-caps Le Jour Serif.
+  assert.match(read("src/app/globals.css"), /\.mp-web, \.desk-pop \{ --font-heading: 'Instrument Serif'/);
+});

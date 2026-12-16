@@ -1637,12 +1637,65 @@ input, select, textarea {
   [data-theme="light"] .desk-today .desk-cta { background: #1E2740; color: #f7f3ea; }
   [data-theme="light"] .desk-today .desk-cta-2 { background: #fbf8f1; color: #15171f; border-color: #1E2740; }
 
-  /* Personal day number card. */
-  .desk-today .desk-number { background: rgba(16, 20, 36, 0.9); border: 1.5px solid rgba(227, 169, 189, 0.55); }
-  .desk-today .desk-number-ring { border: 1.5px solid #e3a9bd; color: #e3a9bd; }
-  [data-theme="light"] .desk-today .desk-number { background: #fbf8f1; border-color: rgba(138, 61, 90, 0.45); }
-  [data-theme="light"] .desk-today .desk-number-ring { border-color: #8a3d5a; color: #8a3d5a; }
+  /* Personal day number: a night-violet card, its own color next to the navy
+     reading, with the number large in rose and the day's first sentence as
+     the headline. Same in light and dark. */
+  .desk-today .desk-number {
+    background:
+      radial-gradient(1.5px 1.5px at 12% 22%, rgba(255,255,255,0.7), transparent 60%),
+      radial-gradient(1px 1px at 28% 78%, rgba(255,255,255,0.55), transparent 60%),
+      radial-gradient(1.5px 1.5px at 46% 14%, rgba(255,255,255,0.5), transparent 60%),
+      radial-gradient(1px 1px at 63% 64%, rgba(255,255,255,0.6), transparent 60%),
+      radial-gradient(1.5px 1.5px at 81% 30%, rgba(255,255,255,0.65), transparent 60%),
+      radial-gradient(1px 1px at 92% 82%, rgba(255,255,255,0.5), transparent 60%),
+      radial-gradient(120% 140% at 0% 0%, #3a2c63 0%, #231c45 45%, #161230 100%);
+    border: 1px solid rgba(227, 169, 189, 0.22);
+    color: #f4eef6;
+  }
+  .desk-today .desk-number-numeral {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 150px; line-height: 0.8; color: #e3a9bd;
+    min-width: 110px; text-align: center;
+    text-shadow: 0 0 40px rgba(227, 169, 189, 0.35);
+  }
+  .desk-today .desk-number-eyebrow { font-family: var(--font-ui); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: #e3a9bd; margin-bottom: 6px; }
+  .desk-today .desk-number-lead { font-family: 'Instrument Serif', Georgia, serif; font-size: 34px; line-height: 1.1; color: #fbf8f0; margin-bottom: 10px; }
+  .desk-today .desk-number-body { font-family: var(--font-ui); font-size: 16px; line-height: 1.6; color: rgba(244, 238, 246, 0.86); }
+  .desk-today .desk-number-foot { font-family: var(--font-ui); font-size: 13.5px; color: rgba(244, 238, 246, 0.62); margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+  .desk-today .desk-number-link { color: #e3a9bd; font-weight: 600; text-decoration: none; }
+  .desk-today .desk-number-link:hover { text-decoration: underline; }
 
+  /* The retrograde banner was a brown-black; on a laptop it is midnight. */
+  .desk-today .desk-sky { background: linear-gradient(135deg, #1b2240 0%, #0f1328 100%) !important; border-color: rgba(180, 189, 216, 0.2) !important; padding: 26px 30px; }
+
+  /* The pulled card's meaning, under the card. */
+  .desk-today .desk-pull-meaning { border-top: 1px solid rgba(227, 169, 189, 0.25); padding-top: 18px; }
+}
+
+/* Laptop headlines: the app's Le Jour Serif is thin all-capitals, which was
+   hard to read at laptop size (Taylor, Dec 16 2026). On the website every
+   headline set in --font-heading uses Instrument Serif in normal case
+   instead, a little larger. The phone app keeps Le Jour Serif. */
+@media (min-width: 1024px) {
+  .mp-web, .desk-pop { --font-heading: 'Instrument Serif', Georgia, serif; }
+  .mp-web [style*="font-heading"], .desk-pop [style*="font-heading"] { letter-spacing: 0 !important; font-weight: 400 !important; }
+  .mp-web .text-\[15px\][style*="font-heading"], .mp-web .text-\[16px\][style*="font-heading"] { font-size: 22px; line-height: 1.2; }
+  .mp-web .text-\[18px\][style*="font-heading"] { font-size: 25px; line-height: 1.2; }
+  .mp-web .desk-pull [style*="font-heading"] { font-size: 28px !important; margin-top: 16px; }
+
+  /* A Today card's details open in a window over the page (FolderPop). */
+  .desk-pop-backdrop { position: fixed; inset: 0; z-index: 120; background: rgba(8, 10, 20, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 40px; }
+  .desk-pop { width: min(620px, 92vw); max-height: 84vh; overflow-y: auto; border-radius: 24px; background: var(--background-card); color: var(--foreground-on-card); border: 1px solid var(--border-card); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); padding: 26px 26px 14px; }
+  .desk-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 0 16px 6px; }
+  .desk-pop-eyebrow { font-family: var(--font-ui, "DM Sans", sans-serif); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--foreground-on-card-muted); }
+  .desk-pop-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 34px; line-height: 1.1; margin-top: 4px; }
+  .desk-pop-close { width: 40px; height: 40px; flex-shrink: 0; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: var(--background-card-hover); color: var(--foreground-on-card); }
+  .desk-pop-body { font-size: 15px; }
+  .desk-pop-body .text-\[13px\] { font-size: 15.5px; }
+  .desk-pop-body .text-\[12px\] { font-size: 14px; }
+  .desk-pop-body .text-\[11px\] { font-size: 13px; }
+  .desk-pop-body .text-\[9px\] { font-size: 11.5px; }
+  .desk-pop-body > .rounded-2xl { background: transparent !important; border: 0 !important; margin-bottom: 0; padding: 4px 16px; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

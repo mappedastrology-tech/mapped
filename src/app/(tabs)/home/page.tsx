@@ -26,6 +26,7 @@ import { useTier } from "@/components/TierProvider";
 import TrialNote from "@/components/TrialNote";
 import { BirthTimeRepromptBanner } from "@/components/BirthTimeCue";
 import BirthdayBanner from "@/components/BirthdayBanner";
+import FolderPop from "@/components/home/FolderPop";
 import PersonalDayCard from "@/components/home/PersonalDayCard";
 import DeskQuoteBackdrop from "@/components/home/DeskQuoteBackdrop";
 import { getPullUsageToday, incrementPullUsage } from "@/lib/tier";
@@ -887,7 +888,7 @@ export default function HomeTab() {
         <TrialNote className="text-center mb-6" />
 
         {/* ─── Moon phase inline expansion ─── */}
-        {openFolder === "moon-phase" && (() => {
+        {openFolder === "moon-phase" && (<FolderPop title={moon.label} eyebrow={"Tonight's moon"} onClose={() => setOpenFolder(null)}>{(() => {
           const a = moon.almanac;
           return (
             <div className="rounded-2xl px-5 py-5 mb-6 space-y-4" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
@@ -933,7 +934,7 @@ export default function HomeTab() {
               </div>
             </div>
           );
-        })()}
+        })()}</FolderPop>)}
 
         {/* ─── New/Full Moon banner ─── */}
         {showMoonBanner && todaysMoonEvent && (() => {
@@ -1075,7 +1076,7 @@ export default function HomeTab() {
           const others = activeRetrogrades.filter((r) => r.planet !== head.planet);
           return (
             <div
-              className="relative rounded-2xl px-5 py-5 mb-8 overflow-hidden"
+              className="desk-sky relative rounded-2xl px-5 py-5 mb-8 overflow-hidden"
               style={{ background: "linear-gradient(135deg, #221C16 0%, #14110E 100%)", border: "1px solid rgba(255,255,255,0.08)" }}
             >
               <button
@@ -1149,7 +1150,7 @@ export default function HomeTab() {
           {horoscope && horoscopeStatus === "done" ? (
             <>
               <h2
-                className="text-[20px] leading-[1.3] tracking-[0.04em] mb-4"
+                className="text-[20px] leading-[1.3] tracking-[0.04em] mb-4 lg:text-[38px] lg:leading-[1.12] lg:tracking-normal"
                 style={{ fontFamily: "var(--font-heading)", fontWeight: 500, color: "#f0e6d2" }}
               >
                 {horoscope.headline}
@@ -1272,7 +1273,7 @@ export default function HomeTab() {
         <PersonalDayCard className="hidden lg:flex lg:col-span-2 lg:row-start-3" />
 
         {/* ─── Daily quote (on a laptop it sits on a night-sky picture that changes each day) ─── */}
-        <div className="mb-12 px-1 lg:relative lg:overflow-hidden lg:rounded-3xl lg:min-h-[250px] lg:flex lg:flex-col lg:justify-center lg:mb-0 lg:pl-12 lg:pr-[260px] lg:py-9 lg:col-span-2 lg:row-start-5">
+        <div className="mb-12 px-1 lg:relative lg:overflow-hidden lg:rounded-3xl lg:min-h-[250px] lg:flex lg:flex-col lg:justify-center lg:mb-0 lg:pl-12 lg:pr-[260px] lg:py-9 lg:col-span-2 lg:row-start-5 lg:self-start">
           <DeskQuoteBackdrop moonPhase={moon.label} seasonSign={season.sign} />
           <p
             className="text-[16px] leading-[1.7] italic text-foreground/80 text-center lg:relative lg:text-left lg:text-[34px] lg:leading-[1.25] lg:!text-[#fbf8f0]"
@@ -1300,7 +1301,7 @@ export default function HomeTab() {
           Today&apos;s pull
         </p>
         <div
-          className="desk-pull rounded-[22px] px-[18px] pt-[18px] pb-[22px] mb-4 lg:mb-0 lg:flex-1 lg:flex lg:flex-col lg:justify-center"
+          className="desk-pull rounded-[22px] px-[18px] pt-[18px] pb-[22px] mb-4 lg:mb-0 lg:flex-1 lg:flex lg:flex-col lg:px-6 lg:pt-6 lg:pb-7"
           style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #1A1612))", border: "0.5px solid rgba(201,169,97,0.16)" }}
         >
           {/* Deck chooser — Tarot / Oracle */}
@@ -1398,6 +1399,35 @@ export default function HomeTab() {
                   </p>
                 )}
               </button>
+            );
+          })()}
+
+          {/* Laptop: the revealed card's meaning sits right here, with Dolly one tap away. */}
+          {cardStateHydrated && (() => {
+            const meaning = pullDeck === "tarot"
+              ? (tarotRevealed ? dailyTarot.uprightMeaning : null)
+              : (oracleRevealed && dailyOracle ? dailyOracle.meaning : null);
+            if (!meaning) return null;
+            const dollyContext = pullDeck === "tarot"
+              ? `I pulled the ${dailyTarot.name} today (tarot). Keywords: ${dailyTarot.uprightKeywords.join(", ")}. Upright meaning: "${dailyTarot.uprightMeaning}" — Help me understand what this card means for me today.`
+              : `I pulled the ${dailyOracle!.animal} oracle card today. Keyword: ${dailyOracle!.keyword}. Meaning: "${dailyOracle!.meaning}" — Help me understand what this animal's message means for me today.`;
+            return (
+              <div className="hidden lg:block mt-5 desk-pull-meaning">
+                <p className="text-[16px] leading-[1.65]" style={{ color: "#f6ece4", fontFamily: "var(--font-ui)" }}>
+                  {meaning}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    try { sessionStorage.setItem("dolly-context", dollyContext); } catch {}
+                    router.push("/dolly");
+                  }}
+                  className="desk-cta mt-5 w-full min-h-[48px] rounded-full flex items-center justify-center text-[15px] font-semibold active:scale-[0.98] transition-transform"
+                  style={{ fontFamily: "var(--font-ui)" }}
+                >
+                  Explore with Dolly <span aria-hidden="true" className="ml-1.5">&rarr;</span>
+                </button>
+              </div>
             );
           })()}
         </div>
@@ -1745,7 +1775,7 @@ export default function HomeTab() {
                 <polyline points="9 18 15 12 9 6" />
               </svg>
             </button>
-            {openFolder === "planetary-day" && (() => {
+            {openFolder === "planetary-day" && (<FolderPop title={`${planetaryDay.planet}'s Day`} eyebrow={"Planetary day"} onClose={() => setOpenFolder(null)}>{(() => {
               const ctx = PLANETARY_DAY_CONTEXT[planetaryDay.day];
               return (
                 <div className="px-4 pb-4 space-y-3">
@@ -1778,7 +1808,7 @@ export default function HomeTab() {
                   </div>
                 </div>
               );
-            })()}
+            })()}</FolderPop>)}
           </div>
 
           {/* Moon Sign */}
@@ -1800,7 +1830,7 @@ export default function HomeTab() {
                 <polyline points="9 18 15 12 9 6" />
               </svg>
             </button>
-            {openFolder === "moon-sign" && (() => {
+            {openFolder === "moon-sign" && (<FolderPop title={currentMoonSign.full} eyebrow={"Moon sign"} onClose={() => setOpenFolder(null)}>{(() => {
               const a = moon.almanac;
               return (
                 <div className="px-4 pb-4 space-y-3">
@@ -1827,7 +1857,7 @@ export default function HomeTab() {
                   </div>
                 </div>
               );
-            })()}
+            })()}</FolderPop>)}
           </div>
 
           {/* Nakshatra */}
@@ -1849,7 +1879,7 @@ export default function HomeTab() {
                 <polyline points="9 18 15 12 9 6" />
               </svg>
             </button>
-            {openFolder === "nakshatra" && (
+            {openFolder === "nakshatra" && (<FolderPop title={nakshatra.name} eyebrow={"Nakshatra"} onClose={() => setOpenFolder(null)}>
               <div className="px-4 pb-4 space-y-3">
                 <div className="h-px" style={{ backgroundColor: "var(--border-card)" }} />
                 <p className="text-[12px] italic" style={{ color: "var(--foreground-on-card-muted)" }}>{nakshatra.quality} energy · {capitalize(nakshatra.element)} element</p>
@@ -1869,7 +1899,7 @@ export default function HomeTab() {
                   Nakshatras are the 27 lunar mansions of Vedic astrology — slices of sky the Moon passes through. Each has a ruling deity that colors the day&apos;s energy.
                 </p>
               </div>
-            )}
+            </FolderPop>)}
           </div>
         </div>
 
@@ -1910,7 +1940,7 @@ export default function HomeTab() {
                     <polyline points="9 18 15 12 9 6" />
                   </svg>
                 </button>
-                {openFolder === cardId && (() => {
+                {openFolder === cardId && (<FolderPop title={item!.event.label} eyebrow={item!.event.kind === "full" ? "Full moon" : "New moon"} onClose={() => setOpenFolder(null)}>{(() => {
                   const ev = item!.event;
                   if (ev.kind === "full") {
                     const lore = ev.moonName ? MOON_LORE[ev.moonName] : undefined;
@@ -1944,7 +1974,7 @@ export default function HomeTab() {
                       </p>
                     </div>
                   );
-                })()}
+                })()}</FolderPop>)}
               </div>
             );
           })}
@@ -1982,7 +2012,7 @@ export default function HomeTab() {
                     <polyline points="9 18 15 12 9 6" />
                   </svg>
                 </button>
-                {openFolder === cardId && (
+                {openFolder === cardId && (<FolderPop title={event.name} eyebrow={horizonEyebrow(event.category, event.tradition)} onClose={() => setOpenFolder(null)}>
                   <div className="px-4 pb-4 space-y-3">
                     <div className="h-px" style={{ backgroundColor: "var(--border-card)" }} />
                     {event.description && <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{event.description}</p>}
@@ -1993,7 +2023,7 @@ export default function HomeTab() {
                       </div>
                     )}
                   </div>
-                )}
+                </FolderPop>)}
               </div>
             );
           })}
