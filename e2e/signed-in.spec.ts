@@ -71,6 +71,11 @@ test.describe("signed in", () => {
       for (const name of ["Card of the Day", "The Cross", "Year Ahead"]) {
         await expect(spreads.getByRole("button", { name: new RegExp(name) })).toBeVisible();
       }
+      // The pieces the phone page has: a place for the question, and the
+      // saved readings. Nothing is drawn here, so nothing is written.
+      await expect(page.getByLabel(/Your question or intention/)).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Past readings" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Save reading" })).toHaveCount(0);
     } else {
       await expect(page.locator("body")).toContainText(/Tarot/i);
     }

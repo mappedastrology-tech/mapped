@@ -109,7 +109,20 @@ test("no surface hardcodes a crisis phone number any more", () => {
     "src/app/(tabs)/journal/JournalClient.tsx",
     "src/app/(tabs)/dolly/page.tsx",
     "src/components/web/WebDolly.tsx",
+    "src/components/web/WebJournal.tsx",
   ]) {
     assert.doesNotMatch(stripComments(read(file)), /\b988\b|\b741741\b/, `${file} hardcodes a crisis number`);
   }
+});
+
+test("the desktop journal runs the same crisis check as the phone journal", () => {
+  // The desktop Journal saved any entry without the check the phone runs, so
+  // the same words got support resources on a phone and nothing on a laptop.
+  const web = read("src/components/web/WebJournal.tsx");
+  assert.match(web, /if \(detectCrisisContent\(txt\)\) setShowCrisis\(true\)/);
+  assert.match(web, /<CrisisCard \/>/);
+  // The entry is still saved, and no plan check stands in front of the card.
+  const save = web.slice(web.indexOf("const saveEntry"), web.indexOf("const wordCount"));
+  assert.ok(save.indexOf("detectCrisisContent") < save.indexOf("addEntry(entry)"));
+  assert.doesNotMatch(save, /useTier|hasAccess|canWriteEntry/);
 });

@@ -177,6 +177,20 @@ export async function pushReadingToSupabase(reading: SavedReading): Promise<void
   } catch {}
 }
 
+/**
+ * Remove one reading from the account. Deleting only the copy on this device
+ * was not enough: the next sync pulled the reading back from the account.
+ * Row Level Security already limits this to the signed-in person's own rows;
+ * the user_id filter says so out loud.
+ */
+export async function deleteReadingFromSupabase(id: string): Promise<void> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) return;
+    await supabase.from(TAROT_TABLE).delete().eq("id", id).eq("user_id", session.user.id);
+  } catch {}
+}
+
 export async function syncTarotReadings(): Promise<{ pushed: number; pulled: number }> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
