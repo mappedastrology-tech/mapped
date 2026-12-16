@@ -41,7 +41,8 @@ import {
   MOON_PHASES, DAYS_OF_WEEK, ELEMENTS, CHAKRAS, CANDLE_COLORS, INTENT_MAPPINGS, RITUAL_TEMPLATES,
 } from "@/lib/ritualCorrespondences";
 import { RITUAL_CATALOG } from "@/lib/ritualCatalog";
-import { ANIMAL_TRAIT, ELEMENT_TRAIT } from "@/lib/chineseZodiac";
+import { ANIMAL_GUIDE, ELEMENT_GUIDE } from "@/lib/chineseZodiacGuide";
+import chineseZodiacNotes from "./chineseZodiacNotes.json";
 import { getCategoryDefinitions } from "@/lib/almanacCategories";
 
 export interface KnowledgeDoc {
@@ -245,8 +246,19 @@ function buildDocs(): KnowledgeDoc[] {
   }
 
   // Chinese zodiac.
-  for (const [animal, trait] of Object.entries(ANIMAL_TRAIT)) add({ id: `cz-${animal}`, domain: "chinese-zodiac", title: `${animal} (Chinese zodiac)`, text: trait, keywords: [animal, "year of the"] });
-  for (const [el, trait] of Object.entries(ELEMENT_TRAIT)) add({ id: `cz-el-${el}`, domain: "chinese-zodiac", title: `${el} element (Chinese zodiac)`, text: trait, keywords: [el, "element"] });
+  // The profile pop-up's own guide, so Dolly and the pop-up say the same thing.
+  for (const [animal, g] of Object.entries(ANIMAL_GUIDE)) add({ id: `cz-${animal}`, domain: "chinese-zodiac", title: `${animal} (Chinese zodiac)`,
+    text: [g.summary, g.strengths, g.watchOuts, g.yearTheme].join(" "), keywords: [animal, `year of the ${animal.toLowerCase()}`, "personality"] });
+  for (const [el, text] of Object.entries(ELEMENT_GUIDE)) add({ id: `cz-el-${el}`, domain: "chinese-zodiac", title: `${el} element (Chinese zodiac)`, text, keywords: [el, "element"] });
+  // Researched Chinese zodiac notes (Dec 16, 2026): the twelve animals and
+  // their element versions, Tai Sui and the 2026 and 2027 years, the branch
+  // relationships, Lunar New Year customs, correspondences, other traditions
+  // and the honest answer on science. Three-source research, a second
+  // independent check, and a third on every note the second check changed;
+  // sources in docs/chinese-zodiac-sources.md.
+  for (const n of chineseZodiacNotes as { id: string; domain: string; title: string; text: string; keywords: string[] }[]) {
+    add({ id: n.id, domain: n.domain, title: n.title, text: n.text, keywords: n.keywords });
+  }
 
   // Almanac categories.
   try {

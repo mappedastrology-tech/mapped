@@ -15,11 +15,13 @@ import {
   ANIMAL_GUIDE, ELEMENT_GUIDE, POLARITY_GUIDE, BASICS, CAVEAT,
   INNER_ANIMAL_LINE, SECRET_ANIMAL_LINE, SECRET_ANIMAL_NEEDS_TIME,
   currentZodiacYear, relationsToYear, elementToYear, triangleOf, clashOf, secretFriendOf,
-  stemBranchName, formatZodiacDate,
+  stemBranchName, formatZodiacDate, LICHUN_NOTE, bornBetweenLichunAndNewYear, daysUntil,
 } from "@/lib/chineseZodiacGuide";
 
-export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }: {
+export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now, birthDate }: {
   zodiac: ChineseZodiac;
+  /** "YYYY-MM-DD", to spot births between Lichun and Chinese New Year. */
+  birthDate?: string;
   /** Birth time unknown: the hour animal is a placeholder and must not show. */
   unknownTime: boolean;
   onClose: () => void;
@@ -42,6 +44,11 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }
   const allies = triangleOf(zodiac.animal).filter((a) => a !== zodiac.animal);
   const friend = secretFriendOf(zodiac.animal);
   const clash = clashOf(zodiac.animal);
+  const nearLichun = birthDate ? bornBetweenLichunAndNewYear(birthDate) : false;
+  // Within ~3 months of the next Chinese New Year, say what that year brings too.
+  const nextSoon = year && daysUntil(year.next.start, now ?? new Date()) <= 90;
+  const nextAnimal = year?.next.yearName.split(" ").pop() as ChineseZodiac["animal"] | undefined;
+  const nextRelations = nextSoon && nextAnimal ? relationsToYear(zodiac.animal, nextAnimal) : [];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center" role="dialog" aria-modal="true"
@@ -72,10 +79,14 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }
         <p className="text-[12.5px] mt-2" style={{ lineHeight: 1.6, color: "var(--foreground-muted)" }}>
           {`Your zodiac year began on ${formatZodiacDate(zodiac.newYear)}.`}
         </p>
+        {nearLichun && (
+          <p className="text-[12.5px] mt-2" style={{ lineHeight: 1.6, color: "var(--foreground-muted)" }}>{LICHUN_NOTE}</p>
+        )}
 
         {/* ── Your animal ── */}
         <Block label={`Your animal: the ${zodiac.animal}`}>
           <Para>{guide.summary}</Para>
+          <Para>{guide.symbol}</Para>
           <Para>{guide.strengths}</Para>
           <Para>{guide.watchOuts}</Para>
         </Block>
@@ -83,6 +94,7 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }
         {/* ── Element + yin/yang ── */}
         <Block label={`Your element: ${zodiac.element}`}>
           <Para>{ELEMENT_GUIDE[zodiac.element]}</Para>
+          <Para>{nativeElementLine(zodiac.animal, guide.nativeElement, zodiac.element)}</Para>
         </Block>
         <Block label={`Your polarity: ${zodiac.polarity}`}>
           <Para>{POLARITY_GUIDE[zodiac.polarity]}</Para>
@@ -120,6 +132,18 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }
                 {`The next year, the ${year.next.yearName}, begins on ${formatZodiacDate(year.next.start)}.`}
               </p>
             )}
+            {nextRelations.length > 0 && (
+              <>
+                <p className="text-[9px] font-bold uppercase mt-4" style={{ letterSpacing: "0.16em", color: "#c9a961" }}>
+                  {`Coming up for a ${zodiac.animal}`}
+                </p>
+                <ul className="flex flex-col gap-2 mt-2">
+                  {nextRelations.map((r) => (
+                    <li key={r.kind} className="text-[12.5px]" style={{ lineHeight: 1.65, color: "rgba(240,230,210,0.7)" }}>{r.text}</li>
+                  ))}
+                </ul>
+              </>
+            )}
           </section>
         )}
 
@@ -148,6 +172,12 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }
       </div>
     </div>
   );
+}
+
+export function nativeElementLine(animal: string, native: string, yearElement: string): string {
+  return native === yearElement
+    ? `The ${animal} also has a fixed element of its own, ${native}, the same as your birth year's, so tradition reads ${native} as especially strong in your sign.`
+    : `The ${animal} also has a fixed element of its own, ${native}, which never changes. Your ${yearElement} comes from your birth year, and it is the one in your sign's name.`;
 }
 
 export function matchesLine(allies: string[], friend: string): string {

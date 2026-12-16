@@ -133,3 +133,64 @@ test("sentences that mix in animal names are plain strings, so no spaces get los
   assert.ok(!/&[a-z]+;/.test(sheet), "HTML entities in JSX text");
   assert.ok(!/[A-Za-z,.]\s*\{(zodiac|year|friend|clash|allies|formatZodiacDate|stemBranchName)/.test(sheet.replace(/`[^`]*`/g, "")), "JSX text next to an expression");
 });
+
+// ─── Dec 16 deep dive: checked research, fixes and Dolly ────────────────────
+
+import { LICHUN_NOTE, lichunDate, bornBetweenLichunAndNewYear } from "../src/lib/chineseZodiacGuide";
+import { searchKnowledge } from "../src/lib/dolly/knowledgeIndex";
+import notes from "../src/lib/dolly/chineseZodiacNotes.json";
+
+test("each animal carries its classical branch and native element", () => {
+  const want = { Rat: ["Zi", "Water"], Ox: ["Chou", "Earth"], Tiger: ["Yin", "Wood"], Rabbit: ["Mao", "Wood"], Dragon: ["Chen", "Earth"], Snake: ["Si", "Fire"],
+    Horse: ["Wu", "Fire"], Goat: ["Wei", "Earth"], Monkey: ["Shen", "Metal"], Rooster: ["You", "Metal"], Dog: ["Xu", "Earth"], Pig: ["Hai", "Water"] } as const;
+  for (const a of ZODIAC_ANIMALS) {
+    assert.deepEqual([ANIMAL_GUIDE[a].branch, ANIMAL_GUIDE[a].nativeElement], [...want[a]], a);
+    assert.ok(ANIMAL_GUIDE[a].symbol.endsWith("."), a);
+  }
+});
+
+test("2027 relations match the almanacs' Goat-year Tai Sui list (Goat, Ox, Dog, Rat)", () => {
+  const care = ZODIAC_ANIMALS.filter((a) => relationsToYear(a, "Goat").some((r) => r.tone === "care"));
+  assert.deepEqual([...care].sort(), ["Dog", "Goat", "Ox", "Rat"]);
+});
+
+test("self-punishing animals get the extra line in their own year", () => {
+  assert.match(relationsToYear("Horse", "Horse")[0].text, /punish themselves/);
+  assert.doesNotMatch(relationsToYear("Rat", "Rat")[0].text, /punish themselves/);
+});
+
+test("Lichun dates and the in-between window (Hong Kong Observatory: 2025-02-03, 2026-02-04)", () => {
+  assert.equal(lichunDate(2025), "2025-02-03");
+  assert.equal(lichunDate(2026), "2026-02-04");
+  assert.equal(bornBetweenLichunAndNewYear("2026-02-10"), true);   // after Lichun, before CNY Feb 17
+  assert.equal(bornBetweenLichunAndNewYear("2025-02-01"), true);   // after CNY Jan 29, before Lichun
+  assert.equal(bornBetweenLichunAndNewYear("1993-11-12"), false);
+  assert.match(LICHUN_NOTE, /Four Pillars/);
+});
+
+test("the checked research notes are clean and reach Dolly", () => {
+  assert.ok(notes.length >= 70);
+  const ids = new Set<string>();
+  for (const n of notes) {
+    assert.ok(!ids.has(n.id), n.id); ids.add(n.id);
+    assert.equal(n.domain, "chinese-zodiac");
+    assert.ok(!/[–—]/.test(n.text), `dash in ${n.id}`);
+    assert.ok(/[.!?)"']$/.test(n.text.trim()), `ends oddly: ${n.id}`);
+  }
+  const cases: [string, RegExp][] = [
+    ["what is tai sui", /tai sui/i],
+    ["am i offending tai sui in 2027", /tai sui|2027/i],
+    ["what does the rooster symbolize in chinese culture", /rooster/i],
+    ["what is a water rooster like", /rooster/i],
+    ["is the chinese zodiac scientific", /scien/i],
+    ["why do some sites say i'm a different chinese zodiac animal", /different|boundary|lichun|january/i],
+    ["what are the six harmonies", /harmon/i],
+    ["is it goat or sheep", /goat|sheep/i],
+  ];
+  const misses: string[] = [];
+  for (const [q, want] of cases) {
+    const titles = searchKnowledge(q).slice(0, 3).map((h) => h.doc.title);
+    if (!titles.some((t) => want.test(t))) misses.push(`${q} → ${titles.join(" | ")}`);
+  }
+  assert.deepEqual(misses, []);
+});

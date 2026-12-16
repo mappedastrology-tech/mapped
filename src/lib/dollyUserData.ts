@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeNumerology, type NumerologyProfile } from "@/lib/numerology";
 import { computeChineseZodiac } from "@/lib/chineseZodiac";
+import { currentZodiacYear, relationsToYear, elementToYear, formatZodiacDate } from "@/lib/chineseZodiacGuide";
 import { computeHumanDesign, CENTER_NAMES, type HumanDesignProfile } from "@/lib/humanDesign";
 import { buildJournalContext } from "@/lib/dollyCrossFeature";
 
@@ -364,7 +365,14 @@ export function buildHumanDesignSection(hd: HumanDesignProfile | null, unknownTi
 export function buildChineseZodiacSection(z: ReturnType<typeof computeChineseZodiac>, unknownTime: boolean): string {
   if (!z) return "";
   const secret = unknownTime ? "" : `, secret (hour) animal ${z.secretAnimal}`;
-  return `### Chinese zodiac\n- ${z.yearName} (year animal ${z.animal}), inner (month) animal ${z.innerAnimal}${secret}.`;
+  const lines = [`### Chinese zodiac`, `- ${z.yearName} (year animal ${z.animal}), inner (month) animal ${z.innerAnimal}${secret}.`];
+  // What the current Chinese year means for their sign, in the same words the
+  // profile pop-up uses, so Dolly and the app agree. Changes at Chinese New Year.
+  const y = currentZodiacYear();
+  if (y) {
+    lines.push(`- This Chinese year: ${y.yearName}, ${formatZodiacDate(y.start)} to ${formatZodiacDate(y.end)}. For their sign, by tradition: ${relationsToYear(z.animal, y.animal).map((r) => r.text).join(" ")} ${elementToYear(z.element, y.element)}`);
+  }
+  return lines.join("\n");
 }
 
 export function buildBirthTimeSection(p: UdProfileRow | null): string {

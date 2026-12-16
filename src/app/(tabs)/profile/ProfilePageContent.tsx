@@ -33,7 +33,8 @@ import ResonanceRadar from "@/components/profile/ResonanceRadar";
 import { computeAnimalGuide, TIER_LABEL } from "@/lib/resonance/animals";
 import { computeDeity, DEITY_TIER_LABEL } from "@/lib/resonance/deities";
 import { computeCharacter } from "@/lib/resonance/characters";
-import { computeChineseZodiac, ANIMAL_TRAIT, ZODIAC_ART } from "@/lib/chineseZodiac";
+import { computeChineseZodiac, ZODIAC_ART } from "@/lib/chineseZodiac";
+import { ANIMAL_GUIDE } from "@/lib/chineseZodiacGuide";
 import ChineseZodiacSheet from "@/components/ChineseZodiacSheet";
 import { masterLabel } from "@/lib/numerologyMeanings";
 
@@ -645,7 +646,7 @@ export default function ProfilePageContent() {
                 </ReadCard>
               )}
               {zodiac && (
-                <ReadCard kicker="Chinese zodiac" glyph={"\u516D"} title={zodiac.yearName} body={ANIMAL_TRAIT[zodiac.animal].split("\u2014")[0].trim()}
+                <ReadCard kicker="Chinese zodiac" glyph={"\u516D"} title={zodiac.yearName} body={ANIMAL_GUIDE[zodiac.animal].summary}
                   img={ZODIAC_ART[zodiac.animal]}
                   onOpen={() => setZodiacOpen(true)}>
                   <FooterRow label="Element" value={zodiac.element} />
@@ -850,7 +851,7 @@ export default function ProfilePageContent() {
 
       {openRead && <ReadSheet detail={openRead} onClose={() => setOpenRead(null)} />}
       {zodiacOpen && zodiac && (
-        <ChineseZodiacSheet zodiac={zodiac} unknownTime={Boolean(row?.unknownTime)} onClose={() => setZodiacOpen(false)} />
+        <ChineseZodiacSheet zodiac={zodiac} unknownTime={Boolean(row?.unknownTime)} birthDate={row?.birthDate} onClose={() => setZodiacOpen(false)} />
       )}
 
       <style jsx global>{`
