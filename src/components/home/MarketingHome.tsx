@@ -82,6 +82,17 @@ export default function MarketingHome({ launched }: { launched: boolean }) {
         </div>
       </section>
 
+      {/* The social videos send people here for a tarot pull, so it sits right under the hero. */}
+      <section className="max-w-5xl mx-auto px-5 pt-12">
+        <Link href="/tarot-pull" className="flex items-center justify-between gap-6 rounded-[20px] px-6 py-5" style={{ background: "var(--background-card)", border: "1px solid color-mix(in srgb, var(--brass) 35%, transparent)" }}>
+          <span>
+            <span className="block text-[24px] leading-tight text-foreground" style={{ fontFamily: "var(--font-display)" }}>Pull a free tarot card.</span>
+            <span className="block mt-1 text-[15px]" style={{ color: "var(--foreground-secondary)" }}>Pick one of three cards and read what it means in plain words. You don&rsquo;t need an account.</span>
+          </span>
+          <span className="rounded-full px-5 py-2.5 text-[15px] font-semibold whitespace-nowrap" style={{ background: "var(--brass)", color: "var(--on-brass)" }}>Pull a card</span>
+        </Link>
+      </section>
+
       {/* What people come to astrology for, and how Mapped answers each. */}
       <section className="max-w-5xl mx-auto px-5 pt-20">
         <p className={eyebrow} style={{ color: "var(--brass)", fontFamily: "var(--font-editorial)" }}>Why people come to Mapped</p>

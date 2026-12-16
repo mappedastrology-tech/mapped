@@ -20,6 +20,7 @@ export default function BlogShell({ children }: { children: React.ReactNode }) {
           <nav className="flex items-center gap-4 text-[14px]">
             <Link href="/blog" className="hidden sm:inline" style={{ color: "var(--foreground-secondary)" }}>Weekly outlook</Link>
             <Link href="/glossary" className="hidden sm:inline" style={{ color: "var(--foreground-secondary)" }}>Glossary</Link>
+            <Link href="/tarot-pull" className="hidden sm:inline" style={{ color: "var(--foreground-secondary)" }}>Pull a card</Link>
             {launched
               ? <Link href="/onboarding" className="rounded-full px-3.5 py-1.5 font-semibold" style={{ background: "var(--brass)", color: "var(--on-brass)" }}>Get my chart</Link>
               : <Link href="/newsletter" className="rounded-full px-3.5 py-1.5 font-semibold" style={{ background: "var(--brass)", color: "var(--on-brass)" }}>Get the Sunday email</Link>}
@@ -28,7 +29,7 @@ export default function BlogShell({ children }: { children: React.ReactNode }) {
       </header>
       {children}
       <footer className="mt-16 py-8 text-center text-[13px]" style={{ color: "var(--foreground-muted)", borderTop: "1px solid color-mix(in srgb, var(--foreground) 10%, transparent)" }}>
-        <Link href="/blog" className="underline underline-offset-2">Weekly outlook</Link> · <Link href="/glossary" className="underline underline-offset-2">Glossary</Link> · <Link href="/newsletter" className="underline underline-offset-2">The Sunday email</Link> · <Link href="/privacy" className="underline underline-offset-2">Privacy</Link> · <Link href="/terms" className="underline underline-offset-2">Terms</Link>
+        <Link href="/blog" className="underline underline-offset-2">Weekly outlook</Link> · <Link href="/glossary" className="underline underline-offset-2">Glossary</Link> · <Link href="/tarot-pull" className="underline underline-offset-2">Free tarot pull</Link> · <Link href="/newsletter" className="underline underline-offset-2">The Sunday email</Link> · <Link href="/privacy" className="underline underline-offset-2">Privacy</Link> · <Link href="/terms" className="underline underline-offset-2">Terms</Link>
       </footer>
     </div>
   );
