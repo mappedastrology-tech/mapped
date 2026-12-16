@@ -102,8 +102,8 @@ export function jdFromDate(date: Date): number {
 
 /** 23.8571 → `23°51'` (degrees and whole arcminutes, for display). */
 export function formatDegreesMinutes(deg: number): string {
-  let d = Math.floor(deg);
-  let m = Math.round((deg - d) * 60);
-  if (m === 60) { d += 1; m = 0; }
+  // Truncate, never round up: 29°59.7' of a sign must not read 30°00'.
+  const d = Math.floor(deg + 1e-9);
+  const m = Math.min(59, Math.floor((deg - d) * 60 + 1e-9));
   return `${d}°${String(m).padStart(2, "0")}'`;
 }

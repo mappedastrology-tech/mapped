@@ -99,7 +99,7 @@ export interface CategoryDefinition {
 }
 
 export interface CategoryReason {
-  /** The real configuration: "Venus in Libra, its own sign", "Moon trine Venus, exact 3:12 PM". */
+  /** The real configuration: "Venus in Libra, its home sign", "Moon trine Venus, exact 3:12 PM". */
   label: string;
   /** One plain-English line on what tradition makes of it. */
   note: string;
@@ -126,8 +126,10 @@ export interface CategoryReading {
   score: number;
   tier: CategoryTier;
   word: "Favorable" | "Mixed" | "Quiet";
-  /** 2–4 reasons for display, the significator first. */
+  /** 2–4 reasons for display; the ones that agree with the rating come first. */
   reasons: CategoryReason[];
+  /** The one-line summary shown beside the rating. Always agrees with it. */
+  headline: CategoryReason | null;
   /** Every factor that went into the score. */
   factors: CategoryReason[];
   bestWindow: CategoryWindow | null;
@@ -599,19 +601,21 @@ function planetFactor(def: CategoryDefinition, F: DayFacts): CategoryReason | nu
   if (def.planet === "Moon") return null;
   const p = F.planets[def.planet];
   const name = def.planet;
+  // Labels stay in plain words; the note names the astrologer's term
+  // (domicile, exaltation, detriment, fall) and says what it means.
   const label = {
-    domicile: name === "Mercury" && p.sign === "Virgo" ? `${name} in ${p.sign}, its own sign and exaltation` : `${name} in ${p.sign}, its own sign`,
-    exaltation: `${name} in ${p.sign}, where it is exalted`,
-    detriment: `${name} in ${p.sign}, its detriment`,
-    fall: `${name} in ${p.sign}, its fall`,
+    domicile: name === "Mercury" && p.sign === "Virgo" ? `${name} in ${p.sign}, its home sign and its strongest` : `${name} in ${p.sign}, its home sign`,
+    exaltation: `${name} in ${p.sign}, one of its strongest signs`,
+    detriment: `${name} in ${p.sign}, a sign that works against it`,
+    fall: `${name} in ${p.sign}, its weakest sign`,
     peregrine: `${name} in ${p.sign}`,
   }[p.dignity];
   let note = {
-    domicile: `${name}, planet of ${KEYWORD[name]}, is at full strength by sign.`,
-    exaltation: `${name}, planet of ${KEYWORD[name]}, is honored here — one of its strongest signs.`,
-    detriment: `${name}, planet of ${KEYWORD[name]}, works against the grain of this sign.`,
-    fall: `${name}, planet of ${KEYWORD[name]}, is at its weakest by sign.`,
-    peregrine: `No special strength or weakness by sign for ${name}, planet of ${KEYWORD[name]}.`,
+    domicile: `${name} rules ${KEYWORD[name]}, and this is the sign it rules, so it works at full strength today.`,
+    exaltation: `${name} rules ${KEYWORD[name]}. Astrologers call this sign its exaltation, a place where it works especially well.`,
+    detriment: `${name} rules ${KEYWORD[name]}. Astrologers call this sign its detriment: it sits opposite ${name}'s home sign, so those things take more effort today.`,
+    fall: `${name} rules ${KEYWORD[name]}. Astrologers call this sign its fall, the place where it has the least natural strength.`,
+    peregrine: `${name} rules ${KEYWORD[name]}, and this sign neither helps nor hinders it.`,
   }[p.dignity];
   if (p.ingress) note += ` It enters ${p.ingress.sign} at ${when(p.ingress.at, F)}.`;
   const w = DIGNITY_WEIGHT[p.dignity];
@@ -831,18 +835,59 @@ function readProfile(def: CategoryDefinition, F: DayFacts): Omit<CategoryReading
   const score = Math.round(Math.max(1, Math.min(10, 5 + sum)) * 10) / 10;
   const tier = tierFor(score);
 
-  // Reasons: the significator first (the Moon for Moon-led categories), then
-  // the heaviest factors; zero-weight facts only to reach two.
-  const lead = planet ?? moon;
-  const rest = factors.filter((f) => f !== lead);
-  const weighted = rest.filter((f) => f.weight !== 0).sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight));
-  const reasons = [lead, ...weighted].slice(0, 4);
-  for (const f of rest) {
+  const reasons = orderReasons(planet ?? moon, factors, tier);
+  const { window, note } = bestWindow(def, F, factors);
+  return {
+    scored: true, score, tier, word: TIER_WORD[tier], reasons,
+    headline: headlineReason(tier, reasons), factors, bestWindow: window, windowNote: note,
+  };
+}
+
+/** Does this factor push the score the same way the rating reads? */
+function agreesWith(tier: CategoryTier, f: CategoryReason): boolean {
+  if (tier === "favorable") return f.weight > 0;
+  if (tier === "quiet") return f.weight < 0;
+  return true; // "Mixed" is honestly explained by either direction.
+}
+
+/**
+ * Reasons in display order. The rating and the first reason must never
+ * contradict each other: a Favorable day cannot open with "Mercury in its
+ * detriment". So reasons that agree with the rating come first, heaviest
+ * first, and the significator (the Moon for Moon-led categories) leads among
+ * them when it agrees. A significator that pulls the other way is still
+ * listed, because it is part of the honest picture, but after the reasons
+ * that carry the rating. Zero-weight facts only fill up to two reasons.
+ *
+ * There is always something to stand on: Favorable needs a total of at least
+ * +1.5, so some factor helps, and Quiet needs below −0.5, so some factor drags.
+ */
+function orderReasons(lead: CategoryReason, factors: CategoryReason[], tier: CategoryTier): CategoryReason[] {
+  const byWeight = (a: CategoryReason, b: CategoryReason) => Math.abs(b.weight) - Math.abs(a.weight);
+  const weighted = factors.filter((f) => f !== lead && f.weight !== 0).sort(byWeight);
+  const leadAgrees = lead.weight === 0 ? tier === "mixed" : agreesWith(tier, lead);
+  const agreeing = weighted.filter((f) => agreesWith(tier, f));
+  const against = weighted.filter((f) => !agreesWith(tier, f));
+  const ordered = leadAgrees ? [lead, ...agreeing, ...against] : [...agreeing, lead, ...against];
+  const reasons = ordered.slice(0, 4);
+  if (!reasons.includes(lead)) reasons[reasons.length - 1] = lead; // the significator is always shown
+  for (const f of factors) {
     if (reasons.length >= 2) break;
     if (!reasons.includes(f)) reasons.push(f);
   }
-  const { window, note } = bestWindow(def, F, factors);
-  return { scored: true, score, tier, word: TIER_WORD[tier], reasons, factors, bestWindow: window, windowNote: note };
+  return reasons;
+}
+
+/**
+ * The one line shown beside a rating in a list: the heaviest reason that
+ * agrees with it. Every surface (mobile, desktop) uses this instead of
+ * re-sorting by absolute weight, which is how a detriment used to headline a
+ * Favorable row.
+ */
+export function headlineReason(tier: CategoryTier, reasons: CategoryReason[]): CategoryReason | null {
+  const agreeing = reasons.filter((f) => f.weight !== 0 && agreesWith(tier, f));
+  const pool = agreeing.length > 0 ? agreeing : reasons;
+  return [...pool].sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))[0] ?? null;
 }
 
 export interface ReadOptions {
@@ -863,7 +908,7 @@ export function readCategoryForDay(categoryId: string, day: Date, opts: ReadOpti
   if (!builtIn && isUnscoredTopic(categoryId)) {
     return {
       id: categoryId, name, scored: false, score: 5, tier: "mixed", word: "Mixed",
-      reasons: [], factors: [], bestWindow: null, windowNote: "Not scored by the sky", readAs: null,
+      reasons: [], headline: null, factors: [], bestWindow: null, windowNote: "Not scored by the sky", readAs: null,
     };
   }
   const { def, readAs } = profileFor(categoryId);

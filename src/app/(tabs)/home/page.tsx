@@ -19,7 +19,7 @@ import { useRouter } from "next/navigation";
 import { useSheetDismiss } from "@/lib/useSheetDismiss";
 import { supabase } from "@/lib/supabase";
 import { greetingFor, greetingNameSize } from "@/lib/greeting";
-import { buildFallbackHoroscope } from "@/lib/fallbackHoroscope";
+import { useDailyHoroscope } from "@/lib/useDailyHoroscope";
 import { authedFetch } from "@/lib/authedFetch";
 import { usePaywall } from "@/hooks/usePaywall";
 import { useTier } from "@/components/TierProvider";
@@ -110,15 +110,9 @@ import { getTodaysMoonEvent, getTodaysSolarEvent } from "@/lib/celestialCalendar
 import { getCurrentMoonSign, getCurrentPlanetSign, getActiveRetrogrades } from "@/lib/astro/currentSky";
 import { chartSystemFromRow, transitParams } from "@/lib/astro/vedic/system";
 import { FORCE_HOROSCOPE_KEY } from "@/lib/chartSystemSync";
+import { degreeInSign } from "@/lib/astro/degrees";
 
 
-interface DailyHoroscope {
-  headline: string;
-  horoscope: string;
-  vibes: string[];
-  avoid: string[];
-  generatedAt: string;
-}
 
 const PLANET_GLYPH: Record<string, string> = {
   Sun: "☉︎",
@@ -160,9 +154,6 @@ export default function HomeTab() {
   const [isLoading, setIsLoading] = useState(true);
   const [openFolder, setOpenFolder] = useState<string | null>(null);
   const toggleFolder = (id: string) => setOpenFolder(prev => prev === id ? null : id);
-  const [horoscope, setHoroscope] = useState<DailyHoroscope | null>(null);
-  const [horoscopeStatus, setHoroscopeStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
-  const [horoscopeUpgrading, setHoroscopeUpgrading] = useState<boolean>(false);
   const [horoscopeError, setHoroscopeError] = useState<string>("");
   const [journalPrompt, setJournalPrompt] = useState<string | null>(null);
   const [journalPromptContext, setJournalPromptContext] = useState<string>("");
@@ -533,209 +524,13 @@ export default function HomeTab() {
     if (!isLoading && !hasChart) router.replace("/onboarding");
   }, [isLoading, hasChart, router]);
 
-  // Fetch daily horoscope — simple state machine: idle → loading → done/error
-  useEffect(() => {
-    // Wait for the real tier before deciding which horoscope to build.
-    //
-    // useTier() starts at the literal "free" and only resolves after a
-    // profiles round trip. This effect used to run on that placeholder: it
-    // wrote the local fallback, marked the state "done", and only then checked
-    // the tier — so by the time the real one arrived the guard on the first
-    // line turned the re-run straight back around. Nothing ever reset the
-    // status to "idle", and because only the AI path writes the day's cache,
-    // nothing was cached either, so the same coin flip repeated on every cold
-    // start. Out of onboarding it was not even a coin flip: hasChart is set
-    // synchronously, so the race was lost every time.
-    if (!hasChart || tierLoading || horoscopeStatus !== "idle") return;
-
-    // Check localStorage cache — horoscope persists for the whole day
-    const todayKey = currentUserId ? `horoscope-v4-${currentUserId}-${todayLocal}` : `horoscope-v4-${todayLocal}`;
-    try {
-      const cached = localStorage.getItem(todayKey);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed?.horoscope) {
-          setHoroscope(parsed);
-          setHoroscopeStatus("done");
-          return;
-        }
-      }
-      // Clean up old days
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith("horoscope-v4-") && k !== todayKey && (!currentUserId || k.includes(currentUserId))) {
-          localStorage.removeItem(k);
-        }
-      }
-    } catch { /* stale cache — refetch */ }
-
-    // Celestial context comes from real sky data already on this page.
-    const celestial = {
-      moonPhase: moon.label,
-      moonIllumination: moon.illumination,
-      zodiacSeason: season.sign,
-      seasonElement: season.element,
-      planetaryDay: planetaryDay.day,
-      planetaryDayPlanet: planetaryDay.planet,
-      nakshatra: nakshatra.name,
-      nakshatraQuality: nakshatra.quality,
-    };
-
-    // Best-effort: read the user's own signs from any cache so even the instant
-    // (and offline) reading is personalized to THEIR chart — not identical for
-    // everyone on the same day.
-    let cachedBigThree: { sun: string; moon: string; rising: string } | undefined;
-    try {
-      const cr = sessionStorage.getItem("chartResult");
-      if (cr) { const p = JSON.parse(cr); if (p?.bigThree?.sun) cachedBigThree = p.bigThree; }
-      if (!cachedBigThree) {
-        const cd = sessionStorage.getItem("mapped:chartData");
-        if (cd) { const p = JSON.parse(cd); if (p?.bigThree?.sun) cachedBigThree = p.bigThree; }
-      }
-    } catch { /* ignore */ }
-
-    // Populate INSTANTLY with a real reading from today's sky + their chart, then
-    // upgrade to the fuller AI version in the background (generation can take ~10s).
-    // This avoids a long spinner on the first open of the day. Status is "done"
-    // so the section renders immediately; the upgrading flag drives a subtle hint.
-    setHoroscope(buildFallbackHoroscope(celestial, cachedBigThree));
-    setHoroscopeStatus("done");
-    setHoroscopeUpgrading(true);
-
-    // On any AI failure we keep a chart-personalized fallback (rebuilt with the
-    // real big three once it loads), never a one-size-fits-all reading.
-    const showFallback = (bigThree?: { sun: string; moon: string; rising: string }) => {
-      console.warn("[horoscope] AI unavailable — using personalized local reading");
-      setHoroscope(buildFallbackHoroscope(celestial, bigThree ?? cachedBigThree));
-      setHoroscopeUpgrading(false);
-    };
-
-    async function doFetch() {
-      try {
-        const { data: { session: authSession } } = await supabase.auth.getSession();
-        if (!authSession?.user) {
-          showFallback();
-          return;
-        }
-
-        // Use select("*") like every other page does — avoids column mismatch issues
-        const { data: chartData, error: chartErr } = await supabase
-          .from("charts")
-          .select("*")
-          .eq("user_id", authSession.user.id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .single();
-
-        if (chartErr || !chartData?.big_three) {
-          showFallback();
-          return;
-        }
-
-        // The chart's own zodiac decides the transit zodiac — a sidereal natal
-        // chart compared against tropical transits puts every aspect ~24° off.
-        const system = chartSystemFromRow(chartData);
-
-        // Try to get transits (optional)
-        let transits = undefined;
-        try {
-          if (chartData.planets?.length) {
-            const transitRes = await fetch("/api/transits", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                natalPlanets: chartData.planets,
-                natalHouses: chartData.houses || [],
-                transitDate: todayLocal,
-                ...transitParams(system),
-              }),
-            });
-            if (transitRes.ok) transits = await transitRes.json();
-          }
-        } catch { /* transits are a bonus */ }
-
-        // Store for Dolly note generation
-        chartRef.current = {
-          bigThree: chartData.big_three,
-          planets: chartData.planets || [],
-          houses: chartData.houses || [],
-          specialPoints: chartData.special_points || [],
-          ascendant: chartData.ascendant || null,
-          ...system,
-        };
-        transitsRef.current = transits || null;
-
-        // Persist chart + transits so journal prompts can use them
-        try {
-          sessionStorage.setItem("mapped:chartData", JSON.stringify({
-            bigThree: chartData.big_three,
-            planets: chartData.planets || [],
-            lordOfYear: chartData.lord_of_year || undefined,
-            ...system,
-          }));
-          if (transits?.transitAspects) {
-            sessionStorage.setItem("mapped:transits", JSON.stringify(transits.transitAspects));
-          }
-        } catch { /* storage full or unavailable */ }
-
-        // After a zodiac/house change in Account, today's server-cached reading
-        // was written for the old chart — ask for a fresh one, once.
-        let forceRefresh = false;
-        try { forceRefresh = localStorage.getItem(FORCE_HOROSCOPE_KEY) === "1"; } catch { /* storage unavailable */ }
-
-        const res = await authedFetch("/api/horoscope", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chart: {
-              bigThree: chartData.big_three,
-              planets: chartData.planets || [],
-              houses: chartData.houses || [],
-              aspects: chartData.aspects || [],
-              specialPoints: chartData.special_points || [],
-              ...system,
-            },
-            celestial,
-            transits,
-            userName: userName || undefined,
-            userId: authSession.user.id,
-            localDate: todayLocal,
-            ...(forceRefresh ? { forceRefresh: true } : {}),
-          }),
-        });
-
-        if (!res.ok) {
-          showFallback(chartData.big_three as { sun: string; moon: string; rising: string });
-          return;
-        }
-
-        const data = await res.json();
-        if (forceRefresh) { try { localStorage.removeItem(FORCE_HOROSCOPE_KEY); } catch { /* */ } }
-        setHoroscope(data);
-        setHoroscopeStatus("done");
-        setHoroscopeUpgrading(false);
-        try { localStorage.setItem(todayKey, JSON.stringify(data)); } catch { /* quota */ }
-
-      } catch {
-        showFallback();
-      }
-    }
-
-    // Free accounts keep the local reading and never call the AI route.
-    //
-    // This is not a degraded experience: buildFallbackHoroscope composes from
-    // today's sky and their own Sun, Moon and Rising, so it is already specific
-    // to this person on this day, and it is instant and works offline. Calling
-    // the AI route for a free account would only earn a 402 and a visible
-    // "upgrading" hint that never resolves.
-    if (tier === "free") {
-      setHoroscopeUpgrading(false);
-      return;
-    }
-
-    doFetch();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasChart, horoscopeStatus, tier, tierLoading]);
+  // Today's horoscope — shared with the desktop Today page (useDailyHoroscope).
+  const { horoscope, status: horoscopeStatus, upgrading: horoscopeUpgrading } = useDailyHoroscope({
+    enabled: hasChart,
+    userId: currentUserId,
+    userName,
+    onChartLoaded: (chart, transits) => { chartRef.current = chart; transitsRef.current = transits; },
+  });
 
 
   // Moon sign label (sidereal, from almanac data or celestial calendar)
@@ -850,7 +645,7 @@ export default function HomeTab() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.2em] font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>
-                    {moon.illumination}% illuminated · {planetaryDay.planet}&apos;s day
+                    {moon.illumination}% illuminated · {planetaryDay.day} belongs to {planetaryDay.planet === "Sun" || planetaryDay.planet === "Moon" ? `the ${planetaryDay.planet}` : planetaryDay.planet}
                   </p>
                   <p className="text-[20px] font-medium mt-1" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>
                     {moon.emoji} {moon.label}
@@ -1710,8 +1505,8 @@ export default function HomeTab() {
                 <span className="text-[16px]">{PLANET_GLYPH[planetaryDay.planet] ?? "✦︎"}</span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Planetary Day</p>
-                <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{planetaryDay.planet}&apos;s Day</p>
+                <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Today&apos;s planet</p>
+                <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{planetaryDay.day} belongs to {planetaryDay.planet === "Sun" || planetaryDay.planet === "Moon" ? `the ${planetaryDay.planet}` : planetaryDay.planet}</p>
                 <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{planetaryDay.energy}</p>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === "planetary-day" ? "rotate(90deg)" : "none" }}>
@@ -1723,6 +1518,9 @@ export default function HomeTab() {
               return (
                 <div className="px-4 pb-4 space-y-3">
                   <div className="h-px" style={{ backgroundColor: "var(--border-card)" }} />
+                  <p className="text-[12px] leading-relaxed" style={{ color: "var(--foreground-on-card-muted)" }}>
+                    In an old tradition, each day of the week belongs to one planet. Today belongs to {planetaryDay.planet === "Sun" || planetaryDay.planet === "Moon" ? `the ${planetaryDay.planet}` : planetaryDay.planet}, so its themes set the tone for the day.
+                  </p>
                   <p className="text-[12px] italic" style={{ color: "var(--foreground-on-card-muted)" }}>{ctx.vedicName}</p>
                   <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{ctx.planetMeaning}</p>
                   <div className="rounded-xl p-3" style={{ backgroundColor: "var(--background-card-hover)" }}>
@@ -1767,7 +1565,7 @@ export default function HomeTab() {
               <div className="flex-1 min-w-0">
                 <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Moon Sign</p>
                 <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{currentMoonSign.full}</p>
-                <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{moon.illumination}% illuminated · {currentMoonSign.degree}&deg;</p>
+                <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{moon.illumination}% illuminated · {degreeInSign(currentMoonSign.degree)}&deg;</p>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === "moon-sign" ? "rotate(90deg)" : "none" }}>
                 <polyline points="9 18 15 12 9 6" />
@@ -1814,9 +1612,9 @@ export default function HomeTab() {
                 <span className="text-[16px]" style={{ color: "#f0e6d2" }}>{"✦︎"}</span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>Nakshatra</p>
+                <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>The Moon&apos;s star (nakshatra)</p>
                 <p className="text-[16px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{nakshatra.name}</p>
-                <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{nakshatra.quality}</p>
+                <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>The star group the Moon is passing through today</p>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === "nakshatra" ? "rotate(90deg)" : "none" }}>
                 <polyline points="9 18 15 12 9 6" />
@@ -1825,6 +1623,9 @@ export default function HomeTab() {
             {openFolder === "nakshatra" && (
               <div className="px-4 pb-4 space-y-3">
                 <div className="h-px" style={{ backgroundColor: "var(--border-card)" }} />
+                <p className="text-[12px] leading-relaxed" style={{ color: "var(--foreground-on-card-muted)" }}>
+                  Vedic astrology divides the sky into 27 star groups called nakshatras, and the Moon passes through one about every day. Each has a guiding deity and a mood that astrologers read as the tone of the day.
+                </p>
                 <p className="text-[12px] italic" style={{ color: "var(--foreground-on-card-muted)" }}>{nakshatra.quality} energy · {capitalize(nakshatra.element)} element</p>
                 <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{nakshatra.brief}</p>
                 <div className="grid grid-cols-2 gap-2">
@@ -1838,9 +1639,6 @@ export default function HomeTab() {
                   </div>
                 </div>
                 <PanchangGrid at={today} tone="card" />
-                <p className="text-[11px] italic leading-relaxed" style={{ color: "var(--foreground-on-card-faint)" }}>
-                  Nakshatras are the 27 lunar mansions of Vedic astrology — slices of sky the Moon passes through. Each has a ruling deity that colors the day&apos;s energy.
-                </p>
               </div>
             )}
           </div>
