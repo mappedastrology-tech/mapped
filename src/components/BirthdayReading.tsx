@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "@/components/ThemeProvider";
 import { ordinal, PLANET_ART, type BirthdayReading as Reading } from "@/lib/birthdayReading";
+import { greetingNameSize } from "@/lib/greeting";
 
 const brass = "#c9a961";
 const goldSoft = "#d8c285";
@@ -193,8 +194,10 @@ function Question({ r, night = false, compact = false }: { r: Reading; night?: b
   const href = `/journal?prompt=${encodeURIComponent(r.question)}&context=${encodeURIComponent("birthday reading")}`;
   return (
     <div className={night ? "" : "text-center"}>
-      <p className="text-[10px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: night ? goldSoft : "var(--r-accent)" }}>One question to carry</p>
-      <p className={`italic mt-2 leading-[1.2] ${compact ? "text-[20px] lg:text-[24px]" : night ? "text-[30px]" : "text-[26px]"}`} style={{ fontFamily: "var(--font-serif)", color: night ? cream : "var(--r-fg)" }}>{r.question}</p>
+      {night
+        ? <p className="text-[10px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: goldSoft }}>One question to carry</p>
+        : <p className="text-[12px] lg:text-[13px] tracking-[0.06em]" style={{ fontFamily: "var(--font-greeting-line)", color: "var(--r-fg)", opacity: 0.72 }}>one question to carry</p>}
+      <p className={`italic mt-2 leading-[1.2] ${compact ? "text-[20px] lg:text-[24px]" : night ? "text-[30px]" : "text-[26px] lg:text-[34px]"}`} style={{ fontFamily: "var(--font-serif)", color: night ? cream : "var(--r-fg)" }}>{r.question}</p>
       <Link
         href={href}
         aria-label="Write about this question in your journal"
@@ -245,20 +248,51 @@ function TileArt({ t, big = false }: { t: Tile; big?: boolean }) {
   );
 }
 
-/** A picture, a name and one short line. Tapping it opens the longer words. */
-function TileCard({ t, onOpen }: { t: Tile; onOpen: () => void }) {
+/**
+ * One part of the reading, set like the Home greeting: the painting on the
+ * page itself, a small Georgia label, the name in the greeting's spaced
+ * capitals and one short line. Tapping it opens the longer words.
+ */
+function OpenItem({ t, onOpen }: { t: Tile; onOpen: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group text-left rounded-2xl p-4 lg:p-5 flex flex-col active:scale-[0.98] lg:hover:-translate-y-0.5 transition-transform"
-      style={{ backgroundColor: "var(--r-card)", border: "1px solid var(--r-border)" }}
-    >
-      <span className="flex items-center justify-center h-[92px] lg:h-[140px]"><TileArt t={t} /></span>
-      <span className="block mt-3 text-[9px] lg:text-[9.5px] tracking-[0.18em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--r-muted)" }}>{t.kicker}</span>
-      <span className="block mt-1 text-[21px] lg:text-[26px] leading-[1.1]" style={{ fontFamily: "var(--font-serif)", color: "var(--r-fg)" }}>{t.title}</span>
-      <span className="block mt-1.5 text-[13px] lg:text-[14px] leading-snug flex-1" style={{ color: "var(--r-muted)" }}>{t.line}</span>
-      <span className="block mt-3 text-[12px] font-semibold" style={{ fontFamily: "var(--font-ui)", color: "var(--r-accent)" }}>Read more <span aria-hidden="true">›</span></span>
+    <button type="button" onClick={onOpen} className="group w-full flex flex-col items-center text-center px-2 active:scale-[0.98] transition-transform">
+      <span className="flex items-center justify-center h-[92px] lg:h-[132px]"><TileArt t={t} /></span>
+      <span className="block mt-3.5 text-[11.5px] lg:text-[13px] tracking-[0.06em]" style={{ fontFamily: "var(--font-greeting-line)", color: "var(--r-fg)", opacity: 0.72 }}>{t.kicker.toLowerCase()}</span>
+      <span className="block mt-1.5 text-[15px] lg:text-[19px] leading-[1.2] tracking-[0.12em] uppercase" style={{ fontFamily: "var(--font-greeting)", color: "var(--r-fg)" }}>{t.title}.</span>
+      <span className="block mt-2 text-[13px] lg:text-[14.5px] leading-snug max-w-[30ch]" style={{ color: "var(--r-fg)", opacity: 0.72 }}>{t.line}</span>
+      <span className="block mt-2.5 text-[11.5px] lg:text-[13px] tracking-[0.06em]" style={{ fontFamily: "var(--font-greeting-line)", color: "var(--r-accent)" }}>read more ›</span>
+    </button>
+  );
+}
+
+/** Then and now, open on the page: the two moons over the two animals. */
+function ThenNowOpen({ r, onOpen }: { r: Reading; onOpen: () => void }) {
+  const cols = [
+    { head: "When you were born", moon: r.moons.born, animal: r.animals.born, art: r.animals.bornArt },
+    { head: "This birthday", moon: r.moons.birthday, animal: r.animals.birthday, art: r.animals.birthdayArt },
+  ];
+  const line = { fontFamily: "var(--font-greeting-line)", color: "var(--r-fg)", opacity: 0.72 } as React.CSSProperties;
+  return (
+    <button type="button" onClick={onOpen} className="col-span-2 flex flex-col items-center text-center active:scale-[0.99] transition-transform">
+      <span className="text-[11.5px] lg:text-[13px] tracking-[0.06em]" style={line}>then and now</span>
+      <span className="grid w-full mt-3" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)" }}>
+        {cols.map((c) => (
+          <span key={c.head} className="flex flex-col items-center min-w-0">
+            <span className="text-[12px] lg:text-[15px] tracking-[0.1em] uppercase" style={{ fontFamily: "var(--font-greeting)", color: "var(--r-fg)" }}>{c.head}</span>
+            <span className="flex items-center justify-center h-[74px] lg:h-[96px] mt-3">
+              {c.moon
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={`/moons/${c.moon.image}.webp`} alt="" className="w-[74px] h-[74px] lg:w-[96px] lg:h-[96px] object-contain" style={{ transform: c.moon.image === "waning-crescent" ? "scaleX(-1)" : undefined }} />
+                : <span className="text-[12px] px-2" style={line}>add a birth time to see this moon</span>}
+            </span>
+            <span className="mt-1.5 text-[12px] lg:text-[13px]" style={line}>{c.moon ? c.moon.name : ""}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={c.art} alt="" className="mt-3 w-[60px] h-[60px] lg:w-[76px] lg:h-[76px] object-contain" />
+            <span className="mt-1.5 text-[12px] lg:text-[13px] whitespace-nowrap" style={line}>year of the {c.animal.toLowerCase()}</span>
+          </span>
+        ))}
+      </span>
+      <span className="block mt-3 text-[13px] lg:text-[14.5px] leading-snug max-w-[44ch]" style={{ color: "var(--r-fg)", opacity: 0.72 }}>{r.moons.short}</span>
     </button>
   );
 }
@@ -297,7 +331,6 @@ function TileDetail({ t, onClose }: { t: Tile; onClose: () => void }) {
  * row on a laptop, two on a phone.
  */
 function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
-  const stars = useStars(1112, 54);
   const extras = useExtras(r);
   const [open, setOpen] = useState<string | null>(null);
   const close = useCallback(() => setOpen(null), []);
@@ -361,52 +394,54 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
   const all = [...tiles, moonsTile, ...after];
   const shown = all.find((t) => t.key === open) ?? null;
 
-  return (
-    <div className="w-full max-w-[640px] lg:max-w-[1240px] mx-auto px-4 lg:px-8 pt-3 pb-16">
-      <div className="flex items-center justify-between">
-        <span className="w-11" />
-        <Eyebrow color="var(--r-accent)">Your birthday reading</Eyebrow>
-        <CloseX onClick={onClose} label="Close your birthday reading" color="var(--r-fg)" />
-      </div>
+  const tail = after.filter((t) => t.key !== "animal");
+  const animalTile = after.find((t) => t.key === "animal");
+  const hair = <div aria-hidden="true" className="mx-auto w-[120px] lg:w-[160px] h-px" style={{ background: "var(--r-accent)", opacity: 0.35 }} />;
 
-      <header
-        className="mp-night relative overflow-hidden rounded-3xl mt-2 px-6 py-7 lg:px-12 lg:py-10 flex items-center gap-4 lg:gap-10"
-        style={{ background: night, border: "1px solid rgba(201,169,97,0.35)" }}
-      >
-        <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
-        <div className="relative min-w-0 flex-1">
-          <Eyebrow>✦ Your {ordinal(r.age)} birthday ✦</Eyebrow>
-          <h2 className="mt-2 leading-[1.1] text-[40px] lg:text-[72px]" style={{ fontFamily: "var(--font-script)", color: brass, fontWeight: 400 }}>
-            {r.firstName ? `Happy birthday, ${r.firstName}.` : "Happy birthday."}
-          </h2>
-          <p className="text-[14px] lg:text-[17px] leading-[1.5] mt-3" style={{ color: creamSoft }}>{shortReturnLine(r)}</p>
-        </div>
+  return (
+    <div className="w-full max-w-[560px] lg:max-w-[1120px] mx-auto px-5 lg:px-8 pt-2 pb-20">
+      <div className="flex justify-end -mr-2"><CloseX onClick={onClose} label="Close your birthday reading" color="var(--r-fg)" /></div>
+
+      {/* The Home greeting, for a birthday: the moon, spaced capitals, the name in gold script. */}
+      <header className="flex flex-col items-center text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={`/moons/${r.moons.birthday.image}.webp`}
           alt=""
-          className="relative shrink-0 w-[76px] h-[76px] lg:w-[180px] lg:h-[180px] object-contain"
+          className="w-[240px] h-[240px] lg:w-[300px] lg:h-[300px] object-contain -mb-3"
           style={{ transform: r.moons.birthday.image === "waning-crescent" ? "scaleX(-1)" : undefined }}
         />
+        <h2 className="flex flex-col items-center">
+          <span className="text-[29px] lg:text-[36px] leading-[1.1] tracking-[0.14em] uppercase" style={{ fontFamily: "var(--font-greeting)", fontWeight: 400, color: "var(--r-fg)" }}>Happy birthday.</span>
+          {r.firstName && (
+            <span className="leading-[1.18] mt-1 max-w-full px-4" style={{ fontFamily: "var(--font-script)", fontWeight: 400, color: "var(--r-accent)", fontSize: greetingNameSize(r.firstName) * 1.2, overflowWrap: "anywhere" }}>{r.firstName}</span>
+          )}
+        </h2>
+        <p className="mt-4 text-[12px] lg:text-[14px] tracking-[0.08em]" style={{ fontFamily: "var(--font-greeting-line)", color: "var(--r-fg)", opacity: 0.72 }}>
+          your {ordinal(r.age)} birthday · {shortReturnLine(r).replace(/^Your new year started/, "your new year began").replace(/\.$/, "").toLowerCase()}
+        </p>
       </header>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 grid-flow-row-dense gap-3 lg:gap-4 mt-3 lg:mt-4">
-        {tiles.map((t) => <TileCard key={t.key} t={t} onOpen={() => setOpen(t.key)} />)}
-        <button
-          type="button"
-          onClick={() => setOpen("moons")}
-          className="col-span-2 text-left rounded-2xl p-4 lg:p-5 flex flex-col active:scale-[0.98] lg:hover:-translate-y-0.5 transition-transform"
-          style={{ backgroundColor: "var(--r-card)", border: "1px solid var(--r-border)" }}
-        >
-          <MoonPair r={r} size={64} onCard />
-          <span className="block mt-3 text-[13px] lg:text-[14px] leading-snug" style={{ color: "var(--r-muted)" }}>{r.moons.short}</span>
-        </button>
-        {after.map((t) => <TileCard key={t.key} t={t} onOpen={() => setOpen(t.key)} />)}
-        {/* On a phone the question sits beside the last card when that card is alone on its row. */}
-        <div className={`mp-night relative overflow-hidden ${(tiles.length + after.length) % 2 === 0 ? "col-span-2" : ""} lg:col-span-1 rounded-2xl p-4 lg:p-5 flex flex-col justify-center`} style={{ background: night, border: "1px solid rgba(201,169,97,0.35)" }}>
-          <Question r={r} night compact />
-        </div>
+      <div className="mt-9 mb-9 lg:mt-11 lg:mb-12">{hair}</div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 grid-flow-row-dense gap-x-2 lg:gap-x-6 gap-y-10 lg:gap-y-14">
+        {tiles.map((t) => <OpenItem key={t.key} t={t} onOpen={() => setOpen(t.key)} />)}
+        {animalTile && <OpenItem t={animalTile} onOpen={() => setOpen(animalTile.key)} />}
+        <ThenNowOpen r={r} onOpen={() => setOpen("moons")} />
       </div>
+
+      {tail.length > 0 && (
+        <div className={`grid grid-cols-2 ${tail.length >= 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"} gap-x-2 lg:gap-x-6 gap-y-10 lg:gap-y-14 mt-10 lg:mt-14`}>
+          {tail.map((t, i) => (
+            <div key={t.key} className={tail.length % 2 === 1 && i === tail.length - 1 ? "col-span-2 lg:col-span-1" : ""}>
+              <OpenItem t={t} onOpen={() => setOpen(t.key)} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-12 mb-8 lg:mt-14">{hair}</div>
+      <Question r={r} />
 
       {shown && <TileDetail t={shown} onClose={close} />}
     </div>
@@ -578,7 +613,16 @@ export default function BirthdayReading({ reading, start, onClose, web = false }
       aria-label="Your birthday reading"
       className={`fixed inset-0 z-[100] ${web ? "mp-web" : ""}`}
       data-theme={web ? (theme === "light" ? "day" : "night") : undefined}
-      style={{ ...(web ? WEB_TOKENS : APP_TOKENS), background: "var(--r-bg)", overflowY: mode === "overview" ? "auto" : "hidden" }}
+      style={{
+        ...(web ? WEB_TOKENS : APP_TOKENS),
+        // The phone app's own page: cream parchment in light, the dark felt starfield in dark, as behind the Home greeting.
+        background: web
+          ? "var(--r-bg)"
+          : theme === "light"
+            ? "var(--r-bg) url('/backgrounds/parchment-bg.webp') center top / cover no-repeat"
+            : "var(--r-bg) url('/backgrounds/dark-felt.webp') 0 0 / 512px repeat",
+        overflowY: mode === "overview" ? "auto" : "hidden",
+      }}
     >
       {/* The paper or felt texture sits behind the cards, so the paintings keep their own colours. */}
       {web && (
