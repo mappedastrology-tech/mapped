@@ -23,5 +23,5 @@ export function navamsaOf(siderealLon: number): VargaPosition {
   const part = Math.floor((lon * 9) / 30); // 0..107
   const signNum = part % 12;
   const position = ((lon * 9) % 30 + 30) % 30;
-  return { sign: SIGN_NAMES[signNum], signNum, position: Math.round(position * 100) / 100 };
+  return { sign: SIGN_NAMES[signNum], signNum, position: Math.floor(position * 100 + 1e-6) / 100 };
 }

@@ -260,12 +260,12 @@ test("every page is painted cream, not left white", async () => {
   const pages = (bytes.toString("latin1").match(/\/Type \/Page[^s]/g) ?? []).length;
   assert.ok(pages >= 3, `expected several pages, got ${pages}`);
 
-  // jsPDF writes fills as "r g b rg", the components as 0-1 fractions at two
-  // decimal places.
+  // jsPDF writes fills as "r g b rg", the components as 0-1 fractions at up
+  // to two decimal places, without trailing zeros (0.9, not 0.90).
   const paper = pdfColour("PAPER")
     .slice(1)
     .match(/../g)!
-    .map((h) => (parseInt(h, 16) / 255).toFixed(2))
+    .map((h) => String(Number((parseInt(h, 16) / 255).toFixed(2))))
     .join(" ");
   const fills = pdfStrings(bytes); // forces the streams to decompress
   assert.ok(fills.length > 0);

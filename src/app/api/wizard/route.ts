@@ -152,6 +152,7 @@ AFFIRMATION: "[One sentence the user takes with them. Powerful, specific, not ge
 ASTRO: [1-2 sentences. Brief note on why the timing/materials were chosen astrologically. Keep it light — a fun footnote, not a lecture.]
 
 RULES:
+- Plain text only. No markdown: no asterisks, underscores, pound signs, or bold/italic markers anywhere. The app shows your words exactly as written. Write the labels exactly as shown above (TITLE:, TIME:, WHY:, STEPS:, AFFIRMATION:, ASTRO:), each at the start of its own line.
 - THE RITUAL IS ABOUT THEIR INTENTION. Not about their chart. Not about the moon. Those inform the method, but the goal is what they picked.
 - Only use correspondences from the knowledge base provided below.
 - If something isn't in the base, don't invent it.

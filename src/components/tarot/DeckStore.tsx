@@ -343,7 +343,7 @@ export default function DeckStore({ justPurchased }: Props) {
               onClick={() => (freeHere ? claim(openDeck) : buy(openDeck))}
               disabled={buying === openDeck.id || claiming === openDeck.id || soldOut || (!freeHere && !canSell)}
               className="w-full px-5 py-3.5 rounded-lg text-[15px] font-bold active:scale-[0.99] transition-transform disabled:opacity-60"
-              style={{ backgroundColor: "var(--brass)", color: "var(--btn-ink)", boxShadow: "0 6px 22px color-mix(in srgb, var(--brass) 26%, transparent)" }}
+              style={{ backgroundColor: "var(--brass)", color: "var(--on-brass)", boxShadow: "0 6px 22px color-mix(in srgb, var(--brass) 26%, transparent)" }}
             >
               {soldOut
                 ? "Coming soon"
@@ -435,7 +435,7 @@ export default function DeckStore({ justPurchased }: Props) {
                   <DeckStack deckId={deck.id} fallbackImage={deck.coverImage} alt={deck.name} />
                   {free && (
                     <span className="absolute top-2 left-2 px-2 py-1 rounded text-[9.5px] font-bold uppercase tracking-[0.1em]"
-                      style={{ background: "var(--brass)", color: "var(--btn-ink)", zIndex: 5 }}>
+                      style={{ background: "var(--brass)", color: "var(--on-brass)", zIndex: 5 }}>
                       Free pick
                     </span>
                   )}
@@ -468,7 +468,7 @@ export default function DeckStore({ justPurchased }: Props) {
                   onClick={() => (free ? claim(deck) : buy(deck))}
                   disabled={buying === deck.id || claiming === deck.id || soldOut || (!free && !canSell)}
                   className="w-full py-2.5 rounded-lg text-[12.5px] font-bold active:scale-[0.99] transition-transform disabled:opacity-60"
-                  style={{ minHeight: 44, backgroundColor: "var(--brass)", color: "var(--btn-ink)" }}
+                  style={{ minHeight: 44, backgroundColor: "var(--brass)", color: "var(--on-brass)" }}
                 >
                   {soldOut
                     ? "Coming soon"
