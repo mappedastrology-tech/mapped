@@ -3,6 +3,7 @@
  * definitions. The meanings themselves come from tarotMeanings.ts.
  */
 
+import { REVERSAL_RATE } from "./tarotDraw";
 import { tarotMeanings } from "./tarotMeanings";
 
 /* ═══════════════════════════════════════════
@@ -577,7 +578,7 @@ export function shuffleDeck(cards: TarotCard[]): TarotCard[] {
 export function drawCards(deck: TarotCard[], count: number): DrawnCard[] {
   return deck.slice(0, count).map((card, i) => ({
     card,
-    reversed: Math.random() < 0.35, // ~35% chance of reversal, similar to real shuffling
+    reversed: Math.random() < REVERSAL_RATE, // a product choice — see REVERSAL_RATE
     revealed: false,
     positionIndex: i,
   }));
