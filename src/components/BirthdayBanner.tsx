@@ -162,7 +162,7 @@ export default function BirthdayBanner({ web = false }: { web?: boolean }) {
   // The whole card opens the birthday overview.
   return (
     <>
-    {open && reading && <BirthdayReading reading={reading} start={open} onClose={close} />}
+    {open && reading && <BirthdayReading reading={reading} start={open} onClose={close} web={web} />}
     <section
       aria-label="Happy birthday"
       role="button"

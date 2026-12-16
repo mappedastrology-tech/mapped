@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTheme } from "@/components/ThemeProvider";
 import { ordinal, PLANET_ART, type BirthdayReading as Reading } from "@/lib/birthdayReading";
 
 const brass = "#c9a961";
@@ -72,8 +73,8 @@ interface Slide { key: string; render: () => React.ReactNode }
  * theme), so the text takes the card's own colours instead of night cream.
  */
 function MoonPair({ r, size, onCard = false }: { r: Reading; size: number; onCard?: boolean }) {
-  const head = onCard ? "var(--foreground-on-card-muted)" : creamSoft;
-  const label = onCard ? "var(--foreground-on-card)" : cream;
+  const head = onCard ? "var(--r-muted)" : creamSoft;
+  const label = onCard ? "var(--r-fg)" : cream;
   const animal = Math.round(size * 0.85);
   const labelBox = "w-full flex items-start justify-center text-[12.5px] leading-[1.3] px-1";
   return (
@@ -86,8 +87,8 @@ function MoonPair({ r, size, onCard = false }: { r: Reading; size: number; onCar
           key={c.head}
           className="min-w-0 flex flex-col items-center text-center rounded-2xl px-2 pt-3 pb-2"
           style={{
-            background: onCard ? "var(--background-card-hover)" : "rgba(255,255,255,0.04)",
-            border: onCard ? "1px solid var(--border-card)" : "1px solid rgba(201,169,97,0.22)",
+            background: onCard ? "var(--r-inset)" : "rgba(255,255,255,0.04)",
+            border: onCard ? "1px solid var(--r-border)" : "1px solid rgba(201,169,97,0.22)",
           }}
         >
           <p className="w-full flex items-end justify-center text-[9.5px] leading-[1.35] tracking-[0.16em] uppercase font-bold px-1" style={{ fontFamily: "var(--font-ui)", color: head, height: "2.7em" }}>{c.head}</p>
@@ -131,19 +132,19 @@ function Section({ kicker, title, body, img, wide = false, tall = false, center 
   return (
     <section
       className={`rounded-2xl px-5 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6 flex flex-row-reverse items-start gap-4 ${wide ? "lg:flex-row lg:items-center lg:gap-6" : "lg:flex-col lg:gap-3"}`}
-      style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}
+      style={{ backgroundColor: "var(--r-card)", border: "1px solid var(--r-border)" }}
     >
       {numeral && (
-        <p aria-hidden="true" className={`shrink-0 leading-none text-[64px] lg:text-[112px] ${center ? "lg:self-center" : ""}`} style={{ fontFamily: "var(--font-serif)", color: "var(--brass)", fontWeight: 400 }}>{numeral}</p>
+        <p aria-hidden="true" className={`shrink-0 leading-none text-[64px] lg:text-[112px] ${center ? "lg:self-center" : ""}`} style={{ fontFamily: "var(--font-serif)", color: "var(--r-accent)", fontWeight: 400 }}>{numeral}</p>
       )}
       {img && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={img} alt="" className={`shrink-0 object-contain ${center ? "lg:self-center" : ""} ${tall ? "w-[60px] h-[104px] lg:w-[88px] lg:h-[152px] rounded-md" : `w-[56px] h-[56px] ${wide ? "lg:w-[108px] lg:h-[108px]" : "lg:w-[88px] lg:h-[88px]"}`}`} />
       )}
       <div className="min-w-0 flex-1">
-        <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>{kicker}</p>
-        <h3 className="text-[24px] lg:text-[30px] leading-[1.1] mt-1" style={{ fontFamily: "var(--font-serif)", color: "var(--foreground-on-card)", fontWeight: 400 }}>{title}</h3>
-        <p className="text-[14px] lg:text-[14.5px] leading-relaxed mt-2" style={{ color: "var(--foreground-on-card-muted)" }}>{body}</p>
+        <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--r-muted)" }}>{kicker}</p>
+        <h3 className="text-[24px] lg:text-[30px] leading-[1.1] mt-1" style={{ fontFamily: "var(--font-serif)", color: "var(--r-fg)", fontWeight: 400 }}>{title}</h3>
+        <p className="text-[14px] lg:text-[14.5px] leading-relaxed mt-2" style={{ color: "var(--r-muted)" }}>{body}</p>
         {children}
       </div>
     </section>
@@ -215,19 +216,48 @@ function lookBackBody(r: Reading, look: Extras["look"]): string {
   return parts.join(" ");
 }
 
+/** The night panel's middle on a laptop: the year's main symbols in one list. */
+function YearAtAGlance({ r, card }: { r: Reading; card: string | null }) {
+  const rows: { label: string; value: string; art?: string | null; numeral?: string }[] = [];
+  if (r.planet) rows.push({ label: "Planet in charge", value: r.planet.name, art: r.planet.art });
+  rows.push({ label: "Number for the year", value: r.personalYear.title.replace(/^A year for /, ""), numeral: String(r.personalYear.number) });
+  if (card) rows.push({ label: "Tarot card", value: card, art: `/tarot/classic/major-${r.yearCard}.webp` });
+  rows.push({ label: "Chinese year", value: `Year of the ${r.animals.birthday}`, art: r.animals.birthdayArt });
+  rows.push({ label: "This birthday's moon", value: r.moons.birthday.name[0].toUpperCase() + r.moons.birthday.name.slice(1), art: `/moons/${r.moons.birthday.image}.webp` });
+  return (
+    <div className="relative hidden lg:block mt-8">
+      <Eyebrow>Your year at a glance</Eyebrow>
+      <ul className="mt-3">
+        {rows.map((row) => (
+          <li key={row.label} className="flex items-center gap-3 py-2.5" style={{ borderTop: "1px solid rgba(201,169,97,0.22)" }}>
+            <span className="w-9 h-9 shrink-0 flex items-center justify-center">
+              {row.art
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={row.art} alt="" width={36} height={36} style={{ width: 36, height: 36, objectFit: "contain", transform: row.art.includes("waning-crescent") ? "scaleX(-1)" : undefined }} />
+                : <span className="text-[28px] leading-none" style={{ fontFamily: "var(--font-serif)", color: brass }}>{row.numeral}</span>}
+            </span>
+            <span className="min-w-0 flex-1 text-[12px] tracking-[0.08em] uppercase font-semibold" style={{ fontFamily: "var(--font-ui)", color: creamSoft }}>{row.label}</span>
+            <span className="text-[17px] text-right" style={{ fontFamily: "var(--font-serif)", color: cream }}>{row.value}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** The closing question, with a button that opens the journal with it as the prompt. */
 function Question({ r, night = false }: { r: Reading; night?: boolean }) {
   const href = `/journal?prompt=${encodeURIComponent(r.question)}&context=${encodeURIComponent("birthday reading")}`;
   return (
     <div className={night ? "" : "text-center"}>
-      <p className="text-[10px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: night ? goldSoft : "var(--brass)" }}>One question to carry</p>
-      <p className={`italic mt-2 leading-[1.2] ${night ? "text-[30px]" : "text-[26px]"}`} style={{ fontFamily: "var(--font-serif)", color: night ? cream : "var(--foreground)" }}>{r.question}</p>
+      <p className="text-[10px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: night ? goldSoft : "var(--r-accent)" }}>One question to carry</p>
+      <p className={`italic mt-2 leading-[1.2] ${night ? "text-[30px]" : "text-[26px]"}`} style={{ fontFamily: "var(--font-serif)", color: night ? cream : "var(--r-fg)" }}>{r.question}</p>
       <Link
         href={href}
         className="inline-flex items-center gap-2 mt-4 rounded-full px-5 py-2.5 text-[13px] font-semibold active:scale-[0.97] transition-transform"
         style={night
           ? { fontFamily: "var(--font-ui)", color: cream, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(201,169,97,0.45)" }
-          : { fontFamily: "var(--font-ui)", color: "var(--brass)", border: "1px solid var(--brass)" }}
+          : { fontFamily: "var(--font-ui)", color: "var(--r-accent)", border: "1px solid var(--r-accent)" }}
       >
         Write about it in your journal <span aria-hidden="true">→</span>
       </Link>
@@ -245,13 +275,12 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
   const extras = useExtras(r);
   const animal = r.animalRelations;
   const lookBody = lookBackBody(r, extras.look);
-  const moon = r.moons.birthday;
   return (
     <div className="w-full max-w-[640px] lg:max-w-[1240px] mx-auto px-5 lg:px-8 pt-3 pb-16">
       <div className="flex items-center justify-between">
         <span className="w-11" />
-        <Eyebrow color="var(--brass)">Your birthday reading</Eyebrow>
-        <CloseX onClick={onClose} label="Close your birthday reading" color="var(--foreground)" />
+        <Eyebrow color="var(--r-accent)">Your birthday reading</Eyebrow>
+        <CloseX onClick={onClose} label="Close your birthday reading" color="var(--r-fg)" />
       </div>
 
       <div className="lg:grid lg:gap-7 lg:items-start lg:mt-2" style={{ gridTemplateColumns: "minmax(340px, 420px) minmax(0, 1fr)" }}>
@@ -266,17 +295,9 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
               {r.firstName ? `Happy birthday, ${r.firstName}.` : "Happy birthday."}
             </h2>
             <p className="text-[13.5px] lg:text-[15.5px] leading-[1.6] mt-3" style={{ color: creamSoft }}>{returnLine(r)}</p>
-            <div className="hidden lg:flex justify-center mt-8 [@media(max-height:760px)]:hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/moons/${moon.image}.webp`}
-                alt=""
-                width={150}
-                height={150}
-                style={{ width: 150, height: 150, objectFit: "contain", transform: moon.image === "waning-crescent" ? "scaleX(-1)" : undefined }}
-              />
-            </div>
+
           </div>
+          <YearAtAGlance r={r} card={extras.card?.name ?? null} />
           <div className="relative hidden lg:block mt-8 pt-6" style={{ borderTop: "1px solid rgba(201,169,97,0.35)" }}>
             <Question r={r} night />
           </div>
@@ -311,11 +332,11 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
             )}
           </div>
 
-          <section className="rounded-2xl px-4 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-            <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold px-1 lg:px-0" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>Then and now</p>
+          <section className="rounded-2xl px-4 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6" style={{ backgroundColor: "var(--r-card)", border: "1px solid var(--r-border)" }}>
+            <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold px-1 lg:px-0" style={{ fontFamily: "var(--font-ui)", color: "var(--r-muted)" }}>Then and now</p>
             <div className="lg:flex lg:items-start lg:gap-7 mt-3">
               <div className="lg:w-[420px] lg:shrink-0"><MoonPair r={r} size={84} onCard /></div>
-              <p className="text-[14px] lg:text-[15px] leading-relaxed mt-4 lg:mt-1 px-1 lg:px-0" style={{ color: "var(--foreground-on-card-muted)" }}>{r.moons.line}</p>
+              <p className="text-[14px] lg:text-[15px] leading-relaxed mt-4 lg:mt-1 px-1 lg:px-0" style={{ color: "var(--r-muted)" }}>{r.moons.line}</p>
             </div>
           </section>
 
@@ -334,8 +355,8 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
           {lookBody && (
             <Section wide kicker="A look back at last year" title="The year you just finished" body={lookBody} img={r.lastYear.lord ? PLANET_ART[r.lastYear.lord] ?? null : null}>
               {extras.look?.near && (
-                <blockquote className="mt-3 pl-3 text-[14px] leading-relaxed italic" style={{ borderLeft: "2px solid var(--border-card)", color: "var(--foreground-on-card)", fontFamily: "var(--font-serif)" }}>
-                  <span className="not-italic block text-[10px] tracking-[0.14em] uppercase font-bold mb-1" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>You wrote on {longDate(extras.look.near.date)}</span>
+                <blockquote className="mt-3 pl-3 text-[14px] leading-relaxed italic" style={{ borderLeft: "2px solid var(--r-border)", color: "var(--r-fg)", fontFamily: "var(--font-serif)" }}>
+                  <span className="not-italic block text-[10px] tracking-[0.14em] uppercase font-bold mb-1" style={{ fontFamily: "var(--font-ui)", color: "var(--r-muted)" }}>You wrote on {longDate(extras.look.near.date)}</span>
                   {extras.look.near.text}
                 </blockquote>
               )}
@@ -351,8 +372,8 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
               img={extras.ritual.art}
             >
               <details className="mt-3">
-                <summary className="cursor-pointer text-[13px] font-semibold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>See the steps</summary>
-                <ol className="list-decimal pl-5 mt-2 space-y-1.5 text-[14px] leading-relaxed" style={{ color: "var(--foreground-on-card-muted)" }}>
+                <summary className="cursor-pointer text-[13px] font-semibold" style={{ fontFamily: "var(--font-ui)", color: "var(--r-accent)" }}>See the steps</summary>
+                <ol className="list-decimal pl-5 mt-2 space-y-1.5 text-[14px] leading-relaxed" style={{ color: "var(--r-muted)" }}>
                   {extras.ritual.steps.map((st) => <li key={st}>{st}</li>)}
                 </ol>
               </details>
@@ -484,8 +505,33 @@ function Slides({ r, onDone, onClose }: { r: Reading; onDone: () => void; onClos
   );
 }
 
-export default function BirthdayReading({ reading, start, onClose }: { reading: Reading; start: "slides" | "overview"; onClose: () => void }) {
+/**
+ * The page colours: the same as the screen the reading opens from. On the
+ * phone app that's the app's own tokens; on the desktop site it's the web
+ * shell's (the .mp-web day/night palette and its paper or felt texture).
+ */
+const APP_TOKENS = {
+  "--r-bg": "var(--background, #14110E)",
+  "--r-card": "var(--background-card)",
+  "--r-inset": "var(--background-card-hover)",
+  "--r-border": "var(--border-card)",
+  "--r-fg": "var(--foreground-on-card)",
+  "--r-muted": "var(--foreground-on-card-muted)",
+  "--r-accent": "var(--brass)",
+} as React.CSSProperties;
+const WEB_TOKENS = {
+  "--r-bg": "var(--bg)",
+  "--r-card": "var(--card)",
+  "--r-inset": "var(--card2)",
+  "--r-border": "var(--hair)",
+  "--r-fg": "var(--fg)",
+  "--r-muted": "var(--muted)",
+  "--r-accent": "var(--brass)",
+} as React.CSSProperties;
+
+export default function BirthdayReading({ reading, start, onClose, web = false }: { reading: Reading; start: "slides" | "overview"; onClose: () => void; web?: boolean }) {
   const [mode, setMode] = useState(start);
+  const { theme } = useTheme();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -504,12 +550,16 @@ export default function BirthdayReading({ reading, start, onClose }: { reading: 
       role="dialog"
       aria-modal="true"
       aria-label="Your birthday reading"
-      className="fixed inset-0 z-[100]"
-      style={{ background: "var(--background, #14110E)", overflowY: mode === "overview" ? "auto" : "hidden" }}
+      className={`fixed inset-0 z-[100] ${web ? "mp-web" : ""}`}
+      data-theme={web ? (theme === "light" ? "day" : "night") : undefined}
+      style={{ ...(web ? WEB_TOKENS : APP_TOKENS), background: "var(--r-bg)", overflowY: mode === "overview" ? "auto" : "hidden" }}
     >
+      {web && (
+        <div aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "340px", opacity: "var(--felt-op)" as unknown as number, mixBlendMode: "soft-light" }} />
+      )}
       {mode === "slides"
         ? <Slides r={reading} onDone={() => setMode("overview")} onClose={onClose} />
-        : <Overview r={reading} onClose={onClose} />}
+        : <div className="relative"><Overview r={reading} onClose={onClose} /></div>}
     </div>,
     document.body,
   );
