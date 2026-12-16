@@ -20,7 +20,6 @@ import SignPlate from "@/components/SignPlate";
 // Interpretations removed — Big 3 section no longer shown
 import PlacementAccordion from "@/components/PlacementAccordion";
 import ExtraPlacementCard, { degreeAndHouse, type ExtraPointKey } from "@/components/ExtraPlacementCard";
-import { degreeInSign } from "@/lib/astro/degrees";
 import InfoTip from "@/components/InfoTip";
 import ShareCard from "@/components/ShareCard";
 import { getGlossaryEntry } from "@/lib/glossary";
