@@ -49,6 +49,7 @@ import { useToast } from "@/components/Toast";
 // feedback utils available if needed later
 import { getGoodForToday, getTodaySky } from "@/lib/almanacData";
 import { getCachedLocation, fetchUserLocation, type UserLocation } from "@/lib/userLocation";
+import MoonPracticePrompt from "@/components/firstVisit/MoonPracticePrompt";
 // Theme handled via CSS variables — no useTheme needed here
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -1348,6 +1349,9 @@ export default function RitualPageContent() {
           Small rituals for whatever you&rsquo;re calling in — matched to tonight&rsquo;s moon.
         </p>
       </div>
+
+      {/* The moon-practice question, moved here from onboarding. Shows once. */}
+      <MoonPracticePrompt />
 
       {/* ═══ ACTIVE RITUAL (pinned multi-day practice — shown above today's ritual when active) ═══ */}
       {activeRitual && (() => {
