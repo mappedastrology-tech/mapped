@@ -314,3 +314,38 @@ export function calculateSolarReturn(data: SolarReturnInput) {
 
   return result;
 }
+
+/**
+ * Just the instant of this year's solar return, as a Date, for the birthday
+ * banner on Home. It finds the same moment calculateSolarReturn does (natal Sun
+ * recomputed unrounded from the birth instant) without building the whole chart.
+ *
+ * Returns null when the birth time is unknown: the natal Sun then moves about a
+ * degree across the birth day, so the return is only known to within +/-12h and
+ * a clock time would be invented.
+ */
+export function solarReturnInstant(data: {
+  birthDate: string;
+  birthTime?: string | null;
+  unknownTime?: boolean | null;
+  birthTimezone?: string | null;
+  birthLatitude?: number | null;
+  birthLongitude?: number | null;
+  year: number;
+  zodiacSystem?: string | null;
+  ayanamsa?: string | null;
+}): Date | null {
+  if (data.unknownTime || !data.birthTime) return null;
+  if (data.birthLatitude == null || data.birthLongitude == null) return null;
+  const [birthYear, birthMonth, birthDay] = data.birthDate.split("-").map(Number);
+  if (!birthYear || !birthMonth || !birthDay) return null;
+  const [hh, mm] = data.birthTime.split(":").map(Number);
+  if (!Number.isFinite(hh)) return null;
+  const sidereal = data.zodiacSystem === "sidereal" ? normalizeAyanamsa(data.ayanamsa ?? undefined) : null;
+  const local = hh + (mm || 0) / 60;
+  const tz = resolveBirthOffset(data.birthTimezone ?? null, data.birthLatitude, data.birthLongitude, birthYear, birthMonth, birthDay, local);
+  const natalSun = getSunLongitude(julday(birthYear, birthMonth, birthDay, local - tz.offsetHours), sidereal);
+  const jd = findSolarReturnJd(natalSun, birthMonth, birthDay, data.year, sidereal);
+  // Julian Day 2440587.5 is 1970-01-01T00:00Z.
+  return new Date(Math.round((jd - 2440587.5) * 86400000));
+}
