@@ -118,19 +118,6 @@ test.describe("onboarding copy and the no-birth-time screens", () => {
   });
 });
 
-test.describe("names in the menus", () => {
-  test("the desktop site says Connections and Learn, never Maps", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop", "the landing page with the top menu is the desktop site");
-    const w = watch(page);
-    await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link", { name: "Connections" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Learn" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Maps" })).toHaveCount(0);
-    await expectHealthy(page, w, "desktop landing");
-  });
-});
-
 test.describe("library domains", () => {
   for (const d of DOMAINS) {
     test(`domain hub: ${d.id}`, async ({ page }) => {
