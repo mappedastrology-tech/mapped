@@ -98,3 +98,9 @@ test("the AI budget applies the preview", () => {
   const src = readFileSync("src/lib/ai/budget.ts", "utf8");
   assert.match(src, /applyTierPreview\(realTier, await readTierPreview\(db, userId\), userId\)/);
 });
+
+test("the phone tarot screen reads decks the same way as desktop", () => {
+  const src = readFileSync("src/app/(tabs)/tarot/TarotPageContent.tsx", "utf8");
+  assert.match(src, /fetchDeckEntitlements\(\)/);
+  assert.doesNotMatch(src, /from\("purchased_decks"\)/, "a direct purchased_decks read skips decks lent by Mapped Complete");
+});
