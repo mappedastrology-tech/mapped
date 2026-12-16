@@ -53,7 +53,7 @@ export default function TarotPullPage() {
           </p>
         )}
 
-        <div className="mt-8 flex justify-center gap-3 sm:gap-6">
+        <div className="mt-8 flex justify-center items-center gap-3 sm:gap-6">
           {deal.map((c, i) => {
             const open = picked === i;
             const faded = picked !== null && !open;
@@ -71,8 +71,10 @@ export default function TarotPullPage() {
 
         {card && meaning && (
           <div className="mt-8 text-left max-w-[34em] mx-auto">
-            <p className="text-[17px] leading-relaxed" style={{ color: "#e3d9c4" }}>{meaning.upright}</p>
-            <p className="mt-4 text-[16px] leading-relaxed" style={{ color: "#c4b8a0" }}>{meaning.spiritual}</p>
+            {/* The meanings open with a sentence describing the Rider-Waite-Smith
+                picture, and Mapped's deck has its own art, so that sentence is
+                left out here. What follows is the meaning itself. */}
+            <p className="text-[17px] leading-relaxed" style={{ color: "#e3d9c4" }}>{meaning.upright.replace(/^[^.]*\.\s*/, "")}</p>
             <p className="mt-5 rounded-2xl px-5 py-4 text-[17px]" style={{ background: "#221C16", fontFamily: "var(--font-display)" }}>{meaning.advice}</p>
             <div className="mt-5 flex flex-wrap gap-3">
               <button onClick={again} className="rounded-full px-5 py-2.5 text-[15px]" style={{ border: "1px solid #c9a961", color: "#c9a961" }}>Pull again</button>
