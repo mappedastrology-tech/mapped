@@ -126,7 +126,7 @@ function MoonPair({ r, size, onCard = false }: { r: Reading; size: number; onCar
  * text. On a laptop a `wide` card puts the picture on the left, and a narrow
  * one (two to a row) puts it on top.
  */
-function Section({ kicker, title, body, img, wide = false, children }: { kicker: string; title: string; body: string; img?: string | null; wide?: boolean; children?: React.ReactNode }) {
+function Section({ kicker, title, body, img, wide = false, tall = false, children }: { kicker: string; title: string; body: string; img?: string | null; wide?: boolean; tall?: boolean; children?: React.ReactNode }) {
   return (
     <section
       className={`rounded-2xl px-5 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6 flex flex-row-reverse items-start gap-4 ${wide ? "lg:flex-row lg:items-center lg:gap-6" : "lg:flex-col lg:gap-3"}`}
@@ -134,7 +134,7 @@ function Section({ kicker, title, body, img, wide = false, children }: { kicker:
     >
       {img && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={img} alt="" className={`shrink-0 object-contain w-[56px] h-[56px] ${wide ? "lg:w-[108px] lg:h-[108px]" : "lg:w-[88px] lg:h-[88px]"}`} />
+        <img src={img} alt="" className={`shrink-0 object-contain ${tall ? "w-[56px] h-[96px] lg:w-[78px] lg:h-[134px] rounded-md" : `w-[56px] h-[56px] ${wide ? "lg:w-[108px] lg:h-[108px]" : "lg:w-[88px] lg:h-[88px]"}`}`} />
       )}
       <div className="min-w-0 flex-1">
         <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>{kicker}</p>
@@ -299,6 +299,7 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
                 title={extras.card.name}
                 body={`A tarot tradition adds your birthday to the year's date to choose one card for the year ahead. ${extras.card.meaning}`}
                 img={extras.card.img}
+                tall
               />
             )}
           </div>
