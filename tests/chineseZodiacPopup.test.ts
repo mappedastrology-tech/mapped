@@ -114,3 +114,22 @@ test("profile opens the pop-up from both zodiac spots and hides the hour animal 
   const sheet = readFileSync("src/components/ChineseZodiacSheet.tsx", "utf8");
   assert.match(sheet, /unknownTime \? "Needs a birth time" : zodiac\.secretAnimal/);
 });
+
+test("sentences that mix in animal names are plain strings, so no spaces get lost when compiled", async () => {
+  const { matchesLine, clashLine } = await import("../src/components/ChineseZodiacSheet");
+  assert.equal(
+    matchesLine(["Ox", "Snake"], "Dragon"),
+    "In tradition your closest allies are the Ox and the Snake, because the three of you share a friendly triangle on the zodiac wheel. The Dragon is your “secret friend”, another pairing tradition treats as a good fit.",
+  );
+  for (const a of ZODIAC_ANIMALS) {
+    const tri = triangleOf(a).filter((x) => x !== a);
+    const line = matchesLine(tri, secretFriendOf(a));
+    assert.match(line, new RegExp(`The ${secretFriendOf(a)} is your`));
+    assert.ok(!/[a-z][A-Z]|[A-Za-z]is your/.test(line.replace(/The \w+ is your/, "")), line);
+    assert.match(clashLine(clashOf(a)), new RegExp(`^The ${clashOf(a)} sits`));
+  }
+  // No JSX text runs that sit right against an {expression} in the sheet.
+  const sheet = readFileSync("src/components/ChineseZodiacSheet.tsx", "utf8");
+  assert.ok(!/&[a-z]+;/.test(sheet), "HTML entities in JSX text");
+  assert.ok(!/[A-Za-z,.]\s*\{(zodiac|year|friend|clash|allies|formatZodiacDate|stemBranchName)/.test(sheet.replace(/`[^`]*`/g, "")), "JSX text next to an expression");
+});
