@@ -8,7 +8,7 @@
  * months. Laptop only; the phone never renders it.
  */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { getCelestialEvents, type CelestialEvent } from "@/lib/celestialCalendar";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -28,13 +28,9 @@ export default function DeskMonthCalendar({ today, className = "" }: { today: Da
   const year = view.getFullYear();
   const month = view.getMonth();
 
-  const events = useMemo(
-    () =>
-      getCelestialEvents(year)
-        .filter((e) => e.date.getFullYear() === year && e.date.getMonth() === month)
-        .sort((a, b) => a.date.getTime() - b.date.getTime()),
-    [year, month],
-  );
+  const events = getCelestialEvents(year)
+    .filter((e) => e.date.getFullYear() === year && e.date.getMonth() === month)
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
 
   const byDay = new Map<number, CelestialEvent[]>();
   for (const e of events) {
