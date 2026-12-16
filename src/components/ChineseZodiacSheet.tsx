@@ -66,11 +66,11 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }
           {zodiac.yearName}
         </h3>
         <p className="text-[13px] italic mt-1.5" style={{ color: "var(--brass)" }}>
-          Born in the Year of the {zodiac.animal} ({stemBranchName(zodiac.zodiacYear)})
+          {`Born in the Year of the ${zodiac.animal} (${stemBranchName(zodiac.zodiacYear)})`}
         </p>
         <p className="text-[13.5px] mt-4" style={{ lineHeight: 1.75, color: "var(--foreground-secondary)" }}>{BASICS}</p>
         <p className="text-[12.5px] mt-2" style={{ lineHeight: 1.6, color: "var(--foreground-muted)" }}>
-          Your zodiac year began on {formatZodiacDate(zodiac.newYear)}.
+          {`Your zodiac year began on ${formatZodiacDate(zodiac.newYear)}.`}
         </p>
 
         {/* ── Your animal ── */}
@@ -93,14 +93,14 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }
           <section className="mt-4" style={{ borderRadius: 16, padding: "15px 16px", background: "var(--plum)", border: "0.5px solid var(--border-card)" }}>
             <p className="text-[9px] font-bold uppercase" style={{ letterSpacing: "0.18em", color: "#c9a961" }}>This year</p>
             <p className="mt-1" style={{ fontFamily: "var(--font-display)", fontWeight: 500, fontSize: 20, lineHeight: 1.2, color: "#f0e6d2" }}>
-              The Year of the {year.element} {year.animal}
+              {`The Year of the ${year.element} ${year.animal}`}
             </p>
             <p className="text-[12px] mt-1" style={{ color: "rgba(240,230,210,0.6)" }}>
-              {year.yearName} ({year.chineseName}), {formatZodiacDate(year.start)} to {formatZodiacDate(year.end)}
+              {`${year.yearName} (${year.chineseName}), ${formatZodiacDate(year.start)} to ${formatZodiacDate(year.end)}`}
             </p>
             <p className="text-[13px] mt-3" style={{ lineHeight: 1.7, color: "rgba(240,230,210,0.8)" }}>{ANIMAL_GUIDE[year.animal].yearTheme}</p>
             <p className="text-[9px] font-bold uppercase mt-4" style={{ letterSpacing: "0.16em", color: "#c9a961" }}>
-              What it means for a {zodiac.animal}
+              {`What it means for a ${zodiac.animal}`}
             </p>
             <ul className="flex flex-col gap-2 mt-2">
               {relations.map((r) => (
@@ -117,7 +117,7 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }
             </ul>
             {year.next.yearName && (
               <p className="text-[11.5px] mt-3" style={{ lineHeight: 1.6, color: "rgba(240,230,210,0.55)" }}>
-                The next year, the {year.next.yearName}, begins on {formatZodiacDate(year.next.start)}.
+                {`The next year, the ${year.next.yearName}, begins on ${formatZodiacDate(year.next.start)}.`}
               </p>
             )}
           </section>
@@ -125,14 +125,10 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }
 
         {/* ── Matches ── */}
         <Block label="Who you get along with">
-          <Para>
-            In tradition your closest allies are the {allies[0]} and the {allies[1]}, because the three of you share a friendly
-            triangle on the zodiac wheel. The {friend} is your &ldquo;secret friend&rdquo;, another pairing tradition treats as a good fit.
-          </Para>
-          <Para>
-            The {clash} sits directly opposite you on the wheel, which tradition calls a clash. That is read as friction, not a ban,
-            and practitioners say a full chart matters far more than two year animals.
-          </Para>
+          {/* Built as plain strings: JSX text next to {expressions} and HTML
+              entities can lose its spaces when compiled ("Dragonis"). */}
+          <Para>{matchesLine(allies, friend)}</Para>
+          <Para>{clashLine(clash)}</Para>
         </Block>
 
         {/* ── Inner + secret animals ── */}
@@ -152,6 +148,14 @@ export default function ChineseZodiacSheet({ zodiac, unknownTime, onClose, now }
       </div>
     </div>
   );
+}
+
+export function matchesLine(allies: string[], friend: string): string {
+  return `In tradition your closest allies are the ${allies[0]} and the ${allies[1]}, because the three of you share a friendly triangle on the zodiac wheel. The ${friend} is your \u201Csecret friend\u201D, another pairing tradition treats as a good fit.`;
+}
+
+export function clashLine(clash: string): string {
+  return `The ${clash} sits directly opposite you on the wheel, which tradition calls a clash. That is read as friction, not a ban, and practitioners say a full chart matters far more than two year animals.`;
 }
 
 function Block({ label, children }: { label: string; children: React.ReactNode }) {
