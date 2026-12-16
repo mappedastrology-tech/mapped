@@ -42,6 +42,7 @@ import {
   getUnaspectedInterpretation,
 } from "@/lib/chartInsights";
 import { SIGN_FULL } from "@/lib/knowledge";
+import { emptyHouseReadings, EMPTY_HOUSES_INTRO } from "@/lib/emptyHouses";
 import { degreeInSign } from "@/lib/astro/degrees";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -49,6 +50,8 @@ import { degreeInSign } from "@/lib/astro/degrees";
 interface ChartInsightsPanelProps {
   analysis: ChartAnalysis;
   planets: Planet[];
+  /** House cusps (empty without a birth time); used for the Empty houses section. */
+  houses?: { number: number; sign: string }[];
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -560,25 +563,6 @@ const HOUSE_MEANING: Record<number, string> = {
   11: "your friendships, communities, and hopes for the future",
   12: "your subconscious, solitude, and hidden patterns",
 };
-
-/** What does it mean to have no planets in this house? */
-function emptyHouseFeeling(house: number): string {
-  const feelings: Record<number, string> = {
-    1: "You probably don't overthink how you come across — your self-image isn't a constant source of stress. You just are who you are without obsessing over first impressions.",
-    2: "Money and possessions aren't a major psychological battleground for you. You handle finances without it dominating your emotional world.",
-    3: "Everyday communication and sibling dynamics aren't where your big life lessons show up. You talk, text, and get around your neighborhood without much inner turmoil about it.",
-    4: "Home and family life may feel relatively straightforward. That doesn't mean no family drama — but it's not the central stage where your deepest growth happens.",
-    5: "Romance, creativity, and fun aren't areas of intense inner conflict. You enjoy them when they show up, but they don't consume you or create constant tension.",
-    6: "Your daily routines and health habits probably run on autopilot. You're not someone who agonizes endlessly over diet, exercise, or work systems — you just do them.",
-    7: "Partnerships aren't the area where your chart piles on the pressure. Relationships still matter, but they're not the arena of your biggest life lessons.",
-    8: "Deep intimacy, shared money, and transformation don't demand constant attention. You can navigate vulnerable moments without it feeling like your entire world is shifting.",
-    9: "Big-picture beliefs, travel, and higher learning aren't where your chart focuses its energy. You explore ideas and places without it becoming an existential quest.",
-    10: "Career and public image aren't your chart's main event. You can build a professional life without it becoming the defining drama of your existence.",
-    11: "Friendships and community involvement flow without a lot of inner conflict. You connect with groups naturally, without it being a major source of anxiety or striving.",
-    12: "Your subconscious and inner world aren't where the chart piles on complexity. You sleep, dream, and process emotions without being constantly pulled into deep psychological territory.",
-  };
-  return feelings[house] || "";
-}
 
 /** What does a wound (Chiron) in this sign actually feel like? */
 const CHIRON_IN_SIGN: Record<string, string> = {
@@ -1277,56 +1261,14 @@ function HouseMarkersSection({
     return null;
   }
 
-  // Group empty houses by life-area theme so the section reads as a cohesive list
-  function groupEmptyHouses(houses: number[]): { label: string; houses: number[]; explanation: string }[] {
-    const groups: { label: string; nums: number[]; soloExplanations: Record<number, string>; pairExplanation: string }[] = [
-      { label: "Identity & self-expression", nums: [1, 5],
-        pairExplanation: "How you see yourself and express your creativity aren't areas of major internal conflict. You can just be yourself and enjoy life without overthinking it.",
-        soloExplanations: { 1: emptyHouseFeeling(1), 5: emptyHouseFeeling(5) } },
-      { label: "Security & resources", nums: [2, 8],
-        pairExplanation: "Money, possessions, and shared resources don't dominate your inner world. You handle finances and deep intimacy without them becoming your central life drama.",
-        soloExplanations: { 2: emptyHouseFeeling(2), 8: emptyHouseFeeling(8) } },
-      { label: "Communication & learning", nums: [3, 9],
-        pairExplanation: "Everyday conversations and big-picture beliefs flow naturally. You exchange ideas and explore philosophies without existential crisis.",
-        soloExplanations: { 3: emptyHouseFeeling(3), 9: emptyHouseFeeling(9) } },
-      { label: "Home & career", nums: [4, 10],
-        pairExplanation: "The push-pull between private life and public ambition isn't a core source of tension. You move between home and work without constant inner friction.",
-        soloExplanations: { 4: emptyHouseFeeling(4), 10: emptyHouseFeeling(10) } },
-      { label: "Relationships & community", nums: [7, 11],
-        pairExplanation: "Partnerships and friendships don't generate the heaviest life lessons for you. You connect with people without relationships becoming your primary battleground.",
-        soloExplanations: { 7: emptyHouseFeeling(7), 11: emptyHouseFeeling(11) } },
-      { label: "Daily life & inner world", nums: [6, 12],
-        pairExplanation: "Your routines and subconscious patterns run relatively smoothly. Health habits and inner processing happen without dominating your attention.",
-        soloExplanations: { 6: emptyHouseFeeling(6), 12: emptyHouseFeeling(12) } },
-    ];
-
-    const result: { label: string; houses: number[]; explanation: string }[] = [];
-    const placed = new Set<number>();
-
-    for (const g of groups) {
-      const matching = houses.filter((h) => g.nums.includes(h) && !placed.has(h));
-      if (matching.length >= 2) {
-        // Both houses in the pair are empty — use the combined explanation
-        matching.forEach((h) => placed.add(h));
-        result.push({ label: g.label, houses: matching, explanation: g.pairExplanation });
-      } else if (matching.length === 1) {
-        // Only one house from the pair — still group under the theme label
-        const h = matching[0];
-        placed.add(h);
-        result.push({ label: g.label, houses: [h], explanation: g.soloExplanations[h] });
-      }
-    }
-
-    return result;
-  }
-
-  const emptyGroups = emptyHouses.length > 0 ? groupEmptyHouses(emptyHouses) : [];
+  // Empty houses have their own section (EmptyHousesSection), counted from
+  // the ten planets only.
 
   return (
     <section className="mb-10">
       <SectionHeader
         title="House patterns"
-        subtitle="Your chart has 12 houses — each one represents a different area of life (career, love, home, etc). Some houses are packed with planets, making those areas extra active. Others are empty, meaning those parts of life tend to run on autopilot."
+        subtitle="Your chart has 12 houses — each one represents a different area of life (career, love, home, etc). Some houses are packed with planets, making those areas extra active."
       />
       {angularPlanets.length > 0 && (
         <InsightCard tone="neutral" eyebrow="FRONT AND CENTER" title="Angular planets">
@@ -1398,24 +1340,6 @@ function HouseMarkersSection({
         </InsightCard>
       )}
 
-      {emptyGroups.length > 0 && (
-        <InsightCard tone="neutral" eyebrow="EMPTY HOUSES" title="Running on autopilot">
-          <p style={{ margin: 0, marginBottom: 12, color: "var(--insight-muted)" }}>
-            No planets landed in these houses. That doesn&apos;t mean these areas are missing from your life — just that they tend to run on autopilot without generating as much inner drama or growth pressure.
-          </p>
-          {emptyGroups.map((group) => (
-            <div key={group.houses.join("-")} style={{ marginBottom: 12 }}>
-              <span style={{ color: "var(--insight-ink)", fontWeight: 600 }}>{group.label}</span>
-              <span style={{ color: "var(--insight-muted)", marginLeft: 6, fontSize: 13 }}>
-                ({group.houses.map((h) => `${ordinalHouse(h)} house`).join(" & ")})
-              </span>
-              <p style={{ margin: 0, marginTop: 2, color: "var(--insight-body)" }}>
-                {group.explanation}
-              </p>
-            </div>
-          ))}
-        </InsightCard>
-      )}
     </section>
   );
 }
@@ -1571,7 +1495,33 @@ function GroupLabel({ children }: { children: React.ReactNode }) {
 const n = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
-export default function ChartInsightsPanel({ analysis, planets }: ChartInsightsPanelProps) {
+function EmptyHousesSection({ readings }: { readings: ReturnType<typeof emptyHouseReadings> }) {
+  return (
+    <section className="mb-10">
+      <InsightCard tone="neutral" eyebrow="WHAT AN EMPTY HOUSE IS" title="Empty houses">
+        {EMPTY_HOUSES_INTRO.join("\n\n")}
+      </InsightCard>
+      <InsightCard
+        tone="neutral"
+        eyebrow="YOUR EMPTY HOUSES"
+        title={`${readings.length} of your 12 houses are empty`}
+        subtitle={readings.map((r) => r.house).join(", ")}
+      >
+        <div>
+          {readings.map((r) => (
+            <div key={r.house} style={{ marginBottom: 14 }}>
+              <span style={{ color: "var(--insight-ink)", fontWeight: 600 }}>{ordinalHouse(r.house)} house</span>
+              <span style={{ color: "var(--insight-muted)", marginLeft: 6, fontSize: 13 }}>{signName(r.sign)}</span>
+              <p style={{ margin: 0, marginTop: 2, color: "var(--insight-body)" }}>{r.text}</p>
+            </div>
+          ))}
+        </div>
+      </InsightCard>
+    </section>
+  );
+}
+
+export default function ChartInsightsPanel({ analysis, planets, houses }: ChartInsightsPanelProps) {
   // A section is listed only when it has something in it. Each section already
   // returns null when empty; the same condition decides whether its row exists,
   // so a row on screen is never a dead end.
@@ -1579,8 +1529,8 @@ export default function ChartInsightsPanel({ analysis, planets }: ChartInsightsP
   const hasHouseMarkers =
     analysis.angularPlanets.length > 0 ||
     analysis.cadentPlanets.length > 0 ||
-    analysis.houseEmphasis.length > 0 ||
-    analysis.emptyHouses.length > 0;
+    analysis.houseEmphasis.length > 0;
+  const emptyReadings = emptyHouseReadings(planets, houses ?? []);
   const rareCount =
     analysis.mutualReceptions.length +
     (analysis.finalDispositor ? 1 : 0) +
@@ -1643,7 +1593,7 @@ export default function ChartInsightsPanel({ analysis, planets }: ChartInsightsP
       {hasHouseMarkers && (
         <InsightSection
           title="House patterns"
-          count={analysis.emptyHouses.length > 0 ? n(analysis.emptyHouses.length, "empty house") : "houses"}
+          count="houses"
         >
           <HouseMarkersSection
             angularPlanets={analysis.angularPlanets}
@@ -1652,6 +1602,12 @@ export default function ChartInsightsPanel({ analysis, planets }: ChartInsightsP
             emptyHouses={analysis.emptyHouses}
             planets={planets}
           />
+        </InsightSection>
+      )}
+
+      {emptyReadings.length > 0 && (
+        <InsightSection title="Empty houses" count={n(emptyReadings.length, "empty house")}>
+          <EmptyHousesSection readings={emptyReadings} />
         </InsightSection>
       )}
 

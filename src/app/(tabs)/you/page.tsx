@@ -112,8 +112,8 @@ interface ChartData {
     absPosition: number;
   } | null;
   /** Exactly opposite the Ascendant and the Midheaven (time-dependent). */
-  descendant?: { sign: string; signNum: number; position: number; absPosition: number } | null;
-  ic?: { sign: string; signNum: number; position: number; absPosition: number } | null;
+  descendant?: { sign: string; signNum: number; position: number; absPosition: number; house?: number | null } | null;
+  ic?: { sign: string; signNum: number; position: number; absPosition: number; house?: number | null } | null;
   vertex?: { sign: string; signNum: number; position: number; absPosition: number; house?: number | null } | null;
   partOfFortune?: { sign: string; signNum: number; position: number; absPosition: number; house: number | null; isDayChart: boolean } | null;
   /** Ceres, Pallas, Juno, Vesta (1900–2100). */
@@ -1678,6 +1678,12 @@ export default function YouTab() {
       <div className="mt-4 mb-2">
         <ChartWheelStar
           planets={planets}
+          points={[
+            ...specialPoints,
+            ...(chartData.asteroids || []),
+            ...(!unknownTime && chartData.partOfFortune ? [{ ...chartData.partOfFortune, name: "Part of Fortune", retrograde: false }] : []),
+            ...(!unknownTime && chartData.vertex ? [{ ...chartData.vertex, name: "Vertex", retrograde: false }] : []),
+          ]}
           houses={unknownTime ? [] : effectiveHouses}
           aspects={chartData.aspects || []}
           // Whole-sign cusps sit at 0° of each sign, so orient on the real angles.
@@ -1793,7 +1799,7 @@ export default function YouTab() {
 
       {/* ═══ INSIGHTS TAB ═══ */}
       {pageTab === "insights" && chartAnalysis && (
-        <ChartInsightsPanel analysis={chartAnalysis} planets={[...chartData.planets, ...(chartData.specialPoints || []).map(sp => ({ ...sp, house: sp.house != null ? String(sp.house) : null }))]} />
+        <ChartInsightsPanel analysis={chartAnalysis} planets={[...chartData.planets, ...(chartData.specialPoints || []).map(sp => ({ ...sp, house: sp.house != null ? String(sp.house) : null }))]} houses={unknownTime ? [] : effectiveHouses} />
       )}
 
       {/* ═══ VEDIC TAB (sidereal charts) ═══ */}
@@ -2018,7 +2024,7 @@ export default function YouTab() {
                     {SIGN_NAMES[effectiveBigThree.rising] || effectiveBigThree.rising}
                   </span>
                   {chartData.ascendant && chartData.ascendant.sign === effectiveBigThree.rising && (
-                    <span className="placement-card-text-secondary text-xs ml-2">{degreeInSign(chartData.ascendant.position)}&deg;</span>
+                    <span className="placement-card-text-secondary text-xs ml-2">{degreeAndHouse(chartData.ascendant.position, 1)}</span>
                   )}
                 </div>
                 <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_Rising" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -2073,7 +2079,7 @@ export default function YouTab() {
         {!unknownTime && chartData.descendant && (
           <ExtraPlacementCard
             pointKey="Descendant" title="Descendant" symbol="DSC"
-            sign={chartData.descendant.sign} position={chartData.descendant.position}
+            sign={chartData.descendant.sign} position={chartData.descendant.position} house={chartData.descendant.house ?? null}
             isOpen={openPlanet === "_Descendant"}
             onToggle={() => setOpenPlanet(openPlanet === "_Descendant" ? null : "_Descendant")}
           />
@@ -2095,7 +2101,7 @@ export default function YouTab() {
                   <span className={`text-sm font-medium ${elementColor(midheaven.sign)}`}>
                     {SIGN_NAMES[midheaven.sign] || midheaven.sign}
                   </span>
-                  <span className="placement-card-text-secondary text-xs ml-2">{degreeInSign(midheaven.position)}&deg;</span>
+                  <span className="placement-card-text-secondary text-xs ml-2">{degreeAndHouse(midheaven.position, (midheaven as { house?: number }).house ?? null)}</span>
                 </div>
                 <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_MC" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -2145,7 +2151,7 @@ export default function YouTab() {
         {!unknownTime && chartData.ic && (
           <ExtraPlacementCard
             pointKey="IC" title="IC" symbol="IC"
-            sign={chartData.ic.sign} position={chartData.ic.position}
+            sign={chartData.ic.sign} position={chartData.ic.position} house={chartData.ic.house ?? null}
             isOpen={openPlanet === "_IC"}
             onToggle={() => setOpenPlanet(openPlanet === "_IC" ? null : "_IC")}
           />
@@ -2249,12 +2255,12 @@ export default function YouTab() {
                     <span className={`text-sm font-medium ${elementColor(northNode.sign)}`}>
                       {SIGN_NAMES[northNode.sign] || northNode.sign}
                     </span>
-                    <span className="placement-card-text-secondary text-xs ml-1">{degreeInSign(northNode.position)}&deg;</span>
+                    <span className="placement-card-text-secondary text-xs ml-1">{degreeAndHouse(northNode.position, houseToNum(northNode.house))}</span>
                     <span className="placement-card-text-secondary text-xs mx-1">/</span>
                     <span className={`text-sm font-medium ${elementColor(southNode?.sign || "")}`}>
                       {southNode ? SIGN_NAMES[southNode.sign] || southNode.sign : ""}
                     </span>
-                    {southNode && <span className="placement-card-text-secondary text-xs ml-1">{degreeInSign(southNode.position)}&deg;</span>}
+                    {southNode && <span className="placement-card-text-secondary text-xs ml-1">{degreeAndHouse(southNode.position, houseToNum(southNode.house))}</span>}
                   </div>
                   <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_Nodes" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />

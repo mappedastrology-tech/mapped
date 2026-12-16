@@ -124,7 +124,8 @@ export default function ChartWheel({ planets, houses, ascendant, midheaven }: Ch
   if (mcAt != null) axisDegs.push({ label: "MC", deg: mcAt }, { label: "IC", deg: (mcAt + 180) % 360 });
 
   function eclipticToAngle(deg: number): number {
-    return 180 - (deg - ascDeg);
+    // Counterclockwise from the Ascendant, so the Midheaven is at the top.
+    return 180 + (deg - ascDeg);
   }
 
   function polarToXY(angleDeg: number, r: number): [number, number] {
