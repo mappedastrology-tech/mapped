@@ -90,6 +90,9 @@ test("welcome hands over to onboarding on the key onboarding actually reads", ()
 
 test("each moved screen has a home in the app", () => {
   assert.match(read("src/app/(tabs)/profile/ProfilePageContent.tsx"), /<AboutYouCard \/>/);
+  // The card stays hidden when its answers cannot be read, so nobody fills
+  // in a form that has nowhere to save.
+  assert.match(read("src/components/firstVisit/AboutYouCard.tsx"), /if \(error \|\| !data \|\| cancelled\) return;\s+setUserId\(uid\);/);
   assert.match(read("src/app/(tabs)/tarot/TarotPageContent.tsx"), /<FreeDeckPrompt \/>/);
   assert.match(read("src/components/web/WebTarot.tsx"), /<FreeDeckPrompt \/>/);
   assert.match(read("src/app/(tabs)/learn/RitualPageContent.tsx"), /<MoonPracticePrompt \/>/);
