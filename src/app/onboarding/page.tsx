@@ -37,6 +37,8 @@ import { ONBOARDING_STEP_KEY, LEGACY_ONBOARDING_STEP_KEY, STEP, TOTAL_STEPS, rea
 import { friendlyAuthError } from "@/lib/authErrors";
 import { signInWithProvider } from "@/lib/socialSignIn";
 import { AppleIcon, GoogleIcon } from "@/components/SocialIcons";
+import { apiUrl } from "@/lib/apiBase";
+import { firstTouch, trackLead } from "@/lib/tracking";
 
 /**
  * The account ask is its own screen (step 4), after the chart rather than
@@ -125,6 +127,16 @@ export default function OnboardingPage() {
   const [hasAccount, setHasAccount] = useState(false);
   const [existingUserId, setExistingUserId] = useState<string | null>(null);
   const [existingUserName, setExistingUserName] = useState<string | null>(null);
+  /** The Sunday email, asked for here now that the homepage sends people straight to their chart. Off until they tick it. */
+  const [wantsSundayEmail, setWantsSundayEmail] = useState(false);
+
+  /* The homepage's "Make your free chart" box passes the address along, so they don't type it twice. */
+  useEffect(() => {
+    try {
+      const fromHome = new URLSearchParams(window.location.search).get("email");
+      if (fromHome) setEmail((cur) => cur || fromHome.trim().slice(0, 254));
+    } catch { /* no address to carry over */ }
+  }, []);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   /**
@@ -447,6 +459,25 @@ export default function OnboardingPage() {
    * Everything below used to run inside handleBirthSubmit, before the chart
    * had been shown to anybody.
    */
+  /** Adds them to the Sunday email list. Never blocks or fails the account step. */
+  async function joinSundayEmail(addr: string) {
+    try {
+      if (!addr) {
+        const { data: { session } } = await supabase.auth.getSession();
+        addr = session?.user?.email || "";
+      }
+      if (!addr) return;
+      await fetch(apiUrl("/api/newsletter/subscribe"), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: addr, source: "signup", website: "", touch: firstTouch(),
+          first_name: name.trim() || undefined,
+          sun: chartData?.bigThree?.sun, moon: chartData?.bigThree?.moon, rising: chartData?.bigThree?.rising,
+        }),
+      });
+    } catch { /* the account matters more than the email list */ }
+  }
+
   async function handleAccountSubmit() {
     if (isSubmitting) return;
     if (!accountValid) {
@@ -524,11 +555,16 @@ export default function OnboardingPage() {
            */
           sessionStorage.setItem("chartResult", JSON.stringify(result));
           sessionStorage.setItem("pendingSave", "true");
+          trackLead("onboarding", "signup");
+          if (wantsSundayEmail) void joinSundayEmail(email.trim());
           setAwaitingConfirm(email.trim());
           setIsSubmitting(false);
           return;
         }
       }
+
+      if (!isReturningUser) trackLead("onboarding", "signup");
+      if (wantsSundayEmail && !hasAccount) void joinSundayEmail(existingUserId ? "" : email.trim());
 
       // If returning user already completed onboarding, skip straight to the app
       if (isReturningUser && userId) {
@@ -1443,6 +1479,30 @@ export default function OnboardingPage() {
                   </>
                 )}
 
+
+                {!hasAccount && (
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={wantsSundayEmail}
+                    onClick={() => setWantsSundayEmail(!wantsSundayEmail)}
+                    className="flex items-start gap-2 self-start py-2 min-h-[44px] text-left"
+                  >
+                    <span
+                      className={`mt-[1px] w-4 h-4 shrink-0 rounded border flex items-center justify-center transition-all ${
+                        wantsSundayEmail ? "border-terracotta" : "border-foreground/55"
+                      }`}
+                      style={{ backgroundColor: wantsSundayEmail ? TERRACOTTA : "transparent" }}
+                    >
+                      {wantsSundayEmail && (
+                        <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+                          <path d="M1 4L3.5 6.5L9 1" stroke={PAPER} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </span>
+                    <span className="text-[12px] text-secondary leading-snug">Email me the week ahead every Sunday.</span>
+                  </button>
+                )}
 
                 {error && (
                   <p id="account-error" role="alert" className="text-xs text-center font-semibold" style={{ color: "var(--danger-text)" }}>
