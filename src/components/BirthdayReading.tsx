@@ -66,64 +66,6 @@ function returnLine(r: Reading): string {
 
 interface Slide { key: string; render: () => React.ReactNode }
 
-/**
- * The "then and now" pair. Both boxes share one grid and every row has a fixed
- * height (title, moon, moon label, animal, animal label), so the two boxes stay
- * the same width and line up row by row whatever the labels say. `onCard` is
- * for the overview, which sits on the theme's card colour (white in the light
- * theme), so the text takes the card's own colours instead of night cream.
- */
-function MoonPair({ r, size, onCard = false }: { r: Reading; size: number; onCard?: boolean }) {
-  const head = onCard ? "var(--r-muted)" : creamSoft;
-  const label = onCard ? "var(--r-fg)" : cream;
-  const animal = Math.round(size * 0.85);
-  const labelBox = "w-full flex items-start justify-center text-[12.5px] leading-[1.3] px-1";
-  return (
-    <div className="grid gap-3 w-full" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)" }}>
-      {[
-        { head: "When you were born", moon: r.moons.born, animal: r.animals.born, art: r.animals.bornArt },
-        { head: "This birthday", moon: r.moons.birthday, animal: r.animals.birthday, art: r.animals.birthdayArt },
-      ].map((c) => (
-        <div
-          key={c.head}
-          className="min-w-0 flex flex-col items-center text-center rounded-2xl px-2 pt-3 pb-2"
-          style={{
-            background: onCard ? "var(--r-inset)" : "rgba(255,255,255,0.04)",
-            border: onCard ? "1px solid var(--r-border)" : "1px solid rgba(201,169,97,0.22)",
-          }}
-        >
-          <p className="w-full flex items-end justify-center text-[9.5px] leading-[1.35] tracking-[0.16em] uppercase font-bold px-1" style={{ fontFamily: "var(--font-ui)", color: head, height: "2.7em" }}>{c.head}</p>
-          <div className="flex items-center justify-center" style={{ height: size, marginTop: 10 }}>
-            {c.moon ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`/moons/${c.moon.image}.webp`}
-                alt=""
-                width={size}
-                height={size}
-                // The waning-crescent painting is lit on the right, the same side as
-                // the waxing one; a waning crescent is lit on the left. Mirror it
-                // here so "then" and "now" don't look like the same moon.
-                style={{ width: size, height: size, objectFit: "contain", transform: c.moon.image === "waning-crescent" ? "scaleX(-1)" : undefined }}
-              />
-            ) : (
-              <p className="text-[12px] leading-[1.35] px-2" style={{ color: head }}>Add a birth time to see this moon.</p>
-            )}
-          </div>
-          <p className={`${labelBox} mt-1.5`} style={{ fontFamily: "var(--font-greeting-line)", color: label, height: "2.6em" }}>
-            {c.moon ? c.moon.name[0].toUpperCase() + c.moon.name.slice(1) : ""}
-          </p>
-          <div className="flex items-center justify-center" style={{ height: animal, marginTop: 4 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={c.art} alt="" width={animal} height={animal} style={{ width: animal, height: animal, objectFit: "contain" }} />
-          </div>
-          <p className={`${labelBox} mt-1.5 whitespace-nowrap`} style={{ fontFamily: "var(--font-greeting-line)", color: label, height: "1.4em" }}>Year of the {c.animal}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 
 interface Extras {
   card: { name: string; meaning: string; advice: string; img: string | null } | null;
@@ -265,38 +207,6 @@ function OpenItem({ t, onOpen }: { t: Tile; onOpen: () => void }) {
   );
 }
 
-/** Then and now, open on the page: the two moons over the two animals. */
-function ThenNowOpen({ r, onOpen }: { r: Reading; onOpen: () => void }) {
-  const cols = [
-    { head: "When you were born", moon: r.moons.born, animal: r.animals.born, art: r.animals.bornArt },
-    { head: "This birthday", moon: r.moons.birthday, animal: r.animals.birthday, art: r.animals.birthdayArt },
-  ];
-  const line = { fontFamily: "var(--font-greeting-line)", color: "var(--r-fg)", opacity: 0.72 } as React.CSSProperties;
-  return (
-    <button type="button" onClick={onOpen} className="col-span-2 flex flex-col items-center text-center active:scale-[0.99] transition-transform">
-      <span className="text-[11.5px] lg:text-[13px] tracking-[0.06em]" style={line}>then and now</span>
-      <span className="grid w-full mt-3" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)" }}>
-        {cols.map((c) => (
-          <span key={c.head} className="flex flex-col items-center min-w-0">
-            <span className="text-[12px] lg:text-[15px] tracking-[0.1em] uppercase" style={{ fontFamily: "var(--font-greeting)", color: "var(--r-fg)" }}>{c.head}</span>
-            <span className="flex items-center justify-center h-[74px] lg:h-[96px] mt-3">
-              {c.moon
-                // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={`/moons/${c.moon.image}.webp`} alt="" className="w-[74px] h-[74px] lg:w-[96px] lg:h-[96px] object-contain" style={{ transform: c.moon.image === "waning-crescent" ? "scaleX(-1)" : undefined }} />
-                : <span className="text-[12px] px-2" style={line}>add a birth time to see this moon</span>}
-            </span>
-            <span className="mt-1.5 text-[12px] lg:text-[13px]" style={line}>{c.moon ? c.moon.name : ""}</span>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={c.art} alt="" className="mt-3 w-[60px] h-[60px] lg:w-[76px] lg:h-[76px] object-contain" />
-            <span className="mt-1.5 text-[12px] lg:text-[13px] whitespace-nowrap" style={line}>year of the {c.animal.toLowerCase()}</span>
-          </span>
-        ))}
-      </span>
-      <span className="block mt-3 text-[13px] lg:text-[14.5px] leading-snug max-w-[44ch]" style={{ color: "var(--r-fg)", opacity: 0.72 }}>{r.moons.short}</span>
-    </button>
-  );
-}
-
 /** The longer words for one card, over the overview. */
 function TileDetail({ t, onClose }: { t: Tile; onClose: () => void }) {
   useEffect(() => {
@@ -387,15 +297,9 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
       </ol>
     ) : undefined,
   });
-  const moonsTile: Tile = {
-    key: "moons", kicker: "Your birthday moon", title: "Then and now", line: r.moons.short, body: r.moons.line,
-    art: `/moons/${r.moons.birthday.image}.webp`, flip: r.moons.birthday.image === "waning-crescent",
-  };
-  const all = [...tiles, moonsTile, ...after];
+  const all = [...tiles, ...after];
   const shown = all.find((t) => t.key === open) ?? null;
 
-  const tail = after.filter((t) => t.key !== "animal");
-  const animalTile = after.find((t) => t.key === "animal");
   const hair = <div aria-hidden="true" className="mx-auto w-[120px] lg:w-[160px] h-px" style={{ background: "var(--r-accent)", opacity: 0.35 }} />;
 
   return (
@@ -424,21 +328,14 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
 
       <div className="mt-9 mb-9 lg:mt-11 lg:mb-12">{hair}</div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 grid-flow-row-dense gap-x-2 lg:gap-x-6 gap-y-10 lg:gap-y-14">
-        {tiles.map((t) => <OpenItem key={t.key} t={t} onOpen={() => setOpen(t.key)} />)}
-        {animalTile && <OpenItem t={animalTile} onOpen={() => setOpen(animalTile.key)} />}
-        <ThenNowOpen r={r} onOpen={() => setOpen("moons")} />
+      {/* Three to a row on a laptop, two on a phone; an odd last one sits centered. */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-2 lg:gap-x-8 gap-y-10 lg:gap-y-14">
+        {all.map((t, i) => (
+          <div key={t.key} className={all.length % 2 === 1 && i === all.length - 1 ? "col-span-2 lg:col-span-1" : ""}>
+            <OpenItem t={t} onOpen={() => setOpen(t.key)} />
+          </div>
+        ))}
       </div>
-
-      {tail.length > 0 && (
-        <div className={`grid grid-cols-2 ${tail.length >= 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"} gap-x-2 lg:gap-x-6 gap-y-10 lg:gap-y-14 mt-10 lg:mt-14`}>
-          {tail.map((t, i) => (
-            <div key={t.key} className={tail.length % 2 === 1 && i === tail.length - 1 ? "col-span-2 lg:col-span-1" : ""}>
-              <OpenItem t={t} onOpen={() => setOpen(t.key)} />
-            </div>
-          ))}
-        </div>
-      )}
 
       <div className="mt-12 mb-8 lg:mt-14">{hair}</div>
       <Question r={r} />
@@ -491,16 +388,6 @@ function Slides({ r, onDone, onClose }: { r: Reading; onDone: () => void; onClos
     if (feel) out.push({ key: "feel", render: () => bigSlide("The feel of the year", feel.title, feel.body, feel.art) });
     if (heart) out.push({ key: "heart", render: () => bigSlide("What your heart needs", heart.title, heart.body, heart.art) });
     if (planet) out.push({ key: "planet", render: () => bigSlide("The planet in charge", planet.name, planet.body, planet.art) });
-    out.push({
-      key: "moons",
-      render: () => (
-        <>
-          <Eyebrow>Then and now</Eyebrow>
-          <div className="mt-5 w-full max-w-[340px]"><MoonPair r={r} size={76} /></div>
-          <p className="text-[14px] leading-[1.6] mt-5 max-w-[32ch]" style={{ color: creamSoft }}>{r.moons.line}</p>
-        </>
-      ),
-    });
     out.push({
       key: "question",
       render: () => (
