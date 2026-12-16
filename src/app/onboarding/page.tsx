@@ -1271,11 +1271,16 @@ export default function OnboardingPage() {
 
                 {!existingUserId && (
                   <button
-                    // Was router.push("/welcome?mode=signin"), which discarded the
-                      // name, date, time and city they had already typed — none
-                      // of it is persisted — and landed them on a different
-                      // screen. The checkbox above does the same job in place.
-                      onClick={() => { setHasAccount(true); requestAnimationFrame(() => document.getElementById("signup-email")?.focus()); }}
+                    // Goes to the sign-in screen. This used to set hasAccount
+                    // and focus #signup-email "in place", but the email and
+                    // password fields moved to the account step (step 4) when
+                    // the chart started coming before the account. On this
+                    // screen there was nothing to focus, so the link looked
+                    // dead, and signing in from step 4 still needed a whole
+                    // chart built first. Someone who already has an account
+                    // has their chart saved, so nothing typed here is lost.
+                    type="button"
+                    onClick={() => router.push("/welcome?mode=signin")}
                     className="text-terracotta text-xs hover:opacity-80 transition-colors self-center pb-2"
                   >
                     Already have an account?{" "}
