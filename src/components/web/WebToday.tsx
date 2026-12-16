@@ -28,6 +28,7 @@ import { useTier } from "@/components/TierProvider";
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 import { computeNumerology } from "@/lib/numerology";
 import { greetingFor } from "@/lib/greeting";
+import { useDailyHoroscope } from "@/lib/useDailyHoroscope";
 import TrialNote from "@/components/TrialNote";
 import BirthdayBanner from "@/components/BirthdayBanner";
 
@@ -190,6 +191,15 @@ export default function WebToday() {
   const chart = useSavedChart();
   const journal = useJournalEntries();
 
+  // Same name rule and same horoscope as mobile Home: the account's chosen
+  // name (else the chart's), first name only, and the shared daily reading.
+  const firstName = chart.status === "loading" ? null : chart.firstName;
+  const { horoscope, status: horoscopeStatus, upgrading: horoscopeUpgrading } = useDailyHoroscope({
+    enabled: chart.status === "ready",
+    userId: chart.status === "loading" ? null : chart.userId,
+    userName: firstName,
+  });
+
   // Personal day from the saved chart's birth date (same calculation as the
   // Numerology page). null while loading or when there is no birth date.
   const personalDay = useMemo(() => {
@@ -315,6 +325,27 @@ export default function WebToday() {
           </div>
           <Link href="/almanac" style={{ position: "relative", flex: "0 0 auto", fontSize: 14, fontWeight: 700, padding: "11px 20px", borderRadius: 999, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#f3ecd8" }}>Full almanac →</Link>
         </div>
+
+        {/* your horoscope — the same reading mobile Home shows */}
+        {chart.status === "ready" && (
+          <section aria-label="Your horoscope" style={{ borderRadius: 22, border: "1px solid var(--hair)", background: "var(--card)", padding: "24px 30px", marginBottom: 22 }}>
+            <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 8px" }}>Your horoscope today</p>
+            {horoscope && horoscopeStatus === "done" ? (
+              <>
+                <p style={{ fontFamily: "var(--deco)", fontSize: 22, fontWeight: 500, color: "var(--fg)", margin: "0 0 8px" }}>{horoscope.headline}</p>
+                <p style={{ fontSize: 14.5, lineHeight: 1.65, color: "var(--fg2)", margin: 0, maxWidth: 820 }}>{horoscope.horoscope}</p>
+                {horoscope.vibes?.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 14 }}>
+                    {horoscope.vibes.map((v, i) => <span key={i} style={{ fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 600, padding: "5px 10px", borderRadius: 8, background: "var(--soft)", border: "1px solid var(--hair)", color: "var(--muted)" }}>{v}</span>)}
+                  </div>
+                )}
+                {horoscopeUpgrading && <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, color: "var(--faint)", margin: "10px 0 0" }}>Personalizing your reading…</p>}
+              </>
+            ) : (
+              <p style={{ fontSize: 14.5, color: "var(--muted)", margin: 0 }}>Reading today&apos;s sky for you…</p>
+            )}
+          </section>
+        )}
 
         {/* widget grid */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 18, paddingBottom: 10 }}>

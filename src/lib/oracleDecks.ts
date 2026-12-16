@@ -14,7 +14,9 @@ export type { OracleDeckInfo, OracleCard, BirdOracleCard };
 /** All available oracle decks in display order */
 export const ORACLE_DECKS: OracleDeckInfo[] = [
   STITCHED_ANIMAL_ORACLE,
-  // Bird oracle has extra fields (reversed, suit) but base shape is compatible
+  // Bird oracle has extra fields (suit, keywords). Its reversed meanings are
+  // carried through: the deck promises "both upright and reversed meanings",
+  // and dropping `reversed` here meant oracle draws could never reverse.
   {
     id: BIRD_ORACLE.id,
     name: BIRD_ORACLE.name,
@@ -22,12 +24,14 @@ export const ORACLE_DECKS: OracleDeckInfo[] = [
     cardCount: BIRD_ORACLE.cardCount,
     coverImage: BIRD_ORACLE.coverImage,
     backImage: BIRD_ORACLE.backImage,
+    hasReversals: true,
     cards: BIRD_ORACLE.cards.map(c => ({
       id: c.id,
       number: c.number,
       animal: c.animal,
       keyword: c.keyword,
       meaning: c.meaning,
+      reversed: c.reversed,
       image: c.image,
       media: c.media,
     })),
@@ -63,6 +67,13 @@ export function getDailyOracleCard(deckId: string, seed: number): OracleCard | n
   if (!deck) return null;
   const idx = ((seed * 7 + 13) % deck.cards.length + deck.cards.length) % deck.cards.length;
   return deck.cards[idx];
+}
+
+/** Whether a deck (tarot or oracle, by id) can be read reversed. */
+export function deckHasReversals(deckId: string): boolean {
+  const oracle = getOracleDeck(deckId);
+  if (!oracle) return true; // classic tarot
+  return !!oracle.hasReversals && oracle.cards.every((c) => !!c.reversed);
 }
 
 /** Default deck ID */

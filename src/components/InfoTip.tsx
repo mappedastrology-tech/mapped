@@ -6,8 +6,17 @@
  * never clipped by overflow-hidden ancestors.
  */
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { placeTip } from "@/lib/tipPosition";
+
+/**
+ * Room the bottom tab bar takes on phones (it is gone at lg+). A tip that
+ * flipped "above" but still ran under the bar was the original bug.
+ */
+function bottomInset(): number {
+  return window.innerWidth >= 1024 ? 0 : 88;
+}
 
 interface InfoTipProps {
   term: string;
@@ -18,23 +27,39 @@ export default function InfoTip({ term, explanation }: InfoTipProps) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLSpanElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
 
+  // Placed from the tip's MEASURED height, after it renders: the first pass
+  // puts it below the button, then this moves it above (or clamps it) when
+  // it would run off the bottom of the screen or under the tab bar.
   const reposition = useCallback(() => {
     if (!btnRef.current) return;
     const rect = btnRef.current.getBoundingClientRect();
-    const tipW = 280;
-    // Prefer below the button, horizontally centered on it
-    let left = rect.left + rect.width / 2 - tipW / 2;
-    // Clamp so it doesn't go off-screen
-    left = Math.max(8, Math.min(left, window.innerWidth - tipW - 8));
-    let top = rect.bottom + 6;
-    // If it would go off the bottom, show above
-    if (top + 160 > window.innerHeight) {
-      top = rect.top - 6; // will use transform to go upward
-    }
-    setPos({ top, left });
+    const tipH = tipRef.current?.offsetHeight ?? 120;
+    const p = placeTip(
+      { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width },
+      tipH,
+      { width: window.innerWidth, height: window.innerHeight },
+      { bottomInset: bottomInset() },
+    );
+    setPos({ top: p.top, left: p.left, width: p.width });
   }, []);
+
+  useLayoutEffect(() => {
+    if (open && pos && tipRef.current) {
+      // Second pass with the real height; only re-set if it moved, so this
+      // settles after one extra render.
+      const rect = btnRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const p = placeTip(
+        { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width },
+        tipRef.current.offsetHeight,
+        { width: window.innerWidth, height: window.innerHeight },
+        { bottomInset: bottomInset() },
+      );
+      if (Math.abs(p.top - pos.top) > 0.5 || Math.abs(p.left - pos.left) > 0.5) setPos({ top: p.top, left: p.left, width: p.width });
+    }
+  }, [open, pos]);
 
   useEffect(() => {
     if (!open) return;
@@ -96,7 +121,7 @@ export default function InfoTip({ term, explanation }: InfoTipProps) {
         createPortal(
           <div
             ref={tipRef}
-            style={{ position: "fixed", top: pos.top, left: pos.left, width: 280, zIndex: 9999 }}
+            style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.width, zIndex: 9999 }}
             className="rounded-xl bg-surface border border-foreground/20
                        shadow-xl shadow-ink/10 p-3.5"
           >

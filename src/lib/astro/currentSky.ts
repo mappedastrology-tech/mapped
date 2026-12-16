@@ -6,6 +6,7 @@
  */
 
 import * as Astronomy from "astronomy-engine";
+import { positionInSign } from "@/lib/astro/degrees";
 
 const SIGN_NAMES = [
   "Ari", "Tau", "Gem", "Can", "Leo", "Vir",
@@ -24,7 +25,7 @@ function lonToSign(longitude: number): { abbr: string; full: string; degree: num
   return {
     abbr: SIGN_NAMES[idx],
     full: SIGN_FULL[SIGN_NAMES[idx]],
-    degree: Math.round((norm % 30) * 100) / 100,
+    degree: positionInSign(norm),
   };
 }
 

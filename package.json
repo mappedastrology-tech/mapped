@@ -11,6 +11,8 @@
     "resonance:validate": "tsx scripts/resonance/validate.mts",
     "resonance:calibrate": "tsx scripts/resonance/calibrate.mts",
     "test": "npx tsx --test \"tests/*.test.ts\"",
+    "eval:dolly": "tsx scripts/dolly-eval/run.ts",
+    "e2e": "playwright test",
     "check": "npm run lint && npm run typecheck",
     "clean:dupes": "node scripts/clean-dupes.mjs",
     "predeploy": "npm run clean:dupes && npm run check",
@@ -48,6 +50,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.5.0",
     "@netlify/functions": "^6.0.0",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

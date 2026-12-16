@@ -8,6 +8,8 @@
  */
 
 import { useEffect, useState } from "react";
+import { useSavedLocation } from "@/lib/useSavedLocation";
+import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
 import { getTodaySky, getComingUp } from "@/lib/almanacData";
 import { getSabianSymbolForDate } from "@/lib/sabianSymbols";
 import { getGoodForToday, getHoldOffToday } from "@/lib/almanacData";
@@ -55,13 +57,18 @@ export interface LiveSky {
 
 export function useLiveSky(): LiveSky | null {
   const [sky, setSky] = useState<LiveSky | null>(null);
+  // Sunrise and sunset come from the account's saved location, the same
+  // source the mobile Almanac uses (DEFAULT_COORDS when none is saved).
+  const loc = useSavedLocation();
+  const lat = loc?.lat ?? null;
+  const lng = loc?.lng ?? null;
   useEffect(() => {
     let lastDay = "";
     const refresh = () => {
       const d = new Date();
       if (lastDay === d.toDateString()) return;
       try {
-        const s = getTodaySky(d);
+        const s = getTodaySky(d, lat != null && lng != null ? { lat, lng } : DEFAULT_COORDS);
         const sab = getSabianSymbolForDate(d);
         const good = getGoodForToday(d);
         const hold = getHoldOffToday(d);
@@ -101,7 +108,9 @@ export function useLiveSky(): LiveSky | null {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
+  // Runs again when the saved location arrives, so the sun times are redrawn
+  // for the right place (lastDay starts empty on each run).
+  }, [lat, lng]);
   return sky;
 }
 
