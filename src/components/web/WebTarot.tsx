@@ -323,7 +323,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
     <WebShell current="tarot" theme={theme} onToggleTheme={toggle} footerTagline="The cards are a mirror, not a map.">
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "52px 32px 20px" }}>
         <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 36px" }}>
-          <p style={{ fontFamily: "var(--script)", fontSize: 34, color: "var(--brass)", margin: "0 0 4px" }}>draw your day</p>
+          <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, color: "var(--brass)", margin: "0 0 4px" }}>draw your day</p>
           <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 54, lineHeight: 1.05, margin: "0 0 14px", color: "var(--fg)" }}>Tarot</h1>
           <p style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>{SPREADS[spread].desc}</p>
         </div>
@@ -337,7 +337,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
                 key={d.id}
                 onClick={() => select(spread, d.id)}
                 style={{
-                  fontFamily: "var(--wbody)", fontSize: 12.5, fontWeight: 600, padding: "9px 18px", borderRadius: 999, cursor: "pointer",
+                  fontFamily: "var(--wbody)", fontSize: 13.5, fontWeight: 600, padding: "9px 18px", borderRadius: 999, cursor: "pointer",
                   background: active ? "var(--brass)" : "rgba(255,255,255,0.06)",
                   color: active ? "var(--btn-ink)" : "var(--fg2)",
                   border: `1px solid ${active ? "var(--brass)" : "var(--hair)"}`,
@@ -363,7 +363,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
           <div style={{ position: "relative", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 26, flexWrap: "wrap" }}>
             {/* deck */}
             <div style={{ flex: "0 0 auto", textAlign: "center" }}>
-              <p style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", margin: "0 0 16px" }}>The deck · {remaining} left</p>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.2em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", margin: "0 0 16px" }}>The deck · {remaining} left</p>
               <div style={{ position: "relative", width: 170, height: 290, margin: "0 auto" }}>
                 {remaining > 0 ? (
                   <>
@@ -378,16 +378,16 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
                     />
                   </>
                 ) : (
-                  <div style={{ position: "absolute", inset: 0, borderRadius: 12, border: "1px dashed var(--hair)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 20, fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--faint)" }}>The deck is spent. Reshuffle to draw again.</div>
+                  <div style={{ position: "absolute", inset: 0, borderRadius: 12, border: "1px dashed var(--hair)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 20, fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>The deck is spent. Reshuffle to draw again.</div>
                 )}
               </div>
-              <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--muted)", margin: "16px auto 0", maxWidth: 170 }}>{drawn === slots.length ? "Reading complete" : "Click the deck or choose an empty space."}</p>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: "var(--muted)", margin: "16px auto 0", maxWidth: 170 }}>{drawn === slots.length ? "Reading complete" : "Click the deck or choose an empty space."}</p>
               {!unlimited && drawn === 1 && <button style={{ color: "#f3ecd8", marginTop: 14, textDecoration: "underline" }} onClick={() => show("You’ve drawn your card for today. Come back tomorrow or choose Mapped+ for unlimited pulls.")}>Draw more</button>}
-              {!daily && <button onClick={reshuffle} style={{ fontFamily: "var(--wbody)", fontSize: 12.5, fontWeight: 600, marginTop: 14, padding: "9px 18px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", color: "#f3ecd8" }}>Reshuffle</button>}
+              {!daily && <button onClick={reshuffle} style={{ fontFamily: "var(--wbody)", fontSize: 13.5, fontWeight: 600, marginTop: 14, padding: "9px 18px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", color: "#f3ecd8" }}>Reshuffle</button>}
             </div>
 
             {/* slots */}
-            <div style={{ flex: "1 1 560px", display: "grid", gridTemplateColumns: `repeat(${[3,1,3,4][spread]}, minmax(0, 190px))`, gap: 18, justifyContent: "center" }}>
+            <div aria-live="polite" style={{ flex: "1 1 560px", display: "grid", gridTemplateColumns: `repeat(${[3,1,3,4][spread]}, minmax(0, 190px))`, gap: 18, justifyContent: "center" }}>
               {slots.map((ci, idx) => {
                 const filled = ci != null;
                 const card = filled ? cards[ci as number] : null;
@@ -411,7 +411,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
                     {filled && (
                       <>
                         <p style={{ fontFamily: "var(--deco)", fontSize: 17, fontWeight: 600, color: "#f3ecd8", margin: "12px 0 2px" }}>{card!.name}</p>
-                        <p style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--brass)", margin: 0 }}>{card!.keyword}</p>
+                        <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--brass)", margin: 0 }}>{card!.keyword}</p>
                       </>
                     )}
                   </div>
@@ -424,7 +424,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
         {/* reading */}
         {reading.length > 0 && (
           <div className="mp-reveal" style={{ marginTop: 22, borderRadius: 20, padding: "28px 30px 30px", background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 6px 22px var(--shadow)" }}>
-            <p style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 16px" }}>Your reading</p>
+            <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 16px" }}>Your reading</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {reading.map((r) => (
                 <div key={r.label} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
@@ -436,7 +436,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
                 </div>
               ))}
             </div>
-            <p style={{ fontSize: 12, lineHeight: 1.5, color: "var(--muted)", margin: "20px 0 0", textAlign: "center" }}>{TAROT_REFLECTION_NOTE}</p>
+            <p style={{ fontSize: 13, lineHeight: 1.5, color: "var(--muted)", margin: "20px 0 0", textAlign: "center" }}>{TAROT_REFLECTION_NOTE}</p>
           </div>
         )}
 
@@ -451,7 +451,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
               <button key={sp.title} onClick={() => { select(i, deckId); window.scrollTo(0, 0); }} style={{ color: "var(--fg)", textAlign: "left", cursor: "pointer", borderRadius: 18, padding: 24, background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 16px var(--shadow)" }}>
                 <span style={{ fontSize: 24 }}>{sp.glyph}</span>
                 <h3 style={{ fontFamily: "var(--deco)", fontSize: 22, fontWeight: 500, margin: "12px 0 6px", color: "var(--fg)" }}>{sp.title}</h3>
-                <p style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--muted)", margin: 0, textWrap: "pretty" }}>{sp.desc}</p>
+                <p style={{ fontSize: 14.5, lineHeight: 1.55, color: "var(--muted)", margin: 0, textWrap: "pretty" }}>{sp.desc}</p>
               </button>
             ))}
           </div>

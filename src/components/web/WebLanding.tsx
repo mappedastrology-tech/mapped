@@ -203,6 +203,21 @@ export default function WebLanding() {
     } catch { /* ignore */ }
   }, []);
   const save = (o: WidgetKey[]) => { try { localStorage.setItem("mapped:web-dash", JSON.stringify(o)); } catch { /* ignore */ } };
+  // Keyboard and single-click way to rearrange, beside dragging: the ⠿ handle
+  // is a button. Arrow keys move a card one place; a click moves it one place
+  // later (from the last place it wraps to the first).
+  const moveBy = (key: WidgetKey, delta: number, wrap = false) => {
+    setOrder((prev) => {
+      const from = prev.indexOf(key);
+      let to = from + delta;
+      if (wrap) to = (to + prev.length) % prev.length;
+      if (from === -1 || to < 0 || to >= prev.length || to === from) return prev;
+      const next = prev.slice();
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      save(next);
+      return next;
+    });
+  };
   const reorderTo = (target: WidgetKey) => {
     setOrder((prev) => {
       if (!dragKey || dragKey === target) return prev;
@@ -220,7 +235,8 @@ export default function WebLanding() {
   const pStars = useMemo(() => panelStars(77712), []);
   const cStars = useMemo(() => panelStars(31413), []);
 
-  const eyebrow: React.CSSProperties = { fontFamily: "var(--script)", color: "var(--brass)", margin: "0 0 4px" };
+  // Was Le Jour Script, which the type system keeps for a person's name.
+  const eyebrow: React.CSSProperties = { fontFamily: "var(--deco)", fontStyle: "italic", color: "var(--brass)", margin: "0 0 4px" };
   const sectionH2: React.CSSProperties = { fontFamily: "var(--deco)", fontWeight: 400, lineHeight: 1.08, color: "var(--fg)", margin: 0 };
 
   return (
@@ -228,7 +244,7 @@ export default function WebLanding() {
       {/* ===== HERO ===== */}
       <section style={{ maxWidth: 1240, margin: "0 auto", padding: "74px 32px 40px", display: "grid", gridTemplateColumns: "1.05fr 0.95fr", gap: 40, alignItems: "center" }}>
         <div>
-          <p style={{ ...eyebrow, fontSize: 38, lineHeight: 1, marginBottom: 6 }}>skeptic or witch, both welcome</p>
+          <p style={{ ...eyebrow, fontSize: 28, lineHeight: 1.1, marginBottom: 8 }}>skeptic or witch, both welcome</p>
           <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 72, lineHeight: 1.02, letterSpacing: "-0.01em", margin: "0 0 22px", color: "var(--fg)", textWrap: "balance" }}>
             Your chart called.<br /><span style={{ fontStyle: "italic" }}>It has notes.</span>
           </h1>
@@ -244,7 +260,7 @@ export default function WebLanding() {
               the app costs to try instead, which is true and is the thing
               somebody standing here actually wants to know. */}
           <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 26 }}>
-            <span style={{ fontSize: 13, color: "var(--muted)" }}>
+            <span style={{ fontSize: 14, color: "var(--muted)" }}>
               Free to start, no card. {TRIAL_DAYS} days of {TIERS.mid.name} included.
             </span>
           </div>
@@ -260,9 +276,9 @@ export default function WebLanding() {
           {/* Tonight's real Moon, computed in the browser (useTonightMoon). */}
           {moon && (
             <div style={{ position: "absolute", left: 0, bottom: 24, padding: "16px 20px", borderRadius: 18, background: "color-mix(in srgb, var(--card) 88%, transparent)", backdropFilter: "blur(8px)", border: "1px solid var(--hair)", boxShadow: "0 10px 30px var(--shadow)", maxWidth: 230 }}>
-              <p style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 5px" }}>Tonight</p>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 5px" }}>Tonight</p>
               <p style={{ fontFamily: "var(--deco)", fontSize: 19, fontWeight: 500, margin: "0 0 4px", color: "var(--fg)" }}>{moon.label} · {moon.illumination}%</p>
-              <p style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, lineHeight: 1.5, color: "var(--muted)", margin: 0 }}>Moon in {moon.sign}.</p>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, lineHeight: 1.5, color: "var(--muted)", margin: 0 }}>Moon in {moon.sign}.</p>
             </div>
           )}
         </div>
@@ -280,7 +296,7 @@ export default function WebLanding() {
       {/* ===== FEATURES ===== */}
       <section id="features" style={{ maxWidth: 1240, margin: "0 auto", padding: "88px 32px 20px", scrollMarginTop: 90 }}>
         <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 60px" }}>
-          <p style={{ ...eyebrow, fontSize: 30 }}>everything, in one sky</p>
+          <p style={{ ...eyebrow, fontSize: 24 }}>everything, in one sky</p>
           <h2 style={{ ...sectionH2, fontSize: 44, marginBottom: 16 }}>Six ways to read your days</h2>
           <p style={{ fontSize: 16.5, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>Each tool stands on its own — together they become a practice you&rsquo;ll actually keep.</p>
         </div>
@@ -289,12 +305,12 @@ export default function WebLanding() {
             <Link key={f.title} href={signedOutHref(f.href)} className="mp-card-lift" style={{ display: "block", borderRadius: 22, overflow: "hidden", background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 20px var(--shadow)", color: "inherit" }}>
               <div style={{ position: "relative", height: 186, overflow: "hidden", background: "radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--brass) 9%, transparent), transparent 70%)" }}>
                 {f.render()}
-                <span className="mp-night" style={{ position: "absolute", top: 14, left: 14, fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", padding: "6px 11px", borderRadius: 999, background: "rgba(16,13,10,0.5)", backdropFilter: "blur(6px)" }}>{f.tag}</span>
+                <span className="mp-night" style={{ position: "absolute", top: 14, left: 14, fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", padding: "6px 11px", borderRadius: 999, background: "rgba(16,13,10,0.82)", backdropFilter: "blur(6px)" }}>{f.tag}</span>
               </div>
               <div style={{ padding: "22px 22px 24px" }}>
                 <h3 style={{ fontFamily: "var(--deco)", fontSize: 24, fontWeight: 500, margin: "0 0 8px", color: "var(--fg)" }}>{f.title}</h3>
                 <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--muted)", margin: "0 0 14px", textWrap: "pretty" }}>{f.desc}</p>
-                <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--brass)" }}>{f.cta} →</span>
+                <span style={{ fontSize: 14.5, fontWeight: 700, color: "var(--brass)" }}>{f.cta} →</span>
               </div>
             </Link>
           ))}
@@ -309,17 +325,17 @@ export default function WebLanding() {
           </div>
           <div style={{ position: "relative", padding: "44px 48px 22px", display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24, flexWrap: "wrap" }}>
             <div style={{ maxWidth: 520 }}>
-              <p style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.2em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", margin: "0 0 10px" }}>Your dashboard, your way</p>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: "0.2em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", margin: "0 0 10px" }}>Your dashboard, your way</p>
               <h2 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 40, lineHeight: 1.08, margin: "0 0 12px", color: "#f3ecd8" }}>Drag to build your daily view</h2>
               <p style={{ fontSize: 15.5, lineHeight: 1.6, color: "rgba(240,231,208,0.82)", margin: 0 }}>Grab any card and drop it where it belongs. Mapped remembers the order you like — the sky the way <em>you</em> read it.</p>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <Link href={signedOutHref("/home")} style={{ fontSize: 13, fontWeight: 700, padding: "9px 18px", borderRadius: 999, background: "var(--brass)", color: "var(--btn-ink)" }}>Open your Today page →</Link>
-              <span style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "rgba(240,231,208,0.6)", display: "flex", alignItems: "center", gap: 8 }}>
+              <Link href={signedOutHref("/home")} style={{ fontSize: 14, fontWeight: 700, padding: "9px 18px", borderRadius: 999, background: "var(--brass)", color: "var(--btn-ink)" }}>Open your Today page →</Link>
+              <span style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "rgba(240,231,208,0.72)", display: "flex", alignItems: "center", gap: 8 }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01" /></svg>
                 drag to reorder
               </span>
-              <button onClick={resetDash} style={{ fontFamily: "var(--wbody)", fontSize: 12.5, fontWeight: 600, padding: "8px 16px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#f3ecd8" }}>Reset</button>
+              <button onClick={resetDash} style={{ fontFamily: "var(--wbody)", fontSize: 13.5, fontWeight: 600, padding: "8px 16px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#f3ecd8" }}>Reset</button>
             </div>
           </div>
           <div style={{ position: "relative", padding: "14px 40px 48px" }}>
@@ -342,12 +358,21 @@ export default function WebLanding() {
                     <div style={{ display: "flex", alignItems: "center", gap: 11, marginBottom: 12 }}>
                       <span style={{ width: 38, height: 38, flex: "0 0 auto", borderRadius: 11, background: "color-mix(in srgb, var(--brass) 16%, transparent)", border: "1px solid var(--hair)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--brass)", fontSize: 18 }}>{w.glyph}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ fontFamily: "var(--font-ui)", fontSize: 9.5, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 2px" }}>{w.tag}</p>
+                        <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 2px" }}>{w.tag}</p>
                         <p style={{ fontFamily: "var(--deco)", fontSize: 17, fontWeight: 600, color: "var(--fg)", margin: 0, lineHeight: 1.1 }}>{w.title}</p>
                       </div>
-                      <span style={{ color: "var(--faint)", fontSize: 15, lineHeight: 1 }}>⠿</span>
+                      <button
+                    type="button"
+                    aria-label={`Move ${w.title}. Arrow keys move it; a click moves it one place later.`}
+                    onClick={() => moveBy(key, 1, true)}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); moveBy(key, -1); }
+                      else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); moveBy(key, 1); }
+                    }}
+                    style={{ color: "var(--faint)", fontSize: 15, lineHeight: 1, background: "none", border: "none", padding: 4, margin: -4, cursor: "pointer", fontFamily: "inherit" }}
+                  >⠿</button>
                     </div>
-                    <p style={{ fontSize: 13, lineHeight: 1.55, color: "var(--fg2)", margin: 0, textWrap: "pretty" }}>{w.body}</p>
+                    <p style={{ fontSize: 14, lineHeight: 1.55, color: "var(--fg2)", margin: 0, textWrap: "pretty" }}>{w.body}</p>
                   </div>
                 );
               })}
@@ -388,8 +413,8 @@ export default function WebLanding() {
                 <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
                   <span style={{ width: 38, height: 38, borderRadius: "50%", background: "color-mix(in srgb, var(--brass) 18%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--deco)", fontWeight: 600, color: "var(--brass)" }}>{q.initial}</span>
                   <div>
-                    <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--fg)", margin: 0 }}>{q.name}</p>
-                    <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--muted)", margin: 0 }}>{q.role}</p>
+                    <p style={{ fontSize: 14.5, fontWeight: 700, color: "var(--fg)", margin: 0 }}>{q.name}</p>
+                    <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: "var(--muted)", margin: 0 }}>{q.role}</p>
                   </div>
                 </div>
               </div>
@@ -402,7 +427,7 @@ export default function WebLanding() {
       {/* ===== PRICING ===== */}
       <section style={{ maxWidth: 1000, margin: "0 auto", padding: "96px 32px" }}>
         <div style={{ textAlign: "center", marginBottom: 52 }}>
-          <p style={{ ...eyebrow, fontSize: 30 }}>start free, stay for the depth</p>
+          <p style={{ ...eyebrow, fontSize: 24 }}>start free, stay for the depth</p>
           <h2 style={{ ...sectionH2, fontSize: 44, marginBottom: 12 }}>Simple, honest pricing</h2>
           <p style={{ fontSize: 16, color: "var(--fg2)", margin: 0 }}>Free forever for the daily basics. Go deeper whenever you&rsquo;re ready.</p>
         </div>
@@ -414,8 +439,8 @@ export default function WebLanding() {
               border: p.featured ? "1.5px solid var(--brass)" : "1px solid var(--hair)",
               boxShadow: p.featured ? "0 16px 44px color-mix(in srgb, var(--brass) 22%, var(--shadow))" : "0 6px 24px var(--shadow)",
             }}>
-              {p.featured && <span style={{ position: "absolute", top: 20, right: 20, fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, padding: "6px 12px", borderRadius: 999, background: "var(--brass)", color: "var(--btn-ink)" }}>Recommended</span>}
-              <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 12px" }}>{p.name}</p>
+              {p.featured && <span style={{ position: "absolute", top: 20, right: 20, fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, padding: "6px 12px", borderRadius: 999, background: "var(--brass)", color: "var(--btn-ink)" }}>Recommended</span>}
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 12px" }}>{p.name}</p>
               <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 6 }}>
                 <span style={{ fontFamily: "var(--deco)", fontSize: 52, fontWeight: 500, color: "var(--fg)", lineHeight: 1 }}>{p.price}</span>
                 <span style={{ fontSize: 15, color: "var(--muted)" }}>{p.per}</span>
@@ -423,7 +448,7 @@ export default function WebLanding() {
               {/* Annual exists and is a quarter cheaper; a pricing table that
                   shows only the dearer way to pay is not honest pricing. */}
               {p.year && (
-                <p style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--muted)", margin: "0 0 8px" }}>{p.year}</p>
+                <p style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--muted)", margin: "0 0 8px" }}>{p.year}</p>
               )}
               <p style={{ fontSize: 14, color: "var(--fg2)", margin: "0 0 22px" }}>{p.tagline}</p>
               <div style={{ display: "flex", flexDirection: "column", gap: 11, marginBottom: 26 }}>
@@ -449,7 +474,7 @@ export default function WebLanding() {
           reviewer looks for, and the trial was named nowhere on this page at
           all — so the "Start free" under a paid plan read as a free plan.
         */}
-        <p style={{ maxWidth: 680, margin: "28px auto 0", textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 12.5, lineHeight: 1.6, color: "var(--muted)" }}>
+        <p style={{ maxWidth: 680, margin: "28px auto 0", textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 13.5, lineHeight: 1.6, color: "var(--muted)" }}>
           Every new account opens with {TRIAL_DAYS} days of {TIERS.mid.name}, no card needed.{" "}
           You’ll move to Free unless you subscribe. Paid plans{" "}
           renew at the price shown until you cancel, and you keep access to the end of the period
