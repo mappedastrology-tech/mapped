@@ -97,3 +97,11 @@ test("Your chart is in the laptop top menu, as Chart is a phone tab", () => {
   assert.match(code(`${WEB}/WebShell.tsx`), /\{ label: "Your chart", href: "\/you", key: "chart" \}/);
   assert.match(code(`${WEB}/WebChart.tsx`), /current="chart"/);
 });
+
+test("light mode on the laptop shows the app's light background graphic", () => {
+  // The app lays parchment-bg.webp over the whole page in light mode
+  // (cover, from the top). The laptop tiled it small and faded it out.
+  assert.match(read("src/app/globals.css"), /\[data-theme="light"\] body \{\s*background-image: url\('\/backgrounds\/parchment-bg\.webp'\);\s*background-size: cover;/);
+  assert.match(read("src/app/globals.css"), /\.mp-web\[data-theme="day"\] \{[^}]*--felt:url\('\/backgrounds\/parchment-bg\.webp'\)/);
+  assert.match(code(`${WEB}/WebShell.tsx`), /theme === "day" \? \([\s\S]*?backgroundSize: "cover", backgroundPosition: "center top"/);
+});

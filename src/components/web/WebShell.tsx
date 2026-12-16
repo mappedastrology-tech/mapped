@@ -171,13 +171,26 @@ export default function WebShell({
         minHeight: "100vh", position: "relative", overflowX: "hidden",
       }}
     >
-      {/* texture + starfield */}
-      <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "340px", opacity: "var(--felt-op)", mixBlendMode: "soft-light" }} />
-      <div aria-hidden="true" style={{ position: "absolute", inset: "0 0 auto 0", height: 1200, zIndex: 0, pointerEvents: "none", overflow: "hidden" }}>
-        {stars.map((st, i) => (
-          <span key={i} style={{ position: "absolute", borderRadius: "50%", background: "var(--brass-hi)", ...st }} />
-        ))}
-      </div>
+      {/* Background.
+          Day is the app's own light-mode graphic, the painted parchment with
+          the gold sunburst, planets and moon, laid exactly as the app lays it
+          on the page body (globals.css, [data-theme="light"] body): one image
+          covering the window from the top, fixed while the page scrolls. It
+          used to be the same file tiled at 340px, half-faded and blended in
+          as a texture, so none of the drawing showed.
+          Night keeps the dark felt texture and the starfield. */}
+      {theme === "day" ? (
+        <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" }} />
+      ) : (
+        <>
+          <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "340px", opacity: "var(--felt-op)", mixBlendMode: "soft-light" }} />
+          <div aria-hidden="true" style={{ position: "absolute", inset: "0 0 auto 0", height: 1200, zIndex: 0, pointerEvents: "none", overflow: "hidden" }}>
+            {stars.map((st, i) => (
+              <span key={i} style={{ position: "absolute", borderRadius: "50%", background: "var(--brass-hi)", ...st }} />
+            ))}
+          </div>
+        </>
+      )}
 
       {/* Keep account actions visible when a desktop window narrows after load. */}
       <style>{`
