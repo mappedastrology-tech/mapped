@@ -76,6 +76,35 @@ export const PLANET_IN_CHARGE: Record<string, string> = {
   Saturn: "Saturn is the planet of structure and slow, steady work. It runs your year, so the year rewards finishing what you start.",
 };
 
+/** The planet in charge in one short line, for the overview's picture cards. */
+export const PLANET_LINE: Record<string, string> = {
+  Sun: "A year for being more fully yourself.",
+  Moon: "A year for looking after your needs and your people.",
+  Mercury: "A year for conversations, writing and new skills.",
+  Venus: "A year for love, pleasure and making things lovely.",
+  Mars: "A year for taking action and going after what you want.",
+  Jupiter: "A year for saying yes and widening your world.",
+  Saturn: "A year that rewards finishing what you start.",
+};
+
+/** How your animal meets this year's animal, in one short line. */
+const ANIMAL_LINE: Record<string, string> = {
+  own: "It's your own animal's year, a year to take extra care.",
+  clash: "A clash year, so stay flexible.",
+  triangle: "A friendly year for you.",
+  harmony: "A helpful year for you.",
+  harm: "A year to be patient with small mix-ups.",
+  break: "A year to double-check your plans.",
+  punishment: "A year to go easy on commitments.",
+  neutral: "A year that's neither helpful nor hard for you.",
+};
+
+/** The first sentence of a short paragraph. */
+export function firstSentence(s: string): string {
+  const m = s.match(/^.*?[.!?](?=\s|$)/);
+  return m ? m[0] : s;
+}
+
 /** Where the year's planet shows up, by the profected house. */
 export const YEAR_AREA: Record<number, string> = {
   1: "in how you look after yourself and how you come across",
@@ -190,18 +219,21 @@ export interface BirthdayReading {
   /** The birthday this reading is for, "YYYY-MM-DD". */
   birthday: string;
   returnInstant: Date | null;
-  feel: (Titled & { art: string }) | null;
-  heart: (Titled & { art: string }) | null;
-  planet: { name: string; body: string; art: string | null } | null;
-  moons: { born: MoonLook | null; birthday: MoonLook; line: string };
+  /** Each part's `line` is its one short sentence for the overview's picture cards; `body` is the longer text behind a tap. */
+  feel: (Titled & { art: string; line: string }) | null;
+  heart: (Titled & { art: string; line: string }) | null;
+  planet: { name: string; body: string; line: string; art: string | null } | null;
+  moons: { born: MoonLook | null; birthday: MoonLook; line: string; short: string };
   animals: { born: ZodiacAnimal; bornArt: string; birthday: ZodiacAnimal; birthdayArt: string };
-  comingUp: { title: string; body: string; art: string } | null;
+  comingUp: { title: string; body: string; line: string; art: string } | null;
   /** Numerology personal year for the year that starts on this birthday. */
-  personalYear: { number: number; title: string; body: string };
+  personalYear: { number: number; title: string; body: string; line: string };
   /** Major Arcana number (0-21) of the tarot year card. */
   yearCard: number;
   /** How the birth animal meets this birthday's animal, most important first. */
   animalRelations: YearRelation[];
+  /** The first relation in one short line. */
+  animalLine: string;
   /**
    * The year that just ended, birthday to birthday, for the look back. `lord`
    * is last year's planet in charge (null without a birth time). Dates are
@@ -311,9 +343,9 @@ export function buildBirthdayReading(
       if (knownTime) {
         if (sr.returnUtc) returnInstant = new Date(sr.returnUtc);
         const rising = sr.ascendant?.sign as SignKey | undefined;
-        if (rising && YEAR_FEEL[rising]) feel = { ...YEAR_FEEL[rising], art: signArt(rising) };
+        if (rising && YEAR_FEEL[rising]) feel = { ...YEAR_FEEL[rising], art: signArt(rising), line: firstSentence(YEAR_FEEL[rising].body) };
         const srMoon = sr.bigThree?.moon as SignKey | undefined;
-        if (srMoon && HEART_NEEDS[srMoon]) heart = { ...HEART_NEEDS[srMoon], art: "/moons/full-moon.webp" };
+        if (srMoon && HEART_NEEDS[srMoon]) heart = { ...HEART_NEEDS[srMoon], art: "/moons/full-moon.webp", line: firstSentence(HEART_NEEDS[srMoon].body) };
       }
     } catch { /* leave the solar return parts out */ }
   }
@@ -333,6 +365,7 @@ export function buildBirthdayReading(
         planet = {
           name: lord.lordPlanet,
           art: PLANET_ART[lord.lordPlanet] ?? null,
+          line: PLANET_LINE[lord.lordPlanet] ?? "",
           body: `${PLANET_IN_CHARGE[lord.lordPlanet]}${area ? ` It shows up most ${area}.` : ""}`,
         };
       }
@@ -394,6 +427,7 @@ export function buildBirthdayReading(
       comingUp = {
         title: "Saturn comes back",
         art: PLANET_ART.Saturn,
+        line: thisYear ? `This year, in ${monthYear(saturn)}.` : `In ${monthYear(saturn)}, when you are ${ageOn(row.birth_date, saturn)}.`,
         body: `Saturn, the planet of structure, comes back to where it was when you were born about every twenty-nine years. ${thisYear ? `Yours is this year, in ${monthYear(saturn)}.` : `Yours comes in ${monthYear(saturn)}, when you are ${ageOn(row.birth_date, saturn)}.`} Many people use it as a time to take stock of how their life is built.`,
       };
     } else if (jupiter) {
@@ -401,6 +435,7 @@ export function buildBirthdayReading(
       comingUp = {
         title: "Jupiter comes back",
         art: PLANET_ART.Jupiter,
+        line: thisYear ? `This year, in ${monthYear(jupiter)}.` : `In ${monthYear(jupiter)}, when you are ${ageOn(row.birth_date, jupiter)}.`,
         body: `Jupiter, the planet of growth, comes back to where it was when you were born about every twelve years. ${thisYear ? `Yours is this year, in ${monthYear(jupiter)}.` : `Your next one comes in ${monthYear(jupiter)}, when you are ${ageOn(row.birth_date, jupiter)}.`}`,
       };
     }
@@ -414,19 +449,20 @@ export function buildBirthdayReading(
     feel,
     heart,
     planet,
-    moons: { born, birthday: atBirthday, line },
+    moons: { born, birthday: atBirthday, line, short: `This birthday's moon is ${atBirthday.meaning}.` },
     animals: { born: bornAnimal, bornArt: ZODIAC_ART[bornAnimal], birthday: nowAnimal, birthdayArt: ZODIAC_ART[nowAnimal] },
     comingUp,
     personalYear: (() => {
       const [, bm, bd] = row.birth_date.split("-").map(Number);
       const n = personalYearFor(bm, bd, b.y);
-      return { number: n, ...PERSONAL_YEAR_PLAIN[n] };
+      return { number: n, ...PERSONAL_YEAR_PLAIN[n], line: firstSentence(PERSONAL_YEAR_PLAIN[n].body) };
     })(),
     yearCard: (() => {
       const [, bm, bd] = row.birth_date.split("-").map(Number);
       return tarotYearCardNumber(bm, bd, b.y);
     })(),
     animalRelations: relationsToYear(bornAnimal, nowAnimal),
+    animalLine: ANIMAL_LINE[relationsToYear(bornAnimal, nowAnimal)[0].kind],
     lastYear: { from: `${prev.y}-${pad(prev.m)}-${pad(prev.d)}`, to: birthday, lord: lastLord },
     question: BIRTHDAY_QUESTION,
   };

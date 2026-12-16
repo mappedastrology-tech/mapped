@@ -123,37 +123,9 @@ function MoonPair({ r, size, onCard = false }: { r: Reading; size: number; onCar
   );
 }
 
-/**
- * One card of the overview. On a phone the picture sits at the right of the
- * text. On a laptop a `wide` card puts the picture on the left, and a narrow
- * one (two to a row) puts it on top.
- */
-function Section({ kicker, title, body, img, wide = false, tall = false, center = false, numeral, children }: { kicker: string; title: string; body: string; img?: string | null; wide?: boolean; tall?: boolean; center?: boolean; numeral?: string; children?: React.ReactNode }) {
-  return (
-    <section
-      className={`rounded-2xl px-5 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6 flex flex-row-reverse items-start gap-4 ${wide ? "lg:flex-row lg:items-center lg:gap-6" : "lg:flex-col lg:gap-3"}`}
-      style={{ backgroundColor: "var(--r-card)", border: "1px solid var(--r-border)" }}
-    >
-      {numeral && (
-        <p aria-hidden="true" className={`shrink-0 leading-none text-[64px] lg:text-[112px] ${center ? "lg:self-center" : ""}`} style={{ fontFamily: "var(--font-serif)", color: "var(--r-accent)", fontWeight: 400 }}>{numeral}</p>
-      )}
-      {img && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={img} alt="" className={`shrink-0 object-contain ${center ? "lg:self-center" : ""} ${tall ? "w-[60px] h-[104px] lg:w-[88px] lg:h-[152px] rounded-md" : `w-[56px] h-[56px] ${wide ? "lg:w-[108px] lg:h-[108px]" : "lg:w-[88px] lg:h-[88px]"}`}`} />
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--r-muted)" }}>{kicker}</p>
-        <h3 className="text-[24px] lg:text-[30px] leading-[1.1] mt-1" style={{ fontFamily: "var(--font-serif)", color: "var(--r-fg)", fontWeight: 400 }}>{title}</h3>
-        <p className="text-[14px] lg:text-[14.5px] leading-relaxed mt-2" style={{ color: "var(--r-muted)" }}>{body}</p>
-        {children}
-      </div>
-    </section>
-  );
-}
-
 
 interface Extras {
-  card: { name: string; meaning: string; img: string | null } | null;
+  card: { name: string; meaning: string; advice: string; img: string | null } | null;
   ritual: { title: string; duration: string; tools: string[]; steps: string[]; art: string } | null;
   look: { count: number; near: { date: string; text: string } | null } | null;
 }
@@ -175,8 +147,8 @@ function useExtras(r: Reading): Extras {
   const [extras, setExtras] = useState<Extras>({ card: null, ritual: null, look: null });
   useEffect(() => {
     let alive = true;
-    Promise.all([import("@/lib/tarot"), import("@/lib/ritualCatalog"), import("@/lib/journal")])
-      .then(([tarot, rituals, journal]) => {
+    Promise.all([import("@/lib/tarot"), import("@/lib/ritualCatalog"), import("@/lib/journal"), import("@/lib/tarotMeanings")])
+      .then(([tarot, rituals, journal, meanings]) => {
         if (!alive) return;
         const c = tarot.getCardById(`major-${r.yearCard}`);
         const rit = rituals.ALL_RITUALS.find((x) => x.id === LOOK_BACK_RITUAL);
@@ -194,7 +166,7 @@ function useExtras(r: Reading): Extras {
           look = { count: year.length, near: near ? { date: near.date, text } : null };
         } catch { look = null; }
         setExtras({
-          card: c ? { name: c.name, meaning: c.uprightMeaning, img: tarot.getCardImagePath(c.id) } : null,
+          card: c ? { name: c.name, meaning: c.uprightMeaning, advice: meanings.tarotMeanings[c.id]?.advice ?? "", img: tarot.getCardImagePath(c.id) } : null,
           ritual: rit ? { title: rit.title, duration: rit.duration ?? "", tools: rit.toolsNeeded ?? [], steps: rit.steps ?? [], art: `/rituals/${rit.id}.webp` } : null,
           look,
         });
@@ -216,173 +188,227 @@ function lookBackBody(r: Reading, look: Extras["look"]): string {
   return parts.join(" ");
 }
 
-/** The night panel's middle on a laptop: the year's main symbols in one list. */
-function YearAtAGlance({ r, card }: { r: Reading; card: string | null }) {
-  const rows: { label: string; value: string; art?: string | null; numeral?: string }[] = [];
-  if (r.planet) rows.push({ label: "Planet in charge", value: r.planet.name, art: r.planet.art });
-  rows.push({ label: "Number for the year", value: r.personalYear.title.replace(/^A year for /, ""), numeral: String(r.personalYear.number) });
-  if (card) rows.push({ label: "Tarot card", value: card, art: `/tarot/classic/major-${r.yearCard}.webp` });
-  rows.push({ label: "Chinese year", value: `Year of the ${r.animals.birthday}`, art: r.animals.birthdayArt });
-  rows.push({ label: "This birthday's moon", value: r.moons.birthday.name[0].toUpperCase() + r.moons.birthday.name.slice(1), art: `/moons/${r.moons.birthday.image}.webp` });
-  return (
-    <div className="relative hidden lg:block mt-8">
-      <Eyebrow>Your year at a glance</Eyebrow>
-      <ul className="mt-3">
-        {rows.map((row) => (
-          <li key={row.label} className="flex items-center gap-3 py-2.5" style={{ borderTop: "1px solid rgba(201,169,97,0.22)" }}>
-            <span className="w-9 h-9 shrink-0 flex items-center justify-center">
-              {row.art
-                // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={row.art} alt="" width={36} height={36} style={{ width: 36, height: 36, objectFit: "contain", transform: row.art.includes("waning-crescent") ? "scaleX(-1)" : undefined }} />
-                : <span className="text-[28px] leading-none" style={{ fontFamily: "var(--font-serif)", color: brass }}>{row.numeral}</span>}
-            </span>
-            <span className="min-w-0 flex-1 text-[12px] tracking-[0.08em] uppercase font-semibold" style={{ fontFamily: "var(--font-ui)", color: creamSoft }}>{row.label}</span>
-            <span className="text-[17px] text-right" style={{ fontFamily: "var(--font-serif)", color: cream }}>{row.value}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 /** The closing question, with a button that opens the journal with it as the prompt. */
-function Question({ r, night = false }: { r: Reading; night?: boolean }) {
+function Question({ r, night = false, compact = false }: { r: Reading; night?: boolean; compact?: boolean }) {
   const href = `/journal?prompt=${encodeURIComponent(r.question)}&context=${encodeURIComponent("birthday reading")}`;
   return (
     <div className={night ? "" : "text-center"}>
       <p className="text-[10px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: night ? goldSoft : "var(--r-accent)" }}>One question to carry</p>
-      <p className={`italic mt-2 leading-[1.2] ${night ? "text-[30px]" : "text-[26px]"}`} style={{ fontFamily: "var(--font-serif)", color: night ? cream : "var(--r-fg)" }}>{r.question}</p>
+      <p className={`italic mt-2 leading-[1.2] ${compact ? "text-[20px] lg:text-[24px]" : night ? "text-[30px]" : "text-[26px]"}`} style={{ fontFamily: "var(--font-serif)", color: night ? cream : "var(--r-fg)" }}>{r.question}</p>
       <Link
         href={href}
+        aria-label="Write about this question in your journal"
         className="inline-flex items-center gap-2 mt-4 rounded-full px-5 py-2.5 text-[13px] font-semibold active:scale-[0.97] transition-transform"
         style={night
           ? { fontFamily: "var(--font-ui)", color: cream, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(201,169,97,0.45)" }
           : { fontFamily: "var(--font-ui)", color: "var(--r-accent)", border: "1px solid var(--r-accent)" }}
       >
-        Write about it in your journal <span aria-hidden="true">→</span>
+        {compact ? "Write about it" : "Write about it in your journal"} <span aria-hidden="true">→</span>
       </Link>
     </div>
   );
 }
 
+/** The new year's start, in one line for the overview's banner. */
+function shortReturnLine(r: Reading): string {
+  if (!r.returnInstant) return "Today the Sun is back where it was when you were born.";
+  const time = r.returnInstant.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const day = r.returnInstant.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  return `Your new year started at ${time} on ${day}.`;
+}
+
+/** One picture card of the overview, and what its tap opens. */
+interface Tile {
+  key: string;
+  kicker: string;
+  title: string;
+  line: string;
+  body: string;
+  art?: string | null;
+  numeral?: string;
+  tall?: boolean;
+  flip?: boolean;
+  more?: React.ReactNode;
+}
+
+function TileArt({ t, big = false }: { t: Tile; big?: boolean }) {
+  if (t.numeral) {
+    return <span className={`leading-none ${big ? "text-[120px]" : "text-[76px] lg:text-[112px]"}`} style={{ fontFamily: "var(--font-serif)", color: "var(--r-accent)" }}>{t.numeral}</span>;
+  }
+  if (!t.art) return null;
+  const size = big
+    ? (t.tall ? "w-[96px] h-[166px]" : "w-[150px] h-[150px]")
+    : (t.tall ? "w-[50px] h-[86px] lg:w-[76px] lg:h-[130px]" : "w-[84px] h-[84px] lg:w-[128px] lg:h-[128px]");
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={t.art} alt="" className={`${size} object-contain ${t.tall ? "rounded-md" : ""}`} style={{ transform: t.flip ? "scaleX(-1)" : undefined }} />
+  );
+}
+
+/** A picture, a name and one short line. Tapping it opens the longer words. */
+function TileCard({ t, onOpen }: { t: Tile; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group text-left rounded-2xl p-4 lg:p-5 flex flex-col active:scale-[0.98] lg:hover:-translate-y-0.5 transition-transform"
+      style={{ backgroundColor: "var(--r-card)", border: "1px solid var(--r-border)" }}
+    >
+      <span className="flex items-center justify-center h-[92px] lg:h-[140px]"><TileArt t={t} /></span>
+      <span className="block mt-3 text-[9px] lg:text-[9.5px] tracking-[0.18em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--r-muted)" }}>{t.kicker}</span>
+      <span className="block mt-1 text-[21px] lg:text-[26px] leading-[1.1]" style={{ fontFamily: "var(--font-serif)", color: "var(--r-fg)" }}>{t.title}</span>
+      <span className="block mt-1.5 text-[13px] lg:text-[14px] leading-snug flex-1" style={{ color: "var(--r-muted)" }}>{t.line}</span>
+      <span className="block mt-3 text-[12px] font-semibold" style={{ fontFamily: "var(--font-ui)", color: "var(--r-accent)" }}>Read more <span aria-hidden="true">›</span></span>
+    </button>
+  );
+}
+
+/** The longer words for one card, over the overview. */
+function TileDetail({ t, onClose }: { t: Tile; onClose: () => void }) {
+  useEffect(() => {
+    // Escape closes this card first, not the whole reading.
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopImmediatePropagation(); onClose(); } };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[5] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label={t.title}>
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0" style={{ background: "rgba(10,8,6,0.55)" }} />
+      <div
+        className="relative w-full sm:max-w-[520px] max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl px-6 pt-4 pb-8 sm:px-8"
+        style={{ backgroundColor: "var(--r-card)", border: "1px solid var(--r-border)" }}
+      >
+        <div className="flex justify-end -mr-3"><CloseX onClick={onClose} label="Close" color="var(--r-fg)" /></div>
+        <div className="flex flex-col items-center text-center">
+          <TileArt t={t} big />
+          <p className="mt-4 text-[10px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--r-muted)" }}>{t.kicker}</p>
+          <h3 className="mt-1 text-[32px] leading-[1.1]" style={{ fontFamily: "var(--font-serif)", color: "var(--r-fg)", fontWeight: 400 }}>{t.title}</h3>
+        </div>
+        <p className="mt-4 text-[15px] leading-relaxed" style={{ color: "var(--r-muted)" }}>{t.body}</p>
+        {t.more}
+      </div>
+    </div>
+  );
+}
+
 /**
- * The overview. On a phone it is one column. On a laptop it splits: the night
- * panel (greeting, solar return time, this birthday's moon and the question)
- * stays on the left while the cards scroll on the right.
+ * The overview: a banner with the greeting, then picture cards. Each card
+ * shows one short line; tapping it opens the longer words. Four cards to a
+ * row on a laptop, two on a phone.
  */
 function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
-  const stars = useStars(1112, 44);
+  const stars = useStars(1112, 54);
   const extras = useExtras(r);
-  const animal = r.animalRelations;
+  const [open, setOpen] = useState<string | null>(null);
+  const close = useCallback(() => setOpen(null), []);
   const lookBody = lookBackBody(r, extras.look);
+
+  const tiles: Tile[] = [];
+  if (r.feel) tiles.push({ key: "feel", kicker: "The feel of the year", title: r.feel.title, line: r.feel.line, body: r.feel.body, art: r.feel.art });
+  if (r.heart) tiles.push({ key: "heart", kicker: "What your heart needs", title: r.heart.title, line: r.heart.line, body: r.heart.body, art: r.heart.art });
+  if (r.planet) tiles.push({ key: "planet", kicker: "Your planet this year", title: r.planet.name, line: r.planet.line, body: r.planet.body, art: r.planet.art });
+  tiles.push({
+    key: "number",
+    kicker: "Your number this year",
+    title: `Personal year ${r.personalYear.number}`,
+    line: r.personalYear.line,
+    numeral: String(r.personalYear.number),
+    body: `In numerology, each year of your life gets a number from 1 to 9, worked out from your birthday. This year yours is ${r.personalYear.number}: ${r.personalYear.title.toLowerCase()}. ${r.personalYear.body}`,
+  });
+  if (extras.card) tiles.push({
+    key: "tarot", kicker: "Your tarot card", title: extras.card.name, line: extras.card.advice, art: extras.card.img, tall: true,
+    body: `A tarot tradition adds your birthday to the year's date to choose one card for the year ahead. ${extras.card.meaning}`,
+  });
+  const after: Tile[] = [];
+  if (r.animalRelations.length > 0) after.push({
+    key: "animal", kicker: "Your animal and this year's", title: `${r.animals.born} and ${r.animals.birthday}`, line: r.animalLine,
+    body: r.animalRelations.map((a) => a.text).join(" "), art: r.animals.birthdayArt,
+  });
+  if (r.comingUp) after.push({ key: "coming", kicker: "Coming up", title: r.comingUp.title, line: r.comingUp.line, body: r.comingUp.body, art: r.comingUp.art });
+  if (lookBody) after.push({
+    key: "look",
+    kicker: "Looking back",
+    title: "Last year",
+    line: extras.look && extras.look.count > 0
+      ? `You wrote ${extras.look.count} journal ${extras.look.count === 1 ? "entry" : "entries"}.`
+      : r.lastYear.lord ? `Your planet was ${r.lastYear.lord === "Sun" || r.lastYear.lord === "Moon" ? `the ${r.lastYear.lord}` : r.lastYear.lord}.` : lookBody,
+    body: lookBody,
+    art: r.lastYear.lord ? PLANET_ART[r.lastYear.lord] ?? null : null,
+    more: extras.look?.near ? (
+      <blockquote className="mt-4 pl-3 text-[15px] leading-relaxed italic" style={{ borderLeft: "2px solid var(--r-border)", color: "var(--r-fg)", fontFamily: "var(--font-serif)" }}>
+        <span className="not-italic block text-[10px] tracking-[0.14em] uppercase font-bold mb-1" style={{ fontFamily: "var(--font-ui)", color: "var(--r-muted)" }}>You wrote on {longDate(extras.look.near.date)}</span>
+        {extras.look.near.text}
+      </blockquote>
+    ) : undefined,
+  });
+  if (extras.ritual) after.push({
+    key: "ritual",
+    kicker: "A birthday ritual",
+    title: extras.ritual.title,
+    line: "Seal it and open it on your next birthday.",
+    art: extras.ritual.art,
+    body: `Write a letter to yourself a year from now, seal it, and open it on your next birthday.${extras.ritual.duration ? ` It takes about ${extras.ritual.duration.replace(/\bmin\b/, "minutes")}.` : ""}${extras.ritual.tools.length ? ` You need ${extras.ritual.tools.join(", ").toLowerCase()}.` : ""}`,
+    more: extras.ritual.steps.length ? (
+      <ol className="list-decimal pl-5 mt-4 space-y-1.5 text-[15px] leading-relaxed" style={{ color: "var(--r-muted)" }}>
+        {extras.ritual.steps.map((st) => <li key={st}>{st}</li>)}
+      </ol>
+    ) : undefined,
+  });
+  const moonsTile: Tile = {
+    key: "moons", kicker: "Your birthday moon", title: "Then and now", line: r.moons.short, body: r.moons.line,
+    art: `/moons/${r.moons.birthday.image}.webp`, flip: r.moons.birthday.image === "waning-crescent",
+  };
+  const all = [...tiles, moonsTile, ...after];
+  const shown = all.find((t) => t.key === open) ?? null;
+
   return (
-    <div className="w-full max-w-[640px] lg:max-w-[1240px] mx-auto px-5 lg:px-8 pt-3 pb-16">
+    <div className="w-full max-w-[640px] lg:max-w-[1240px] mx-auto px-4 lg:px-8 pt-3 pb-16">
       <div className="flex items-center justify-between">
         <span className="w-11" />
         <Eyebrow color="var(--r-accent)">Your birthday reading</Eyebrow>
         <CloseX onClick={onClose} label="Close your birthday reading" color="var(--r-fg)" />
       </div>
 
-      <div className="lg:grid lg:gap-7 lg:items-start lg:mt-2" style={{ gridTemplateColumns: "minmax(340px, 420px) minmax(0, 1fr)" }}>
-        <header
-          className="mp-night relative overflow-hidden rounded-2xl mt-2 lg:mt-0 px-5 py-6 lg:px-9 lg:py-10 lg:sticky lg:top-4 lg:flex lg:flex-col lg:justify-between lg:h-[calc(100dvh-88px)] lg:min-h-[520px] lg:overflow-y-auto"
-          style={{ background: night, border: "1px solid rgba(201,169,97,0.35)" }}
+      <header
+        className="mp-night relative overflow-hidden rounded-3xl mt-2 px-6 py-7 lg:px-12 lg:py-10 flex items-center gap-4 lg:gap-10"
+        style={{ background: night, border: "1px solid rgba(201,169,97,0.35)" }}
+      >
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
+        <div className="relative min-w-0 flex-1">
+          <Eyebrow>✦ Your {ordinal(r.age)} birthday ✦</Eyebrow>
+          <h2 className="mt-2 leading-[1.1] text-[40px] lg:text-[72px]" style={{ fontFamily: "var(--font-script)", color: brass, fontWeight: 400 }}>
+            {r.firstName ? `Happy birthday, ${r.firstName}.` : "Happy birthday."}
+          </h2>
+          <p className="text-[14px] lg:text-[17px] leading-[1.5] mt-3" style={{ color: creamSoft }}>{shortReturnLine(r)}</p>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/moons/${r.moons.birthday.image}.webp`}
+          alt=""
+          className="relative shrink-0 w-[76px] h-[76px] lg:w-[180px] lg:h-[180px] object-contain"
+          style={{ transform: r.moons.birthday.image === "waning-crescent" ? "scaleX(-1)" : undefined }}
+        />
+      </header>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 grid-flow-row-dense gap-3 lg:gap-4 mt-3 lg:mt-4">
+        {tiles.map((t) => <TileCard key={t.key} t={t} onOpen={() => setOpen(t.key)} />)}
+        <button
+          type="button"
+          onClick={() => setOpen("moons")}
+          className="col-span-2 text-left rounded-2xl p-4 lg:p-5 flex flex-col active:scale-[0.98] lg:hover:-translate-y-0.5 transition-transform"
+          style={{ backgroundColor: "var(--r-card)", border: "1px solid var(--r-border)" }}
         >
-          <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
-          <div className="relative">
-            <Eyebrow>✦ Your {ordinal(r.age)} birthday ✦</Eyebrow>
-            <h2 className="mt-2 leading-[1.15] text-[36px] lg:text-[48px]" style={{ fontFamily: "var(--font-script)", color: brass, fontWeight: 400 }}>
-              {r.firstName ? `Happy birthday, ${r.firstName}.` : "Happy birthday."}
-            </h2>
-            <p className="text-[13.5px] lg:text-[15.5px] leading-[1.6] mt-3" style={{ color: creamSoft }}>{returnLine(r)}</p>
-
-          </div>
-          <YearAtAGlance r={r} card={extras.card?.name ?? null} />
-          <div className="relative hidden lg:block mt-8 pt-6" style={{ borderTop: "1px solid rgba(201,169,97,0.35)" }}>
-            <Question r={r} night />
-          </div>
-        </header>
-
-        <div className="lg:flex lg:flex-col lg:gap-4">
-          {(r.feel || r.heart) && (
-            <div className="lg:grid lg:grid-cols-2 lg:gap-4">
-              {r.feel && <Section kicker="The feel of the year" title={r.feel.title} body={r.feel.body} img={r.feel.art} />}
-              {r.heart && <Section kicker="What your heart needs" title={r.heart.title} body={r.heart.body} img={r.heart.art} />}
-            </div>
-          )}
-          {r.planet && <Section wide kicker="The planet in charge" title={r.planet.name} body={r.planet.body} img={r.planet.art} />}
-
-          <div className="lg:grid lg:grid-cols-2 lg:gap-4">
-            <Section
-              center
-              numeral={String(r.personalYear.number)}
-              kicker="Your number for the year"
-              title={`Personal year ${r.personalYear.number}`}
-              body={`In numerology, each year of your life gets a number from 1 to 9, worked out from your birthday. This year yours is ${r.personalYear.number}: ${r.personalYear.title.toLowerCase()}. ${r.personalYear.body}`}
-            />
-            {extras.card && (
-              <Section
-                kicker="Your tarot card for the year"
-                title={extras.card.name}
-                body={`A tarot tradition adds your birthday to the year's date to choose one card for the year ahead. ${extras.card.meaning}`}
-                img={extras.card.img}
-                tall
-                center
-              />
-            )}
-          </div>
-
-          <section className="rounded-2xl px-4 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6" style={{ backgroundColor: "var(--r-card)", border: "1px solid var(--r-border)" }}>
-            <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold px-1 lg:px-0" style={{ fontFamily: "var(--font-ui)", color: "var(--r-muted)" }}>Then and now</p>
-            <div className="lg:flex lg:items-start lg:gap-7 mt-3">
-              <div className="lg:w-[420px] lg:shrink-0"><MoonPair r={r} size={84} onCard /></div>
-              <p className="text-[14px] lg:text-[15px] leading-relaxed mt-4 lg:mt-1 px-1 lg:px-0" style={{ color: "var(--r-muted)" }}>{r.moons.line}</p>
-            </div>
-          </section>
-
-          {animal.length > 0 && (
-            <Section
-              wide
-              kicker="Your animal and this year's"
-              title={`${r.animals.born} and ${r.animals.birthday}`}
-              body={animal.map((a) => a.text).join(" ")}
-              img={r.animals.birthdayArt}
-            />
-          )}
-
-          {r.comingUp && <Section wide kicker="Coming up" title={r.comingUp.title} body={r.comingUp.body} img={r.comingUp.art} />}
-
-          {lookBody && (
-            <Section wide kicker="A look back at last year" title="The year you just finished" body={lookBody} img={r.lastYear.lord ? PLANET_ART[r.lastYear.lord] ?? null : null}>
-              {extras.look?.near && (
-                <blockquote className="mt-3 pl-3 text-[14px] leading-relaxed italic" style={{ borderLeft: "2px solid var(--r-border)", color: "var(--r-fg)", fontFamily: "var(--font-serif)" }}>
-                  <span className="not-italic block text-[10px] tracking-[0.14em] uppercase font-bold mb-1" style={{ fontFamily: "var(--font-ui)", color: "var(--r-muted)" }}>You wrote on {longDate(extras.look.near.date)}</span>
-                  {extras.look.near.text}
-                </blockquote>
-              )}
-            </Section>
-          )}
-
-          {extras.ritual && (
-            <Section
-              wide
-              kicker="A birthday ritual"
-              title={extras.ritual.title}
-              body={`Write a letter to yourself a year from now, seal it, and open it on your next birthday.${extras.ritual.duration ? ` It takes about ${extras.ritual.duration.replace(/\bmin\b/, "minutes")}.` : ""}${extras.ritual.tools.length ? ` You need ${extras.ritual.tools.join(", ").toLowerCase()}.` : ""}`}
-              img={extras.ritual.art}
-            >
-              <details className="mt-3">
-                <summary className="cursor-pointer text-[13px] font-semibold" style={{ fontFamily: "var(--font-ui)", color: "var(--r-accent)" }}>See the steps</summary>
-                <ol className="list-decimal pl-5 mt-2 space-y-1.5 text-[14px] leading-relaxed" style={{ color: "var(--r-muted)" }}>
-                  {extras.ritual.steps.map((st) => <li key={st}>{st}</li>)}
-                </ol>
-              </details>
-            </Section>
-          )}
-
-          <div className="mt-10 lg:hidden"><Question r={r} /></div>
+          <MoonPair r={r} size={64} onCard />
+          <span className="block mt-3 text-[13px] lg:text-[14px] leading-snug" style={{ color: "var(--r-muted)" }}>{r.moons.short}</span>
+        </button>
+        {after.map((t) => <TileCard key={t.key} t={t} onOpen={() => setOpen(t.key)} />)}
+        {/* On a phone the question sits beside the last card when that card is alone on its row. */}
+        <div className={`mp-night relative overflow-hidden ${(tiles.length + after.length) % 2 === 0 ? "col-span-2" : ""} lg:col-span-1 rounded-2xl p-4 lg:p-5 flex flex-col justify-center`} style={{ background: night, border: "1px solid rgba(201,169,97,0.35)" }}>
+          <Question r={r} night compact />
         </div>
       </div>
+
+      {shown && <TileDetail t={shown} onClose={close} />}
     </div>
   );
 }

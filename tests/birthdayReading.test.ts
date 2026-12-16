@@ -117,3 +117,13 @@ test("the reading carries the extras for the overview", () => {
   const r2 = buildBirthdayReading(rowFor("1993-11-12", "12:00", true), null, {}, new Date(2026, 11, 16));
   assert.equal(r2.lastYear.lord, null);
 });
+
+test("every overview card has one short sentence", () => {
+  const r = buildBirthdayReading(rowFor("1993-11-12", "08:15"), "Taylor", {}, new Date(2026, 11, 16));
+  for (const line of [r.feel?.line, r.heart?.line, r.planet?.line, r.personalYear.line, r.comingUp?.line, r.animalLine, r.moons.short]) {
+    assert.ok(line && line.length <= 90, `too long or missing: ${line}`);
+    assert.match(line!, /^[A-Z].*[.]$/);
+  }
+  assert.equal(r.personalYear.line, "Home, family and the people who count on you take center stage.");
+  assert.equal(r.animalLine, "A year that's neither helpful nor hard for you.");
+});
