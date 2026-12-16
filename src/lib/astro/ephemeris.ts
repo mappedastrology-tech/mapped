@@ -20,6 +20,7 @@
 
 import * as Astronomy from "astronomy-engine";
 import { getChironLongitude, getChironData, chironAvailable } from "./chironEphemeris";
+import { getPointData, pointAvailable, ASTEROID_NAMES } from "./pointEphemeris";
 
 // ─── Planet name mapping ───
 export const PLANETS = {
@@ -231,6 +232,10 @@ export function getPlanetData(jd: number, planetKey: string): {
  * Formula from Meeus, Astronomical Algorithms.
  */
 function getMeanLilithLongitude(jd: number): number {
+  // 1900–2100: Swiss Ephemeris's mean apogee (pointTables.ts), which is what
+  // astro.com and most chart sites show. The polynomial below leaves out
+  // Swiss's periodic terms and runs up to 7 arcminutes off it.
+  if (pointAvailable("Lilith", jd)) return getPointData("Lilith", jd).longitude;
   const T = (jd - 2451545.0) / 36525.0;
   // Mean longitude of lunar perigee (Meeus)
   let perigee = 83.3532465
@@ -563,6 +568,17 @@ export function getAllPlanetPositions(jd: number, precise = false) {
       retrograde: data.retrograde,
       stationary: data.stationary,
     };
+  });
+}
+
+/**
+ * Ceres, Pallas, Juno and Vesta (1900–2100 only; outside that span an
+ * asteroid is left out rather than given an invented position).
+ */
+export function getAsteroidPositions(jd: number) {
+  return ASTEROID_NAMES.filter((name) => pointAvailable(name, jd)).map((name) => {
+    const d = getPointData(name, jd);
+    return { name, longitude: d.longitude, retrograde: d.speed < 0 };
   });
 }
 
