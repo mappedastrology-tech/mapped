@@ -56,12 +56,13 @@ export default function DeskQuoteBackdrop({ moonPhase, seasonSign, date }: { moo
           alt=""
           className="absolute object-contain"
           style={{
-            height: a.height,
+            // The quote shares its row with the calendar, so the art sits in
+            // the top-right corner and the words run underneath it.
+            height: Math.round(a.height * 0.8),
             width: "auto",
-            maxWidth: 220,
-            right: a.right ?? 50,
-            top: a.top ?? "50%",
-            transform: "translateY(-50%)",
+            maxWidth: 180,
+            right: a.right != null ? Math.round(a.right * 0.6) : 36,
+            top: `${30 + i * 70}px`,
             opacity: a.opacity ?? 1,
           }}
         />

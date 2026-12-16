@@ -1069,11 +1069,11 @@ export default function HomeTab() {
         <PersonalDayCard className="hidden lg:flex lg:col-span-2 lg:row-start-3" />
 
         {/* ─── Daily quote (on a laptop it sits on a night-sky picture that changes each day), with the month's calendar under it ─── */}
-        <div className="lg:col-span-2 lg:row-start-5 lg:flex lg:flex-col lg:gap-5">
-        <div className="mb-12 px-1 lg:relative lg:overflow-hidden lg:rounded-3xl lg:min-h-[250px] lg:flex lg:flex-col lg:justify-center lg:mb-0 lg:pl-12 lg:pr-[260px] lg:py-9">
+        <div className="lg:col-span-2 lg:row-start-5 lg:grid lg:grid-cols-2 lg:gap-5 lg:self-start">
+        <div className="mb-12 px-1 lg:relative lg:overflow-hidden lg:rounded-3xl lg:min-h-[440px] lg:flex lg:flex-col lg:justify-end lg:mb-0 lg:px-10 lg:pt-[190px] lg:pb-10">
           <DeskQuoteBackdrop moonPhase={moon.label} seasonSign={season.sign} />
           <p
-            className="text-[16px] leading-[1.7] italic text-foreground/80 text-center lg:relative lg:text-left lg:text-[34px] lg:leading-[1.25] lg:!text-[#fbf8f0]"
+            className="text-[16px] leading-[1.7] italic text-foreground/80 text-center lg:relative lg:text-left lg:text-[30px] lg:leading-[1.25] lg:!text-[#fbf8f0]"
             style={{ fontFamily: "var(--font-serif)" }}
           >
             &ldquo;{dailyQuote.text}&rdquo;
