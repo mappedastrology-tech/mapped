@@ -23,6 +23,11 @@ const PLANET_GLYPH: Record<string, string> = {
   Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂",
   Jupiter: "♃", Saturn: "♄", Uranus: "♅", Neptune: "♆", Pluto: "♇",
 };
+/** Smaller markers for the other placements on the chart page. */
+const POINT_GLYPH: Record<string, string> = {
+  Chiron: "⚷", "North Node": "☊", "South Node": "☋", Lilith: "⚸",
+  Ceres: "⚳", Pallas: "⚴", Juno: "⚵", Vesta: "⚶", "Part of Fortune": "⊗", Vertex: "Vx",
+};
 const PLANET_FONT = "'Noto Sans Symbols', 'Noto Sans Symbols 2', 'Segoe UI Symbol', serif";
 
 /** Element accent per sign (fire / earth / air / water). */
@@ -62,10 +67,14 @@ const STARS: [number, number, number, number][] = (() => {
  * wheel is oriented on the real Ascendant and the gold ASC/MC axes are drawn
  * at the angles themselves instead of on cusps 1 and 10.
  */
-export default function ChartWheelStar({ planets, houses, aspects, ascendant, midheaven }: {
-  planets: Planet[]; houses: House[]; aspects: Aspect[]; ascendant?: number | null; midheaven?: number | null;
+export default function ChartWheelStar({ planets, points, houses, aspects, ascendant, midheaven }: {
+  planets: Planet[];
+  /** Chiron, the Nodes, Lilith, the asteroids, Part of Fortune, Vertex: drawn smaller, no aspect lines. */
+  points?: Planet[];
+  houses: House[]; aspects: Aspect[]; ascendant?: number | null; midheaven?: number | null;
 }) {
   const safePlanets = (planets || []).filter((p) => p && isFinite(p.absPosition));
+  const safePoints = (points || []).filter((p) => p && isFinite(p.absPosition) && POINT_GLYPH[p.name]);
   const safeHouses = (houses || []).filter((h) => h && isFinite(h.absPosition));
   const explicitAngles = ascendant != null && isFinite(ascendant);
 
@@ -73,33 +82,40 @@ export default function ChartWheelStar({ planets, houses, aspects, ascendant, mi
   const rimR = 206, signGlyphR = 193, signRingR = 180, planetRingR = 150, houseNumR = 100, aspectR = 132;
   const ascDeg = explicitAngles ? (ascendant as number) : (safeHouses[0]?.absPosition || 0);
 
-  const toAngle = (deg: number) => 180 - (deg - ascDeg);
+  // Counterclockwise from the Ascendant on the left, so houses 1 to 6 sit
+  // below the horizon and the Midheaven at the top. (It used to subtract,
+  // which drew every chart upside down: MC at the bottom.)
+  const toAngle = (deg: number) => 180 + (deg - ascDeg);
   const xy = (angleDeg: number, r: number): [number, number] => {
     const rad = (angleDeg * Math.PI) / 180;
     return [cx + r * Math.cos(rad), cy - r * Math.sin(rad)];
   };
 
   // Planet placement: true angle, stacked inward when congested.
+  // Planets claim the outer rings first, then the smaller points fill in.
   const placed = useMemo(() => {
-    const sorted = [...safePlanets].sort((a, b) => a.absPosition - b.absPosition);
     const rings = [planetRingR, planetRingR - 20, planetRingR - 40, planetRingR - 60];
-    const out: { p: Planet; angle: number; r: number }[] = [];
-    for (const p of sorted) {
-      const angle = toAngle(p.absPosition);
-      let ringIdx = 0;
-      for (let r = 0; r < rings.length; r++) {
-        const collide = out.some((o) => {
-          if (o.r !== rings[r]) return false;
-          const d = Math.abs(angle - o.angle);
-          return (d > 180 ? 360 - d : d) < 9;
-        });
-        if (!collide) { ringIdx = r; break; }
+    const out: { p: Planet; angle: number; r: number; minor: boolean }[] = [];
+    const place = (list: Planet[], minor: boolean) => {
+      for (const p of [...list].sort((a, b) => a.absPosition - b.absPosition)) {
+        const angle = toAngle(p.absPosition);
+        let ringIdx = rings.length - 1;
+        for (let r = 0; r < rings.length; r++) {
+          const collide = out.some((o) => {
+            if (o.r !== rings[r]) return false;
+            const d = Math.abs(angle - o.angle);
+            return (d > 180 ? 360 - d : d) < (minor || o.minor ? 8 : 9);
+          });
+          if (!collide) { ringIdx = r; break; }
+        }
+        out.push({ p, angle, r: rings[ringIdx], minor });
       }
-      out.push({ p, angle, r: rings[ringIdx] });
-    }
+    };
+    place(safePlanets, false);
+    place(safePoints, true);
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [safePlanets, ascDeg]);
+  }, [safePlanets, safePoints, ascDeg]);
 
   const angleOf = (name: string) => {
     const pl = safePlanets.find((p) => p.name === name);
@@ -165,6 +181,23 @@ export default function ChartWheelStar({ planets, houses, aspects, ascendant, mi
             return <line key={`axis-${i}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#e0c488" strokeWidth={1} opacity={0.5} />;
           })}
 
+          {/* angle labels just inside the zodiac ring */}
+          {houses.length > 0 && ([
+            ["ASC", explicitAngles ? (ascendant as number) : safeHouses[0]?.absPosition],
+            ["MC", explicitAngles ? midheaven : safeHouses[9]?.absPosition],
+          ] as [string, number | null | undefined][]).flatMap(([label, deg]) => {
+            if (deg == null || !isFinite(deg)) return [];
+            const opp = label === "ASC" ? "DSC" : "IC";
+            return [[label, deg], [opp, (deg + 180) % 360]] as [string, number][];
+          }).map(([label, deg]) => {
+            const [lx, ly] = xy(toAngle(deg) + (label === "MC" || label === "IC" ? 6 : -6), signRingR - 9);
+            return (
+              <text key={label} x={lx} y={ly} textAnchor="middle" dominantBaseline="central" fontSize="7.5" fontWeight="700" letterSpacing="0.06em" fill="#e0c488" opacity="0.75">
+                {label}
+              </text>
+            );
+          })}
+
           {/* aspect web */}
           {aspects.map((a, i) => {
             const st = aspectStyle(a.aspect);
@@ -177,11 +210,23 @@ export default function ChartWheelStar({ planets, houses, aspects, ascendant, mi
           })}
 
           {/* planet discs + glyphs */}
-          {placed.map(({ p, angle, r }) => {
+          {placed.map(({ p, angle, r, minor }) => {
             const [px, py] = xy(angle, r);
             const col = elColor(p.sign);
             const [t1x, t1y] = xy(angle, signRingR);
             const [t2x, t2y] = xy(angle, signRingR - 5);
+            if (minor) {
+              const glyph = POINT_GLYPH[p.name];
+              return (
+                <g key={p.name}>
+                  <line x1={t1x} y1={t1y} x2={t2x} y2={t2y} stroke={col} strokeWidth="0.8" opacity="0.45" />
+                  <circle cx={px} cy={py} r="8.5" fill="#0f1729" stroke={col} strokeWidth="0.8" opacity="0.95" />
+                  <text x={px} y={py} textAnchor="middle" dominantBaseline="central" fontSize={glyph.length > 1 ? 7 : 10} fontWeight="600" fill={col} style={{ fontFamily: PLANET_FONT }}>
+                    {glyph.length > 1 ? glyph : glyph + "\uFE0E"}
+                  </text>
+                </g>
+              );
+            }
             return (
               <g key={p.name}>
                 <line x1={t1x} y1={t1y} x2={t2x} y2={t2y} stroke={col} strokeWidth="1.1" opacity="0.6" />

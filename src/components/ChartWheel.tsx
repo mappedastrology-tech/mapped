@@ -100,7 +100,8 @@ export default function ChartWheel({ planets, houses }: ChartWheelProps) {
   const ascDeg = safeHouses[0]?.absPosition || 0;
 
   function eclipticToAngle(deg: number): number {
-    return 180 - (deg - ascDeg);
+    // Counterclockwise from the Ascendant, so the Midheaven is at the top.
+    return 180 + (deg - ascDeg);
   }
 
   function polarToXY(angleDeg: number, r: number): [number, number] {
