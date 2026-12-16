@@ -17,9 +17,9 @@
 .mh-sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .mh-sky .photo{position:absolute;inset:0;background:url(/night-sky.webp) center 35%/cover}
 .mh-sky .photo::after{content:"";position:absolute;inset:0;background:rgba(11,15,28,.35)}
-.mh-sky .tex{position:absolute;inset:0;background:url(/backgrounds/parchment-bg.webp) 0 0/340px;mix-blend-mode:multiply;opacity:0}
+.mh-sky .tex{position:absolute;inset:0;background:url(/backgrounds/parchment-bg.webp) center top/cover no-repeat;opacity:0}
 [data-theme="light"] .mh-sky .photo{opacity:0}
-[data-theme="light"] .mh-sky .tex{opacity:.5}
+[data-theme="light"] .mh-sky .tex{opacity:1}
 .mh-sky span{position:absolute;border-radius:50%;background:var(--star);animation:mh-tw var(--d) ease-in-out infinite;animation-delay:var(--dl)}
 @keyframes mh-tw{0%,100%{opacity:.15}50%{opacity:.85}}
 @keyframes mh-floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}

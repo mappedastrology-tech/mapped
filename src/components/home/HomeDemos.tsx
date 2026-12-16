@@ -84,9 +84,10 @@ export function ReadingCard() {
     if (reduce) { setRing(p.score); setShown(p.score); return; }
     let raf = 0;
     setRing(0); setShown(0);
-    const t0 = performance.now();
+    let t0 = -1;
     const tick = (n: number) => {
-      const q = Math.min(1, (n - t0) / 1400);
+      if (t0 < 0) t0 = n;
+      const q = Math.max(0, Math.min(1, (n - t0) / 1400));
       setShown(Math.round(p.score * (1 - Math.pow(1 - q, 3))));
       if (q < 1) raf = requestAnimationFrame(tick);
     };
@@ -280,8 +281,8 @@ export function YourMap() {
         <g>
           {GROUPS.flatMap((g) => g.people.filter(([n]) => SCORES[n]).map(([n, x, y]) => (
             <g key={n} className={`tip${hl === n ? " on" : ""}`}>
-              <rect x={x - 58} y={y - 48} width="116" height="24" rx="12" fill="#14110E" stroke={g.color} strokeOpacity=".7" />
-              <text x={x} y={y - 31.5} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#f0e6d2" fontFamily={FONT}>{SCORES[n]}</text>
+              <rect x={x + 22} y={y - 12} width="116" height="24" rx="12" fill="#14110E" stroke={g.color} strokeOpacity=".7" />
+              <text x={x + 80} y={y + 4.5} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#f0e6d2" fontFamily={FONT}>{SCORES[n]}</text>
             </g>
           )))}
         </g>
