@@ -72,13 +72,17 @@ export default function AboutYouCard() {
         const { data: { session } } = await supabase.auth.getSession();
         const uid = session?.user?.id;
         if (!uid || cancelled) return;
-        setUserId(uid);
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("profiles")
           .select("pronouns, life_stage, family_situation, professional_status")
           .eq("id", uid)
           .single();
-        if (!data || cancelled) return;
+        // The card only appears once the answers can be read. If the read
+        // fails there is nowhere to keep them (as of Dec 2026 the live
+        // database has no columns for these four answers, so this is every
+        // account), and a form that cannot save is worse than no form.
+        if (error || !data || cancelled) return;
+        setUserId(uid);
         const loaded: Answers = {
           pronouns: data.pronouns ?? "",
           lifeStage: Array.isArray(data.life_stage) ? data.life_stage : [],
