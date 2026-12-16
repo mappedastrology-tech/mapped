@@ -33,7 +33,8 @@ import ResonanceRadar from "@/components/profile/ResonanceRadar";
 import { computeAnimalGuide, TIER_LABEL } from "@/lib/resonance/animals";
 import { computeDeity, DEITY_TIER_LABEL } from "@/lib/resonance/deities";
 import { computeCharacter } from "@/lib/resonance/characters";
-import { computeChineseZodiac, ANIMAL_TRAIT, ELEMENT_TRAIT, ZODIAC_ART } from "@/lib/chineseZodiac";
+import { computeChineseZodiac, ANIMAL_TRAIT, ZODIAC_ART } from "@/lib/chineseZodiac";
+import ChineseZodiacSheet from "@/components/ChineseZodiacSheet";
 import { masterLabel } from "@/lib/numerologyMeanings";
 
 const PHOTO_KEY = "mapped:profile-photo";
@@ -94,6 +95,8 @@ export default function ProfilePageContent() {
   const [openFacet, setOpenFacet] = useState<string | null>("shadow");
   /** Which "more reads" card is expanded into its detail sheet. */
   const [openRead, setOpenRead] = useState<ReadDetail | null>(null);
+  /** The Chinese zodiac pop-up (opened from its system row or its read card). */
+  const [zodiacOpen, setZodiacOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -369,8 +372,11 @@ export default function ProfilePageContent() {
       label: "Chinese zodiac",
       glyph: "\u516D",
       href: "/library",
-      value: `${zodiac.yearName} \u00B7 ${zodiac.innerAnimal} month \u00B7 ${zodiac.secretAnimal} hour`,
-      contribution: "Your year, month, and hour animals \u2014 the outer, inner, and secret self.",
+      // No birth time means no hour animal: don't show the noon placeholder as if it were real.
+      value: row?.unknownTime
+        ? `${zodiac.yearName} \u00B7 ${zodiac.innerAnimal} month`
+        : `${zodiac.yearName} \u00B7 ${zodiac.innerAnimal} month \u00B7 ${zodiac.secretAnimal} hour`,
+      contribution: "Your year, month, and hour animals \u2014 the outer, inner, and secret self. Tap for what it means and what this year holds for you.",
     },
   ].filter(Boolean) as { key: string; label: string; glyph: string; href: string; value: string; contribution: string }[];
 
@@ -537,9 +543,9 @@ export default function ProfilePageContent() {
             <div className="flex flex-col gap-[9px]">
               {sources.map((s) => {
                 const pct = shares.find((x) => x.system === s.key)?.pct;
-                return (
-                  <Link key={s.key} href={s.href} className="flex items-start gap-[13px] active:scale-[0.995] transition-transform"
-                    style={{ borderRadius: 16, padding: "15px 16px", background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
+                const rowClass = "flex items-start gap-[13px] active:scale-[0.995] transition-transform";
+                const rowStyle = { borderRadius: 16, padding: "15px 16px", background: "var(--background-card)", border: "0.5px solid var(--border-card)" };
+                const inner = (<>
                     <span className="flex items-center justify-center flex-shrink-0"
                       style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(255,255,255,0.04)", border: "0.5px solid var(--border-card)", color: "var(--brass)", fontSize: 19 }}>
                       {s.glyph}
@@ -555,6 +561,15 @@ export default function ProfilePageContent() {
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" className="flex-shrink-0 mt-1" aria-hidden>
                       <path d="M9 6l6 6-6 6" stroke="var(--foreground-faint)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
+                  </>);
+                // The Chinese zodiac opens its own explainer instead of leaving the page.
+                return s.key === "chineseZodiac" ? (
+                  <button key={s.key} type="button" onClick={() => setZodiacOpen(true)} className={`${rowClass} w-full text-left`} style={rowStyle}>
+                    {inner}
+                  </button>
+                ) : (
+                  <Link key={s.key} href={s.href} className={rowClass} style={rowStyle}>
+                    {inner}
                   </Link>
                 );
               })}
@@ -632,20 +647,7 @@ export default function ProfilePageContent() {
               {zodiac && (
                 <ReadCard kicker="Chinese zodiac" glyph={"\u516D"} title={zodiac.yearName} body={ANIMAL_TRAIT[zodiac.animal].split("\u2014")[0].trim()}
                   img={ZODIAC_ART[zodiac.animal]}
-                  onOpen={() => setOpenRead({
-                    kind: "Chinese zodiac", img: ZODIAC_ART[zodiac.animal], title: zodiac.yearName, tagline: `${zodiac.innerAnimal} month \u00B7 ${zodiac.secretAnimal} hour`,
-                    body: `${ANIMAL_TRAIT[zodiac.animal]} ${ELEMENT_TRAIT[zodiac.element]}`,
-                    shadow: null,
-                    meta: [
-                      { label: "Outer (year)", value: `${zodiac.element} ${zodiac.animal}` },
-                      { label: "Inner (month)", value: zodiac.innerAnimal },
-                      { label: "Secret (hour)", value: zodiac.secretAnimal },
-                      { label: "Polarity", value: zodiac.polarity },
-                      { label: "Zodiac year began", value: zodiac.newYear },
-                    ],
-                    sources: ["Sexagenary cycle; year set by Chinese New Year, month by the solar terms, hour by the double-hours"],
-                    note: row?.unknownTime ? "Your hour animal needs an exact birth time \u2014 add one to complete it." : null,
-                  })}>
+                  onOpen={() => setZodiacOpen(true)}>
                   <FooterRow label="Element" value={zodiac.element} />
                 </ReadCard>
               )}
@@ -847,6 +849,9 @@ export default function ProfilePageContent() {
       )}
 
       {openRead && <ReadSheet detail={openRead} onClose={() => setOpenRead(null)} />}
+      {zodiacOpen && zodiac && (
+        <ChineseZodiacSheet zodiac={zodiac} unknownTime={Boolean(row?.unknownTime)} onClose={() => setZodiacOpen(false)} />
+      )}
 
       <style jsx global>{`
         @keyframes pf-breathe { 0%,100% { opacity:.35 } 50% { opacity:.75 } }
