@@ -12,19 +12,21 @@
  */
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@/components/ThemeProvider";
 import { signedOutHref } from "@/lib/returnPath";
 import { useTonightMoon } from "./useTonightMoon";
 
 export type WebNavKey =
-  | "home" | "today" | "almanac" | "maps" | "library" | "journal" | "tarot" | "dolly";
+  | "home" | "today" | "almanac" | "chart" | "maps" | "library" | "journal" | "tarot" | "dolly";
 
 const NAV: { label: string; href: string; key: WebNavKey }[] = [
   { label: "Today", href: "/home", key: "today" },
   { label: "Almanac", href: "/almanac", key: "almanac" },
-  // "Connections" was "Maps"; the route stays /maps. /library is the courses
-  // page, so it is "Learn" here as it is in the phone's menu.
+  // Chart is one of the phone's six tabs, and Taylor asked for it in the
+  // laptop menu (Dec 14 2026). "Connections" was "Maps"; the route stays
+  // /maps. /library is the courses page, so it is "Learn" as on the phone.
+  { label: "Your chart", href: "/you", key: "chart" },
   { label: "Connections", href: "/maps", key: "maps" },
   { label: "Learn", href: "/library", key: "library" },
   { label: "Journal", href: "/journal", key: "journal" },
@@ -32,30 +34,6 @@ const NAV: { label: string; href: string; key: WebNavKey }[] = [
   { label: "Ask Dolly", href: "/dolly", key: "dolly" },
 ];
 
-// Deterministic PRNG so SSR and client render the same starfield (no hydration
-// mismatch and no post-mount flash).
-function mulberry32(seed: number) {
-  return function () {
-    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-function makeStars(n: number, seed: number) {
-  const rand = mulberry32(seed);
-  return Array.from({ length: n }, () => {
-    const x = (rand() * 100).toFixed(2);
-    const y = (rand() * 100).toFixed(2);
-    const s = (rand() * 1.6 + 0.6).toFixed(1);
-    const o = (rand() * 0.5 + 0.2).toFixed(2);
-    const d = (rand() * 3 + 2.4).toFixed(1);
-    return {
-      left: `${x}%`, top: `${y}%`, width: `${s}px`, height: `${s}px`,
-      opacity: Number(o), animation: `mp-tw ${d}s ease-in-out infinite`,
-    } as React.CSSProperties;
-  });
-}
 
 /** Web night/day derived from the app's single light/dark theme. */
 export function useWebTheme() {
@@ -92,7 +70,6 @@ function ThemeToggle({ theme, onToggle }: { theme: "night" | "day"; onToggle: ()
 // The extra "self" tools that aren't part of the seven-item top nav live under
 // the profile avatar's dropdown.
 const PROFILE_LINKS = [
-  { label: "Your chart", href: "/you" },
   { label: "Rituals", href: "/learn" },
   { label: "Library", href: "/library/reference" },
 ];
@@ -170,6 +147,7 @@ export default function WebShell({
   theme,
   onToggleTheme,
   footerTagline,
+  hideFooter = false,
   children,
 }: {
   current: WebNavKey;
@@ -177,9 +155,10 @@ export default function WebShell({
   theme: "night" | "day";
   onToggleTheme: () => void;
   footerTagline?: string;
+  /** For full-height screens (Dolly's chat) that end at the window's edge. */
+  hideFooter?: boolean;
   children: React.ReactNode;
 }) {
-  const stars = useMemo(() => makeStars(40, 20260710), []);
 
   return (
     <div
@@ -190,13 +169,23 @@ export default function WebShell({
         minHeight: "100vh", position: "relative", overflowX: "hidden",
       }}
     >
-      {/* texture + starfield */}
-      <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "340px", opacity: "var(--felt-op)", mixBlendMode: "soft-light" }} />
-      <div aria-hidden="true" style={{ position: "absolute", inset: "0 0 auto 0", height: 1200, zIndex: 0, pointerEvents: "none", overflow: "hidden" }}>
-        {stars.map((st, i) => (
-          <span key={i} style={{ position: "absolute", borderRadius: "50%", background: "var(--brass-hi)", ...st }} />
-        ))}
-      </div>
+      {/* Background.
+          Day is the app's own light-mode graphic, the painted parchment with
+          the gold sunburst, planets and moon, laid exactly as the app lays it
+          on the page body (globals.css, [data-theme="light"] body): one image
+          covering the window from the top, fixed while the page scrolls. It
+          used to be the same file tiled at 340px, half-faded and blended in
+          as a texture, so none of the drawing showed.
+          Night is the app's starry night sky (public/night-sky.webp), laid
+          the same way: one picture covering the window, fixed while the page
+          scrolls. Taylor asked for it on Dec 16 2026 ("make sure black is the
+          star background"); it replaced the felt texture and the dotted
+          starfield. */}
+      {theme === "day" ? (
+        <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" }} />
+      ) : (
+        <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundColor: "#05070d", backgroundImage: "url('/night-sky.webp')", backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" }} />
+      )}
 
       {/* Keep account actions visible when a desktop window narrows after load. */}
       <style>{`
@@ -205,7 +194,7 @@ export default function WebShell({
           display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
         }
         .mp-web .mp-top-row > nav {
-          display: flex; align-items: center; gap: 26px; margin-left: 14px; flex: 1;
+          display: flex; align-items: center; gap: clamp(14px, 1.6vw, 26px); margin-left: 14px; flex: 1;
         }
         .mp-web .mp-top-row a { white-space: nowrap; }
         @media (max-width: 1023px) {
@@ -221,14 +210,31 @@ export default function WebShell({
           .mp-web .mp-top-row { padding-inline: 10px; column-gap: 8px; justify-content: center; }
         }
       `}</style>
-      <header style={{ position: "sticky", top: 0, zIndex: 60, backdropFilter: "blur(14px)", background: "var(--topbar)", borderBottom: "1px solid var(--hair)" }}>
+      {/* zIndex 35, and no stacking context on <main>: the pages this shell
+          wraps are mostly the phone's own pages, and their sheets, check-ins
+          and paywalls are fixed overlays at z 40 and up. Inside a main with
+          its own zIndex they all sat under this header, so its links stayed
+          clickable through a modal and the top of every sheet (its Back or
+          close button) was hidden. In-page sticky bars are z 30 or lower and
+          still slide under the header. */}
+      <header style={{ position: "sticky", top: 0, zIndex: 35, backdropFilter: "blur(14px)", background: "var(--topbar)", borderBottom: "1px solid var(--hair)" }}>
         <div className="mp-top-row">
           <Wordmark />
           <nav aria-label="Main">
             {/* Signed out (the marketing page), app routes go via /welcome
                 with a return path instead of bouncing back to "/". */}
             {NAV.map((n) => (
-              <Link key={n.key} href={variant === "marketing" ? signedOutHref(n.href) : n.href} className="mp-nav-link" style={{ fontSize: 14.5, fontWeight: 500, color: n.key === current ? "var(--fg)" : "var(--fg2)" }}>
+              <Link
+                key={n.key}
+                href={variant === "marketing" ? signedOutHref(n.href) : n.href}
+                className="mp-nav-link"
+                aria-current={n.key === current ? "page" : undefined}
+                // Same reset signal the phone's tab bar sends, so clicking the
+                // page you're on takes it back to its start (Connections
+                // closes the open person or form, as it does on the phone).
+                onClick={() => window.dispatchEvent(new CustomEvent("nav:tab-tap", { detail: n.href }))}
+                style={{ fontSize: 14.5, fontWeight: 500, color: n.key === current ? "var(--fg)" : "var(--fg2)" }}
+              >
                 {n.label}
               </Link>
             ))}
@@ -245,10 +251,10 @@ export default function WebShell({
         </div>
       </header>
 
-      <main style={{ position: "relative", zIndex: 10 }}>{children}</main>
+      <main style={{ position: "relative" }}>{children}</main>
 
       {/* ===== FOOTER ===== */}
-      {variant === "marketing" ? <FullFooter /> : <CompactFooter tagline={footerTagline} />}
+      {hideFooter ? null : variant === "marketing" ? <FullFooter /> : <CompactFooter tagline={footerTagline} />}
     </div>
   );
 }

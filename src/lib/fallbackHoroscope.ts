@@ -151,6 +151,11 @@ function phaseFor(moonPhase: string): PhaseCopy {
   return DEFAULT_PHASE;
 }
 
+/** The opening line the free horoscope uses for a moon phase ("Waxing Gibbous"). The website's "Moon tonight" tile shows it. */
+export function phaseOpener(moonPhase: string): string {
+  return phaseFor(moonPhase).opener;
+}
+
 // ─── Chart-based personalization ─────────────────────────────────────────────
 
 const SIGN_ORDER = [

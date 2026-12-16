@@ -92,16 +92,20 @@ export function firstTouch(): FirstTouch {
   try { return JSON.parse(sessionStorage.getItem(UTM_KEY) || "{}"); } catch { return {}; }
 }
 
-/** A visitor signed up for the Sunday email. Counted once in each tool. */
-export function trackLead(where: string) {
+/**
+ * A visitor became a lead: they signed up for the Sunday email ("newsletter")
+ * or made an account ("signup"). Counted once in each tool.
+ */
+export function trackLead(where: string, method: "newsletter" | "signup" = "newsletter") {
   if (typeof window === "undefined") return;
   const w = window as W;
   try {
-    w.gtag?.("event", "generate_lead", { method: "newsletter", form_location: where });
+    w.gtag?.("event", "generate_lead", { method, form_location: where });
     if (IDS.googleAds && IDS.googleAdsLead && !adsOptedOut()) w.gtag?.("event", "conversion", { send_to: `${IDS.googleAds}/${IDS.googleAdsLead}` });
     if (!adsOptedOut()) {
-      w.fbq?.("track", "Lead", { content_name: "week-ahead-email" });
-      w.ttq?.track("SubmitForm", { content_name: "week-ahead-email" });
+      const content_name = method === "signup" ? "free-chart-account" : "week-ahead-email";
+      w.fbq?.("track", "Lead", { content_name });
+      w.ttq?.track("SubmitForm", { content_name });
     }
   } catch { /* tracking must never break the form */ }
 }

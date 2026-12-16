@@ -21,7 +21,6 @@ import { readFileSync } from "node:fs";
 import { journalStreak, entryDate } from "../src/lib/journalStreak";
 import { dayPart, greetingFor, firstNameOf, EVENING_STARTS_AT } from "../src/lib/greeting";
 import { computeNumerology } from "../src/lib/numerology";
-import { MOON_SIGN_THEMES, moonSignTheme } from "../src/components/web/moonSignThemes";
 import { signedOutHref, safeNext } from "../src/lib/returnPath";
 
 const read = (p: string) => readFileSync(p, "utf8");
@@ -65,19 +64,8 @@ test("signed-in desktop pages don't offer the sign-up card", () => {
   }
 });
 
-test("desktop Today reads the saved chart, not just sessionStorage", () => {
-  const hook = code(`${WEB}/useSavedChart.ts`);
-  assert.ok(hook.includes('.from("charts")'), "useSavedChart must read the charts table");
-  assert.ok(hook.indexOf('.from("charts")') < hook.indexOf("sessionStorage"), "the saved chart must win over the tab's cache");
-  assert.ok(code(`${WEB}/WebToday.tsx`).includes("useSavedChart"));
-});
-
-test("useLiveSky's moon theme is about the Moon's sign, not the Sun season", () => {
-  const src = code(`${WEB}/useLiveSky.ts`);
-  assert.ok(!/moonSignTheme:\s*s\.sunSignTheme/.test(src));
-  assert.equal(Object.keys(MOON_SIGN_THEMES).length, 12);
-  assert.match(moonSignTheme("Aries"), /Aries/);
-});
+// Desktop Today, Almanac and Journal now render the phone pages, which read
+// the saved chart and live sky themselves (tests/desktopParity.test.ts).
 
 test("journal streak counts consecutive days ending today or yesterday", () => {
   const now = new Date(2026, 9, 28, 9, 0);

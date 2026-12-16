@@ -87,8 +87,9 @@ test("a long reply is cut to the limit, and a local conversation id is dropped",
   assert.ok(real.ok && real.row.conversation_id === "0b5f3c1e-8a0e-4a8e-9a3c-2d6f1b7e9c10");
 });
 
-test("both Dolly screens put the report control on her replies", () => {
-  for (const file of ["src/app/(tabs)/dolly/page.tsx", "src/components/web/WebDolly.tsx"]) {
+test("the Dolly screen puts the report control on her replies", () => {
+  // Desktop renders the same page (see tests/desktopParity.test.ts).
+  for (const file of ["src/app/(tabs)/dolly/page.tsx"]) {
     assert.match(read(file), /<ReportReplyButton/, `${file} has no way to report a reply`);
   }
 });
