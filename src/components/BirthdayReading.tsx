@@ -35,18 +35,18 @@ function useStars(seed: number, count: number) {
   return useMemo(() => starStyles(seed, count), [seed, count]);
 }
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
+function Eyebrow({ children, color = goldSoft }: { children: React.ReactNode; color?: string }) {
   return (
-    <p className="text-[10px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: goldSoft }}>
+    <p className="text-[10px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color }}>
       {children}
     </p>
   );
 }
 
-function CloseX({ onClick, label }: { onClick: () => void; label: string }) {
+function CloseX({ onClick, label, color = cream }: { onClick: () => void; label: string; color?: string }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} className="w-11 h-11 flex items-center justify-center rounded-full active:scale-90 transition-transform">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={cream} strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" aria-hidden="true">
         <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
       </svg>
     </button>
@@ -62,18 +62,36 @@ function returnLine(r: Reading): string {
 
 interface Slide { key: string; render: () => React.ReactNode }
 
-function MoonPair({ r, size }: { r: Reading; size: number }) {
+/**
+ * The "then and now" pair. Both boxes share one grid and every row has a fixed
+ * height (title, moon, moon label, animal, animal label), so the two boxes stay
+ * the same width and line up row by row whatever the labels say. `onCard` is
+ * for the overview, which sits on the theme's card colour (white in the light
+ * theme), so the text takes the card's own colours instead of night cream.
+ */
+function MoonPair({ r, size, onCard = false }: { r: Reading; size: number; onCard?: boolean }) {
+  const head = onCard ? "var(--foreground-on-card-muted)" : creamSoft;
+  const label = onCard ? "var(--foreground-on-card)" : cream;
+  const animal = Math.round(size * 0.85);
+  const labelBox = "w-full flex items-start justify-center text-[12.5px] leading-[1.3] px-1";
   return (
-    <div className="grid grid-cols-2 gap-3 w-full">
+    <div className="grid gap-3 w-full" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)" }}>
       {[
-        { head: "The day you were born", moon: r.moons.born, animal: r.animals.born, art: r.animals.bornArt },
+        { head: "When you were born", moon: r.moons.born, animal: r.animals.born, art: r.animals.bornArt },
         { head: "This birthday", moon: r.moons.birthday, animal: r.animals.birthday, art: r.animals.birthdayArt },
       ].map((c) => (
-        <div key={c.head} className="flex flex-col items-center text-center rounded-2xl px-2 py-4" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(201,169,97,0.22)" }}>
-          <p className="text-[9px] tracking-[0.16em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: creamSoft }}>{c.head}</p>
-          {c.moon ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+        <div
+          key={c.head}
+          className="min-w-0 flex flex-col items-center text-center rounded-2xl px-2 pt-3 pb-2"
+          style={{
+            background: onCard ? "var(--background-card-hover)" : "rgba(255,255,255,0.04)",
+            border: onCard ? "1px solid var(--border-card)" : "1px solid rgba(201,169,97,0.22)",
+          }}
+        >
+          <p className="w-full flex items-end justify-center text-[9.5px] leading-[1.35] tracking-[0.16em] uppercase font-bold px-1" style={{ fontFamily: "var(--font-ui)", color: head, height: "2.7em" }}>{c.head}</p>
+          <div className="flex items-center justify-center" style={{ height: size, marginTop: 10 }}>
+            {c.moon ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={`/moons/${c.moon.image}.webp`}
                 alt=""
@@ -82,16 +100,20 @@ function MoonPair({ r, size }: { r: Reading; size: number }) {
                 // The waning-crescent painting is lit on the right, the same side as
                 // the waxing one; a waning crescent is lit on the left. Mirror it
                 // here so "then" and "now" don't look like the same moon.
-                style={{ width: size, height: size, objectFit: "contain", marginTop: 10, transform: c.moon.image === "waning-crescent" ? "scaleX(-1)" : undefined }}
+                style={{ width: size, height: size, objectFit: "contain", transform: c.moon.image === "waning-crescent" ? "scaleX(-1)" : undefined }}
               />
-              <p className="text-[12.5px] mt-1" style={{ fontFamily: "var(--font-greeting-line)", color: cream, opacity: 0.85 }}>{c.moon.name[0].toUpperCase() + c.moon.name.slice(1)}</p>
-            </>
-          ) : (
-            <p className="text-[12px] mt-3 px-2" style={{ color: creamSoft }}>Add a birth time to see this moon.</p>
-          )}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={c.art} alt="" width={size * 0.85} height={size * 0.85} style={{ width: size * 0.85, height: size * 0.85, objectFit: "contain", marginTop: 12 }} />
-          <p className="text-[12.5px] mt-1" style={{ fontFamily: "var(--font-greeting-line)", color: cream, opacity: 0.85 }}>Year of the {c.animal}</p>
+            ) : (
+              <p className="text-[12px] leading-[1.35] px-2" style={{ color: head }}>Add a birth time to see this moon.</p>
+            )}
+          </div>
+          <p className={`${labelBox} mt-1.5`} style={{ fontFamily: "var(--font-greeting-line)", color: label, height: "2.6em" }}>
+            {c.moon ? c.moon.name[0].toUpperCase() + c.moon.name.slice(1) : ""}
+          </p>
+          <div className="flex items-center justify-center" style={{ height: animal, marginTop: 4 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={c.art} alt="" width={animal} height={animal} style={{ width: animal, height: animal, objectFit: "contain" }} />
+          </div>
+          <p className={`${labelBox} mt-1.5 whitespace-nowrap`} style={{ fontFamily: "var(--font-greeting-line)", color: label, height: "1.4em" }}>Year of the {c.animal}</p>
         </div>
       ))}
     </div>
@@ -120,8 +142,8 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
     <div className="w-full max-w-[640px] mx-auto px-5 pt-3 pb-16">
       <div className="flex items-center justify-between">
         <span className="w-11" />
-        <Eyebrow>Your birthday reading</Eyebrow>
-        <CloseX onClick={onClose} label="Close your birthday reading" />
+        <Eyebrow color="var(--brass)">Your birthday reading</Eyebrow>
+        <CloseX onClick={onClose} label="Close your birthday reading" color="var(--foreground)" />
       </div>
 
       <header className="mp-night relative overflow-hidden rounded-2xl mt-2" style={{ background: night, border: "1px solid rgba(201,169,97,0.35)", padding: "22px 20px" }}>
@@ -141,14 +163,14 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
 
       <section className="rounded-2xl px-4 py-5 mt-3" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
         <p className="text-[9px] tracking-[0.2em] uppercase font-bold px-1" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>Then and now</p>
-        <div className="mt-3"><MoonPair r={r} size={84} /></div>
+        <div className="mt-3"><MoonPair r={r} size={84} onCard /></div>
         <p className="text-[13.5px] leading-relaxed mt-4 px-1" style={{ color: "var(--foreground-on-card-muted)" }}>{r.moons.line}</p>
       </section>
 
       {r.comingUp && <Section kicker="Coming up" title={r.comingUp.title} body={r.comingUp.body} />}
 
       <div className="text-center mt-8">
-        <p className="text-[9px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: brass }}>One question to carry</p>
+        <p className="text-[9px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>One question to carry</p>
         <p className="text-[17px] italic mt-2" style={{ fontFamily: "var(--font-greeting-line)", color: "var(--foreground)" }}>{r.question}</p>
       </div>
     </div>
