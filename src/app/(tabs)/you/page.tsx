@@ -45,6 +45,7 @@ import BirthTimezoneLine from "@/components/BirthTimezoneLine";
 import LocalDaylightNote from "@/components/LocalDaylightNote";
 import { localDaylightNote } from "@/lib/astro/localDaylightTime";
 import { useTheme } from "@/components/ThemeProvider";
+import { degreeInSign } from "@/lib/astro/degrees";
 
 interface Planet {
   name: string;
