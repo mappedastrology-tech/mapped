@@ -11,7 +11,7 @@ import { ALL_COURSES, DOMAINS, courseLessons } from "../src/lib/learn/registry";
 import { expectHealthy, visitAndCheck, watch } from "./health";
 
 test.describe("public pages", () => {
-  for (const path of ["/welcome", "/privacy", "/terms", "/delete-account", "/library", "/library/reference"]) {
+  for (const path of ["/", "/welcome", "/privacy", "/terms", "/delete-account", "/library", "/library/reference"]) {
     test(`${path} loads cleanly`, async ({ page }) => {
       await visitAndCheck(page, path);
     });
