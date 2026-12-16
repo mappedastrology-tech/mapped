@@ -6,6 +6,8 @@
  * Returns: { url: string } — the Stripe Checkout URL to redirect to
  */
 
+import { readTierPreview } from "@/lib/tierPreviewServer";
+import { TIER_PREVIEW_CHECKOUT_MESSAGE } from "@/lib/tierPreview";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
@@ -37,6 +39,13 @@ async function handlePOST(request: Request) {
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     );
+
+    // A test account previewing a plan (lib/tierPreview.ts) is looking at the
+    // Free or Mapped+ view of an account that already has everything. A
+    // Subscribe or Buy tapped there must not reach Stripe.
+    if (await readTierPreview(supabaseAdmin, user.id)) {
+      return NextResponse.json({ error: TIER_PREVIEW_CHECKOUT_MESSAGE, preview: true }, { status: 409 });
+    }
 
     const { data: profile } = await supabaseAdmin
       .from("profiles")

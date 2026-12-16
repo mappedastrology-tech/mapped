@@ -29,6 +29,7 @@ import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
 import DeckStack from "@/components/tarot/DeckStack";
 import { fetchDeckEntitlements, claimFreeDeck, NO_ENTITLEMENTS, type DeckEntitlements } from "@/lib/freeDeck";
 import { openCheckout } from "@/lib/openCheckout";
+import { activeTierPreview, TIER_PREVIEW_CHECKOUT_MESSAGE } from "@/lib/tierPreview";
 import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
 import { buyDeckInStore, getDeckPrices, NotSignedInError, storeBillingAvailable } from "@/lib/iap";
 
@@ -100,6 +101,8 @@ export default function DeckStore({ justPurchased }: Props) {
 
   async function buy(deck: StoreDeck) {
     if (!canSell) return;
+    // Previewing a plan on a test account: no purchase (lib/tierPreview.ts).
+    if (activeTierPreview()) { setError(TIER_PREVIEW_CHECKOUT_MESSAGE); return; }
     setError(null);
     setBuying(deck.id);
     if (storeMode) {

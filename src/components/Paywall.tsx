@@ -15,6 +15,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { type FeatureKey, type TierLevel, getFeatureInfo, getMinTier, TIERS, recordPaywallDismissed, FREE_PLAN_INCLUDES } from "@/lib/tier";
 import { AI_TIER_MULTIPLIER, AI_MULTIPLIER_WORD } from "@/lib/ai/dailyLimits";
 import { openCheckout } from "@/lib/openCheckout";
+import { activeTierPreview, TIER_PREVIEW_CHECKOUT_MESSAGE } from "@/lib/tierPreview";
 import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
 import { CHECKOUT_UNAVAILABLE_MESSAGE } from "@/lib/checkoutPolicy";
 import { useTier } from "@/components/TierProvider";
@@ -311,6 +312,9 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
   }
 
   async function handleUpgrade(plan: "mid" | "max") {
+    // A test account previewing a plan must never reach a checkout or a store
+    // purchase (lib/tierPreview.ts). The server refuses too.
+    if (activeTierPreview()) { setStoreError(TIER_PREVIEW_CHECKOUT_MESSAGE); return; }
     if (storeMode) return handleStoreUpgrade(plan);
     if (stripeBlocked) return;
     setLoadingPlan(plan);

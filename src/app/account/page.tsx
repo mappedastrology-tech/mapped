@@ -16,6 +16,7 @@ import { signInWithProvider } from "@/lib/socialSignIn";
 import { authedFetch } from "@/lib/authedFetch";
 import { useTheme } from "@/components/ThemeProvider";
 import { useTier } from "@/components/TierProvider";
+import { TierPreviewSection } from "@/components/TierPreviewSwitch";
 import { PlansPage } from "@/components/Paywall";
 import CitySearch from "@/components/CitySearch";
 import BugReportModal from "@/components/BugReportModal";
@@ -49,6 +50,7 @@ import { applyChartSystem, loadChartSystemPreference, saveChartSystemPreference 
 import { chartSystemFromRow, chartSystemLabel, type ChartSystem } from "@/lib/astro/vedic/system";
 import { defaultHouseSystem } from "@/lib/astro/vedic/houses";
 import { openCheckout } from "@/lib/openCheckout";
+import { activeTierPreview, TIER_PREVIEW_CHECKOUT_MESSAGE } from "@/lib/tierPreview";
 import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
 import { CHECKOUT_UNAVAILABLE_MESSAGE } from "@/lib/checkoutPolicy";
 import { restoreStorePurchases, storeBillingAvailable, storeManagementUrl, storePlatform, NotSignedInError } from "@/lib/iap";
@@ -1431,6 +1433,8 @@ function SubscriptionSection() {
   }
 
   async function handleUpgrade() {
+    // Previewing a plan on a test account: no checkout (lib/tierPreview.ts).
+    if (activeTierPreview()) { setBillingError(TIER_PREVIEW_CHECKOUT_MESSAGE); return; }
     // Inside the apps, the plans screen sells through the store at the
     // store's price; it is the one place that price is shown.
     if (storeMode) { setShowPlans(true); return; }
@@ -2647,6 +2651,9 @@ function AccountPage() {
               <p className="text-amber text-sm font-medium">Set your new password below</p>
             </div>
           )}
+
+          {/* ─── Tier preview: test accounts only (lib/tierPreview.ts) ─── */}
+          <TierPreviewSection />
 
           {/* ─── Subscription Plan ─── */}
           <SubscriptionSection />

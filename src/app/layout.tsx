@@ -7,6 +7,7 @@ import AccountIsolation from "@/components/AccountIsolation";
 import OfflineNotice from "@/components/OfflineNotice";
 import ToastProvider from "@/components/Toast";
 import { TierProvider } from "@/components/TierProvider";
+import { TierPreviewBadge } from "@/components/TierPreviewSwitch";
 import ErrorMonitorInit from "@/components/ErrorMonitorInit";
 import ApiBaseInit from "@/components/ApiBaseInit";
 import NativeAuthBridge from "@/components/NativeAuthBridge";
@@ -153,6 +154,8 @@ export default function RootLayout({
             <TierProvider>
               {/* Renders nothing while online. */}
               <OfflineNotice />
+              {/* Test accounts only, and only while previewing a plan. */}
+              <TierPreviewBadge />
               {children}
             </TierProvider>
           </ToastProvider>

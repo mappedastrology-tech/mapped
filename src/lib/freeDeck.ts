@@ -10,6 +10,8 @@
  * eligible still cannot take a second deck.
  */
 
+import { applyTierPreview, canPreviewTier, TIER_PREVIEW_SETTING_KEY } from "@/lib/tierPreview";
+import { fetchSetting } from "@/lib/syncedSettings";
 import { supabase } from "@/lib/supabase";
 import { apiUrl } from "@/lib/apiBase";
 import { STORE_DECKS } from "@/lib/deckStore";
@@ -55,7 +57,14 @@ export async function fetchDeckEntitlements(): Promise<DeckEntitlements> {
   // back to what they actually own if the subscription lapses. The free pick is
   // still tracked separately, so someone who subscribes before choosing it does
   // not silently lose it on cancelling.
-  if (effectiveTier(profile?.tier, profile?.created_at) === "max") {
+  //
+  // A test account previewing Free or Mapped+ (lib/tierPreview.ts) sees only
+  // the decks it would own as that customer.
+  const preview = canPreviewTier(session.user.id)
+    ? await fetchSetting(session.user.id, TIER_PREVIEW_SETTING_KEY)
+    : null;
+  const tier = applyTierPreview(effectiveTier(profile?.tier, profile?.created_at), preview, session.user.id);
+  if (tier === "max") {
     for (const deck of STORE_DECKS) owned.add(deck.id);
   }
 
