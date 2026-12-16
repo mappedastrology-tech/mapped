@@ -27,6 +27,7 @@ import TrialNote from "@/components/TrialNote";
 import { BirthTimeRepromptBanner } from "@/components/BirthTimeCue";
 import BirthdayBanner from "@/components/BirthdayBanner";
 import FolderPop from "@/components/home/FolderPop";
+import DeskMonthCalendar from "@/components/home/DeskMonthCalendar";
 import PersonalDayCard from "@/components/home/PersonalDayCard";
 import DeskQuoteBackdrop from "@/components/home/DeskQuoteBackdrop";
 import { getPullUsageToday, incrementPullUsage } from "@/lib/tier";
@@ -1091,24 +1092,24 @@ export default function HomeTab() {
                 </svg>
               </button>
 
-              <div className="flex items-center gap-3 mb-3">
-                <span className="text-[26px]" style={{ color: "#B4BDD8" }} aria-hidden="true">℞</span>
+              <div className="desk-sky-head flex items-center gap-3 mb-3">
+                <span className="desk-sky-glyph text-[26px]" style={{ color: "#B4BDD8" }} aria-hidden="true">℞</span>
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.12em] mb-0.5" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "var(--font-ui)" }}>
+                  <p className="desk-sky-eyebrow text-[11px] uppercase tracking-[0.12em] mb-0.5" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "var(--font-ui)" }}>
                     In the sky now
                   </p>
-                  <p className="text-[18px] font-medium" style={{ color: "#f0e6d2", fontFamily: "var(--font-heading)" }}>
+                  <p className="desk-sky-title text-[18px] font-medium" style={{ color: "#f0e6d2", fontFamily: "var(--font-heading)" }}>
                     {head.planet} Retrograde in {head.sign}
                   </p>
                 </div>
               </div>
 
-              <p className="text-[13px] leading-[1.6] mb-3" style={{ color: "rgba(240,230,210,0.75)", fontFamily: "var(--font-body)" }}>
+              <p className="desk-sky-body text-[13px] leading-[1.6] mb-3" style={{ color: "rgba(240,230,210,0.75)", fontFamily: "var(--font-body)" }}>
                 {head.meaning}
               </p>
 
               {others.length > 0 && (
-                <p className="text-[11px] mb-4" style={{ color: "rgba(240,230,210,0.45)" }}>
+                <p className="desk-sky-others text-[11px] mb-4" style={{ color: "rgba(240,230,210,0.45)" }}>
                   Also retrograde: {others.map((r) => `${r.planet} in ${r.sign}`).join(" · ")}
                 </p>
               )}
@@ -1119,7 +1120,7 @@ export default function HomeTab() {
                   try { sessionStorage.setItem("dolly-context", `I want to understand the current ${head.planet} retrograde in ${head.sign} and how it affects me specifically based on my chart.`); } catch {}
                   router.push("/dolly");
                 }}
-                className="text-[12px] tracking-[0.06em] px-4 py-2 rounded-full active:scale-95 transition-transform"
+                className="desk-sky-cta text-[12px] tracking-[0.06em] px-4 py-2 rounded-full active:scale-95 transition-transform"
                 style={{ background: "rgba(180,189,216,0.18)", color: "#B4BDD8", border: "1px solid rgba(180,189,216,0.28)", fontFamily: "var(--font-display)" }}
                 aria-label="Ask Dolly about this retrograde"
               >
@@ -1272,8 +1273,9 @@ export default function HomeTab() {
         {/* ─── Laptop: today's personal day number fills the space under the reading ─── */}
         <PersonalDayCard className="hidden lg:flex lg:col-span-2 lg:row-start-3" />
 
-        {/* ─── Daily quote (on a laptop it sits on a night-sky picture that changes each day) ─── */}
-        <div className="mb-12 px-1 lg:relative lg:overflow-hidden lg:rounded-3xl lg:min-h-[250px] lg:flex lg:flex-col lg:justify-center lg:mb-0 lg:pl-12 lg:pr-[260px] lg:py-9 lg:col-span-2 lg:row-start-5 lg:self-start">
+        {/* ─── Daily quote (on a laptop it sits on a night-sky picture that changes each day), with the month's calendar under it ─── */}
+        <div className="lg:col-span-2 lg:row-start-5 lg:flex lg:flex-col lg:gap-5">
+        <div className="mb-12 px-1 lg:relative lg:overflow-hidden lg:rounded-3xl lg:min-h-[250px] lg:flex lg:flex-col lg:justify-center lg:mb-0 lg:pl-12 lg:pr-[260px] lg:py-9">
           <DeskQuoteBackdrop moonPhase={moon.label} seasonSign={season.sign} />
           <p
             className="text-[16px] leading-[1.7] italic text-foreground/80 text-center lg:relative lg:text-left lg:text-[34px] lg:leading-[1.25] lg:!text-[#fbf8f0]"
@@ -1287,6 +1289,8 @@ export default function HomeTab() {
           >
             {"✦︎"} {dailyQuote.reason}
           </p>
+        </div>
+        <DeskMonthCalendar today={today} className="hidden lg:block" />
         </div>
 
         </div>{/* ── end left column ── */}

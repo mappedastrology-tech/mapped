@@ -159,3 +159,12 @@ test("laptop Today: details pop out, the pulled card shows its meaning, headline
   // Website headlines use Instrument Serif instead of the all-caps Le Jour Serif.
   assert.match(read("src/app/globals.css"), /\.mp-web, \.desk-pop \{ --font-heading: 'Instrument Serif'/);
 });
+
+test("laptop Today: a month calendar sits under the quote and the retrograde note is a slim bar", () => {
+  const home = read("src/app/(tabs)/home/page.tsx");
+  assert.match(home, /<DeskMonthCalendar today=\{today\} className="hidden lg:block" \/>/);
+  assert.match(home, /className="desk-sky relative/);
+  const cal = read("src/components/home/DeskMonthCalendar.tsx");
+  assert.match(cal, /getCelestialEvents\(year\)/);
+  assert.match(read("src/app/globals.css"), /grid-template-areas: "head body cta" "head others cta"/);
+});

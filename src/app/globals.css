@@ -1665,8 +1665,49 @@ input, select, textarea {
   .desk-today .desk-number-link { color: #e3a9bd; font-weight: 600; text-decoration: none; }
   .desk-today .desk-number-link:hover { text-decoration: underline; }
 
-  /* The retrograde banner was a brown-black; on a laptop it is midnight. */
-  .desk-today .desk-sky { background: linear-gradient(135deg, #1b2240 0%, #0f1328 100%) !important; border-color: rgba(180, 189, 216, 0.2) !important; padding: 26px 30px; }
+  /* The retrograde banner: a slim lavender bar on one line, so it reads as a
+     sky note and not as a second reading card (Taylor, Dec 16 2026). */
+  .desk-today .desk-sky {
+    display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "head body cta" "head others cta";
+    column-gap: 32px; align-items: center; padding: 18px 70px 18px 28px; border-radius: 18px; margin-bottom: 24px;
+    background: rgba(180, 189, 216, 0.12) !important; border: 1px solid rgba(180, 189, 216, 0.35) !important;
+  }
+  .desk-today .desk-sky-head { grid-area: head; margin: 0; }
+  .desk-today .desk-sky-body { grid-area: body; margin: 0; font-size: 15.5px !important; color: #e4e7f1 !important; }
+  .desk-today .desk-sky-others { grid-area: others; margin: 4px 0 0; font-size: 13px !important; color: rgba(228, 231, 241, 0.6) !important; }
+  .desk-today .desk-sky-cta { grid-area: cta; font-family: var(--font-ui) !important; font-size: 14px !important; font-weight: 600; letter-spacing: 0 !important; padding: 12px 20px; white-space: nowrap; }
+  .desk-today .desk-sky-eyebrow { color: rgba(228, 231, 241, 0.6) !important; }
+  .desk-today .desk-sky-title { color: #f4f5fa !important; }
+  [data-theme="light"] .desk-today .desk-sky { background: #e9e7f4 !important; border-color: rgba(30, 39, 64, 0.14) !important; }
+  [data-theme="light"] .desk-today .desk-sky-glyph { color: #4b5585 !important; }
+  [data-theme="light"] .desk-today .desk-sky-eyebrow { color: #5a6283 !important; }
+  [data-theme="light"] .desk-today .desk-sky-title { color: #1E2740 !important; }
+  [data-theme="light"] .desk-today .desk-sky-body { color: #262d45 !important; }
+  [data-theme="light"] .desk-today .desk-sky-others { color: #5a6283 !important; }
+  [data-theme="light"] .desk-today .desk-sky-cta { background: #1E2740 !important; color: #f7f3ea !important; border-color: #1E2740 !important; }
+  [data-theme="light"] .desk-today .desk-sky button[aria-label="Dismiss retrograde banner"] { background: rgba(30, 39, 64, 0.08) !important; }
+  [data-theme="light"] .desk-today .desk-sky button[aria-label="Dismiss retrograde banner"] svg { stroke: #1E2740; }
+
+  /* Month calendar under the quote. */
+  .desk-today .desk-cal { background: var(--background-card); border: 1px solid var(--border-card); color: var(--foreground-on-card); }
+  .desk-today .desk-cal-eyebrow { font-family: var(--font-ui); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--brass); }
+  .desk-today .desk-cal-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 32px; line-height: 1.1; margin-top: 2px; }
+  .desk-today .desk-cal-arrow { width: 40px; height: 40px; border-radius: 9999px; border: 1px solid var(--border-card); background: var(--background-card-hover); font-size: 16px; }
+  .desk-today .desk-cal-weekday { text-align: center; font-family: var(--font-ui); font-size: 12px; font-weight: 600; color: var(--foreground-on-card-muted); padding: 4px 0; }
+  .desk-today .desk-cal-day { position: relative; height: 46px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-ui); font-size: 15px; }
+  .desk-today .desk-cal-day.has-event { background: var(--background-card-hover); font-weight: 600; cursor: default; }
+  .desk-today .desk-cal-day.is-today { background: #e3a9bd; color: #14182a; font-weight: 700; }
+  [data-theme="light"] .desk-today .desk-cal-day.is-today { background: #8a3d5a; color: #fbf8f1; }
+  .desk-today .desk-cal-marks { display: flex; gap: 3px; margin-top: 3px; }
+  .desk-today .desk-cal-mark { display: inline-block; width: 7px; height: 7px; border-radius: 9999px; flex-shrink: 0; }
+  .desk-today .desk-cal-mark.m-full { background: #f1ead6; box-shadow: 0 0 0 1px rgba(30, 39, 64, 0.35); }
+  .desk-today .desk-cal-mark.m-new { background: #1E2740; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45); }
+  .desk-today .desk-cal-mark.m-sun { background: #d9a93b; }
+  .desk-today .desk-cal-mark.m-fest { background: #c96b8d; }
+  .desk-today .desk-cal-list { display: flex; flex-direction: column; gap: 10px; font-family: var(--font-ui); font-size: 14.5px; padding-top: 6px; }
+  .desk-today .desk-cal-list li { display: grid; grid-template-columns: 12px 56px 1fr; align-items: center; column-gap: 8px; }
+  .desk-today .desk-cal-date { font-weight: 600; color: var(--foreground-on-card-muted); }
+  .desk-today .desk-cal-empty { color: var(--foreground-on-card-muted); display: block !important; }
 
   /* The pulled card's meaning, under the card. */
   .desk-today .desk-pull-meaning { border-top: 1px solid rgba(227, 169, 189, 0.25); padding-top: 18px; }
