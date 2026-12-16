@@ -105,3 +105,41 @@ test("light mode on the laptop shows the app's light background graphic", () => 
   assert.match(read("src/app/globals.css"), /\.mp-web\[data-theme="day"\] \{[^}]*--felt:url\('\/backgrounds\/parchment-bg\.webp'\)/);
   assert.match(code(`${WEB}/WebShell.tsx`), /theme === "day" \? \([\s\S]*?backgroundSize: "cover", backgroundPosition: "center top"/);
 });
+
+test("laptop dark mode sits on the app's starry night sky", () => {
+  // Taylor, Dec 16 2026: "make sure black is the star background".
+  const shell = code(`${WEB}/WebShell.tsx`);
+  assert.match(shell, /url\('\/night-sky\.webp'\)/);
+  assert.doesNotMatch(shell, /makeStars/);
+});
+
+test("laptop Today is a grid: greeting bar, reading, card pull, energy row, quote and horizon", () => {
+  const home = code("src/app/(tabs)/home/page.tsx");
+  assert.match(home, /className="desk-today /);
+  assert.match(home, /lg:grid lg:grid-cols-3/);
+  // The two phone columns dissolve into the grid on a laptop.
+  assert.equal((home.match(/<div className="lg:contents">/g) || []).length, 2);
+  // The check-in and Dolly buttons move into the greeting bar on a laptop,
+  // through the same handlers the phone buttons use.
+  assert.match(home, /onClick=\{beginCheckIn\}[\s\S]*onClick=\{goDeeperWithDolly\}/);
+  assert.match(home, /<PersonalDayCard className="hidden lg:flex/);
+  assert.match(home, /<DeskQuoteBackdrop moonPhase=\{moon\.label\} seasonSign=\{season\.sign\} \/>/);
+  // Midnight and rose, laptop only.
+  assert.match(read("src/app/globals.css"), /@media \(min-width: 1024px\) \{\s*\.desk-today \{/);
+});
+
+test("personal day number follows the app's numerology cycle", async () => {
+  const { personalCycles } = await import("../src/lib/personalDay.ts");
+  // Born Nov 12; on Dec 16 2026: year 2+3+1 = 6, month 6+12 -> 9, day 9+16 -> 7.
+  assert.deepEqual(personalCycles("1993-11-12", new Date(2026, 11, 16)), { year: 6, month: 9, day: 7 });
+  assert.equal(personalCycles("not a date", new Date()), null);
+});
+
+test("the quote backdrop takes turns through five night-sky pictures", async () => {
+  const { quoteBackdropIndex, moonFile } = await import("../src/lib/todayDesk.ts");
+  const seen = new Set<number>();
+  for (let d = 1; d <= 5; d++) seen.add(quoteBackdropIndex(new Date(2026, 11, d)));
+  assert.equal(seen.size, 5);
+  assert.equal(moonFile("Waxing Crescent"), "waxing-crescent");
+  assert.equal(moonFile("Last Quarter"), "third-quarter");
+});

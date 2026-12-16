@@ -12,7 +12,7 @@
  */
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTheme } from "@/components/ThemeProvider";
 import { signedOutHref } from "@/lib/returnPath";
 import { useTonightMoon } from "./useTonightMoon";
@@ -33,30 +33,6 @@ const NAV: { label: string; href: string; key: WebNavKey }[] = [
   { label: "Ask Dolly", href: "/dolly", key: "dolly" },
 ];
 
-// Deterministic PRNG so SSR and client render the same starfield (no hydration
-// mismatch and no post-mount flash).
-function mulberry32(seed: number) {
-  return function () {
-    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-function makeStars(n: number, seed: number) {
-  const rand = mulberry32(seed);
-  return Array.from({ length: n }, () => {
-    const x = (rand() * 100).toFixed(2);
-    const y = (rand() * 100).toFixed(2);
-    const s = (rand() * 1.6 + 0.6).toFixed(1);
-    const o = (rand() * 0.5 + 0.2).toFixed(2);
-    const d = (rand() * 3 + 2.4).toFixed(1);
-    return {
-      left: `${x}%`, top: `${y}%`, width: `${s}px`, height: `${s}px`,
-      opacity: Number(o), animation: `mp-tw ${d}s ease-in-out infinite`,
-    } as React.CSSProperties;
-  });
-}
 
 /** Web night/day derived from the app's single light/dark theme. */
 export function useWebTheme() {
@@ -160,7 +136,6 @@ export default function WebShell({
   hideFooter?: boolean;
   children: React.ReactNode;
 }) {
-  const stars = useMemo(() => makeStars(40, 20260710), []);
 
   return (
     <div
@@ -178,18 +153,15 @@ export default function WebShell({
           covering the window from the top, fixed while the page scrolls. It
           used to be the same file tiled at 340px, half-faded and blended in
           as a texture, so none of the drawing showed.
-          Night keeps the dark felt texture and the starfield. */}
+          Night is the app's starry night sky (public/night-sky.webp), laid
+          the same way: one picture covering the window, fixed while the page
+          scrolls. Taylor asked for it on Dec 16 2026 ("make sure black is the
+          star background"); it replaced the felt texture and the dotted
+          starfield. */}
       {theme === "day" ? (
         <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" }} />
       ) : (
-        <>
-          <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "340px", opacity: "var(--felt-op)", mixBlendMode: "soft-light" }} />
-          <div aria-hidden="true" style={{ position: "absolute", inset: "0 0 auto 0", height: 1200, zIndex: 0, pointerEvents: "none", overflow: "hidden" }}>
-            {stars.map((st, i) => (
-              <span key={i} style={{ position: "absolute", borderRadius: "50%", background: "var(--brass-hi)", ...st }} />
-            ))}
-          </div>
-        </>
+        <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundColor: "#05070d", backgroundImage: "url('/night-sky.webp')", backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" }} />
       )}
 
       {/* Keep account actions visible when a desktop window narrows after load. */}

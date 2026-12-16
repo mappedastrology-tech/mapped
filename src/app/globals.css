@@ -1587,3 +1587,49 @@ input, select, textarea {
 .mp-web main.lib-felt { min-height: 0; border-radius: 22px; margin-top: 18px; }
 .mp-web .lib-felt .max-w-lg { max-width: 40rem; }
 
+
+/* ─── Laptop Today: "Midnight and rose" (Taylor's pick, Dec 16 2026) ───
+   Only at lg and up, only inside Today's <main class="desk-today">. The phone
+   keeps the app's own colors. Navy carries the reading, deep rose the card
+   pull, oxblood the "Avoid" box, and rose the labels and accents; no brown
+   cards. Dark mode cards are navy-black so they sit on the starry sky. */
+@media (min-width: 1024px) {
+  .desk-today {
+    --brass: #e3a9bd;
+    --background-card: rgba(16, 20, 36, 0.9);
+    --background-card-hover: rgba(30, 39, 64, 0.92);
+    --border-card: rgba(255, 255, 255, 0.12);
+    --foreground-on-card: #eef0f5;
+    --foreground-on-card-muted: #c3c9d8;
+  }
+  [data-theme="light"] .desk-today {
+    --brass: #8a3d5a;
+    --background-card: #fbf8f1;
+    --background-card-hover: #f3eee4;
+    --border-card: rgba(30, 39, 64, 0.16);
+    --foreground-on-card: #15171f;
+    --foreground-on-card-muted: #3b4152;
+  }
+  .desk-today .desk-strip { background: rgba(12, 15, 27, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); }
+  [data-theme="light"] .desk-today .desk-strip { background: rgba(251, 248, 241, 0.95); border-color: rgba(30, 39, 64, 0.16); }
+
+  /* The reading and its Lean in / Avoid boxes read as one navy card. */
+  .desk-today .desk-reading { background-color: #1E2740 !important; border-radius: 22px 22px 0 0; padding-bottom: 12px; }
+  .desk-today .desk-dodont { background: #1E2740; border-radius: 0 0 22px 22px; padding: 4px 36px 28px; margin-top: -20px; }
+  .desk-today .desk-lean { background-color: rgba(255, 255, 255, 0.09) !important; }
+  .desk-today .desk-avoid { background-color: #7A3028 !important; }
+  .desk-today .desk-pull { background: linear-gradient(165deg, #6e3149, #4a1f31) !important; border-color: rgba(227, 169, 189, 0.25) !important; }
+
+  /* Today's two actions in the greeting bar. */
+  .desk-today .desk-cta { background: #e3a9bd; color: #14182a; }
+  .desk-today .desk-cta-2 { background: rgba(14, 17, 30, 0.6); color: #eef0f5; border: 1.5px solid #e3a9bd; }
+  [data-theme="light"] .desk-today .desk-cta { background: #1E2740; color: #f7f3ea; }
+  [data-theme="light"] .desk-today .desk-cta-2 { background: #fbf8f1; color: #15171f; border-color: #1E2740; }
+
+  /* Personal day number card. */
+  .desk-today .desk-number { background: rgba(16, 20, 36, 0.9); border: 1.5px solid rgba(227, 169, 189, 0.55); }
+  .desk-today .desk-number-ring { border: 1.5px solid #e3a9bd; color: #e3a9bd; }
+  [data-theme="light"] .desk-today .desk-number { background: #fbf8f1; border-color: rgba(138, 61, 90, 0.45); }
+  [data-theme="light"] .desk-today .desk-number-ring { border-color: #8a3d5a; color: #8a3d5a; }
+
+}
