@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mapped widget. Filled in by com.mappedastrology.app.widgets.WidgetViews. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:clipToOutline="true">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center_horizontal" android:padding="16dp">
+        <FrameLayout android:id="@+id/moon_box" android:layout_width="116dp" android:layout_height="116dp">
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+                android:src="@drawable/widget_glow" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/moon" android:layout_width="76dp" android:layout_height="76dp"
+                android:layout_gravity="center" android:scaleType="fitCenter" android:contentDescription="Moon" />
+        </FrameLayout>
+        <TextView android:id="@+id/accent" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="17sp" android:textColor="@color/widget_gold" android:fontFamily="serif" android:textStyle="italic" android:gravity="center"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="2dp"/>
+        <TextView android:id="@+id/headline" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="26sp" android:textColor="@color/widget_fg" android:fontFamily="serif" android:gravity="center"
+            android:maxLines="3" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="6dp" android:lineSpacingMultiplier="0.95"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+        <LinearLayout android:id="@+id/rows_card" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/widget_card" android:padding="12dp">
+            <LinearLayout android:id="@+id/row0" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="0dp">
+            <TextView android:id="@+id/row0_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="18sp" android:textColor="@color/widget_gold" android:fontFamily="serif" android:textStyle="italic"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:minWidth="52dp"/>
+            <TextView android:id="@+id/row0_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="14sp" android:textColor="@color/widget_fg" android:fontFamily="sans-serif"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginStart="6dp"/>
+        </LinearLayout>
+            <FrameLayout android:id="@+id/rows_hair" android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginTop="8dp" android:layout_marginBottom="8dp" android:background="@drawable/widget_hair" />
+            <LinearLayout android:id="@+id/row1" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="0dp">
+            <TextView android:id="@+id/row1_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="18sp" android:textColor="@color/widget_gold" android:fontFamily="serif" android:textStyle="italic"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:minWidth="52dp"/>
+            <TextView android:id="@+id/row1_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="14sp" android:textColor="@color/widget_fg" android:fontFamily="sans-serif"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginStart="6dp"/>
+        </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -31,6 +31,7 @@ const FILES = [
   "src/lib/sabianSymbols.ts",
   "src/lib/astro/extraPointText.ts",
   "src/lib/emptyHouses.ts",
+  "src/lib/widgets/widgetData.ts",
   "supabase/seed_life_markers.sql",
 ];
 

@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import StoreKit
+import WidgetKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -27,11 +28,41 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 /// The Capacitor bridge, plus Mapped's own native plugins.
 ///
 /// Local plugins are registered here rather than shipped as an npm package,
-/// because there is only one and it is a few lines long. It lives in this file
-/// so the Xcode project needs no new file reference.
+/// because they are a few lines each. They live in this file so the Xcode
+/// project needs no new file reference.
 class MappedBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(StorefrontPlugin())
+        bridge?.registerPluginInstance(MappedWidgetsPlugin())
+    }
+}
+
+/// Saves the widget snapshot the web app builds (src/lib/widgets/syncWidgets.ts)
+/// into the App Group the Home Screen and Lock Screen widgets read from, then
+/// asks iOS to redraw them. The snapshot holds today's words and the sky only,
+/// never a sign-in.
+@objc(MappedWidgetsPlugin)
+public class MappedWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MappedWidgetsPlugin"
+    public let jsName = "MappedWidgets"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func save(_ call: CAPPluginCall) {
+        guard let json = call.getString("json"), json.count < 200_000 else {
+            call.reject("Missing widget data")
+            return
+        }
+        guard let shared = UserDefaults(suiteName: "group.com.mappedastrology.app") else {
+            call.reject("App Group not available")
+            return
+        }
+        shared.set(json, forKey: "mappedWidgetData")
+        if #available(iOS 14.0, *) {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        call.resolve()
     }
 }
 
