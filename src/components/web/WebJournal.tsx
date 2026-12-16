@@ -73,7 +73,19 @@ export default function WebJournal() {
   const stars = useMemo(() => panelStars(33113), []);
   const journal = useJournalEntries();
   const sky = useLiveSky();
-  const dailyPrompt = journalPrompt(sky);
+  // Another page can hand over a prompt, e.g. the birthday reading's
+  // "Write about it" button: /journal?prompt=... Read once, then clean the URL.
+  const [givenPrompt, setGivenPrompt] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const p = new URLSearchParams(window.location.search).get("prompt");
+      if (p && p.trim()) {
+        setGivenPrompt(p.trim().slice(0, 300));
+        window.history.replaceState({}, "", "/journal");
+      }
+    } catch { /* ignore */ }
+  }, []);
+  const dailyPrompt = givenPrompt ?? journalPrompt(sky);
 
   useEffect(() => {
     try {
@@ -129,7 +141,7 @@ export default function WebJournal() {
             <div className="mp-night" style={{ position: "relative", overflow: "hidden", borderRadius: 22, border: "1px solid var(--hair)", background: "linear-gradient(165deg, #24304A, var(--card))", boxShadow: "0 12px 40px var(--shadow)", padding: "30px 32px 28px" }}>
               <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
               <div style={{ position: "relative" }}>
-                <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", margin: "0 0 12px" }}>{sky ? `Today’s prompt · Moon in ${sky.moonSign}` : "Today’s prompt"}</p>
+                <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass-hi)", margin: "0 0 12px" }}>{givenPrompt ? "Your prompt" : sky ? `Today’s prompt · Moon in ${sky.moonSign}` : "Today’s prompt"}</p>
                 <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, lineHeight: 1.4, color: "#f3ecd8", margin: "0 0 22px", textWrap: "pretty" }}>“{dailyPrompt}”</p>
                 <textarea
                   className="mp-ta"

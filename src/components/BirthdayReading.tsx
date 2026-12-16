@@ -6,6 +6,7 @@
  * the overview directly. See lib/birthdayReading.ts for what each part says.
  */
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ordinal, type BirthdayReading as Reading } from "@/lib/birthdayReading";
 
@@ -120,58 +121,115 @@ function MoonPair({ r, size, onCard = false }: { r: Reading; size: number; onCar
   );
 }
 
-function Section({ kicker, title, body, img }: { kicker: string; title: string; body: string; img?: string }) {
+/**
+ * One card of the overview. On a phone the picture sits at the right of the
+ * text. On a laptop a `wide` card puts the picture on the left, and a narrow
+ * one (two to a row) puts it on top.
+ */
+function Section({ kicker, title, body, img, wide = false }: { kicker: string; title: string; body: string; img?: string | null; wide?: boolean }) {
   return (
-    <section className="rounded-2xl px-5 py-5 mt-3" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[9px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>{kicker}</p>
-          <h3 className="text-[18px] mt-1 uppercase" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)", fontWeight: 400 }}>{title}</h3>
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {img && <img src={img} alt="" width={48} height={48} style={{ width: 48, height: 48, objectFit: "contain" }} />}
+    <section
+      className={`rounded-2xl px-5 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6 flex flex-row-reverse items-start gap-4 ${wide ? "lg:flex-row lg:items-center lg:gap-6" : "lg:flex-col lg:gap-3"}`}
+      style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}
+    >
+      {img && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={img} alt="" className={`shrink-0 object-contain w-[56px] h-[56px] ${wide ? "lg:w-[108px] lg:h-[108px]" : "lg:w-[88px] lg:h-[88px]"}`} />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>{kicker}</p>
+        <h3 className="text-[24px] lg:text-[30px] leading-[1.1] mt-1" style={{ fontFamily: "var(--font-serif)", color: "var(--foreground-on-card)", fontWeight: 400 }}>{title}</h3>
+        <p className="text-[14px] lg:text-[14.5px] leading-relaxed mt-2" style={{ color: "var(--foreground-on-card-muted)" }}>{body}</p>
       </div>
-      <p className="text-[13.5px] leading-relaxed mt-2" style={{ color: "var(--foreground-on-card-muted)" }}>{body}</p>
     </section>
   );
 }
 
-function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
-  const stars = useStars(1112, 30);
+/** The closing question, with a button that opens the journal with it as the prompt. */
+function Question({ r, night = false }: { r: Reading; night?: boolean }) {
+  const href = `/journal?prompt=${encodeURIComponent(r.question)}&context=${encodeURIComponent("birthday reading")}`;
   return (
-    <div className="w-full max-w-[640px] mx-auto px-5 pt-3 pb-16">
+    <div className={night ? "" : "text-center"}>
+      <p className="text-[10px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: night ? goldSoft : "var(--brass)" }}>One question to carry</p>
+      <p className={`italic mt-2 leading-[1.2] ${night ? "text-[30px]" : "text-[26px]"}`} style={{ fontFamily: "var(--font-serif)", color: night ? cream : "var(--foreground)" }}>{r.question}</p>
+      <Link
+        href={href}
+        className="inline-flex items-center gap-2 mt-4 rounded-full px-5 py-2.5 text-[13px] font-semibold active:scale-[0.97] transition-transform"
+        style={night
+          ? { fontFamily: "var(--font-ui)", color: cream, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(201,169,97,0.45)" }
+          : { fontFamily: "var(--font-ui)", color: "var(--brass)", border: "1px solid var(--brass)" }}
+      >
+        Write about it in your journal <span aria-hidden="true">→</span>
+      </Link>
+    </div>
+  );
+}
+
+/**
+ * The overview. On a phone it is one column. On a laptop it splits: the night
+ * panel (greeting, solar return time, this birthday's moon and the question)
+ * stays on the left while the cards scroll on the right.
+ */
+function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
+  const stars = useStars(1112, 44);
+  const moon = r.moons.birthday;
+  return (
+    <div className="w-full max-w-[640px] lg:max-w-[1240px] mx-auto px-5 lg:px-8 pt-3 pb-16">
       <div className="flex items-center justify-between">
         <span className="w-11" />
         <Eyebrow color="var(--brass)">Your birthday reading</Eyebrow>
         <CloseX onClick={onClose} label="Close your birthday reading" color="var(--foreground)" />
       </div>
 
-      <header className="mp-night relative overflow-hidden rounded-2xl mt-2" style={{ background: night, border: "1px solid rgba(201,169,97,0.35)", padding: "22px 20px" }}>
-        <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
-        <div className="relative">
-          <Eyebrow>✦ Your {ordinal(r.age)} birthday ✦</Eyebrow>
-          <h2 className="mt-1.5 leading-[1.15]" style={{ fontFamily: "var(--font-script)", color: brass, fontSize: 36, fontWeight: 400 }}>
-            {r.firstName ? `Happy birthday, ${r.firstName}.` : "Happy birthday."}
-          </h2>
-          <p className="text-[13.5px] leading-[1.55] mt-2" style={{ color: creamSoft }}>{returnLine(r)}</p>
+      <div className="lg:grid lg:gap-7 lg:items-start lg:mt-2" style={{ gridTemplateColumns: "minmax(340px, 420px) minmax(0, 1fr)" }}>
+        <header
+          className="mp-night relative overflow-hidden rounded-2xl mt-2 lg:mt-0 px-5 py-6 lg:px-9 lg:py-10 lg:sticky lg:top-4 lg:flex lg:flex-col lg:justify-between lg:min-h-[calc(100dvh-96px)]"
+          style={{ background: night, border: "1px solid rgba(201,169,97,0.35)" }}
+        >
+          <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{stars.map((st, i) => <span key={i} style={st} />)}</div>
+          <div className="relative">
+            <Eyebrow>✦ Your {ordinal(r.age)} birthday ✦</Eyebrow>
+            <h2 className="mt-2 leading-[1.15] text-[36px] lg:text-[48px]" style={{ fontFamily: "var(--font-script)", color: brass, fontWeight: 400 }}>
+              {r.firstName ? `Happy birthday, ${r.firstName}.` : "Happy birthday."}
+            </h2>
+            <p className="text-[13.5px] lg:text-[15.5px] leading-[1.6] mt-3" style={{ color: creamSoft }}>{returnLine(r)}</p>
+            <div className="hidden lg:flex justify-center mt-10">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/moons/${moon.image}.webp`}
+                alt=""
+                width={150}
+                height={150}
+                style={{ width: 150, height: 150, objectFit: "contain", transform: moon.image === "waning-crescent" ? "scaleX(-1)" : undefined }}
+              />
+            </div>
+          </div>
+          <div className="relative hidden lg:block mt-10 pt-6" style={{ borderTop: "1px solid rgba(201,169,97,0.35)" }}>
+            <Question r={r} night />
+          </div>
+        </header>
+
+        <div className="lg:flex lg:flex-col lg:gap-4">
+          {(r.feel || r.heart) && (
+            <div className="lg:grid lg:grid-cols-2 lg:gap-4">
+              {r.feel && <Section kicker="The feel of the year" title={r.feel.title} body={r.feel.body} img={r.feel.art} />}
+              {r.heart && <Section kicker="What your heart needs" title={r.heart.title} body={r.heart.body} img={r.heart.art} />}
+            </div>
+          )}
+          {r.planet && <Section wide kicker="The planet in charge" title={r.planet.name} body={r.planet.body} img={r.planet.art} />}
+
+          <section className="rounded-2xl px-4 py-5 mt-3 lg:mt-0 lg:px-6 lg:py-6" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
+            <p className="text-[9.5px] tracking-[0.2em] uppercase font-bold px-1 lg:px-0" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>Then and now</p>
+            <div className="lg:flex lg:items-start lg:gap-7 mt-3">
+              <div className="lg:w-[420px] lg:shrink-0"><MoonPair r={r} size={84} onCard /></div>
+              <p className="text-[14px] lg:text-[15px] leading-relaxed mt-4 lg:mt-1 px-1 lg:px-0" style={{ color: "var(--foreground-on-card-muted)" }}>{r.moons.line}</p>
+            </div>
+          </section>
+
+          {r.comingUp && <Section wide kicker="Coming up" title={r.comingUp.title} body={r.comingUp.body} img={r.comingUp.art} />}
+
+          <div className="mt-10 lg:hidden"><Question r={r} /></div>
         </div>
-      </header>
-
-      {r.feel && <Section kicker="The feel of the year" title={r.feel.title} body={r.feel.body} />}
-      {r.heart && <Section kicker="What your heart needs" title={r.heart.title} body={r.heart.body} />}
-      {r.planet && <Section kicker="The planet in charge" title={r.planet.name} body={r.planet.body} />}
-
-      <section className="rounded-2xl px-4 py-5 mt-3" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-        <p className="text-[9px] tracking-[0.2em] uppercase font-bold px-1" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card-muted)" }}>Then and now</p>
-        <div className="mt-3"><MoonPair r={r} size={84} onCard /></div>
-        <p className="text-[13.5px] leading-relaxed mt-4 px-1" style={{ color: "var(--foreground-on-card-muted)" }}>{r.moons.line}</p>
-      </section>
-
-      {r.comingUp && <Section kicker="Coming up" title={r.comingUp.title} body={r.comingUp.body} />}
-
-      <div className="text-center mt-8">
-        <p className="text-[9px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>One question to carry</p>
-        <p className="text-[17px] italic mt-2" style={{ fontFamily: "var(--font-greeting-line)", color: "var(--foreground)" }}>{r.question}</p>
       </div>
     </div>
   );

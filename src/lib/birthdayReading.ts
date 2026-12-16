@@ -130,18 +130,34 @@ export interface ChartRow {
 }
 
 
+/** The app's own paintings for each part of the reading. */
+const SIGN_FILE: Record<SignKey, string> = {
+  Ari: "aries", Tau: "taurus", Gem: "gemini", Can: "cancer", Leo: "leo", Vir: "virgo",
+  Lib: "libra", Sco: "scorpio", Sag: "sagittarius", Cap: "capricorn", Aqu: "aquarius", Pis: "pisces",
+};
+export const PLANET_ART: Record<string, string> = {
+  Sun: "/images/learn/almanac-sunday-sun.webp",
+  Moon: "/images/learn/almanac-monday-moon.webp",
+  Mars: "/images/learn/almanac-tuesday-mars.webp",
+  Mercury: "/images/learn/almanac-wednesday-mercury.webp",
+  Jupiter: "/images/learn/almanac-thursday-jupiter.webp",
+  Venus: "/images/learn/almanac-friday-venus.webp",
+  Saturn: "/images/learn/almanac-saturday-saturn.webp",
+};
+const signArt = (k: SignKey) => `/signs/sign.${SIGN_FILE[k]}.webp`;
+
 export interface BirthdayReading {
   firstName: string | null;
   age: number;
   /** The birthday this reading is for, "YYYY-MM-DD". */
   birthday: string;
   returnInstant: Date | null;
-  feel: Titled | null;
-  heart: Titled | null;
-  planet: { name: string; body: string } | null;
+  feel: (Titled & { art: string }) | null;
+  heart: (Titled & { art: string }) | null;
+  planet: { name: string; body: string; art: string | null } | null;
   moons: { born: MoonLook | null; birthday: MoonLook; line: string };
   animals: { born: ZodiacAnimal; bornArt: string; birthday: ZodiacAnimal; birthdayArt: string };
-  comingUp: { title: string; body: string } | null;
+  comingUp: { title: string; body: string; art: string } | null;
   question: string;
 }
 
@@ -223,8 +239,8 @@ export function buildBirthdayReading(
 
   // ── Solar return ──
   let returnInstant: Date | null = null;
-  let feel: Titled | null = null;
-  let heart: Titled | null = null;
+  let feel: BirthdayReading["feel"] = null;
+  let heart: BirthdayReading["heart"] = null;
   if (sun?.absPosition != null && hasPlace) {
     try {
       const sr = calculateSolarReturn({
@@ -245,9 +261,9 @@ export function buildBirthdayReading(
       if (knownTime) {
         if (sr.returnUtc) returnInstant = new Date(sr.returnUtc);
         const rising = sr.ascendant?.sign as SignKey | undefined;
-        if (rising && YEAR_FEEL[rising]) feel = YEAR_FEEL[rising];
+        if (rising && YEAR_FEEL[rising]) feel = { ...YEAR_FEEL[rising], art: signArt(rising) };
         const srMoon = sr.bigThree?.moon as SignKey | undefined;
-        if (srMoon && HEART_NEEDS[srMoon]) heart = HEART_NEEDS[srMoon];
+        if (srMoon && HEART_NEEDS[srMoon]) heart = { ...HEART_NEEDS[srMoon], art: "/moons/full-moon.webp" };
       }
     } catch { /* leave the solar return parts out */ }
   }
@@ -266,6 +282,7 @@ export function buildBirthdayReading(
         const area = YEAR_AREA[lord.profectionHouse];
         planet = {
           name: lord.lordPlanet,
+          art: PLANET_ART[lord.lordPlanet] ?? null,
           body: `${PLANET_IN_CHARGE[lord.lordPlanet]}${area ? ` It shows up most ${area}.` : ""}`,
         };
       }
@@ -310,12 +327,14 @@ export function buildBirthdayReading(
       const thisYear = saturn < nextBirthday;
       comingUp = {
         title: "Saturn comes back",
+        art: PLANET_ART.Saturn,
         body: `Saturn, the planet of structure, comes back to where it was when you were born about every twenty-nine years. ${thisYear ? `Yours is this year, in ${monthYear(saturn)}.` : `Yours comes in ${monthYear(saturn)}, when you are ${ageOn(row.birth_date, saturn)}.`} Many people use it as a time to take stock of how their life is built.`,
       };
     } else if (jupiter) {
       const thisYear = jupiter < nextBirthday;
       comingUp = {
         title: "Jupiter comes back",
+        art: PLANET_ART.Jupiter,
         body: `Jupiter, the planet of growth, comes back to where it was when you were born about every twelve years. ${thisYear ? `Yours is this year, in ${monthYear(jupiter)}.` : `Your next one comes in ${monthYear(jupiter)}, when you are ${ageOn(row.birth_date, jupiter)}.`}`,
       };
     }
