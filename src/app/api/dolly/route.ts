@@ -53,6 +53,14 @@ interface DollyRequest {
   journalContext?: string;
   /** The user's most recent tarot/oracle pull, summarized client-side. */
   tarotContext?: string;
+  /** The device's IANA time zone, e.g. "America/Chicago". */
+  timeZone?: string;
+}
+
+/** A time zone the runtime knows, or undefined. */
+function safeTimeZone(tz: unknown): string | undefined {
+  if (typeof tz !== "string" || !tz || tz.length > 64) return undefined;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return tz; } catch { return undefined; }
 }
 
 function ordinalHouse(h: string | number): string {
@@ -256,6 +264,7 @@ async function handlePOST(request: NextRequest) {
     });
   }
   const { message, history, chart, transits, connections, userName, journalContext, tarotContext } = body;
+  const timeZone = safeTimeZone(body.timeZone);
 
   const { detectCrisis } = await import("@/lib/crisis");
   const isCrisis = detectCrisis(message);
@@ -319,7 +328,7 @@ async function handlePOST(request: NextRequest) {
     try {
       const { loadDollyUserData, buildDollyUserData } = await import("@/lib/dollyUserData");
       const rows = await loadDollyUserData(supabase, uid, { needJournal: !clientSentJournal });
-      return await buildDollyUserData(rows, { includeServerJournal: !clientSentJournal });
+      return await buildDollyUserData(rows, { includeServerJournal: !clientSentJournal, timeZone });
     } catch {
       return null; // non-fatal: she still has the chart and everything the client sent
     }

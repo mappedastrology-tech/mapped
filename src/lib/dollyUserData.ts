@@ -3,6 +3,7 @@ import { computeNumerology, type NumerologyProfile } from "@/lib/numerology";
 import { computeChineseZodiac } from "@/lib/chineseZodiac";
 import { computeHumanDesign, CENTER_NAMES, type HumanDesignProfile } from "@/lib/humanDesign";
 import { buildJournalContext } from "@/lib/dollyCrossFeature";
+import { daysSinceBirthday } from "@/lib/birthday";
 
 /**
  * Everything else a person has in Mapped, for Dolly.
@@ -560,6 +561,31 @@ async function courseLookup(): Promise<(id: string) => string | null> {
 
 // ── Assembly ──────────────────────────────────────────────────────────────────
 
+/**
+ * A note when it's their birthday (by their own clock when the client sent its
+ * time zone), or was in the last few days, so Dolly can say happy birthday.
+ */
+export function buildBirthdaySection(birthDate: string | null | undefined, now: Date, timeZone?: string): string {
+  let days: number | null;
+  try { days = daysSinceBirthday(birthDate, now, timeZone); } catch { days = daysSinceBirthday(birthDate, now); }
+  if (days == null || days > 6 || !birthDate) return "";
+  const age = (() => {
+    const [by] = birthDate.split("-").map(Number);
+    const y = new Date(now.getTime() - days * 86400000).getUTCFullYear();
+    return y - by;
+  })();
+  if (days === 0) {
+    return `\n## Their birthday\nToday is their birthday, their ${age}${ordinalSuffix(age)}. The first time they write to you today, open with a short, warm happy birthday before you answer. Mapped shows them a birthday reading from the banner on Home (their solar return, their number and tarot card for the year, a look back at last year); you can point them to it when it fits.`;
+  }
+  return `\n## Their birthday\nTheir ${age}${ordinalSuffix(age)} birthday was ${days === 1 ? "yesterday" : `${days} days ago`}. If you haven't already, you can wish them a happy belated birthday once, briefly. Their birthday reading is still on Home.`;
+}
+
+function ordinalSuffix(n: number): string {
+  const s = n % 100;
+  if (s >= 11 && s <= 13) return "th";
+  return ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+}
+
 export interface DollyUserDataBlocks {
   /** Cached half of the prompt. */
   stable: string;
@@ -579,6 +605,8 @@ export async function buildDollyUserData(
     now?: Date;
     /** True when the client did not send a journal; then the server copy is used. */
     includeServerJournal?: boolean;
+    /** The device's IANA time zone, so "today" is their today. */
+    timeZone?: string;
     lookups?: { resonance?: (library: string, id: string) => string | null; course?: (id: string) => string | null };
   } = {},
 ): Promise<DollyUserDataBlocks> {
@@ -662,7 +690,11 @@ export async function buildDollyUserData(
     stable = `${stable.slice(0, USER_DATA_LIMITS.stableTotal)}\n[…more of their app history exists but was trimmed for length]`;
   }
 
-  const volatile = [buildNumerologyCycles(numerology, now), buildHoroscopeSection(rows.horoscope)].filter(Boolean);
+  const volatile = [
+    buildBirthdaySection(chart?.birth_date, now, opts.timeZone),
+    buildNumerologyCycles(numerology, now),
+    buildHoroscopeSection(rows.horoscope),
+  ].filter(Boolean);
   // The route puts this through the same "Their journal" block, with the same
   // instructions, as a journal the client sent.
   const journal = opts.includeServerJournal && rows.journal.length ? buildJournalContext(rows.journal) : "";
