@@ -67,6 +67,7 @@ export default function MarketingHome({ launched }: { launched: boolean }) {
             <Link className="lnk" href="/blog">Weekly outlook</Link>
             <Link className="lnk" href="/glossary">Glossary</Link>
             <Link className="lnk" href="/tarot-pull">Pull a tarot card</Link>
+            <Link className="signin" href="/welcome?mode=signin">Sign in</Link>
             <Link className="btn" href="/onboarding">Make your free chart</Link>
           </div>
         </nav>
