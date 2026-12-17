@@ -15,7 +15,7 @@
  *   NEXT_PUBLIC_FORCE_MOBILE=1 does the same thing without a code change.
  */
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { isInstalledApp } from "@/lib/isNativeApp";
 
 // Env var wins if set ("1" on / "0" off); otherwise this default applies.
@@ -25,13 +25,6 @@ const FORCE_MOBILE = envFlag === "1" ? true : envFlag === "0" ? false : FORCE_MO
 
 const QUERY = "(min-width: 1024px)";
 
-function subscribe(onChange: () => void): () => void {
-  if (FORCE_MOBILE || isInstalledApp()) return () => {};
-  const mq = window.matchMedia(QUERY);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-}
-
 function readClient(): boolean {
   // The native shell always gets the app layout, whatever the screen measures
   // — see lib/isNativeApp for why an iPad makes this necessary.
@@ -39,14 +32,29 @@ function readClient(): boolean {
   return window.matchMedia(QUERY).matches;
 }
 
+// Set once the first page has finished loading in this tab. Before that the
+// answer has to match what the server drew ("not desktop"); after it, every
+// page the visitor moves to is drawn only in the browser, so it can be right
+// from the first frame.
+let pageLoaded = false;
+
 /**
- * The server and the first paint of a freshly loaded page still see "not
- * desktop" (no hydration mismatch). But on a move between pages, which
- * happens entirely in the browser, the answer is read straight away. It used
- * to wait for an effect, so every page that swaps a phone view for a laptop
- * view (Learn, the sign-up page) drew the phone view for a moment first, and
- * that showed on a laptop as a different page flashing up before the right one.
+ * Every page that swaps a phone view for a laptop view (Learn, the sign-up
+ * page, the app tabs) used to start each page change on "not desktop" and
+ * correct itself a moment later, so a laptop showed the phone view flash up
+ * before the right page. Now only the very first page of a visit starts that
+ * way, as it must to match the server.
  */
 export function useIsDesktop(): boolean {
-  return useSyncExternalStore(subscribe, readClient, () => false);
+  const [isDesktop, setIsDesktop] = useState(() => (pageLoaded && typeof window !== "undefined" ? readClient() : false));
+  useEffect(() => {
+    pageLoaded = true;
+    if (FORCE_MOBILE || isInstalledApp()) { setIsDesktop(false); return; }
+    const mq = window.matchMedia(QUERY);
+    const apply = () => setIsDesktop(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+  return isDesktop;
 }
