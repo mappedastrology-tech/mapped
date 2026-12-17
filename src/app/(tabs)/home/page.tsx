@@ -18,6 +18,7 @@ import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSheetDismiss } from "@/lib/useSheetDismiss";
 import { supabase } from "@/lib/supabase";
+import { rememberedHome, rememberHome } from "@/lib/sessionGate";
 import { greetingFor, greetingNameSize } from "@/lib/greeting";
 import { useDailyHoroscope } from "@/lib/useDailyHoroscope";
 import { authedFetch } from "@/lib/authedFetch";
@@ -153,9 +154,12 @@ export default function HomeTab() {
   const { gate, PaywallModal } = usePaywall();
   const { tier, loading: tierLoading } = useTier();
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [userName, setUserName] = useState<string | null>(null);
-  const [hasChart, setHasChart] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  // Seen already in this tab (lib/sessionGate): start from it instead of a
+  // spinner. loadUser below still runs and corrects anything that changed.
+  const [remembered] = useState(() => rememberedHome());
+  const [userName, setUserName] = useState<string | null>(remembered?.userName ?? null);
+  const [hasChart, setHasChart] = useState(remembered?.hasChart ?? false);
+  const [isLoading, setIsLoading] = useState(!remembered);
   const [openFolder, setOpenFolder] = useState<string | null>(null);
   const toggleFolder = (id: string) => setOpenFolder(prev => prev === id ? null : id);
   const [horoscopeError, setHoroscopeError] = useState<string>("");
@@ -494,6 +498,7 @@ export default function HomeTab() {
           if (data) {
             setUserName(accountName || data.name);
             setHasChart(true);
+            rememberHome(session.user.id, accountName || data.name, true);
           } else if (accountName) {
             setUserName(accountName);
           }

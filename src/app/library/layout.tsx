@@ -28,10 +28,11 @@ import { usePathname } from "next/navigation";
 import TopBar from "@/components/TopBar";
 import BottomNav from "@/components/BottomNav";
 import WebEmbed from "@/components/web/WebEmbed";
-import { useIsDesktop } from "@/lib/useIsDesktop";
+import { useIsDesktop, useLayoutKnown } from "@/lib/useIsDesktop";
 
 export default function LibraryLayout({ children }: { children: React.ReactNode }) {
   const isDesktop = useIsDesktop();
+  const known = useLayoutKnown();
   const pathname = usePathname() ?? "";
   const isHome = pathname === "/library" || pathname === "/library/";
 
@@ -46,7 +47,9 @@ export default function LibraryLayout({ children }: { children: React.ReactNode 
   if (isDesktop && isHome) return <>{children}</>;
 
   return (
-    <div className="flex flex-col h-dvh">
+    // On the first paint of a visit a laptop doesn't know it's a laptop yet;
+    // keep the phone frame out of sight there instead of flashing it.
+    <div className={known ? "flex flex-col h-dvh" : "flex flex-col h-dvh lg:invisible"}>
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <TopBar />
         {children}
