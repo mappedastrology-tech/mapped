@@ -39,6 +39,8 @@ import { signInWithProvider } from "@/lib/socialSignIn";
 import { AppleIcon, GoogleIcon } from "@/components/SocialIcons";
 import { apiUrl } from "@/lib/apiBase";
 import { firstTouch, trackLead } from "@/lib/tracking";
+import { useIsDesktop } from "@/lib/useIsDesktop";
+import DeskSignupPanel from "@/components/onboarding/DeskSignupPanel";
 
 /**
  * The account ask is its own screen (step 4), after the chart rather than
@@ -180,6 +182,19 @@ export default function OnboardingPage() {
   const touchStartX = useRef(0);
   const touchDeltaX = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * On a laptop the phone app's welcome screen is skipped. The page itself
+   * explains Mapped in the panel beside the form (DeskSignupPanel), so a
+   * laptop visitor goes straight to their birth details.
+   */
+  const isDesktop = useIsDesktop();
+  useEffect(() => {
+    if (!isDesktop || step !== STEP.welcome || awaitingConfirm) return;
+    // A restored "welcome" would otherwise hold the step from being saved.
+    if (restoreTarget.current === STEP.welcome) restoreTarget.current = null;
+    setStep(STEP.birth);
+  }, [isDesktop, step, awaitingConfirm]);
 
   /* ── Restore step from localStorage ──
      restoreTarget holds the step we are on our way back to. It exists because
@@ -818,7 +833,7 @@ export default function OnboardingPage() {
       // copy disappears against the parchment. The step-2 sect reveal sets its own
       // explicit colors, so pinning light doesn't affect it.
       data-theme="light"
-      className="fixed inset-0 flex flex-col overflow-hidden"
+      className="fixed inset-0 flex flex-col lg:flex-row overflow-hidden"
       style={{
         background:
           step === 2 && sectInfo
@@ -841,6 +856,9 @@ export default function OnboardingPage() {
           }}
         />
       )}
+
+      {/* Laptop only: what Mapped is, beside the form. */}
+      <DeskSignupPanel email={email} />
 
       {/* ── Mobile-width column ── */}
       <div
