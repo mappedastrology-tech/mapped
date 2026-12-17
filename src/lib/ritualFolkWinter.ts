@@ -25,7 +25,7 @@ export const WINTER_FOLK_RITUALS: CatalogRitual[] = [
   // ── Full moon ──────────────────────────────────────────────────────────────
   {
     id: "folk-full-moon-untie-it",
-    title: "Untie It",
+    title: "The Three Knots",
     description: "A string ritual for letting go at the full moon. It comes from old knot magic: on the Isle of Man, witches were said to tie the wind into three knots on a thread and sell it to sailors, who untied one knot at a time to let the wind loose.",
     steps: [
       "Put a hand on your chest and take three slow breaths.",
