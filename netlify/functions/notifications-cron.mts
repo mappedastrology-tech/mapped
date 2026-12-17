@@ -1,12 +1,13 @@
 /**
- * Hourly notifications cron — Netlify Scheduled Function.
+ * Half-hourly notifications cron — Netlify Scheduled Function.
  *
  * Replaces the Vercel cron in vercel.json (Netlify ignores that file). Fires
  * every hour and calls the app's own /api/cron/notifications route, which does
  * the real work: read push subscriptions, respect each user's preferences and
  * pause state, send via web-push, prune dead subscriptions.
  *
- * IT MUST BE HOURLY, and this is the whole reason the schedule changed. The
+ * IT MUST RUN EVERY HALF HOUR (it was hourly until the daily horoscope could
+ * be set to any half hour, Dec 2026). The
  * route sends to a person only when their OWN clock has reached the hour they
  * chose, which is the only way "deliver at 7pm" can mean 7pm in Austin and 7pm
  * in Berlin. Called once a day at 14:00 UTC, as it was before the rebuild, the
@@ -59,5 +60,5 @@ export default async () => {
 };
 
 export const config: Config = {
-  schedule: "0 * * * *", // hourly, on the hour — matches vercel.json
+  schedule: "0,30 * * * *", // every half hour: the daily horoscope can be set to any half hour
 };

@@ -11,6 +11,7 @@
 import Link from "next/link";
 import "./blog.css";
 import { appLaunched } from "@/lib/launch";
+import HomeLink from "@/components/HomeLink";
 
 export default function BlogShell({ children }: { children: React.ReactNode }) {
   const launched = appLaunched();
@@ -19,9 +20,9 @@ export default function BlogShell({ children }: { children: React.ReactNode }) {
       <div className="mw-bg" aria-hidden="true" />
       <header className="mw-top">
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between gap-3">
-          <Link href="/" className="text-[24px] mw-fg" style={{ fontFamily: "var(--font-almanac)" }}>
+          <HomeLink className="text-[24px] mw-fg" style={{ fontFamily: "var(--font-almanac)" }}>
             <i>mapp</i><b style={{ fontFamily: "var(--font-body)" }}>ed.</b>
-          </Link>
+          </HomeLink>
           <nav className="flex items-center gap-4 text-[14px]">
             <Link href="/blog" className="hidden sm:inline mw-fg2">Weekly outlook</Link>
             <Link href="/holidays" className="hidden md:inline mw-fg2">Holidays</Link>
