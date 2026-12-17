@@ -33,6 +33,7 @@ const MORE: Item[] = [
   { name: "Library", href: "/library/reference", glyph: "❉" },
   { name: "Journal", href: "/journal", glyph: "✎" },
   { name: "Rituals", href: "/learn", glyph: "☾" },
+  { name: "Blog", href: "/blog", glyph: "✐" },
 ];
 
 const MORE_SYSTEMS: Item[] = [
