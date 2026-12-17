@@ -57,10 +57,11 @@ test.describe("welcome and onboarding", () => {
     await expectHealthy(page, w, "onboarding birth data");
   });
 
-  test("onboarding first steps: Begin, then fill the first fields", async ({ page }) => {
+  test("onboarding first steps: Begin, then fill the first fields", async ({ page }, info) => {
     const w = watch(page);
     await page.goto("/onboarding");
-    await page.getByRole("button", { name: "Begin" }).click();
+    // Laptops skip the phone welcome screen and open on the birth data form.
+    if (info.project.name !== "desktop") await page.getByRole("button", { name: "Begin" }).click();
     await expect(page.getByRole("heading", { name: "Your birth data" })).toBeVisible();
     await page.getByLabel("Full name").fill("Test Visitor");
     await page.getByLabel("Birth date").fill("1990-04-15");
@@ -72,11 +73,18 @@ test.describe("welcome and onboarding", () => {
 });
 
 test.describe("onboarding copy and the no-birth-time screens", () => {
-  test("screen 0 says what Mapped does", async ({ page }) => {
+  test("screen 0 says what Mapped does", async ({ page }, info) => {
     const w = watch(page);
     await page.goto("/onboarding");
-    await expect(page.getByText(/We build your whole birth chart, and Dolly, our AI guide, answers/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Begin" })).toBeVisible();
+    if (info.project.name === "desktop") {
+      // On a laptop the panel beside the birth data form says it instead.
+      await expect(page.getByRole("heading", { name: "Make your free chart." })).toBeVisible();
+      await expect(page.getByText(/Mapped builds your whole birth chart/)).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Your birth data" })).toBeVisible();
+    } else {
+      await expect(page.getByText(/We build your whole birth chart, and Dolly, our AI guide, answers/)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Begin" })).toBeVisible();
+    }
     await expectHealthy(page, w, "onboarding screen 0");
   });
 
