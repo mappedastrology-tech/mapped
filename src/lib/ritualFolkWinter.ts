@@ -43,7 +43,7 @@ export const WINTER_FOLK_RITUALS: CatalogRitual[] = [
     kind: "knots",
     tier: 1,
     difficulty: "Beginner",
-    toolsNeeded: ["A piece of string or yarn about as long as your arm"],
+    toolsNeeded: ["A piece of string or yarn about as long as your arm", "A window, or a spot where you can see the moon"],
     affirmation: "I can put down what was never mine to carry.",
     afterInstructions: "If something you named comes back to mind this week, picture the untied string and let the thought go again.",
     bestTiming: "The night of the full moon, or the two nights after",

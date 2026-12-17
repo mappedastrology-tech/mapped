@@ -68,7 +68,7 @@ const OCCASION_OPTIONS = Object.entries(RITUAL_OCCASIONS).filter(([key]) =>
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import RitualCompletionCheckin from "@/components/RitualCompletionCheckin";
-import RitualRecipe, { type RecipeRitual } from "@/components/rituals/RitualRecipe";
+import RitualRecipe, { SAVED_RITUALS_EVENT, type RecipeRitual } from "@/components/rituals/RitualRecipe";
 import ActivityCalendar from "@/components/ActivityCalendar";
 import { getAllCompletions } from "@/lib/feedback";
 import { ritualHistory, type CompletionLike } from "@/lib/practiceHistory";
@@ -691,7 +691,11 @@ function RitualDetailCard({
       {isExpanded && (
         <div className="px-4 pb-4 pt-0">
           <div className="pt-3" style={{ borderTop: "1px solid var(--border)" }}>
-            <RitualRecipe ritual={ritual as RecipeRitual} />
+            <RitualRecipe
+              ritual={ritual as RecipeRitual}
+              onDone={onComplete ? () => onComplete(ritual.id, ritual.title) : undefined}
+              doneToday={doneToday}
+            />
 
             {/* Honest framing — only when the ritual leans on crystals, oils, or chakras */}
             {(() => {
@@ -708,36 +712,6 @@ function RitualDetailCard({
               );
             })()}
 
-            {/* Done today — shown instead of the button once it is logged. */}
-            {onComplete && doneToday && (
-              <div className="mt-5 text-center">
-                <p
-                  className="w-full py-3 rounded-xl text-[13px] font-medium"
-                  role="status"
-                  style={{ backgroundColor: "var(--background-elevated)", color: "var(--foreground-secondary)", border: "1px solid var(--border-card)" }}
-                >
-                  ✓ Done today
-                </p>
-                <button
-                  onClick={() => onComplete(ritual.id, ritual.title)}
-                  className="mt-2 text-[12px] underline underline-offset-2"
-                  style={{ color: "var(--foreground-muted)", minHeight: 44 }}
-                >
-                  Did it again? Log another
-                </button>
-              </div>
-            )}
-
-            {/* I'm Done button */}
-            {onComplete && !doneToday && (
-              <button
-                onClick={() => onComplete(ritual.id, ritual.title)}
-                className="mt-5 w-full py-3 rounded-xl text-[13px] font-medium transition-colors"
-                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
-              >
-                I&apos;m done ✓
-              </button>
-            )}
           </div>
         </div>
       )}
@@ -907,7 +881,7 @@ export default function RitualPageContent() {
   const [expandedSaved, setExpandedSaved] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
+    const load = () => { try {
       const saved = localStorage.getItem(SAVED_RITUALS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
@@ -917,13 +891,19 @@ export default function RitualPageContent() {
           setSavedRituals([...new Set(ids)]);
         }
       }
-    } catch {}
+    } catch {} };
+    load();
+    // A heart pressed on a recipe card saves straight to the same store.
+    window.addEventListener(SAVED_RITUALS_EVENT, load);
+    return () => window.removeEventListener(SAVED_RITUALS_EVENT, load);
   }, []);
 
   const toggleSaved = (ritualId: string) => {
     setSavedRituals((prev) => {
       const next = prev.includes(ritualId) ? prev.filter((id) => id !== ritualId) : [...prev, ritualId];
       try { localStorage.setItem(SAVED_RITUALS_KEY, JSON.stringify(next)); } catch {}
+      // The heart on an open recipe card listens for this.
+      queueMicrotask(() => window.dispatchEvent(new Event(SAVED_RITUALS_EVENT)));
       return next;
     });
   };
