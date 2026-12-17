@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { supabase } from "@/lib/supabase";
+import { fetchSetting, saveSetting } from "@/lib/syncedSettings";
 
 const DISMISS_KEY = "mapped:start-here-dismissed";
+/** The same flag on the account, so it is shown once per person, not once per browser. */
+const ACCOUNT_KEY = "start-here-dismissed";
 
 /**
  * One-time orientation card for brand-new users. The app is broad — this answers
@@ -26,19 +30,40 @@ export default function StartHereCard() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem(DISMISS_KEY) === "1") return;
-      // Hide for anyone who has already used the app (any daily pull recorded).
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (k.startsWith("mapped:tarot-revealed-") || k.startsWith("mapped:oracle-revealed-"))) {
-          return;
+    // It used to remember only in this browser's storage, which signing out
+    // clears and which a second device never had, so it came back on every
+    // laptop sign-in (Dec 17). The account now remembers it too, and it is
+    // marked seen the first time it shows: once per person, ever.
+    let cancelled = false;
+    const markSeen = (userId?: string) => {
+      try { localStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ }
+      if (userId) void saveSetting(userId, ACCOUNT_KEY, "1");
+    };
+    (async () => {
+      try {
+        if (localStorage.getItem(DISMISS_KEY) === "1") return;
+        // Hide for anyone who has already used the app (any daily pull recorded).
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith("mapped:tarot-revealed-") || k.startsWith("mapped:oracle-revealed-"))) {
+            markSeen();
+            return;
+          }
         }
+      } catch {
+        return; /* localStorage unavailable — just don't show */
       }
+      const { data: { session } } = await supabase.auth.getSession();
+      const userId = session?.user?.id;
+      if (userId && (await fetchSetting(userId, ACCOUNT_KEY)) === "1") {
+        markSeen();
+        return;
+      }
+      if (cancelled) return;
       setShow(true);
-    } catch {
-      /* localStorage unavailable — just don't show */
-    }
+      markSeen(userId);
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   function dismiss() {
