@@ -44,6 +44,7 @@ import { apiUrl } from "@/lib/apiBase";
 import { firstTouch, trackLead } from "@/lib/tracking";
 import { useIsDesktop } from "@/lib/useIsDesktop";
 import DeskSignupPanel from "@/components/onboarding/DeskSignupPanel";
+import { DAILY_TIMES } from "@/lib/notifications/catalogue";
 
 /**
  * The account ask is its own screen (step 4), after the chart rather than
@@ -180,6 +181,10 @@ export default function OnboardingPage() {
     re_engagement: false,
   });
   const [notifHour, setNotifHour] = useState(19); // 7 PM default
+  const [notifMinute, setNotifMinute] = useState(0);
+  // The daily horoscope is asked for here, with its time, rather than
+  // switched on for everyone: a daily push has to be something you chose.
+  const [dailyOn, setDailyOn] = useState(false);
 
   /* ── headline cards swipe index ── */
   const [cardIndex, setCardIndex] = useState(0);
@@ -1904,10 +1909,45 @@ export default function OnboardingPage() {
               <p className="text-secondary text-sm mb-2 max-w-xs leading-relaxed">
                 New and full moons, eclipses, and the transits that actually hit your chart.
               </p>
-              <p className="text-muted text-xs mb-8 max-w-xs leading-relaxed">
-                A few a week, at 7pm your time. Nothing chasing you to come back. Change any of it
+              <p className="text-muted text-xs mb-6 max-w-xs leading-relaxed">
+                A few a week, as they happen. Nothing chasing you to come back. Change any of it
                 in Settings.
               </p>
+
+              <div className="w-full max-w-sm mb-8 rounded-2xl border border-foreground/15 px-4 py-3 text-left">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span>
+                    <span className="block text-foreground text-sm font-medium">Daily horoscope</span>
+                    <span className="block text-muted text-xs mt-0.5">A short horoscope from your own chart, every day.</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={dailyOn}
+                    onChange={(e) => setDailyOn(e.target.checked)}
+                    className="h-5 w-5 accent-current"
+                    aria-label="Send me a daily horoscope"
+                  />
+                </label>
+                {dailyOn && (
+                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-foreground/10">
+                    <span className="text-muted text-xs">Send it at</span>
+                    <select
+                      aria-label="Send your daily horoscope at"
+                      value={`${notifHour}:${notifMinute}`}
+                      onChange={(e) => {
+                        const [h, m] = e.target.value.split(":").map(Number);
+                        setNotifHour(h);
+                        setNotifMinute(m);
+                      }}
+                      className="text-[13px] bg-transparent border border-foreground/20 rounded-lg px-2 py-1.5 text-foreground"
+                    >
+                      {DAILY_TIMES.map((t) => (
+                        <option key={`${t.hour}:${t.minute}`} value={`${t.hour}:${t.minute}`}>{t.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
 
               <div className="flex flex-col gap-3 w-full max-w-sm">
                 <button
@@ -1935,8 +1975,9 @@ export default function OnboardingPage() {
                             // switching it on under that sentence is the
                             // sentence not being true. Both are still
                             // available in Settings for anyone who wants them.
-                            daily_content: false, practice_reminders: false, re_engagement: false,
-                            preferred_hour: 19, paused_until: null, email_marketing: false,
+                            daily_content: dailyOn, practice_reminders: false, re_engagement: false,
+                            preferred_hour: notifHour, preferred_minute: notifMinute,
+                            paused_until: null, email_marketing: false,
                           },
                         }).eq("id", session.user.id);
                       }
