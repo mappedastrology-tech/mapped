@@ -36,7 +36,8 @@ import LocalDaylightNote from "@/components/LocalDaylightNote";
 import { ONBOARDING_STEP_KEY, LEGACY_ONBOARDING_STEP_KEY, STEP, TOTAL_STEPS, readSavedStep } from "@/lib/onboardingSteps";
 import { friendlyAuthError } from "@/lib/authErrors";
 import { signInWithProvider } from "@/lib/socialSignIn";
-import { AppleIcon, GoogleIcon } from "@/components/SocialIcons";
+import { AppleIcon } from "@/components/SocialIcons";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { apiUrl } from "@/lib/apiBase";
 import { firstTouch, trackLead } from "@/lib/tracking";
 import { useIsDesktop } from "@/lib/useIsDesktop";
@@ -458,12 +459,16 @@ export default function OnboardingPage() {
    * /auth/verify looks for it, then hands off to the provider (an in-app
    * browser sheet inside the native app — see lib/socialSignIn).
    */
-  async function social(provider: "google" | "apple") {
-    setError("");
+  function keepChartForVerify() {
     try {
       const result = sessionStorage.getItem("chartResult") || (chartData ? JSON.stringify(chartData) : null);
       if (result) sessionStorage.setItem("chartResult", result);
     } catch { /* the step restore still has mapped:chartData */ }
+  }
+
+  async function social(provider: "google" | "apple") {
+    setError("");
+    keepChartForVerify();
     const { error: err } = await signInWithProvider(provider);
     if (err) setError(friendlyAuthError(err));
   }
@@ -1400,15 +1405,11 @@ export default function OnboardingPage() {
                       <AppleIcon />
                       Continue with Apple
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => social("google")}
-                      className="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-card border border-foreground/15 text-foreground text-sm font-medium active:scale-[0.98] transition-all"
-                      style={{ minHeight: 44 }}
-                    >
-                      <GoogleIcon />
-                      Continue with Google
-                    </button>
+                    <GoogleSignInButton
+                      onBeforeSignIn={keepChartForVerify}
+                      onError={(err) => setError(friendlyAuthError(err))}
+                      fallbackClassName="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-card border border-foreground/15 text-foreground text-sm font-medium active:scale-[0.98] transition-all"
+                    />
                     <div className="flex items-center gap-3 my-1">
                       <div className="flex-1 h-px bg-foreground/12" />
                       <span className="text-muted text-xs">or with email</span>
