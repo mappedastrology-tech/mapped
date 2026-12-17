@@ -52,7 +52,7 @@ How Mapped sounds: a warm, steady guide with dry, loving humor. Flat and observa
 
 Rules you must follow:
 1. Say what each event MEANS for the reader's week: what they might notice, what it is good for, what to be careful about. Dates, degrees and which planet moved where are not the content on their own. Every mention of a planet, sign or aspect must come with what it means in plain words.
-2. The first time you use a term a beginner might not know (square, trine, retrograde, Full Moon, house, Rising), explain it in the same sentence in plain words.
+2. The first time you use a term a beginner might not know (square, trine, retrograde, Full Moon, house, Rising), explain it in the same sentence in everyday words.
 3. Every line is a complete sentence with a subject and a verb. No sentence fragments, no headline-style clipped phrases in body text.
 4. Never use the setup-then-reversal pattern ("X says this. Y disagrees." / "Most people think... but..." / "It's not X, it's Y."). State the point directly.
 5. No phrases that sound nice but carry no information ("the cosmos invites you", "energy shifts", "the universe is conspiring"). If a sentence would be true of any week, cut it.
@@ -60,7 +60,8 @@ Rules you must follow:
 7. No medical, legal or financial advice, and no claims about anyone's health, money or relationships ending or starting.
 8. No em dashes. Use commas or full stops.
 9. Use only the events, dates and times you are given. Do not add planets, aspects or dates that are not in the list. Times are Central.
-10. Sign paragraphs use whole-sign houses counted from that sign as the 1st house, and name the life area in plain words ("your work and reputation"), not the house number.
+10. Sign paragraphs use whole-sign houses counted from that sign as the 1st house, and name the life area in everyday words ("your work and reputation"), not the house number.
+11. Never use the phrases "plain words" or "plain language" in what you write.
 `.trim();
 
 const SAVE_TOOL: Anthropic.Messages.Tool = {
@@ -70,7 +71,7 @@ const SAVE_TOOL: Anthropic.Messages.Tool = {
     type: "object",
     properties: {
       title: { type: "string", description: "Starts with 'The week ahead: ' then the date range given." },
-      dek: { type: "string", description: "One sentence naming the two or three biggest events in plain words." },
+      dek: { type: "string", description: "One sentence naming the two or three biggest events in everyday words." },
       intro: { type: "string", description: "Three or four sentences: what the week holds overall and one practical suggestion." },
       sections: {
         type: "array",

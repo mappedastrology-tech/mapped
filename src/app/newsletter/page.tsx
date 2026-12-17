@@ -64,7 +64,7 @@ function NewsletterPage() {
     state === "unsubscribed" ? "You won't get any more weekly emails. If that was a mistake, you can come back below." :
     state === "bad-link" ? "It may be old or cut off. You can sign up again below and we'll send a fresh link." :
     token ? "Change your signs or your name here. It takes effect from next Sunday." :
-    "Every Sunday morning: the week's sky in plain words, what it means, and which days it peaks.";
+    "Every Sunday morning: what's happening in the sky, what it means, and which days it peaks.";
 
   return (
     <main className="min-h-dvh px-5 py-10" style={{ background: "var(--background)" }}>

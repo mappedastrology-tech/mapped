@@ -16,10 +16,10 @@ export async function GET() {
   const lines = [
     "# Mapped",
     "",
-    "> Mapped is an astrology app that reads the sky against a person's own birth chart and explains it in plain language for beginners. It covers Western and Vedic astrology, relationships, numerology and Human Design. Mapped publishes a free weekly astrology outlook, a beginner's astrology glossary, lessons on reading a birth chart, and posts on the witch's holidays with simple rituals.",
+    "> Mapped is an astrology app that reads the sky against a person's own birth chart and explains it for beginners. It covers Western and Vedic astrology, relationships, numerology and Human Design. Mapped publishes a free weekly astrology outlook, a beginner's astrology glossary, lessons on reading a birth chart, and posts on the witch's holidays with simple rituals.",
     "",
     "## Weekly outlook",
-    `- [All weekly outlooks](${SITE_URL}/blog): the week's sky in plain words, published every Sunday`,
+    `- [All weekly outlooks](${SITE_URL}/blog): the week's sky and what it means, published every Sunday`,
     ...posts.map((p) => `- [${p.title}](${SITE_URL}/blog/${p.slug}): ${p.dek}`),
     "",
     "## Glossary",

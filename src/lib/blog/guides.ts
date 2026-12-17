@@ -273,9 +273,11 @@ These pages are public and evergreen, so these also apply:
 const HOLIDAY_RULES = `
 For a holiday post:
 - Say plainly what the day is, when it falls this year, and what people traditionally do, using only the facts given. Mention that the eight-festival Wheel of the Year as a set is a modern pagan calendar built on older seasonal customs.
+- Do not build rituals around candles; Taylor is tired of candle rituals. Use other traditional customs for the day, like evergreens, dried oranges, food, water, writing, walking or the window.
+- Never use the phrases "plain words" or "plain language" anywhere in the post.
 - Rituals must be safe and simple: never leave a flame unattended, nothing is swallowed, burned indoors beyond a candle, or put on skin. Respect closed traditions: do not borrow practices from a living closed tradition.
 - Base the rituals on the app's own rituals when they are given, rewritten in plain steps. Each step is one complete sentence that tells the reader exactly what to do.
-- Include one section on what the sky is doing that day in plain words (for example, the Sun entering Capricorn at the winter solstice) and what astrologers read it as meaning for the reader.
+- Include one section on what the sky is doing that day (for example, the Sun entering Capricorn at the winter solstice) and what astrologers read it as meaning for the reader.
 `.trim();
 
 const LESSON_RULES = `

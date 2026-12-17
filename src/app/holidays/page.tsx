@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "The witch's holidays and rituals to try — Mapped",
-  description: "The eight sabbats of the Wheel of the Year in plain words: when each one falls, what people traditionally do, and simple rituals you can do at home.",
+  description: "The eight sabbats of the Wheel of the Year: when each one falls, what people traditionally do, and simple rituals you can do at home.",
   alternates: { canonical: "/holidays" },
 };
 
@@ -26,7 +26,7 @@ export default async function HolidaysIndex() {
     <BlogShell>
       <main className="max-w-3xl mx-auto px-5 pt-10">
         <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: "var(--brass)", fontFamily: "var(--font-editorial)" }}>Holidays and rituals</p>
-        <h1 className="mt-2 text-[44px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>The witch&rsquo;s year, in plain words</h1>
+        <h1 className="mt-2 text-[44px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>The witch&rsquo;s year</h1>
         <p className="mt-3 text-[17px] max-w-[36em]" style={{ color: "var(--foreground-secondary)" }}>
           Many witches and pagans mark eight seasonal holidays, called the Wheel of the Year. Each post says what the day is, when it falls, and gives simple rituals you can do at home.
         </p>

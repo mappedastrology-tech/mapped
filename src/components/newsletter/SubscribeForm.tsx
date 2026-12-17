@@ -70,7 +70,7 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
           <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: c.accent, fontFamily: "var(--font-editorial)" }}>The Weekly Outlook · every Sunday</p>
           <p className="mt-2 text-[30px] leading-[1.05]" style={{ fontFamily: "var(--font-display)" }}>Get the week ahead in your inbox.</p>
           <p className="mt-2 text-[15px]" style={{ color: c.muted }}>
-            Each Sunday morning we send the week&rsquo;s sky in plain words: what is happening, which days it peaks, and what it means for you.
+            Each Sunday morning we send what&rsquo;s happening in the sky that week, which days it peaks, and what it means for you.
           </p>
         </>
       )}

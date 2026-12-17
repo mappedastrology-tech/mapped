@@ -258,7 +258,7 @@ export const FEATURES: FeatureDef[] = [
   // Mapped+ features
   { key: "wizard", minTier: "mid", label: "Ritual Wizard", description: "Create personalized rituals guided by your chart and the current sky." },
   { key: "custom_rituals", minTier: "mid", label: "Custom Rituals", description: "Build and save your own rituals to your daily rotation." },
-  { key: "full_transits", minTier: "mid", label: "Everything the sky is doing to you", description: "Every planet movement touching your chart right now, most important first, in plain words." },
+  { key: "full_transits", minTier: "mid", label: "Everything the sky is doing to you", description: "Every planet movement touching your chart right now, most important first, with what each one means." },
   // Moved to Complete. Mapped+ gets one person — your partner — with every
   // depth tool pointed at them; Complete is what opens the whole map.
   { key: "multiple_synastry", minTier: "max", label: "Everyone on your map", description: "Add as many people as you like — family, friends, colleagues — not just one." },

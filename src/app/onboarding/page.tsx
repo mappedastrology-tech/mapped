@@ -1829,7 +1829,7 @@ export default function OnboardingPage() {
               */}
               <p className="text-secondary text-sm leading-relaxed max-w-xs mb-3">
                 Dolly is your AI guide. She reads your chart against the current sky &mdash; your transits,
-                your timing, the people you add &mdash; and answers in plain language. Less
+                your timing, the people you add &mdash; and answers without the jargon. Less
                 fortune-telling, more a sharp second opinion on what&apos;s actually in front of you.
               </p>
               <p className="text-secondary text-xs leading-relaxed max-w-xs mb-8">

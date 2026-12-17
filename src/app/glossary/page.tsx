@@ -31,7 +31,7 @@ export default async function GlossaryIndex() {
     <BlogShell>
       <main className="max-w-3xl mx-auto px-5 pt-10">
         <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: "var(--brass)", fontFamily: "var(--font-editorial)" }}>Glossary</p>
-        <h1 className="mt-2 text-[44px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>Astrology, in plain words</h1>
+        <h1 className="mt-2 text-[44px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>Astrology, explained</h1>
         <p className="mt-3 text-[17px] max-w-[36em]" style={{ color: "var(--foreground-secondary)" }}>
           Short answers to the questions people ask when they start reading their own chart. Each page starts with the answer and then explains how to use it.
         </p>

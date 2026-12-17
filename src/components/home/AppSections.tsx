@@ -12,7 +12,7 @@ import { TIERS, TRIAL_DAYS } from "@/lib/tier";
 const INSIDE = [
   { title: "Your relationships, in detail.", body: "Mapped reads your chart next to a partner’s, a friend’s or a parent’s and explains where you meet easily and where you tend to clash." },
   { title: "Ask Dolly anything.", body: "Dolly is Mapped’s guide. She knows your chart and can answer questions about your week, your relationships and what a placement means." },
-  { title: "Your full birth chart.", body: "See every planet, sign and house in your chart, with Western and Vedic side by side and each placement explained in plain words." },
+  { title: "Your full birth chart.", body: "See every planet, sign and house in your chart, with Western and Vedic side by side and each placement explained for someone new to astrology." },
   { title: "Numerology, Human Design and more.", body: "Your numbers, your Human Design type, tarot and the almanac sit in the same app as your chart, so you don’t need five apps." },
   { title: "A library that teaches you.", body: "Short lessons take you from your first look at a chart to reading one on your own." },
   { title: "A journal for what you notice.", body: "Write about your days with prompts timed to the sky, and keep a private record of how each week went." },
