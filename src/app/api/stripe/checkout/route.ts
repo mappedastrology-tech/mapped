@@ -145,7 +145,7 @@ async function handlePOST(request: Request) {
       payment_method_types: ["card"] as const,
       line_items: [{ price: priceId, quantity: 1 }],
       allow_promotion_codes: true,
-      success_url: back("/home?upgraded=true"),
+      success_url: back(`/home?upgraded=true&plan=${plan}&interval=${interval}`),
       cancel_url: back("/home"),
       subscription_data: {
         metadata: {
