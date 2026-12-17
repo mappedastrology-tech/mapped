@@ -17,13 +17,13 @@ import { appLaunched } from "@/lib/launch";
 
 export const metadata: Metadata = {
   title: "Mapped: your chart called. It has notes.",
-  description: "Mapped knows your chart, your people and your week, and tells you what to do about it. Ask Dolly, see how you fit with everyone in your life, and know what today holds. Make your free chart.",
+  description: "Mapped compares your chart with your partner's, your friends' and your family's, and shows you how you fit together and what today means for each of you. Ask Dolly your questions and make your free chart.",
   alternates: { canonical: "/" },
 };
 
 const ORG_LD = {
   "@context": "https://schema.org", "@type": "Organization", name: "Mapped",
-  description: "Mapped is an astrology app that knows your chart, your people and your week, and tells you what to do about it.",
+  description: "Mapped is an astrology app that compares your chart with the charts of the people in your life and shows you how you fit together.",
 };
 
 export default function Home() {
