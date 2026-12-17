@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { authedFetch } from "@/lib/authedFetch";
 
-interface Ritual { name: string; time: string; needs: string[]; steps: string[]; note?: string }
+interface Ritual { name: string; time: string; when?: string; needs: string[]; steps: string[]; note?: string }
 interface Guide {
   id: string; slug: string; kind: "holiday" | "lesson"; term: string; title: string; answer: string; dek: string;
   explainer_sections: { heading: string; body: string }[]; rituals: Ritual[]; faq: { q: string; a: string }[]; related: string[];
@@ -162,6 +162,8 @@ export default function AdminGuidesPage() {
                   <div key={i} className="mt-3 rounded-xl p-3" style={card}>
                     <input className={input} style={card} value={r.name} onChange={(e) => setRitual(i, { name: e.target.value })} />
                     <input className={input} style={card} value={r.time} onChange={(e) => setRitual(i, { time: e.target.value })} />
+                    <label className="block mt-2"><span className="text-[12px]" style={label}>When (e.g. At sunset, After dark)</span>
+                      <input className={input} style={card} value={r.when ?? ""} onChange={(e) => setRitual(i, { when: e.target.value })} /></label>
                     <label className="block mt-2"><span className="text-[12px]" style={label}>You need (one per line)</span>
                       <textarea rows={3} className={input} style={card} value={r.needs.join("\n")} onChange={(e) => setRitual(i, { needs: e.target.value.split("\n") })} /></label>
                     <label className="block mt-2"><span className="text-[12px]" style={label}>Steps (one per line)</span>

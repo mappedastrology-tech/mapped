@@ -1,17 +1,21 @@
 /**
- * One holiday post or chart lesson, laid out like a glossary page: the
- * question as the heading, the short answer first, then sections, rituals
- * (holidays only), common questions and related glossary pages. Carries
- * Article, FAQPage and BreadcrumbList data that matches what is on screen, and
- * HowTo data for each ritual.
+ * One holiday post or chart lesson. Both open with the short answer and keep
+ * the question-shaped headings, jump links, common questions and glossary
+ * links that search engines and AI assistants quote, and carry Article,
+ * FAQPage and BreadcrumbList data matching what is on screen (HowTo for each
+ * ritual). The looks are the ones Taylor picked on Dec 17 2026 (blog.css):
+ *   holiday  a navy header panel, then the rituals as a plan through the day,
+ *            each with a heart that saves it to the app's Rituals page
+ *   lesson   an almanac page: a navy band, an "At a glance" box with the
+ *            contents beside it, numbered sections and a chart wheel
  */
 import Link from "next/link";
 import BlogShell from "@/components/blog/BlogShell";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
 import { publishedExplainers, termSlug } from "@/lib/blog/explainers";
-import type { Guide } from "@/lib/blog/guides";
-
-const line = "1px solid color-mix(in srgb, var(--foreground) 12%, transparent)";
+import { holidayArt, holidayFromSlug, holidayMomentCentral, LESSON_TOPICS, type Guide } from "@/lib/blog/guides";
+import { webRitualId } from "@/lib/savedRituals";
+import { SaveRitualButton, SavedCount } from "@/components/blog/SaveRitualButton";
 
 export const GUIDE_HOME = {
   holiday: { path: "/holidays", name: "Holidays and rituals" },
@@ -56,73 +60,228 @@ export default async function GuideArticle({ g }: { g: Guide }) {
     })),
   ];
 
+  const jsonLdScript = <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />;
+  const anchor = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const updated = `Updated ${new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" }).format(new Date(g.updated_at))} · By Mapped`;
+
+  const faq = (g.faq ?? []).length > 0 && (
+    <section id="common-questions">
+      <h2 className="mw-h2">Common questions</h2>
+      <div className="mw-faq">
+        {g.faq.map((f, i) => (
+          <details key={f.q} open={i < 2}>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+  const terms = related.length > 0 && (
+    <section className="mt-10">
+      <h2 className="mw-serif mw-fg text-[24px] text-center">New to these terms?</h2>
+      <div className="mw-chips mt-3 justify-center">
+        {related.map((r) => <Link key={r.slug} href={`/glossary/${r.slug}`}>{r.term}</Link>)}
+      </div>
+    </section>
+  );
+  const signup = <div className="mt-12"><SubscribeForm tone="dark" source={`${g.kind}:${g.slug}`} /></div>;
+
+  if (g.kind === "lesson") {
+    const topic = LESSON_TOPICS.find((t) => t.topic.toLowerCase() === g.term.toLowerCase());
+    const sections = g.explainer_sections ?? [];
+    return (
+      <BlogShell>
+        <article className="mw-lesson">
+          <header className="mw-band">
+            <div className="mw-band-in">
+              <div>
+                <nav className="mw-crumbs"><Link href={home.path}>{home.name}</Link> · {g.term}</nav>
+                <h1>{g.title}</h1>
+                {g.dek ? <p className="mt-3 text-[19px] leading-relaxed">{g.dek}</p> : null}
+                <p className="mt-3 text-[13px]">{updated}</p>
+              </div>
+              {topic ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={topic.art} alt="" width={220} height={220} className="mw-band-art mw-art-glow w-[220px] h-auto" />
+              ) : null}
+            </div>
+          </header>
+
+          <div className="mw-almanac">
+            <aside className="mw-aside">
+              {topic && (topic.house || topic.planet) ? (
+                <div className="mw-glance">
+                  <p className="mw-kick">At a glance</p>
+                  <dl>
+                    {topic.house ? <><dt>Where to look</dt><dd>Your {ordinal(topic.house)} house</dd></> : null}
+                    {topic.planet ? <><dt>Planet to check</dt><dd>{cap(topic.planet)}</dd></> : null}
+                    {topic.house ? <><dt>You need</dt><dd>Your birth time</dd></> : null}
+                  </dl>
+                </div>
+              ) : null}
+              <nav aria-label="On this page">
+                <a href="#short-answer">The short answer</a>
+                {sections.map((s, i) => <a key={s.heading} href={`#${anchor(s.heading)}`}>{i + 1} · {s.heading}</a>)}
+                {(g.faq ?? []).length > 0 ? <a href="#common-questions">Common questions</a> : null}
+              </nav>
+            </aside>
+
+            <div>
+              <div id="short-answer" className="mw-card mw-answer mw-lesson-answer">
+                <p className="mw-kick">The short answer</p>
+                <p className="mw-fg">{g.answer}</p>
+              </div>
+              {sections.map((s, i) => (
+                <section key={s.heading} id={anchor(s.heading)} className="mw-lesson-sec">
+                  <p className="mw-num">{String(i + 1).padStart(2, "0")}</p>
+                  <h2>{s.heading}</h2>
+                  {i === 0 && topic?.house ? (
+                    <div className="mw-split">
+                      <p>{s.body}</p>
+                      <ChartWheel house={topic.house} />
+                    </div>
+                  ) : <p>{s.body}</p>}
+                </section>
+              ))}
+              {faq}
+              {terms}
+              {signup}
+            </div>
+          </div>
+        </article>
+        {jsonLdScript}
+      </BlogShell>
+    );
+  }
+
+  // Holiday
+  const found = holidayFromSlug(g.slug);
+  const art = found ? holidayArt(found.holiday) : { hero: "/rituals/time-winter-solstice.webp", scenes: ["/rituals/tier1-candle-manifestation.webp"] };
+  const moment = found ? holidayMomentCentral(found.holiday, found.year) : null;
+  const rituals = g.rituals ?? [];
+  const ritualIds = rituals.map((r) => webRitualId(g.slug, r.name));
+  const sections = g.explainer_sections ?? [];
+  const postTitle = found ? `${found.holiday.name} ${found.year}` : g.term;
   return (
     <BlogShell>
-      <article className="max-w-3xl mx-auto px-5 pt-8">
-        <nav className="text-[13px]" style={{ color: "var(--foreground-muted)" }}>
-          <Link href={home.path} className="underline underline-offset-2">{home.name}</Link>
-          {g.occurs_on ? <> · {longDate(g.occurs_on)}</> : null}
-        </nav>
-        <h1 className="mt-4 text-[40px] sm:text-[48px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>{g.title}</h1>
+      <article className="mw-wrap">
+        <header className="mw-hero">
+          <div className="mw-hero-in">
+            <div>
+              <nav className="mw-crumbs"><Link href={home.path}>{home.name}</Link> · {g.term}</nav>
+              <h1>{g.title}</h1>
+              {g.dek ? <p className="mw-dek">{g.dek}</p> : null}
+              <div className="mw-facts">
+                {g.occurs_on ? <div><small>Date</small><b>{longDate(g.occurs_on).replace(/, \d{4}$/, "")}</b></div> : null}
+                {moment ? <div><small>{found?.holiday.key === "yule" || found?.holiday.key === "litha" ? "Solstice" : "Equinox"}</small><b>{moment} Central</b></div> : null}
+                {found && found.holiday.also.length > 0 ? <div><small>Also called</small><b>{found.holiday.also.slice(0, 2).join(", ")}</b></div> : null}
+                {rituals.length > 0 ? <div><small>Rituals here</small><b>{rituals.length} to try</b></div> : null}
+              </div>
+              <p className="mt-4 text-[13px] mw-crumbs">{updated}</p>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={art.hero} alt="" width={260} height={260} className="mw-hero-art mw-art-glow w-[260px] h-auto" />
+          </div>
+        </header>
 
-        <div className="mt-6 rounded-[18px] px-5 py-5" style={{ background: "#14110E", color: "#EDE6D6" }}>
-          <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: "#c9a961", fontFamily: "var(--font-editorial)" }}>The short answer</p>
-          <p className="mt-2 text-[18px] leading-relaxed">{g.answer}</p>
+        <div id="short-answer" className="mw-card mw-answer mt-6">
+          <p className="mw-kick">The short answer</p>
+          <p className="mw-fg">{g.answer}</p>
         </div>
+        <nav className="mw-toc" aria-label="On this page">
+          {sections.map((s) => <a key={s.heading} href={`#${anchor(s.heading)}`}>{s.heading}</a>)}
+          {rituals.length > 0 ? <a href="#rituals">Rituals to try</a> : null}
+          {(g.faq ?? []).length > 0 ? <a href="#common-questions">Common questions</a> : null}
+        </nav>
 
-        {(g.explainer_sections ?? []).map((s) => (
-          <section key={s.heading} className="mt-8">
-            <h2 className="text-[26px] leading-[1.15] text-foreground" style={{ fontFamily: "var(--font-display)" }}>{s.heading}</h2>
-            <p className="mt-2 text-[17px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{s.body}</p>
-          </section>
-        ))}
+        {sections.length > 0 && (
+          <div className="mw-three">
+            {sections.map((s, i) => (
+              <section key={s.heading} id={anchor(s.heading)} className="mw-card">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={art.scenes[i % art.scenes.length]} alt="" width={72} height={72} className="mw-art-glow w-[72px] h-[72px] object-contain" loading="lazy" />
+                <h2>{s.heading}</h2>
+                <p>{s.body}</p>
+              </section>
+            ))}
+          </div>
+        )}
 
-        {(g.rituals ?? []).length > 0 && (
-          <section className="mt-10">
-            <h2 className="text-[26px] text-foreground" style={{ fontFamily: "var(--font-display)" }}>Rituals to try</h2>
-            {g.rituals.map((r) => (
-              <div key={r.name} className="mt-4 rounded-2xl px-5 py-4" style={{ background: "var(--background-card)" }}>
-                <h3 className="text-[21px] text-foreground" style={{ fontFamily: "var(--font-display)" }}>{r.name}</h3>
-                <p className="mt-0.5 text-[13px] font-semibold" style={{ color: "var(--brass)" }}>{r.time}</p>
-                {r.needs.length > 0 && (
-                  <p className="mt-2 text-[15px]" style={{ color: "var(--foreground-secondary)" }}><b className="text-foreground">You need:</b> {r.needs.join(", ")}</p>
-                )}
-                <ol className="mt-2 list-decimal pl-5 space-y-1.5 text-[16px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>
-                  {r.steps.map((s) => <li key={s}>{s}</li>)}
-                </ol>
-                {r.note ? <p className="mt-2 text-[14px] italic" style={{ color: "var(--foreground-muted)" }}>{r.note}</p> : null}
+        {rituals.length > 0 && (
+          <section id="rituals">
+            <h2 className="mw-h2">Your plan for {found?.holiday.name ?? "the day"}</h2>
+            <p className="mw-sub">Do one of these, or do all of them in order.</p>
+            <div className="mw-card mw-savedbar">
+              <span><b className="mw-fg">Save the ones you want to try.</b> They go to Saved on the Rituals page in Mapped.</span>
+              <span className="mw-muted"><SavedCount ids={ritualIds} /></span>
+            </div>
+            {rituals.map((r, i) => (
+              <div key={r.name} className="mw-stop">
+                <div className="mw-when"><b>{r.when || `Ritual ${i + 1}`}</b><small>{r.time}</small></div>
+                <div className="mw-rail"><i /></div>
+                <div className="mw-card mw-step">
+                  <div>
+                    <h3>{r.name}</h3>
+                    {r.needs.length > 0 ? <p className="mt-2 text-[14px] mw-fg2"><b className="mw-fg">You need:</b> {r.needs.join(", ")}</p> : null}
+                    <ol>{r.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+                    {r.note ? <span className="mw-safe">{r.note}</span> : null}
+                    <div>
+                      <SaveRitualButton id={ritualIds[i]} content={{
+                        title: r.name, description: g.answer, steps: r.steps, duration: r.time,
+                        toolsNeeded: r.needs, note: r.note, from: { title: postTitle, url },
+                      }} />
+                    </div>
+                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={art.scenes[(i + 1) % art.scenes.length]} alt="" width={110} height={110} className="mw-art-glow w-[110px] h-auto" loading="lazy" />
+                </div>
               </div>
             ))}
           </section>
         )}
 
-        {(g.faq ?? []).length > 0 && (
-          <section className="mt-10">
-            <h2 className="text-[26px] text-foreground" style={{ fontFamily: "var(--font-display)" }}>Common questions</h2>
-            {g.faq.map((f) => (
-              <details key={f.q} className="py-3" style={{ borderTop: line }}>
-                <summary className="cursor-pointer text-[17px] text-foreground">{f.q}</summary>
-                <p className="mt-2 text-[16px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{f.a}</p>
-              </details>
-            ))}
-          </section>
-        )}
-
-        {related.length > 0 && (
-          <section className="mt-10">
-            <h2 className="text-[20px] text-foreground" style={{ fontFamily: "var(--font-display)" }}>New to these terms?</h2>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {related.map((r) => (
-                <Link key={r.slug} href={`/glossary/${r.slug}`} className="rounded-full px-3.5 py-1.5 text-[14px]" style={{ border: "1px solid var(--brass)", color: "var(--brass)" }}>{r.term}</Link>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <div className="mt-12"><SubscribeForm tone="dark" source={`${g.kind}:${g.slug}`} /></div>
+        {faq}
+        {terms}
+        {signup}
       </article>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {jsonLdScript}
     </BlogShell>
   );
 }
 
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * A chart wheel with the house to look at filled in. Houses run counter-
+ * clockwise from the Rising on the left, so the 1st sits just below the left
+ * end of the middle line and the 7th just above the right end.
+ */
+function ChartWheel({ house }: { house: number }) {
+  const c = 120, r = 108;
+  const pt = (deg: number, rad = r) => {
+    const a = (deg * Math.PI) / 180;
+    return [c - rad * Math.cos(a), c + rad * Math.sin(a)] as const;
+  };
+  // House n spans (n-1)*30 to n*30 degrees, measured from the left point going down and round.
+  const [x1, y1] = pt((house - 1) * 30);
+  const [x2, y2] = pt(house * 30);
+  const [lx, ly] = pt((house - 0.5) * 30, 76);
+  return (
+    <figure className="mw-wheel">
+      <svg viewBox="0 0 240 240" width="100%" role="img" aria-label={`A birth chart wheel cut into twelve houses, with the ${ordinal(house)} house filled in.`}>
+        <circle cx={c} cy={c} r={r} fill="#1a2548" stroke="#9AA6C8" strokeWidth={1.5} />
+        <path d={`M${c} ${c} L${x1} ${y1} A${r} ${r} 0 0 0 ${x2} ${y2} Z`} fill="#c9a961" opacity={0.9} />
+        {Array.from({ length: 6 }, (_, i) => {
+          const [ax, ay] = pt(i * 30); const [bx, by] = pt(i * 30 + 180);
+          return <line key={i} x1={ax} y1={ay} x2={bx} y2={by} stroke="#9AA6C8" strokeWidth={i === 0 ? 2 : 1} opacity={i === 0 ? 1 : 0.7} />;
+        })}
+        <circle cx={c} cy={c} r={40} fill="#1E2740" stroke="#9AA6C8" />
+        <text x={lx} y={ly + 5} fill="#14110E" fontFamily="DM Sans" fontWeight={700} fontSize={16} textAnchor="middle">{house}</text>
+        <text x={14} y={112} fill="#B4BDD8" fontFamily="DM Sans" fontSize={10}>Rising</text>
+      </svg>
+      <figcaption>The {ordinal(house)} house on a chart wheel.</figcaption>
+    </figure>
+  );
+}

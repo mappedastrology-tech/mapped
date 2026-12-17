@@ -63,6 +63,32 @@ export const HOLIDAYS: Holiday[] = [
 
 export const holidaySlug = (h: Holiday, year: number) => `${h.key}-${year}`;
 
+/** The holiday and year a post's slug names, e.g. "yule-2026". */
+export function holidayFromSlug(slug: string): { holiday: Holiday; year: number } | null {
+  const m = /^([a-z]+)-(\d{4})$/.exec(slug);
+  const h = m ? HOLIDAYS.find((x) => x.key === m[1]) : undefined;
+  return h && m ? { holiday: h, year: Number(m[2]) } : null;
+}
+
+const SEASON_OF: Record<string, "mar_equinox" | "jun_solstice" | "sep_equinox" | "dec_solstice"> = {
+  ostara: "mar_equinox", litha: "jun_solstice", mabon: "sep_equinox", yule: "dec_solstice",
+};
+
+/** For the solstices and equinoxes, the moment it happens in Central time, e.g. "2:50 PM". */
+export function holidayMomentCentral(h: Holiday, year: number): string | null {
+  const which = SEASON_OF[h.key];
+  if (!which) return null;
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" })
+    .format(Astronomy.Seasons(year)[which].date);
+}
+
+/** The app's paintings for a holiday post: the header, then the pictures beside each part. */
+export function holidayArt(h: Holiday): { hero: string; scenes: string[] } {
+  const almanac = `/images/learn/almanac-${h.key}.webp`;
+  const hero = h.ritualEvent ? `/rituals/time-${h.ritualEvent}.webp` : almanac;
+  return { hero, scenes: [almanac, "/rituals/tier1-sunset-reflection.webp", "/rituals/tier1-candle-manifestation.webp", "/rituals/pp-long-night.webp"] };
+}
+
 /** The holidays that fall on or after `from` (Central) within `days` days, soonest first. */
 export function upcomingHolidays(from = new Date(), days = 365): { holiday: Holiday; year: number; date: string }[] {
   const today = ymdCentral(from);
@@ -95,22 +121,31 @@ function holidayRituals(h: Holiday): string {
 
 // ── The chart lessons ───────────────────────────────────────────────────────
 
-export interface LessonTopic { topic: string; question: string }
+export interface LessonTopic {
+  topic: string;
+  question: string;
+  /** The house astrologers look at first, shown on the lesson's chart wheel and "At a glance" box. */
+  house?: number;
+  /** The planet astrologers check, where one is the usual first look. */
+  planet?: string;
+  /** The app's painting for the lesson's header. */
+  art: string;
+}
 
 /** What beginners ask a chart to tell them, in the order worth writing. */
 export const LESSON_TOPICS: LessonTopic[] = [
-  { topic: "Marriage", question: "What in your birth chart shows marriage?" },
-  { topic: "Love", question: "How do you read love in your birth chart?" },
-  { topic: "Career", question: "What in your birth chart shows your career?" },
-  { topic: "Fame", question: "What in your birth chart shows fame?" },
-  { topic: "Creativity", question: "What in your birth chart shows creativity?" },
-  { topic: "Money", question: "What in your birth chart shows money?" },
-  { topic: "Friendship", question: "What in your birth chart shows friendship?" },
-  { topic: "Home and family", question: "What in your birth chart shows home and family?" },
-  { topic: "Communication", question: "What in your birth chart shows how you communicate?" },
-  { topic: "Life purpose", question: "What in your birth chart shows your life purpose?" },
-  { topic: "Spirituality", question: "What in your birth chart shows spirituality and intuition?" },
-  { topic: "Travel", question: "What in your birth chart shows travel?" },
+  { topic: "Marriage", question: "What in your birth chart shows marriage?", house: 7, planet: "Venus", art: "/planets/venus.webp" },
+  { topic: "Love", question: "How do you read love in your birth chart?", house: 5, planet: "Venus", art: "/planets/venus.webp" },
+  { topic: "Career", question: "What in your birth chart shows your career?", house: 10, planet: "Saturn", art: "/planets/saturn.webp" },
+  { topic: "Fame", question: "What in your birth chart shows fame?", house: 10, planet: "the Sun", art: "/images/learn/almanac-sunday-sun.webp" },
+  { topic: "Creativity", question: "What in your birth chart shows creativity?", house: 5, planet: "the Sun", art: "/signs/sign.leo.webp" },
+  { topic: "Money", question: "What in your birth chart shows money?", house: 2, planet: "Venus", art: "/planets/jupiter.webp" },
+  { topic: "Friendship", question: "What in your birth chart shows friendship?", house: 11, art: "/signs/sign.aquarius.webp" },
+  { topic: "Home and family", question: "What in your birth chart shows home and family?", house: 4, planet: "the Moon", art: "/images/learn/almanac-monday-moon.webp" },
+  { topic: "Communication", question: "What in your birth chart shows how you communicate?", house: 3, planet: "Mercury", art: "/planets/mercury.webp" },
+  { topic: "Life purpose", question: "What in your birth chart shows your life purpose?", planet: "the Sun", art: "/images/learn/almanac-sunday-sun.webp" },
+  { topic: "Spirituality", question: "What in your birth chart shows spirituality and intuition?", house: 12, art: "/signs/sign.pisces.webp" },
+  { topic: "Travel", question: "What in your birth chart shows travel?", house: 9, planet: "Jupiter", art: "/planets/jupiter.webp" },
 ];
 
 export const lessonSlug = (topic: string) => termSlug(`${topic} in your birth chart`);
@@ -135,7 +170,15 @@ export interface Guide {
   updated_at: string;
 }
 
-export interface Ritual { name: string; time: string; needs: string[]; steps: string[]; note?: string }
+export interface Ritual {
+  name: string;
+  time: string;
+  /** When in the day to do it, e.g. "At sunset", "After dark", "Before bed", "Next morning". The post lays the rituals out in this order. */
+  when?: string;
+  needs: string[];
+  steps: string[];
+  note?: string;
+}
 
 function anon(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -203,11 +246,12 @@ const HOLIDAY_TOOL: Anthropic.Messages.Tool = {
           properties: {
             name: { type: "string" },
             time: { type: "string", description: "e.g. '15 minutes'" },
+            when: { type: "string", description: "When in the holiday to do it, two or three words, e.g. 'At sunset', 'After dark', 'Before bed', 'Next morning'. List the rituals in this order through the day." },
             needs: { type: "array", items: { type: "string" }, description: "Everyday things only." },
             steps: { type: "array", items: { type: "string" }, minItems: 3, maxItems: 8, description: "Each step one complete sentence." },
             note: { type: "string", description: "Optional: a safety note or a simpler version." },
           },
-          required: ["name", "time", "needs", "steps"],
+          required: ["name", "time", "when", "needs", "steps"],
         },
       },
     },
@@ -313,7 +357,7 @@ export async function draftHoliday(db: SupabaseClient, key: string, year: number
 /** Draft (or redraft) a chart lesson. Never touches a published one. */
 export async function draftLesson(db: SupabaseClient, topic: string) {
   const t = LESSON_TOPICS.find((x) => x.topic.toLowerCase() === topic.trim().toLowerCase())
-    ?? { topic: topic.trim().slice(0, 60), question: `What in your birth chart shows ${topic.trim().toLowerCase()}?` };
+    ?? { topic: topic.trim().slice(0, 60), question: `What in your birth chart shows ${topic.trim().toLowerCase()}?`, art: "/images/learn/almanac-sunday-sun.webp" };
   if (!t.topic) throw new Error("Give a topic");
   const d = await writeLesson(t);
   return upsertDraft(db, lessonSlug(t.topic), {

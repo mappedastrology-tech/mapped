@@ -2,6 +2,10 @@
  * /blog/[slug] — one week-ahead post. Website only (parked out of the app
  * build). Reads the published post on request; a draft or a wrong slug is a
  * plain 404.
+ *
+ * Laid out as cards (Taylor's pick, Dec 17 2026; styles in blog.css): a navy
+ * header with the Mon to Sun strip, the week in a few lines, the sign picker,
+ * then one card per event with who feels it most.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -52,76 +56,101 @@ export default async function BlogPost({ params }: Params) {
     author: { "@type": "Organization", name: "Mapped" }, publisher: { "@type": "Organization", name: "Mapped" },
     mainEntityOfPage: `/blog/${post.slug}`, image: post.hero_image || undefined,
   };
+  const updated = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" }).format(new Date(post.updated_at));
 
   return (
     <BlogShell>
-      <article>
-        <header className="relative overflow-hidden px-5 pt-8 pb-8" style={{ background: "#14110E", color: "#EDE6D6" }}>
-          <div className="max-w-3xl mx-auto relative">
+      <article className="mw-wrap">
+        <header className="mw-hero">
+          <div className="mw-hero-in" style={{ gridTemplateColumns: "1fr 190px" }}>
+            <div>
+              <nav className="mw-crumbs"><Link href="/blog">Weekly outlook</Link></nav>
+              <h1>{post.title}</h1>
+              <p className="mw-dek">{post.dek}</p>
+              <p className="mt-4 text-[13px] mw-crumbs">Updated {updated} · By Mapped · Times are Central</p>
+            </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={post.hero_image || "/moons/full-moon.webp"} alt="" width={180} height={180}
-              className="absolute right-0 top-0 w-[120px] h-[120px] sm:w-[180px] sm:h-[180px] rounded-full opacity-95" />
-            <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: "#c9a961", fontFamily: "var(--font-editorial)" }}>Weekly outlook</p>
-            <h1 className="mt-3 max-w-[70%] text-[38px] sm:text-[48px] leading-[1.05]" style={{ fontFamily: "var(--font-display)" }}>{post.title.replace(/^The week ahead:\s*/i, "")}</h1>
-            <p className="mt-3 max-w-[75%] text-[16px]" style={{ color: "#c4b8a0" }}>{post.dek}</p>
+            <img src={post.hero_image || "/moons/full-moon.webp"} alt="" width={190} height={190} className="mw-hero-art mw-art-glow w-[190px] h-auto" />
           </div>
+          {strip.length > 0 && (
+            <div className="mw-strip">
+              {strip.map((d) => (
+                <div key={d.d} className={d.busy ? "on" : undefined}>{d.d}<b>{d.day}</b><i /></div>
+              ))}
+            </div>
+          )}
         </header>
 
-        {strip.length > 0 && (
-          <div className="grid grid-cols-7" style={{ background: "var(--background-card)", borderBottom: "1px solid color-mix(in srgb, var(--foreground) 12%, transparent)" }}>
-            {strip.map((s) => (
-              <div key={s.d} className="text-center py-2.5 text-[11px]" style={{ color: "var(--foreground-muted)" }}>
-                {s.d}<b className="block text-[18px] font-medium text-foreground">{s.day}</b>
-                <i className="block mx-auto mt-1 w-1.5 h-1.5 rounded-full" style={{ background: s.busy ? "var(--brass)" : "transparent" }} />
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="mw-card mw-answer mt-6">
+          <p className="mw-kick">This week in short</p>
+          <p className="mw-fg">{post.intro}</p>
+          {post.dates_to_know?.length ? (
+            <ul className="mt-3 pl-5 list-disc space-y-1.5 text-[16px] mw-fg2">
+              {post.dates_to_know.map((d) => <li key={d}>{d}</li>)}
+            </ul>
+          ) : null}
+        </div>
 
-        <div className="max-w-3xl mx-auto px-5">
-          <p className="mt-6 text-[17px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{post.intro}</p>
+        <div className="mt-6"><SignPicker signs={post.signs} /></div>
 
-          <div className="mt-6"><SignPicker signs={post.signs} /></div>
-
+        <div className="mw-events">
           {post.sections.map((s) => {
             const w = centralWhen(s.at);
             return (
-              <section key={s.at} className="grid grid-cols-[54px_1fr] gap-3 py-5 mt-2" style={{ borderTop: "1px solid color-mix(in srgb, var(--foreground) 12%, transparent)" }}>
-                <div className="text-center">
-                  <small className="block text-[11px] uppercase tracking-[0.06em]" style={{ color: "var(--foreground-muted)" }}>{w.weekday}</small>
-                  <b className="text-[30px] font-normal text-foreground" style={{ fontFamily: "var(--font-display)" }}>{w.date}</b>
+              <section key={s.at} className="mw-card mw-ev">
+                <div className="mw-evtop">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={eventArt(s.heading)} alt="" width={74} height={74} className="mw-art-glow" loading="lazy" />
+                  <div>
+                    <p className="mw-day">{w.weekday} {w.date} · {w.time}</p>
+                    <h2>{s.heading}</h2>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-[24px] leading-[1.1] text-foreground" style={{ fontFamily: "var(--font-display)" }}>{s.heading}</h2>
-                  <p className="mt-1 text-[12.5px] font-semibold" style={{ color: "var(--brass)" }}>{w.time} Central · {s.plainName}</p>
-                  <p className="mt-2 text-[16px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{s.body}</p>
-                  {(s.whoSigns?.length || s.who) ? (
-                    <div className="mt-3 rounded-xl px-4 py-3" style={{ background: "var(--background-card)" }}>
-                      <p className="text-[11px] uppercase tracking-[0.16em]" style={{ color: "var(--brass)", fontFamily: "var(--font-editorial)" }}>Who feels it most</p>
-                      {s.whoSigns?.length ? <p className="mt-1 text-[15px] font-semibold text-foreground">{s.whoSigns.join(", ")}</p> : null}
-                      {s.who ? <p className="mt-1 text-[15px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{s.who}</p> : null}
-                    </div>
-                  ) : null}
-                </div>
+                <div><span className="mw-badge">{s.plainName}</span></div>
+                <p>{s.body}</p>
+                {(s.whoSigns?.length || s.who) ? (
+                  <div className="mw-who"><div>
+                    <small>Who feels it most</small>
+                    {s.whoSigns?.length ? <div className="mw-signs">{s.whoSigns.map((x) => <span key={x}>{x}</span>)}</div> : null}
+                    {s.who ? <p className="mw-fg2">{s.who}</p> : null}
+                  </div></div>
+                ) : null}
               </section>
             );
           })}
-
-          {terms.length > 0 && (
-            <section className="mt-8 rounded-2xl px-5 py-4" style={{ background: "var(--background-card)" }}>
-              <h2 className="text-[19px] text-foreground" style={{ fontFamily: "var(--font-display)" }}>New to these terms?</h2>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {terms.map((t) => (
-                  <Link key={t.slug} href={`/glossary/${t.slug}`} className="rounded-full px-3 py-1 text-[14px]" style={{ border: "1px solid var(--brass)", color: "var(--brass)" }}>{t.term}</Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <div className="mt-8"><SubscribeForm tone="dark" source={`post:${post.slug}`} /></div>
         </div>
+
+        {terms.length > 0 && (
+          <section className="mt-10">
+            <h2 className="mw-serif mw-fg text-[24px] text-center">New to these terms?</h2>
+            <div className="mw-chips mt-3 justify-center">
+              {terms.map((t) => <Link key={t.slug} href={`/glossary/${t.slug}`}>{t.term}</Link>)}
+            </div>
+          </section>
+        )}
+
+        <div className="mt-12"><SubscribeForm tone="dark" source={`post:${post.slug}`} /></div>
       </article>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </BlogShell>
   );
+}
+
+const SIGN_NAMES = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+const PLANET_ART: Record<string, string> = {
+  Mercury: "/planets/mercury.webp", Venus: "/planets/venus.webp", Mars: "/planets/mars.webp",
+  Jupiter: "/planets/jupiter.webp", Saturn: "/planets/saturn.webp",
+};
+
+/** The app's painting for an event, read from its heading: a Moon phase, the sign something moves into, or the planet. */
+function eventArt(heading: string): string {
+  if (/new moon/i.test(heading)) return "/moons/new-moon.webp";
+  if (/full moon|eclipse/i.test(heading)) return "/moons/full-moon.webp";
+  const into = /(?:moves into|enters|into)\s+([A-Z][a-z]+)/.exec(heading)?.[1];
+  if (into && SIGN_NAMES.includes(into)) return `/signs/sign.${into.toLowerCase()}.webp`;
+  const planet = Object.keys(PLANET_ART).find((p) => heading.includes(p));
+  if (planet) return PLANET_ART[planet];
+  if (/\bSun\b/.test(heading)) return "/images/learn/almanac-sunday-sun.webp";
+  if (/\bMoon\b/.test(heading)) return "/images/learn/almanac-monday-moon.webp";
+  return "/moons/full-moon.webp";
 }

@@ -141,7 +141,7 @@ async function handlePOST(request: Request) {
         .map((f) => ({ q: str(f.q, 200), a: str(f.a, 800) })).filter((f) => f.q && f.a);
       if (Array.isArray(body.related)) update.related = (body.related as unknown[]).slice(0, 8).map((r) => str(r, 80)).filter(Boolean);
       if (Array.isArray(body.rituals)) update.rituals = (body.rituals as Record<string, unknown>[]).slice(0, 6).map((r) => ({
-        name: str(r.name, 120), time: str(r.time, 40),
+        name: str(r.name, 120), time: str(r.time, 40), when: str(r.when, 40) || undefined,
         needs: Array.isArray(r.needs) ? (r.needs as unknown[]).slice(0, 12).map((n) => str(n, 120)).filter(Boolean) : [],
         steps: Array.isArray(r.steps) ? (r.steps as unknown[]).slice(0, 12).map((n) => str(n, 600)).filter(Boolean) : [],
         note: str(r.note, 400) || undefined,
