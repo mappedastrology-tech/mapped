@@ -23,12 +23,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import * as Astronomy from "astronomy-engine";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@supabase/supabase-js";
 import { createMessageResilient } from "@/lib/aiModel";
 import { WRITING_RULES } from "@/lib/weekAhead/write";
 import { STARTER_TERMS, termSlug } from "@/lib/blog/explainers";
 import { PRACTICE_NOTES } from "@/lib/dolly/practiceKnowledge";
 import { ALL_RITUALS } from "@/lib/ritualCatalog";
+import { postReader } from "@/lib/blog/preview";
 
 // ── The holidays ────────────────────────────────────────────────────────────
 
@@ -180,25 +180,23 @@ export interface Ritual {
   note?: string;
 }
 
-function anon(): SupabaseClient | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  return url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
-}
 
 const COLS = "id, slug, kind, term, title, answer, dek, explainer_sections, rituals, faq, related, occurs_on, status, published_at, updated_at";
 
 export async function publishedGuides(kind: Guide["kind"]): Promise<Guide[]> {
-  const db = anon();
+  const { db, drafts } = await postReader();
   if (!db) return [];
-  const q = db.from("blog_posts").select(COLS).eq("kind", kind).eq("status", "published");
+  const all = db.from("blog_posts").select(COLS).eq("kind", kind);
+  const q = drafts ? all : all.eq("status", "published");
   const { data } = kind === "holiday" ? await q.order("occurs_on", { ascending: false }) : await q.order("term");
   return (data ?? []) as Guide[];
 }
 
 export async function publishedGuide(kind: Guide["kind"], slug: string): Promise<Guide | null> {
-  const db = anon();
+  const { db, drafts } = await postReader();
   if (!db) return null;
-  const { data } = await db.from("blog_posts").select(COLS).eq("kind", kind).eq("slug", slug).eq("status", "published").maybeSingle();
+  const q = db.from("blog_posts").select(COLS).eq("kind", kind).eq("slug", slug);
+  const { data } = await (drafts ? q : q.eq("status", "published")).maybeSingle();
   return (data as Guide) ?? null;
 }
 

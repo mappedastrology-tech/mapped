@@ -23,6 +23,9 @@ const nextConfig: NextConfig = isAppBuild
       trailingSlash: true,
     }
   : {
+      // Netlify's deploy context ("production", "deploy-preview", ...), fixed
+      // at build time so lib/blog/preview.ts can refuse drafts on the live site.
+      env: { MAPPED_DEPLOY_CONTEXT: process.env.CONTEXT ?? "" },
       // geo-tz (birthplace → IANA zone, lib/astro/geoTimezone) reads its
       // boundary data from node_modules/geo-tz/data at runtime via __dirname.
       // Kept out of the bundle so that path resolves, and the data files are

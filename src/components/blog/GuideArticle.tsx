@@ -16,6 +16,7 @@ import { publishedExplainers, termSlug } from "@/lib/blog/explainers";
 import { holidayArt, holidayFromSlug, holidayMomentCentral, LESSON_TOPICS, type Guide } from "@/lib/blog/guides";
 import { webRitualId } from "@/lib/savedRituals";
 import { SaveRitualButton, SavedCount } from "@/components/blog/SaveRitualButton";
+import DraftBanner from "@/components/blog/DraftBanner";
 
 export const GUIDE_HOME = {
   holiday: { path: "/holidays", name: "Holidays and rituals" },
@@ -92,6 +93,7 @@ export default async function GuideArticle({ g }: { g: Guide }) {
     const sections = g.explainer_sections ?? [];
     return (
       <BlogShell>
+        <DraftBanner status={g.status} />
         <article className="mw-lesson">
           <header className="mw-band">
             <div className="mw-band-in">
@@ -165,6 +167,7 @@ export default async function GuideArticle({ g }: { g: Guide }) {
   const postTitle = found ? `${found.holiday.name} ${found.year}` : g.term;
   return (
     <BlogShell>
+      <DraftBanner status={g.status} />
       <article className="mw-wrap">
         <header className="mw-hero">
           <div className="mw-hero-in">

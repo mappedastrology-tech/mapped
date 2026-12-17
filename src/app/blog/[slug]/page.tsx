@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BlogShell from "@/components/blog/BlogShell";
 import SignPicker from "@/components/blog/SignPicker";
+import DraftBanner from "@/components/blog/DraftBanner";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
 import Link from "next/link";
 import { publishedPost } from "@/lib/blog/posts";
@@ -60,6 +61,7 @@ export default async function BlogPost({ params }: Params) {
 
   return (
     <BlogShell>
+      <DraftBanner status={post.status} />
       <article className="mw-wrap">
         <header className="mw-hero">
           <div className="mw-hero-in" style={{ gridTemplateColumns: "1fr 190px" }}>
