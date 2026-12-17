@@ -18,9 +18,19 @@ export default function SignPicker({ signs }: { signs: Record<string, string> })
     setPick(s);
     try { localStorage.setItem(KEY, s); } catch { /* fine */ }
   };
+  // Light up the week's event cards that name this sign under "Who feels it most".
+  useEffect(() => {
+    const box = document.querySelector(".mw-events");
+    if (!box) return;
+    box.classList.toggle("picked", !!pick);
+    box.querySelectorAll<HTMLElement>(".mw-ev").forEach((ev) => {
+      const names = (ev.dataset.signs || "").split(",");
+      ev.classList.toggle("match", !!pick && names.includes(pick));
+    });
+  }, [pick]);
   return (
     <div className="rounded-2xl p-4" style={{ background: "var(--background-card)", border: "1px solid color-mix(in srgb, var(--foreground) 12%, transparent)" }}>
-      <p className="text-[14px] font-semibold text-foreground">Pick your Rising, or your Sun if you don&rsquo;t know it</p>
+      <p className="text-[14px] font-semibold text-foreground">Pick your Rising sign, or your Sun sign if you don&rsquo;t know your Rising</p>
       <div className="mt-3 grid grid-cols-4 sm:grid-cols-6 gap-1.5">
         {SIGNS.map((s) => (
           <button key={s} onClick={() => choose(s)} aria-pressed={pick === s}

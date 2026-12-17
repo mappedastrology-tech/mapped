@@ -17,9 +17,10 @@ import { holidayArt, holidayFromSlug, holidayMomentCentral, LESSON_TOPICS, type 
 import { webRitualId } from "@/lib/savedRituals";
 import { SaveRitualButton, SavedCount } from "@/components/blog/SaveRitualButton";
 import DraftBanner from "@/components/blog/DraftBanner";
+import JumpSpy from "@/components/blog/JumpSpy";
 
-/** Mapped's brand colors (as in Mapped HQ), one for each ritual in a holiday plan. */
-const BRAND_RING = ["#F4D35E", "#F3B5D9", "#A9BDEE", "#A2AE5E"];
+/** Navy and brass accents (Taylor's pick for holidays), one for each ritual in a holiday plan. */
+const BRAND_RING = ["#c9a961", "#B4BDD8", "#9AA6C8", "#d4b878"];
 
 export const GUIDE_HOME = {
   holiday: { path: "/holidays", name: "Holidays and rituals" },
@@ -97,6 +98,7 @@ export default async function GuideArticle({ g }: { g: Guide }) {
     return (
       <BlogShell>
         <DraftBanner status={g.status} />
+        <JumpSpy />
         <article className="mw-lesson">
           <header className="mw-band">
             <div className="mw-band-in">
@@ -171,6 +173,7 @@ export default async function GuideArticle({ g }: { g: Guide }) {
   return (
     <BlogShell>
       <DraftBanner status={g.status} />
+      <JumpSpy />
       <article className="mw-wrap">
         <header className="mw-hero">
           <div className="mw-hero-in">

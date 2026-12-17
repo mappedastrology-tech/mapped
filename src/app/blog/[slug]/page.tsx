@@ -99,7 +99,7 @@ export default async function BlogPost({ params }: Params) {
           {post.sections.map((s) => {
             const w = centralWhen(s.at);
             return (
-              <section key={s.at} className="mw-card mw-ev">
+              <section key={s.at} className="mw-card mw-ev" data-signs={(s.whoSigns ?? []).join(",")}>
                 <div className="mw-evtop">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={eventArt(s.heading)} alt="" width={74} height={74} className="mw-art-glow" loading="lazy" />

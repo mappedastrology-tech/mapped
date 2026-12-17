@@ -149,16 +149,26 @@
   .mw-aside { position: static; } .mw-almanac { gap: 20px; padding: 20px 16px 40px; }
 }
 
-/* Mapped's brand colors (as in Mapped HQ) on the cards, and navy cards instead of brown in dark (Taylor, Dec 17 2026). */
-.mw { --b-pink: #F3B5D9; --b-peri: #A9BDEE; --b-olive: #A2AE5E; --b-yel: #F4D35E; --b-ink: #14110E; }
+/* Taylor's color picks (Dec 17 2026), from the app's own colors, the same in dark and light:
+ * navy and brass for holidays and chart lessons, clay and lavender for the weekly outlook. */
+.mw { --b-ink: #1A1612; --b-cream: #EDE6D6; }
 .mw-three .mw-card { border: 0; }
-.mw-three .mw-card:nth-child(4n + 1) { background: var(--b-pink); } .mw-three .mw-card:nth-child(4n + 2) { background: var(--b-peri); }
-.mw-three .mw-card:nth-child(4n + 3) { background: var(--b-olive); } .mw-three .mw-card:nth-child(4n + 4) { background: var(--b-yel); }
-.mw-three .mw-card h2, .mw-three .mw-card p { color: var(--b-ink); }
-.mw-three .mw-card img { background: radial-gradient(circle, rgba(255, 255, 255, 0.75) 0 50%, rgba(255, 255, 255, 0) 70%); border-radius: 50%; }
-.mw .mw-savedbar { background: var(--b-yel); border: 0; color: var(--b-ink); } .mw .mw-savedbar b, .mw .mw-savedbar a, .mw .mw-savedbar .mw-muted, .mw .mw-savedbar .mw-fg { color: var(--b-ink); }
+.mw-three .mw-card:nth-child(3n + 1) { background: #1E2740; } .mw-three .mw-card:nth-child(3n + 2) { background: #2E3B5E; } .mw-three .mw-card:nth-child(3n + 3) { background: #4A5C8C; }
+.mw-three .mw-card h2, .mw-three .mw-card p { color: var(--b-cream); }
+.mw-three .mw-card img { background: radial-gradient(circle, rgba(237, 230, 214, 0.85) 0 50%, rgba(237, 230, 214, 0) 70%); border-radius: 50%; }
+.mw .mw-savedbar { background: #c9a961; border: 0; color: var(--b-ink); } .mw .mw-savedbar b, .mw .mw-savedbar a, .mw .mw-savedbar .mw-muted, .mw .mw-savedbar .mw-fg { color: var(--b-ink); }
 .mw-stop .mw-step { border-left: 6px solid var(--b-c, var(--mw-brass)); }
-.mw-stop .mw-rail i { background: var(--b-c, var(--mw-brass)); box-shadow: 0 0 0 4px var(--mw-card2), 0 0 16px var(--b-c, var(--mw-brass)); }
+.mw-stop .mw-rail i { background: var(--b-c, var(--mw-brass)); box-shadow: 0 0 0 4px var(--mw-card2), 0 0 14px var(--b-c, var(--mw-brass)); }
 :root:not([data-theme="light"]) .mw-stop .mw-when b { color: var(--b-c, var(--mw-brass)); }
-.mw-ev { border-top: 6px solid var(--b-yel); } .mw-events .mw-ev:nth-child(4n + 2) { border-top-color: var(--b-pink); }
-.mw-events .mw-ev:nth-child(4n + 3) { border-top-color: var(--b-peri); } .mw-events .mw-ev:nth-child(4n + 4) { border-top-color: var(--b-olive); }
+.mw-events .mw-ev { border: 0; background: var(--ev-b); --mw-fg: var(--b-ink); --mw-fg2: var(--b-ink); --mw-muted: var(--b-ink); --mw-brass: var(--b-ink); --mw-go: var(--b-ink); --mw-btn-ink: var(--ev-b); --mw-hair: rgba(20, 17, 14, 0.14); --mw-soft: rgba(255, 255, 255, 0.2); color: var(--b-ink); transition: opacity 0.2s, box-shadow 0.2s; }
+.mw-events .mw-ev:nth-child(4n + 1) { --ev-b: #d99b7a; } .mw-events .mw-ev:nth-child(4n + 2) { --ev-b: #B4BDD8; } .mw-events .mw-ev:nth-child(4n + 3) { --ev-b: #c9a961; } .mw-events .mw-ev:nth-child(4n + 4) { --ev-b: #9AA6C8; }
+.mw-events .mw-ev img { background: radial-gradient(circle, rgba(237, 230, 214, 0.85) 0 50%, rgba(237, 230, 214, 0) 70%); border-radius: 50%; }
+.mw-events.picked .mw-ev:not(.match) { opacity: 0.45; } .mw-events.picked .mw-ev.match { box-shadow: 0 0 0 3px #9AA6C8, 0 14px 40px var(--mw-shadow); }
+
+/* Jump links stay pinned under the header while you scroll (Taylor's rule for every row of jump links). */
+.mw { --mw-stick: 64px; } .mw:has(.mw-draft) { --mw-stick: 100px; }
+.mw-toc { position: sticky; top: var(--mw-stick); z-index: 8; margin: 16px -10px 0; padding: 10px; border-radius: 16px; background: var(--mw-top); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.mw-toc a[aria-current="true"] { background: var(--mw-brass); color: var(--mw-btn-ink); border-color: var(--mw-brass); }
+.mw .mw-aside { top: var(--mw-stick); max-height: calc(100vh - var(--mw-stick) - 16px); overflow: auto; }
+.mw-aside nav a[aria-current="true"] { border-color: var(--mw-accent); color: var(--mw-fg); font-weight: 700; }
+.mw article [id] { scroll-margin-top: calc(var(--mw-stick) + 64px); }

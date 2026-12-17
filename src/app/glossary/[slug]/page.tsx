@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import BlogShell from "@/components/blog/BlogShell";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
 import DraftBanner from "@/components/blog/DraftBanner";
+import JumpSpy from "@/components/blog/JumpSpy";
 import { CATEGORY_NAMES, publishedExplainer, publishedExplainers, termSlug } from "@/lib/blog/explainers";
 
 export const dynamic = "force-dynamic";
@@ -66,6 +67,7 @@ export default async function ExplainerPage({ params }: Params) {
   return (
     <BlogShell>
       <DraftBanner status={e.status} />
+      <JumpSpy />
       <article className="mw-lesson">
         <header className="mw-band">
           <div className="mw-band-in">
