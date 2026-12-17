@@ -85,10 +85,6 @@ export default async function ExplainerPage({ params }: Params) {
 
         <div className="mw-almanac">
           <aside className="mw-aside">
-            <div className="mw-glance">
-              <p className="mw-kick">In one line</p>
-              <p className="mt-2 text-[15px] leading-relaxed">{e.dek || e.answer}</p>
-            </div>
             <nav aria-label="On this page">
               <a href="#short-answer">The short answer</a>
               {sections.map((x, i) => <a key={x.heading} href={`#${anchor(x.heading)}`}>{i + 1} · {x.heading}</a>)}
