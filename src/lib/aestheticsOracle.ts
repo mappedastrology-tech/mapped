@@ -4,7 +4,9 @@
  * dresser, shelf or table top in that style, with the aesthetic's name in
  * script across the bottom.
  *
- * Every card has an upright meaning and a shadow, like Fifty Ordinary Dogs.
+ * Every card has an upright meaning, a shadow, a suit, and something to read,
+ * watch, listen to and try, like Fifty Ordinary Dogs. Four suits of eleven:
+ * Hearth, Study, Spotlight and Wander.
  * Read upright only.
  */
 
@@ -26,6 +28,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "You are allowed to love what you love, even when it is a lot. Bring the old things you treasure into the life you have now and let them sit together.",
       shadow: "You may be holding on to things because they were handed to you, not because they still mean something. Keep what you love and let the rest go to someone who will.",
       image: "/oracle/aesthetics/1.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "Little Women by Louisa May Alcott",
+        film: "Sense and Sensibility (1995)",
+        song: "Our House by Crosby, Stills, Nash & Young",
+        try: "Put one thing you inherited or thrifted where you'll see it every day.",
+      },
     },
     {
       id: "ae-2",
@@ -35,6 +44,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "This is a good time to study, read and go deep on one subject. The answer you want is in the work, so give it quiet hours.",
       shadow: "You may be thinking about a thing instead of doing it. Put the book down when it starts keeping you from the life it was meant to help.",
       image: "/oracle/aesthetics/2.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "The Secret History by Donna Tartt",
+        film: "Dead Poets Society (1989)",
+        song: "Clair de Lune by Claude Debussy",
+        try: "Read for one hour tonight with your phone in another room.",
+      },
     },
     {
       id: "ae-3",
@@ -44,6 +60,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Ease is available to you right now. Slow down, open a window and let a simple day be enough.",
       shadow: "Comfort can turn into hiding. Check whether you are resting or avoiding something that needs you.",
       image: "/oracle/aesthetics/3.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "Gift from the Sea by Anne Morrow Lindbergh",
+        film: "Something's Gotta Give (2003)",
+        song: "Harvest Moon by Neil Young",
+        try: "Open the windows and eat one meal slowly today.",
+      },
     },
     {
       id: "ae-4",
@@ -53,6 +76,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Small, handmade, homegrown things will steady you this week. Bake, tend or mend something with your own hands.",
       shadow: "You may be dreaming of a simpler life instead of simplifying the one you have. Pick one thing in your real day to make gentler.",
       image: "/oracle/aesthetics/4.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "Anne of Green Gables by L. M. Montgomery",
+        film: "Little Forest (2018)",
+        song: "Both Sides Now by Joni Mitchell",
+        try: "Bake, plant or mend one thing by hand this week.",
+      },
     },
     {
       id: "ae-5",
@@ -62,6 +92,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Less will serve you better than more right now. Clear one surface, one calendar or one commitment and notice how you breathe.",
       shadow: "Restraint can tip into holding back from people. Make sure the space you are making still has room for others.",
       image: "/oracle/aesthetics/5.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "The Life-Changing Magic of Tidying Up by Marie Kondo",
+        film: "Perfect Days (2023)",
+        song: "Gymnopédie No. 1 by Erik Satie",
+        try: "Clear one surface completely and keep it clear for three days.",
+      },
     },
     {
       id: "ae-6",
@@ -71,6 +108,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Good design means things work well and still look good. Choose the option that is both useful and beautiful, and it will last.",
       shadow: "You may be chasing a look from another era instead of what fits your life today. Ask what you actually need before you buy into an image.",
       image: "/oracle/aesthetics/6.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "Design as Art by Bruno Munari",
+        film: "A Single Man (2009)",
+        song: "Fly Me to the Moon by Frank Sinatra",
+        try: "Swap one thing you use every day for one that works better and looks good.",
+      },
     },
     {
       id: "ae-7",
@@ -80,6 +124,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Ambition looks good on you. Dress up, aim high and act like the success you are working toward is already on its way.",
       shadow: "Glamour can cover worry about money or status. Make sure the shine is not costing you more than it gives back.",
       image: "/oracle/aesthetics/7.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "The Great Gatsby by F. Scott Fitzgerald",
+        film: "Murder on the Orient Express (1974)",
+        song: "Puttin' On the Ritz by Fred Astaire",
+        try: "Dress up for an ordinary errand and write down one big goal.",
+      },
     },
     {
       id: "ae-8",
@@ -89,6 +140,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "It is your turn to be seen. Say yes to the spotlight, the bold outfit or the room where you get to shine.",
       shadow: "Performing confidence is tiring. Notice whether you are showing people who you are or who you think they want.",
       image: "/oracle/aesthetics/8.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "The Seven Husbands of Evelyn Hugo by Taylor Jenkins Reid",
+        film: "Breakfast at Tiffany's (1961)",
+        song: "Diamonds Are a Girl's Best Friend by Marilyn Monroe",
+        try: "Say yes to the next chance to be seen, even a small one.",
+      },
     },
     {
       id: "ae-9",
@@ -98,6 +156,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Pleasure belongs in ordinary days. Have the good coffee, wear the nice thing on a Tuesday and enjoy it without explaining yourself.",
       shadow: "Effortless often takes a lot of effort behind the scenes. Let yourself be seen trying, and let the people close to you help.",
       image: "/oracle/aesthetics/9.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "A Moveable Feast by Ernest Hemingway",
+        film: "Amélie (2001)",
+        song: "La Vie en rose by Édith Piaf",
+        try: "Use the good dishes or wear the nice thing on an ordinary day.",
+      },
     },
     {
       id: "ae-10",
@@ -107,6 +172,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Gather people around food. A long meal with people you love will fix more this week than a long to-do list.",
       shadow: "You may be saying yes to every gathering and leaving none of the day for yourself. Set a place for your own needs too.",
       image: "/oracle/aesthetics/10.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "Under the Tuscan Sun by Frances Mayes",
+        film: "Enchanted April (1991)",
+        song: "That's Amore by Dean Martin",
+        try: "Host a long, slow meal and leave your phone in another room.",
+      },
     },
     {
       id: "ae-11",
@@ -116,6 +188,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Loosen up. Follow the plan that feels free and creative instead of the one you think you should follow.",
       shadow: "Freedom can turn into drifting. Pick one thing to commit to so your days have a shape.",
       image: "/oracle/aesthetics/11.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "Just Kids by Patti Smith",
+        film: "Almost Famous (2000)",
+        song: "Dreams by Fleetwood Mac",
+        try: "Spend one afternoon with no plan and follow whatever sounds fun.",
+      },
     },
     {
       id: "ae-12",
@@ -125,6 +204,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Coziness is a real need. Light the candle, cancel the extra plan and spend the evening somewhere warm with people who feel easy.",
       shadow: "You may be hibernating longer than helps you. Say yes to one invitation that gets you out of the house.",
       image: "/oracle/aesthetics/12.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "The Little Book of Hygge by Meik Wiking",
+        film: "The Holiday (2006)",
+        song: "Holocene by Bon Iver",
+        try: "Light a candle, make a warm drink and spend one evening at home on purpose.",
+      },
     },
     {
       id: "ae-13",
@@ -134,6 +220,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "There is beauty in what you have lost or outgrown. Give grief and the darker feelings a room of their own instead of hurrying past them.",
       shadow: "Staying in the dark too long can feel safe. If a sad mood has settled in for weeks, reach out to someone who can help you carry it.",
       image: "/oracle/aesthetics/13.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "Rebecca by Daphne du Maurier",
+        film: "Crimson Peak (2015)",
+        song: "Wuthering Heights by Kate Bush",
+        try: "Write a letter to someone or something you've lost, and keep it.",
+      },
     },
     {
       id: "ae-14",
@@ -143,6 +236,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Tradition and routine can carry you. Lean on the rituals that have always worked, like a walk, a meal, a phone call home.",
       shadow: "You may be keeping up appearances to please people who are not paying attention. Drop the formality where it no longer fits.",
       image: "/oracle/aesthetics/14.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "Brideshead Revisited by Evelyn Waugh",
+        film: "Pride & Prejudice (2005)",
+        song: "Waterloo Sunset by The Kinks",
+        try: "Keep one small daily ritual, like a walk or a pot of tea, at the same time each day.",
+      },
     },
     {
       id: "ae-15",
@@ -152,6 +252,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Roots and hard work are your strength right now. Stay close to the land, your people and the work in front of you.",
       shadow: "Self-reliance can turn into refusing help. Let a neighbor lend a hand, even if you could do it alone.",
       image: "/oracle/aesthetics/15.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "Lonesome Dove by Larry McMurtry",
+        film: "Hell or High Water (2016)",
+        song: "Amarillo by Morning by George Strait",
+        try: "Spend an hour outside working with your hands.",
+      },
     },
     {
       id: "ae-16",
@@ -161,6 +268,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Family history and heritage have something to teach you. Ask an elder a question, cook an old recipe or visit a place your people come from.",
       shadow: "Old family patterns may be steering you more than you realize. Keep the parts of your history you choose and set down the rest.",
       image: "/oracle/aesthetics/16.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "One Hundred Years of Solitude by Gabriel García Márquez",
+        film: "Coco (2017)",
+        song: "Bésame Mucho by Consuelo Velázquez",
+        try: "Cook a family recipe and ask someone older where it came from.",
+      },
     },
     {
       id: "ae-17",
@@ -170,6 +284,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Imperfect is good enough. The crack, the wrinkle and the unfinished edge are part of what makes your life yours.",
       shadow: "You may be calling something good enough to avoid caring about it. Decide what deserves your full effort and give it that.",
       image: "/oracle/aesthetics/17.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "Wabi-Sabi for Artists, Designers, Poets & Philosophers by Leonard Koren",
+        film: "Tokyo Story (1953)",
+        song: "Anthem by Leonard Cohen",
+        try: "Use something chipped or worn instead of replacing it.",
+      },
     },
     {
       id: "ae-18",
@@ -179,6 +300,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Patience and care will pay off. Something you are building slowly and with attention to detail is worth the time it takes.",
       shadow: "You may be admiring a place, person or idea from a distance instead of understanding it. Ask questions before you decide what you think.",
       image: "/oracle/aesthetics/18.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "The Joy Luck Club by Amy Tan",
+        film: "In the Mood for Love (2000)",
+        song: "Patience by Guns N' Roses",
+        try: "Give one small project an extra hour of careful detail.",
+      },
     },
     {
       id: "ae-19",
@@ -188,6 +316,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Make room for hospitality. Invite someone in, pour the tea and give them your full attention.",
       shadow: "Inner walls can keep good things out along with the noise. Let one trusted person past the courtyard.",
       image: "/oracle/aesthetics/19.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "The Alchemist by Paulo Coelho",
+        film: "Casablanca (1942)",
+        song: "Marrakesh Express by Crosby, Stills & Nash",
+        try: "Invite someone over for tea and give them your full attention.",
+      },
     },
     {
       id: "ae-20",
@@ -197,6 +332,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Your creativity wants to grow in its own shape. Follow the curve of the idea instead of forcing it into a straight line.",
       shadow: "Too much ornament can bury the point. Strip your project back to what it is really trying to say.",
       image: "/oracle/aesthetics/20.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "Big Magic by Elizabeth Gilbert",
+        film: "Midnight in Paris (2011)",
+        song: "The Flower Duet from Lakmé by Léo Delibes",
+        try: "Let one creative idea grow its own way for twenty minutes, without editing.",
+      },
     },
     {
       id: "ae-21",
@@ -206,6 +348,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Seasonal living will ground you. Eat what is in season, open the windows and let the time of year set your pace.",
       shadow: "Romanticizing a slower life can keep you from making real changes. Pick one small, practical step toward the pace you want.",
       image: "/oracle/aesthetics/21.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "A Year in Provence by Peter Mayle",
+        film: "A Good Year (2006)",
+        song: "Les Feuilles mortes by Yves Montand",
+        try: "Eat something in season from a farm stand or market this week.",
+      },
     },
     {
       id: "ae-22",
@@ -215,6 +364,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Do one thing at a time and do it well. Honest work with your hands or your full focus will bring you peace.",
       shadow: "Discipline can turn into denying yourself every pleasure. Allow one small treat without earning it first.",
       image: "/oracle/aesthetics/22.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "Walden by Henry David Thoreau",
+        film: "Witness (1985)",
+        song: "Simple Gifts by Joseph Brackett",
+        try: "Do one task from start to finish today without switching to anything else.",
+      },
     },
     {
       id: "ae-23",
@@ -224,6 +380,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Joy is close at hand. Plan the trip, take the long lunch or say yes to the spontaneous plan.",
       shadow: "You may be living for the vacation and enduring the rest. Bring a little of that ease into an ordinary week.",
       image: "/oracle/aesthetics/23.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "Beautiful Ruins by Jess Walter",
+        film: "The Talented Mr. Ripley (1999)",
+        song: "Volare by Domenico Modugno",
+        try: "Take a long lunch outside this week.",
+      },
     },
     {
       id: "ae-24",
@@ -233,6 +396,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Cheerful confidence will open doors. Show up polished, bright and kind, and people will meet you there.",
       shadow: "Keeping everything pretty can hide what is really going on. Let someone see the less tidy parts.",
       image: "/oracle/aesthetics/24.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "The Official Preppy Handbook by Lisa Birnbach",
+        film: "High Society (1956)",
+        song: "Kokomo by The Beach Boys",
+        try: "Wear something bright and pay one sincere compliment.",
+      },
     },
     {
       id: "ae-25",
@@ -242,6 +412,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Kindness and good manners are your power this week. A handwritten note or a dish dropped off will mean more than you think.",
       shadow: "Being polite can stop you from saying what you need. Say the honest thing kindly instead of swallowing it.",
       image: "/oracle/aesthetics/25.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "To Kill a Mockingbird by Harper Lee",
+        film: "Steel Magnolias (1989)",
+        song: "Georgia on My Mind by Ray Charles",
+        try: "Write a thank-you note by hand and mail it.",
+      },
     },
     {
       id: "ae-26",
@@ -251,6 +428,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Strength and honesty are what this moment needs. Be direct, build something solid and let it stand without decoration.",
       shadow: "Hard edges can push people away. Soften your delivery without changing what you mean.",
       image: "/oracle/aesthetics/26.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "Meditations by Marcus Aurelius",
+        film: "Columbus (2017)",
+        song: "I Won't Back Down by Tom Petty",
+        try: "Say one honest thing you've been softening, kindly and directly.",
+      },
     },
     {
       id: "ae-27",
@@ -260,6 +444,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Play is a form of rest. Let yourself enjoy something silly, sweet or colorful without needing it to be useful.",
       shadow: "You may be keeping things light to avoid something heavy. Give the serious matter a little of your time too.",
       image: "/oracle/aesthetics/27.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "Winnie-the-Pooh by A. A. Milne",
+        film: "The Grand Budapest Hotel (2014)",
+        song: "Walking on Sunshine by Katrina and the Waves",
+        try: "Do something purely for fun for thirty minutes.",
+      },
     },
     {
       id: "ae-28",
@@ -269,6 +460,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Trust your instincts and your own remedies. The small daily rituals you keep are doing more good than you realize.",
       shadow: "Home remedies have limits. If something in your body or mind keeps coming back, ask a professional for help.",
       image: "/oracle/aesthetics/28.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "Practical Magic by Alice Hoffman",
+        film: "Chocolat (2000)",
+        song: "Season of the Witch by Donovan",
+        try: "Make a pot of tea from herbs you have and drink it slowly.",
+      },
     },
     {
       id: "ae-29",
@@ -278,6 +476,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Clarity comes from open space. Step away from the noise and the answer will be plain to see.",
       shadow: "Solitude can turn into isolation. Check in with someone before the quiet gets lonely.",
       image: "/oracle/aesthetics/29.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "Refuge by Terry Tempest Williams",
+        film: "Paris, Texas (1984)",
+        song: "A Horse with No Name by America",
+        try: "Spend thirty minutes somewhere quiet with nothing to do.",
+      },
     },
     {
       id: "ae-30",
@@ -287,6 +492,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Adventure is calling. Plan the trip, take the class or say yes to something that pushes you somewhere new.",
       shadow: "Collecting experiences is not the same as learning from them. Slow down and let what you have seen change you.",
       image: "/oracle/aesthetics/30.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "Wild by Cheryl Strayed",
+        film: "The Secret Life of Walter Mitty (2013)",
+        song: "Upside Down by Jack Johnson",
+        try: "Book or plan one trip, class or outing that's new to you.",
+      },
     },
     {
       id: "ae-31",
@@ -296,6 +508,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Think long term. Steady, quiet choices about money, health and relationships will compound in your favor.",
       shadow: "You may be guarding what you have so tightly that nothing new can come in. Spend, give or share something you have been hoarding.",
       image: "/oracle/aesthetics/31.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "The Age of Innocence by Edith Wharton",
+        film: "The Philadelphia Story (1940)",
+        song: "Moon River by Andy Williams",
+        try: "Set up one small automatic savings transfer or long-term habit.",
+      },
     },
     {
       id: "ae-32",
@@ -305,6 +524,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Rest after the effort. You have climbed far enough to earn a warm drink and a quiet evening.",
       shadow: "Retreating to the cabin can become a habit. Notice whether you are recovering or hiding from the next climb.",
       image: "/oracle/aesthetics/32.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "Into Thin Air by Jon Krakauer",
+        film: "The Sound of Music (1965)",
+        song: "Hallelujah by Jeff Buckley",
+        try: "Take a full evening off after you finish something hard.",
+      },
     },
     {
       id: "ae-33",
@@ -314,6 +540,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Break a rule on purpose. The unexpected choice will make your work and your days more yours.",
       shadow: "Rebellion can become its own rut. Ask whether you are being original or only being contrary.",
       image: "/oracle/aesthetics/33.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "Steal Like an Artist by Austin Kleon",
+        film: "Pee-wee's Big Adventure (1985)",
+        song: "Girls Just Want to Have Fun by Cyndi Lauper",
+        try: "Break one small habit on purpose today and see what happens.",
+      },
     },
     {
       id: "ae-34",
@@ -323,6 +556,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Make art for the joy of it and share your space with creative friends. Your home and your circle can be your studio.",
       shadow: "Unfinished projects may be piling up. Finish one before you start the next.",
       image: "/oracle/aesthetics/34.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "A Room of One's Own by Virginia Woolf",
+        film: "Vita & Virginia (2018)",
+        song: "Lovely Day by Bill Withers",
+        try: "Finish one creative project you started and show it to a friend.",
+      },
     },
     {
       id: "ae-35",
@@ -332,6 +572,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Calm and grace are within reach. Keep your palette simple and your schedule light, and let elegance come from restraint.",
       shadow: "You may be keeping your feelings muted to keep the peace. Let a little color into how you speak up.",
       image: "/oracle/aesthetics/35.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "A Gentleman in Moscow by Amor Towles",
+        film: "Babette's Feast (1987)",
+        song: "The Swan by Camille Saint-Saëns",
+        try: "Keep tomorrow's plans light and leave one hour empty.",
+      },
     },
     {
       id: "ae-36",
@@ -341,6 +588,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Be bold and warm at the same time. Wear the bright color, say the honest thing and let your home be full of life.",
       shadow: "Strong opinions can drown out quieter voices. Leave space for someone else to bring their color.",
       image: "/oracle/aesthetics/36.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "Like Water for Chocolate by Laura Esquivel",
+        film: "Frida (2002)",
+        song: "La Bamba by Ritchie Valens",
+        try: "Wear your boldest color today.",
+      },
     },
     {
       id: "ae-37",
@@ -350,6 +604,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Simple pleasures are enough. Sun, good food, salt water and the people you love cover most of what you need.",
       shadow: "You may be waiting for the perfect escape to feel well. Find a little of that light where you already are.",
       image: "/oracle/aesthetics/37.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "Zorba the Greek by Nikos Kazantzakis",
+        film: "Mamma Mia! (2008)",
+        song: "Mamma Mia by ABBA",
+        try: "Eat a simple lunch outside in the sun.",
+      },
     },
     {
       id: "ae-38",
@@ -359,6 +620,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Celebrate. Mark the milestone, honor the people who helped you and enjoy abundance when it arrives.",
       shadow: "Lavish gestures can cost more than they give. Make sure the celebration fits your budget and your real feelings.",
       image: "/oracle/aesthetics/38.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "A Suitable Boy by Vikram Seth",
+        film: "Monsoon Wedding (2001)",
+        song: "Celebration by Kool & the Gang",
+        try: "Mark one recent win with a small celebration and thank someone who helped.",
+      },
     },
     {
       id: "ae-39",
@@ -368,6 +636,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Nostalgia is a comfort you can use. Revisit something from your past that reminds you who you were before life got busy.",
       shadow: "Longing for the old days can keep you from enjoying these ones. Take the lesson from the past and come back to the present.",
       image: "/oracle/aesthetics/39.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "Kitchen by Banana Yoshimoto",
+        film: "My Neighbor Totoro (1988)",
+        song: "Plastic Love by Mariya Takeuchi",
+        try: "Revisit a song, show or place you loved when you were younger.",
+      },
     },
     {
       id: "ae-40",
@@ -377,6 +652,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "The future is exciting. Picture where you want to be in a few years and take the first step toward it this week.",
       shadow: "You may be so focused on what is next that you are missing what is here. Ground your big plans in today's to-do list.",
       image: "/oracle/aesthetics/40.webp",
+      suit: "Spotlight · The Drawing Room",
+      media: {
+        book: "The Martian by Andy Weir",
+        film: "2001: A Space Odyssey (1968)",
+        song: "Space Oddity by David Bowie",
+        try: "Write down where you want to be in three years and one step toward it.",
+      },
     },
     {
       id: "ae-41",
@@ -386,6 +668,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Softness and romance belong in your life. Let things be gentle, worn in and loved rather than perfect.",
       shadow: "Tolerating things that are falling apart is not the same as loving them. Repair what needs repair.",
       image: "/oracle/aesthetics/41.webp",
+      suit: "Hearth · The Kitchen",
+      media: {
+        book: "Persuasion by Jane Austen",
+        film: "Somewhere in Time (1980)",
+        song: "Can't Help Falling in Love by Elvis Presley",
+        try: "Fix or mend one worn thing you love.",
+      },
     },
     {
       id: "ae-42",
@@ -395,6 +684,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Get to work. A practical, roll-up-your-sleeves approach will move your project forward faster than more planning.",
       shadow: "All work and no warmth can wear you down. Bring a plant, a friend or a softer hour into your workspace.",
       image: "/oracle/aesthetics/42.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "Atomic Habits by James Clear",
+        film: "The Intern (2015)",
+        song: "9 to 5 by Dolly Parton",
+        try: "Spend one focused hour on the task you've been planning instead of doing.",
+      },
     },
     {
       id: "ae-43",
@@ -404,6 +700,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Grace comes from practice. Keep showing up for the thing you are learning, even on the days it feels clumsy.",
       shadow: "You may be chasing a perfection that hurts. Rest the parts of you that are sore and let good be good enough.",
       image: "/oracle/aesthetics/43.webp",
+      suit: "Study · The Library",
+      media: {
+        book: "Grit by Angela Duckworth",
+        film: "Center Stage (2000)",
+        song: "Waltz of the Flowers by Pyotr Ilyich Tchaikovsky",
+        try: "Practice the thing you're learning for fifteen minutes, even badly.",
+      },
     },
     {
       id: "ae-44",
@@ -413,6 +716,13 @@ export const AESTHETICS_ORACLE: OracleDeckInfo = {
       meaning: "Look up and trust the bigger picture. The timing of what you are waiting on is working out, even if you cannot see it yet.",
       shadow: "Waiting for a sign can become a way to put off a choice. Make the decision that is already yours to make.",
       image: "/oracle/aesthetics/44.webp",
+      suit: "Wander · The Veranda",
+      media: {
+        book: "Cosmos by Carl Sagan",
+        film: "Contact (1997)",
+        song: "Here Comes the Sun by The Beatles",
+        try: "Go outside tonight and look at the sky for five minutes.",
+      },
     },
   ],
 };
