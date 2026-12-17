@@ -19,6 +19,8 @@ export interface OrdinaryDogCard {
   shadow: string;  // the same behaviour taken one step too far
   suit: string;
   image: string;
+  /** Something to read, watch, listen to and try with this card. */
+  media: { book: string; film: string; song: string; try: string };
 }
 
 export interface OrdinaryDogsDeckInfo {
@@ -49,6 +51,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Numbing dressed up as resting. A pause that has quietly become a place you live.",
       suit: "Rest · The Parlor",
       image: "/oracle/ordinary-dogs/1.webp",
+      media: {
+        book: "How to Do Nothing by Jenny Odell",
+        film: "Paterson (2016)",
+        song: "(Sittin' On) The Dock of the Bay by Otis Redding",
+        try: "Take ten minutes outside today with your phone left inside.",
+      },
     },
     {
       id: "od-2",
@@ -60,6 +68,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Staying sick because being well means going back.",
       suit: "Rest · The Parlor",
       image: "/oracle/ordinary-dogs/2.webp",
+      media: {
+        book: "The Sound of a Wild Snail Eating by Elisabeth Tova Bailey",
+        film: "The Secret Garden (1993)",
+        song: "Lean on Me by Bill Withers",
+        try: "Say yes the next time someone offers to help.",
+      },
     },
     {
       id: "od-3",
@@ -71,6 +85,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Retreat hardening into a hiding place.",
       suit: "Rest · The Parlor",
       image: "/oracle/ordinary-dogs/3.webp",
+      media: {
+        book: "A Room of One's Own by Virginia Woolf",
+        film: "Perfect Days (2023)",
+        song: "Solitude by Billie Holiday",
+        try: "Run a bath and leave your phone in another room for an hour.",
+      },
     },
     {
       id: "od-4",
@@ -82,6 +102,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Inertia disguised as contentment. The chair has fit you a little too well for a little too long.",
       suit: "Rest · The Parlor",
       image: "/oracle/ordinary-dogs/4.webp",
+      media: {
+        book: "The Wind in the Willows by Kenneth Grahame",
+        film: "The Big Lebowski (1998)",
+        song: "Sunday Morning by The Velvet Underground",
+        try: "Leave one afternoon this week with nothing planned in it.",
+      },
     },
     {
       id: "od-5",
@@ -93,6 +119,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Scrubbing the visible to avoid the structural.",
       suit: "Rest · The Parlor",
       image: "/oracle/ordinary-dogs/5.webp",
+      media: {
+        book: "The Life-Changing Magic of Tidying Up by Marie Kondo",
+        film: "Tidying Up with Marie Kondo (2019)",
+        song: "Here Comes the Sun by The Beatles",
+        try: "Clear and wipe one surface today, then leave it bare until tomorrow.",
+      },
     },
     {
       id: "od-6",
@@ -104,6 +136,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Waiting for the second half to start on its own.",
       suit: "Rest · The Parlor",
       image: "/oracle/ordinary-dogs/6.webp",
+      media: {
+        book: "Wintering by Katherine May",
+        film: "Lost in Translation (2003)",
+        song: "Unwritten by Natasha Bedingfield",
+        try: "Write down three things that are already good about where you are right now.",
+      },
     },
     {
       id: "od-7",
@@ -115,6 +153,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Hiding the softness so long that even you have stopped believing it is in there.",
       suit: "Rest · The Parlor",
       image: "/oracle/ordinary-dogs/7.webp",
+      media: {
+        book: "The Velveteen Rabbit by Margery Williams",
+        film: "Shrek (2001)",
+        song: "True Colors by Cyndi Lauper",
+        try: "Tell one person something you have never mentioned to them.",
+      },
     },
     {
       id: "od-8",
@@ -126,6 +170,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Impatience ruining the process. Taking the curlers out early.",
       suit: "Rest · The Parlor",
       image: "/oracle/ordinary-dogs/8.webp",
+      media: {
+        book: "Salt, Fat, Acid, Heat by Samin Nosrat",
+        film: "The Great British Bake Off",
+        song: "Patience by Guns N' Roses",
+        try: "Start something that needs to sit overnight, like dough or cold brew.",
+      },
     },
     {
       id: "od-9",
@@ -137,6 +187,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Mistaking a loop for progress. Same load, same water, third time.",
       suit: "Rest · The Parlor",
       image: "/oracle/ordinary-dogs/9.webp",
+      media: {
+        book: "Atomic Habits by James Clear",
+        film: "Groundhog Day (1993)",
+        song: "The Circle Game by Joni Mitchell",
+        try: "Do the same small habit at the same time for seven days.",
+      },
     },
     {
       id: "od-10",
@@ -148,6 +204,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Theory replacing living. Being clever instead of being honest.",
       suit: "Rest · The Parlor",
       image: "/oracle/ordinary-dogs/10.webp",
+      media: {
+        book: "The Curious Incident of the Dog in the Night-Time by Mark Haddon",
+        film: "Amélie (2001)",
+        song: "Strange Magic by Electric Light Orchestra",
+        try: "Write down a hunch you have right now and check back on it in a month.",
+      },
     },
     {
       id: "od-11",
@@ -159,6 +221,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Control mistaken for care. Managing people who did not ask to be managed.",
       suit: "Work · The Yard",
       image: "/oracle/ordinary-dogs/11.webp",
+      media: {
+        book: "Dare to Lead by Brené Brown",
+        film: "Moneyball (2011)",
+        song: "Respect by Aretha Franklin",
+        try: "Write the first step of the thing you keep circling and send it to whoever needs it.",
+      },
     },
     {
       id: "od-12",
@@ -170,6 +238,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Perfecting the small system while the weather changes around you.",
       suit: "Work · The Yard",
       image: "/oracle/ordinary-dogs/12.webp",
+      media: {
+        book: "Housekeeping by Marilynne Robinson",
+        film: "My Neighbor Totoro (1988)",
+        song: "Blowin' in the Wind by Bob Dylan",
+        try: "Finish one small chore all the way through, even if the day is messy.",
+      },
     },
     {
       id: "od-13",
@@ -181,6 +255,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Letting the gap stay open because mending it means a conversation.",
       suit: "Work · The Yard",
       image: "/oracle/ordinary-dogs/13.webp",
+      media: {
+        book: "Mending Wall by Robert Frost",
+        film: "Fences (2016)",
+        song: "I Walk the Line by Johnny Cash",
+        try: "Name one boundary out loud to the person it affects this week.",
+      },
     },
     {
       id: "od-14",
@@ -192,6 +272,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Hoarding against a winter that is not actually on its way.",
       suit: "Work · The Yard",
       image: "/oracle/ordinary-dogs/14.webp",
+      media: {
+        book: "Little House in the Big Woods by Laura Ingalls Wilder",
+        film: "The Biggest Little Farm (2018)",
+        song: "Winter from The Four Seasons by Vivaldi",
+        try: "Do one thing today that next month's you will thank you for.",
+      },
     },
     {
       id: "od-15",
@@ -203,6 +289,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Endlessly patching a thing that wants to be let go.",
       suit: "Work · The Yard",
       image: "/oracle/ordinary-dogs/15.webp",
+      media: {
+        book: "Mending Life by Nina and Sonya Montenegro",
+        film: "The Repair Shop",
+        song: "Fix You by Coldplay",
+        try: "Sew a button, glue a handle or fix one small broken thing.",
+      },
     },
     {
       id: "od-16",
@@ -214,6 +306,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Carrying other people's freight and calling it loyalty.",
       suit: "Work · The Yard",
       image: "/oracle/ordinary-dogs/16.webp",
+      media: {
+        book: "The Mountain Is You by Brianna Wiest",
+        film: "The Way (2010)",
+        song: "Let It Be by The Beatles",
+        try: "List what you are carrying this week and cross off one thing that belongs to someone else.",
+      },
     },
     {
       id: "od-17",
@@ -225,6 +323,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Rescuing people who need to learn to float.",
       suit: "Work · The Yard",
       image: "/oracle/ordinary-dogs/17.webp",
+      media: {
+        book: "Life of Pi by Yann Martel",
+        film: "Finding Nemo (2003)",
+        song: "Bridge Over Troubled Water by Simon & Garfunkel",
+        try: "Go first on something small, like the hard question in the meeting.",
+      },
     },
     {
       id: "od-18",
@@ -236,6 +340,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Exhausting yourself proving you are gentle to people committed to misreading you.",
       suit: "Work · The Yard",
       image: "/oracle/ordinary-dogs/18.webp",
+      media: {
+        book: "Braiding Sweetgrass by Robin Wall Kimmerer",
+        film: "Ferdinand (2017)",
+        song: "What a Wonderful World by Louis Armstrong",
+        try: "Plant something, even a single herb in a pot.",
+      },
     },
     {
       id: "od-19",
@@ -247,6 +357,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Motion as avoidance. Burning energy to outrun a feeling.",
       suit: "Work · The Yard",
       image: "/oracle/ordinary-dogs/19.webp",
+      media: {
+        book: "What I Talk About When I Talk About Running by Haruki Murakami",
+        film: "Rocky (1976)",
+        song: "Lose Yourself by Eminem",
+        try: "Do your practice today, even if it is only five minutes.",
+      },
     },
     {
       id: "od-20",
@@ -258,6 +374,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "A door welded shut. Screening out the good along with the bad.",
       suit: "Work · The Yard",
       image: "/oracle/ordinary-dogs/20.webp",
+      media: {
+        book: "The Gift of Fear by Gavin de Becker",
+        film: "Coraline (2009)",
+        song: "Hit the Road Jack by Ray Charles",
+        try: "Say no to one request this week without giving a reason.",
+      },
     },
     {
       id: "od-21",
@@ -269,6 +391,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Sneaking what could be asked for plainly.",
       suit: "Want · The Table",
       image: "/oracle/ordinary-dogs/21.webp",
+      media: {
+        book: "Big Magic by Elizabeth Gilbert",
+        film: "Ocean's Eleven (2001)",
+        song: "I Want You Back by The Jackson 5",
+        try: "Buy or ask for the one thing you have been talking yourself out of.",
+      },
     },
     {
       id: "od-22",
@@ -280,6 +408,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Performing warmth on empty. Hosting so you never have to sit down.",
       suit: "Want · The Table",
       image: "/oracle/ordinary-dogs/22.webp",
+      media: {
+        book: "The Art of Gathering by Priya Parker",
+        film: "Babette's Feast (1987)",
+        song: "Be Our Guest from Beauty and the Beast",
+        try: "Invite two people over for something simple, like soup or coffee.",
+      },
     },
     {
       id: "od-23",
@@ -291,6 +425,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Being everyone's comfort and no one's guest.",
       suit: "Want · The Table",
       image: "/oracle/ordinary-dogs/23.webp",
+      media: {
+        book: "Kitchen by Banana Yoshimoto",
+        film: "Chef (2014)",
+        song: "You've Got a Friend by Carole King",
+        try: "Let someone else make the coffee or pick up the check this week.",
+      },
     },
     {
       id: "od-24",
@@ -302,6 +442,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Punching the dough down every ten minutes to check on it.",
       suit: "Want · The Table",
       image: "/oracle/ordinary-dogs/24.webp",
+      media: {
+        book: "Flour Water Salt Yeast by Ken Forkish",
+        film: "Ratatouille (2007)",
+        song: "Slow Burn by Kacey Musgraves",
+        try: "Bake bread or start a slow cooker meal, and don't check on it.",
+      },
     },
     {
       id: "od-25",
@@ -313,6 +459,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "The story getting better than the truth. Charm outrunning substance.",
       suit: "Want · The Table",
       image: "/oracle/ordinary-dogs/25.webp",
+      media: {
+        book: "Big Fish by Daniel Wallace",
+        film: "The Princess Bride (1987)",
+        song: "Galway Girl by Ed Sheeran",
+        try: "Tell a story at dinner instead of waiting for someone else to.",
+      },
     },
     {
       id: "od-26",
@@ -324,6 +476,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Volume standing in for value. Making an entrance to avoid being known.",
       suit: "Want · The Table",
       image: "/oracle/ordinary-dogs/26.webp",
+      media: {
+        book: "Matilda by Roald Dahl",
+        film: "Legally Blonde (2001)",
+        song: "I'm Still Standing by Elton John",
+        try: "Walk into one room this week as if you were expected there.",
+      },
     },
     {
       id: "od-27",
@@ -335,6 +493,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Winning the deal and losing the relationship.",
       suit: "Want · The Table",
       image: "/oracle/ordinary-dogs/27.webp",
+      media: {
+        book: "Never Split the Difference by Chris Voss",
+        film: "Jerry Maguire (1996)",
+        song: "Money (That's What I Want) by Barrett Strong",
+        try: "Ask for a better price, rate or deadline once this week.",
+      },
     },
     {
       id: "od-28",
@@ -346,6 +510,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Busywork as identity. Errands filling the hours you are afraid to sit in.",
       suit: "Want · The Table",
       image: "/oracle/ordinary-dogs/28.webp",
+      media: {
+        book: "Mrs. Dalloway by Virginia Woolf",
+        film: "Kiki's Delivery Service (1989)",
+        song: "Saturday in the Park by Chicago",
+        try: "Run one errand slowly, without your headphones in.",
+      },
     },
     {
       id: "od-29",
@@ -357,6 +527,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Contorting to stay in a room you should have left.",
       suit: "Want · The Table",
       image: "/oracle/ordinary-dogs/29.webp",
+      media: {
+        book: "The Ugly Duckling by Hans Christian Andersen",
+        film: "Elf (2003)",
+        song: "Breakaway by Kelly Clarkson",
+        try: "Name one arrangement you have outgrown and write down what you want instead.",
+      },
     },
     {
       id: "od-30",
@@ -368,6 +544,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Playing only what has been applauded before.",
       suit: "Want · The Table",
       image: "/oracle/ordinary-dogs/30.webp",
+      media: {
+        book: "The Inner Game of Tennis by W. Timothy Gallwey",
+        film: "Pitch Perfect (2012)",
+        song: "Clair de Lune by Claude Debussy",
+        try: "Before your next big moment, take three slow breaths and tell yourself you're ready.",
+      },
     },
     {
       id: "od-31",
@@ -379,6 +561,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Building a case instead of asking a question.",
       suit: "Watch · The Window",
       image: "/oracle/ordinary-dogs/31.webp",
+      media: {
+        book: "The Hound of the Baskervilles by Arthur Conan Doyle",
+        film: "Knives Out (2019)",
+        song: "Suspicious Minds by Elvis Presley",
+        try: "Ask the one direct question you have been circling.",
+      },
     },
     {
       id: "od-32",
@@ -390,6 +578,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Pulling it into the light early and fixing an image you did not want.",
       suit: "Watch · The Window",
       image: "/oracle/ordinary-dogs/32.webp",
+      media: {
+        book: "On Photography by Susan Sontag",
+        film: "Finding Vivian Maier (2013)",
+        song: "Kodachrome by Paul Simon",
+        try: "Take a photo today and wait a week before you decide whether you like it.",
+      },
     },
     {
       id: "od-33",
@@ -401,6 +595,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Watching so intently you forget you are also a thing that moves.",
       suit: "Watch · The Window",
       image: "/oracle/ordinary-dogs/33.webp",
+      media: {
+        book: "H Is for Hawk by Helen Macdonald",
+        film: "The Big Year (2011)",
+        song: "Blackbird by The Beatles",
+        try: "Keep a notebook by the window for a week and write down what you see.",
+      },
     },
     {
       id: "od-34",
@@ -412,6 +612,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Preferring the blur. The hair is over the eyes on purpose.",
       suit: "Watch · The Window",
       image: "/oracle/ordinary-dogs/34.webp",
+      media: {
+        book: "Thinking, Fast and Slow by Daniel Kahneman",
+        film: "The Sixth Sense (1999)",
+        song: "Man in the Mirror by Michael Jackson",
+        try: "Ask someone who loves you what you might be missing, and hear the whole answer.",
+      },
     },
     {
       id: "od-35",
@@ -423,6 +629,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Reading omens into ordinary noise because the ordinary answer is unbearable.",
       suit: "Watch · The Window",
       image: "/oracle/ordinary-dogs/35.webp",
+      media: {
+        book: "The Night Circus by Erin Morgenstern",
+        film: "Ghost (1990)",
+        song: "Rhiannon by Fleetwood Mac",
+        try: "Keep a notebook by the bed and write down your dreams for a week.",
+      },
     },
     {
       id: "od-36",
@@ -434,6 +646,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Doom-reading. Consuming information as a substitute for acting on it.",
       suit: "Watch · The Window",
       image: "/oracle/ordinary-dogs/36.webp",
+      media: {
+        book: "Stop Reading the News by Rolf Dobelli",
+        film: "Broadcast News (1987)",
+        song: "Don't Worry, Be Happy by Bobby McFerrin",
+        try: "Check the news once today, then put your phone down and eat something.",
+      },
     },
     {
       id: "od-37",
@@ -445,6 +663,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Playing both sides. Arguing with a version of them that is not real.",
       suit: "Watch · The Window",
       image: "/oracle/ordinary-dogs/37.webp",
+      media: {
+        book: "The Queen's Gambit by Walter Tevis",
+        film: "Searching for Bobby Fischer (1993)",
+        song: "Play the Game by Queen",
+        try: "Write your plan down and keep it to yourself for one week.",
+      },
     },
     {
       id: "od-38",
@@ -456,6 +680,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Mistaking not-saying-it for keeping the peace.",
       suit: "Watch · The Window",
       image: "/oracle/ordinary-dogs/38.webp",
+      media: {
+        book: "Crucial Conversations by Kerry Patterson and others",
+        film: "Lady Bird (2017)",
+        song: "Say Something by A Great Big World",
+        try: "Say the thing you have been holding back, in one plain sentence.",
+      },
     },
     {
       id: "od-39",
@@ -467,6 +697,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Loyalty to a legacy that was never designed with you in mind.",
       suit: "Watch · The Window",
       image: "/oracle/ordinary-dogs/39.webp",
+      media: {
+        book: "Pachinko by Min Jin Lee",
+        film: "Coco (2017)",
+        song: "In My Life by The Beatles",
+        try: "Call an older relative and ask them one question about their parents.",
+      },
     },
     {
       id: "od-40",
@@ -478,6 +714,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Drafting endlessly and posting nothing.",
       suit: "Watch · The Window",
       image: "/oracle/ordinary-dogs/40.webp",
+      media: {
+        book: "84, Charing Cross Road by Helene Hanff",
+        film: "You've Got Mail (1998)",
+        song: "Please Mr. Postman by The Marvelettes",
+        try: "Write a short note to someone you miss and send it today.",
+      },
     },
     {
       id: "od-41",
@@ -489,6 +731,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Delivering everyone's news and never opening your own.",
       suit: "Go · The Road",
       image: "/oracle/ordinary-dogs/41.webp",
+      media: {
+        book: "The Unlikely Pilgrimage of Harold Fry by Rachel Joyce",
+        film: "Klaus (2019)",
+        song: "Signed, Sealed, Delivered I'm Yours by Stevie Wonder",
+        try: "Open the email, letter or text you have been leaving unread.",
+      },
     },
     {
       id: "od-42",
@@ -500,6 +748,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Devotion to a train that is not coming. Faithfulness aimed at nobody.",
       suit: "Go · The Road",
       image: "/oracle/ordinary-dogs/42.webp",
+      media: {
+        book: "Persuasion by Jane Austen",
+        film: "Hachi: A Dog's Tale (2009)",
+        song: "Faithfully by Journey",
+        try: "Decide on purpose whether you are still waiting, and write down why.",
+      },
     },
     {
       id: "od-43",
@@ -511,6 +765,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Leaving on a schedule set by fear rather than desire.",
       suit: "Go · The Road",
       image: "/oracle/ordinary-dogs/43.webp",
+      media: {
+        book: "Wild by Cheryl Strayed",
+        film: "Under the Tuscan Sun (2003)",
+        song: "Leaving on a Jet Plane by John Denver",
+        try: "Pack one bag or box today for the move you already know is coming.",
+      },
     },
     {
       id: "od-44",
@@ -522,6 +782,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Noise instead of a decision. Complaining as a way to stay.",
       suit: "Go · The Road",
       image: "/oracle/ordinary-dogs/44.webp",
+      media: {
+        book: "A Man Called Ove by Fredrik Backman",
+        film: "Network (1976)",
+        song: "Shout by Tears for Fears",
+        try: "Write the complaint to the person who can fix it, then send it.",
+      },
     },
     {
       id: "od-45",
@@ -533,6 +799,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Digging in out of pride, long after the reason expired.",
       suit: "Go · The Road",
       image: "/oracle/ordinary-dogs/45.webp",
+      media: {
+        book: "Bartleby, the Scrivener by Herman Melville",
+        film: "Office Space (1999)",
+        song: "I Won't Back Down by Tom Petty",
+        try: "Turn down one thing this week that you only agreed to out of habit.",
+      },
     },
     {
       id: "od-46",
@@ -544,6 +816,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Stretching forever. Warm-up as a way to never race.",
       suit: "Go · The Road",
       image: "/oracle/ordinary-dogs/46.webp",
+      media: {
+        book: "Born to Run by Christopher McDougall",
+        film: "Chariots of Fire (1981)",
+        song: "Running Up That Hill by Kate Bush",
+        try: "Stretch for ten minutes before you start your day.",
+      },
     },
     {
       id: "od-47",
@@ -555,6 +833,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Cheering from the sideline for a life you meant to play.",
       suit: "Go · The Road",
       image: "/oracle/ordinary-dogs/47.webp",
+      media: {
+        book: "The Boy, the Mole, the Fox and the Horse by Charlie Mackesy",
+        film: "Ted Lasso (2020)",
+        song: "You've Got a Friend in Me by Randy Newman",
+        try: "Tell someone out loud that you believe they can do the thing.",
+      },
     },
     {
       id: "od-48",
@@ -566,6 +850,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Overcomplicating a simple manoeuvre to delay the arrival.",
       suit: "Go · The Road",
       image: "/oracle/ordinary-dogs/48.webp",
+      media: {
+        book: "Bird by Bird by Anne Lamott",
+        film: "The Straight Story (1999)",
+        song: "The Long and Winding Road by The Beatles",
+        try: "Take one small step on the long project today.",
+      },
     },
     {
       id: "od-49",
@@ -577,6 +867,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Carrying the tempo for people who never once looked up.",
       suit: "Go · The Road",
       image: "/oracle/ordinary-dogs/49.webp",
+      media: {
+        book: "Quiet by Susan Cain",
+        film: "20 Feet from Stardom (2013)",
+        song: "Stand by Me by Ben E. King",
+        try: "Notice one thing you keep steady for other people, and let it count.",
+      },
     },
     {
       id: "od-50",
@@ -588,6 +884,12 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
       shadow: "Speed chosen to avoid stillness. Running the morning to outrun the day.",
       suit: "Go · The Road",
       image: "/oracle/ordinary-dogs/50.webp",
+      media: {
+        book: "Four Thousand Weeks by Oliver Burkeman",
+        film: "Forrest Gump (1994)",
+        song: "Take It Easy by Eagles",
+        try: "Pick one task today and do it at half your usual speed.",
+      },
     },
   ],
 };
