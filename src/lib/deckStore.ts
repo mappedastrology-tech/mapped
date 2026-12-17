@@ -89,6 +89,22 @@ export const STORE_DECKS: StoreDeck[] = [
     status: "available",
   },
   {
+    id: "city",
+    name: "The City Oracle",
+    tagline: "Forty-four cities, one small thing to do in each.",
+    description:
+      "A 44-card oracle with one card for each city, from New York to Melbourne. Every card pairs a local animal with the city's landmarks, painted in thick, chunky strokes, and every meaning ends with one small thing to do when you pull it. Read upright only.",
+    cardCount: 44,
+    priceCents: 555,
+    stripePriceEnv: "STRIPE_PRICE_DECK_CITY",
+    // No Stripe price yet: until one is created and pasted here (or set in the
+    // env var), web checkout for this deck is refused rather than charging.
+    stripePriceLive: "",
+    stripePriceTest: "",
+    coverImage: "/oracle/city/1.webp",
+    status: "available",
+  },
+  {
     id: "aesthetics",
     name: "The Aesthetics Oracle",
     tagline: "Forty-four rooms, one for every mood.",
