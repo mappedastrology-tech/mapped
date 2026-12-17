@@ -225,3 +225,10 @@
   .mh-moon{width:150px;height:150px}
 }
 @media(prefers-reduced-motion:reduce){.mh-sky span,.mh-moon,.mh-dmoon img,.mh-dmoon .float,.mh-fade,.mh-cardwrap .mh-flip,.mh-it,.mh-msg,.mh-dots i,.mh-caret{animation:none!important}.mh-ring circle.fill,.mh-map .ln,.mh-map .st,.mh-flip{transition:none}}
+
+/* Signed in (the mark is set by app/page.tsx before the first paint): keep the
+   marketing page out of sight while HomeRedirect sends them to the app. The
+   sky stays, so the screen isn't blank white. Shown anyway after 4s, in case
+   scripts never run. */
+html.mh-signed-in .mh-page{visibility:hidden;animation:mh-reveal 0s 4s forwards}
+@keyframes mh-reveal{to{visibility:visible}}

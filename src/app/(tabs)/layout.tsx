@@ -26,6 +26,7 @@ import { ensureAccountIsolation } from "@/lib/accountIsolation";
 import { isInstalledApp } from "@/lib/isNativeApp";
 import { signedOutHref } from "@/lib/returnPath";
 import { useIsDesktop } from "@/lib/useIsDesktop";
+import { tabsGatePassed, tabsGatePassedFor, markTabsGatePassed, resetSessionGate } from "@/lib/sessionGate";
 import WebToday from "@/components/web/WebToday";
 import WebAlmanac from "@/components/web/WebAlmanac";
 import WebTarot from "@/components/web/WebTarot";
@@ -70,7 +71,9 @@ export default function TabsLayout({
   const pathname = usePathname();
   const WebPage = WEB_PAGES[pathname];
   const [showTour, setShowTour] = useState(false);
-  const [ready, setReady] = useState(false);
+  // Already checked in this tab (a move back from /account, /library, …):
+  // start on the page instead of the spinner; the check below still runs.
+  const [ready, setReady] = useState(() => tabsGatePassed());
   // Desktop web pages replace the mobile app entirely on lg+. We resolve the
   // breakpoint after mount (during the auth spinner) so the mobile page is
   // never mounted on desktop — its onboarding/chart redirects must not fire
@@ -87,6 +90,7 @@ export default function TabsLayout({
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session?.user) {
+        resetSessionGate();
         // Not signed in: the sign-in screen. On the website it carries the page
         // they asked for, so signing in lands them there — this used to send
         // web visitors to "/", which from the landing page looked like every
@@ -99,6 +103,9 @@ export default function TabsLayout({
       // never signs out, so sign-out cleanup alone would not catch them.
       ensureAccountIsolation(session.user.id);
 
+      // Same account that already passed in this tab: nothing to re-ask.
+      if (tabsGatePassedFor(session.user.id)) { setReady(true); return; }
+
       try {
         const { data: profile, error: profileErr } = await supabase
           .from("profiles")
@@ -106,9 +113,11 @@ export default function TabsLayout({
           .eq("id", session.user.id)
           .single();
         if (!profileErr && profile && profile.onboarding_completed === false) {
+          resetSessionGate();
           router.replace("/onboarding");
           return;
         }
+        markTabsGatePassed(session.user.id);
       } catch {
         // Supabase unreachable — let them through rather than blocking
       }

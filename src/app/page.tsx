@@ -26,11 +26,25 @@ const ORG_LD = {
   description: "Mapped is an astrology app that gives you a full reading of your chart, numerology and human design, plus a detailed reading of every relationship in your life.",
 };
 
+/**
+ * Runs while the page is still being read, before anything is drawn: if this
+ * browser holds a Supabase session, mark <html> so home.css keeps the
+ * marketing page out of sight while HomeRedirect moves the person on to the
+ * app. Signed in on a laptop, opening mappedastrology.com used to show the
+ * whole marketing page first (Taylor, Dec 17 2026). A browser with no session,
+ * which includes every search engine and AI crawler, never gets the mark, so
+ * they read the page as before. HomeRedirect takes the mark off if the session
+ * turns out not to be valid, and home.css shows the page anyway after four
+ * seconds in case scripts never run.
+ */
+const SIGNED_IN_MARK = `(function(){try{var s=window.localStorage;for(var i=0;i<s.length;i++){var k=s.key(i);if(k&&/^sb-.+-auth-token$/.test(k)&&(s.getItem(k)||"").indexOf("refresh_token")>-1){document.documentElement.classList.add("mh-signed-in");return}}}catch(e){}})();`;
+
 export default function Home() {
   if (process.env.APP_BUILD === "1") return <AppFrontDoor />;
   const launched = appLaunched();
   return (
     <>
+      <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_MARK }} />
       <HomeRedirect launched={launched} />
       <MarketingHome launched={launched} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_LD) }} />
