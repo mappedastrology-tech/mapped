@@ -84,9 +84,29 @@ export function holidayMomentCentral(h: Holiday, year: number): string | null {
 
 /** The app's paintings for a holiday post: the header, then the pictures beside each part. */
 export function holidayArt(h: Holiday): { hero: string; scenes: string[] } {
+  // Each sabbat has its own almanac painting (the Yule log, the Beltane fire),
+  // so the hero uses it. The solstice and equinox paintings show candles.
   const almanac = `/images/learn/almanac-${h.key}.webp`;
-  const hero = h.ritualEvent ? `/rituals/time-${h.ritualEvent}.webp` : almanac;
-  return { hero, scenes: [almanac, "/rituals/tier1-sunset-reflection.webp", "/rituals/tier1-candle-manifestation.webp", "/rituals/pp-long-night.webp"] };
+  return { hero: almanac, scenes: ["/rituals/pp-long-night.webp", "/rituals/tier1-sunset-reflection.webp", "/rituals/tier1-simmer-pot.webp", "/rituals/tier0-letter-to-future.webp"] };
+}
+
+/** App art that matches what a ritual uses, so an oranges ritual shows oranges. */
+const RITUAL_ART: [RegExp, string][] = [
+  [/orange|citrus|simmer|cinnamon|clove/i, "/rituals/tier1-simmer-pot.webp"],
+  [/sunset|sun go|west|first light|sunrise/i, "/rituals/tier1-sunset-reflection.webp"],
+  [/letter|paper|jar|slip|write/i, "/rituals/tier0-letter-to-future.webp"],
+  [/bath|salt/i, "/rituals/tier1-salt-bath.webp"],
+  [/tea\b/i, "/rituals/tier1-kitchen-tea.webp"],
+  [/bay leaf/i, "/rituals/tier1-bay-leaf-wish.webp"],
+  [/plant|garden|seed/i, "/rituals/tier1-houseplant-blessing.webp"],
+  [/rain/i, "/rituals/tier1-rain-ritual.webp"],
+  [/walk/i, "/rituals/tier0-walking-release.webp"],
+  [/door|threshold/i, "/rituals/tier1-doorway-pause.webp"],
+  [/water/i, "/rituals/tier1-glass-of-water.webp"],
+];
+export function ritualArt(r: { name: string; needs?: string[] }, fallback: string): string {
+  const text = `${r.name} ${(r.needs ?? []).join(" ")}`;
+  return RITUAL_ART.find(([re]) => re.test(text))?.[1] ?? fallback;
 }
 
 /** The holidays that fall on or after `from` (Central) within `days` days, soonest first. */

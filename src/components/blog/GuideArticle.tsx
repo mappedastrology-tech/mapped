@@ -13,7 +13,7 @@ import Link from "next/link";
 import BlogShell from "@/components/blog/BlogShell";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
 import { publishedExplainers, termSlug } from "@/lib/blog/explainers";
-import { holidayArt, holidayFromSlug, holidayMomentCentral, LESSON_TOPICS, type Guide } from "@/lib/blog/guides";
+import { holidayArt, ritualArt, holidayFromSlug, holidayMomentCentral, LESSON_TOPICS, type Guide } from "@/lib/blog/guides";
 import { webRitualId } from "@/lib/savedRituals";
 import { SaveRitualButton, SavedCount } from "@/components/blog/SaveRitualButton";
 import DraftBanner from "@/components/blog/DraftBanner";
@@ -164,7 +164,7 @@ export default async function GuideArticle({ g }: { g: Guide }) {
 
   // Holiday
   const found = holidayFromSlug(g.slug);
-  const art = found ? holidayArt(found.holiday) : { hero: "/rituals/time-winter-solstice.webp", scenes: ["/rituals/tier1-candle-manifestation.webp"] };
+  const art = found ? holidayArt(found.holiday) : { hero: "/rituals/pp-long-night.webp", scenes: ["/rituals/tier1-sunset-reflection.webp"] };
   const moment = found ? holidayMomentCentral(found.holiday, found.year) : null;
   const rituals = g.rituals ?? [];
   const ritualIds = rituals.map((r) => webRitualId(g.slug, r.name));
@@ -243,7 +243,7 @@ export default async function GuideArticle({ g }: { g: Guide }) {
                     </div>
                   </div>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={art.scenes[(i + 1) % art.scenes.length]} alt="" width={110} height={110} className="mw-art-glow w-[110px] h-auto" loading="lazy" />
+                  <img src={ritualArt(r, art.scenes[i % art.scenes.length])} alt="" width={110} height={110} className="mw-art-glow w-[110px] h-auto" loading="lazy" />
                 </div>
               </div>
             ))}
