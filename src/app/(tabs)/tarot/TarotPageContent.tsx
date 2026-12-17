@@ -28,6 +28,7 @@ import { drawReversed, spreadAvailableForDeck, yesNoVerdict } from "@/lib/tarotD
 import { layoutSpread } from "@/lib/spreadLayout";
 import { useInPageBack } from "@/lib/useInPageBack";
 import DeckStore from "@/components/tarot/DeckStore";
+import { fetchDeckEntitlements, NO_ENTITLEMENTS } from "@/lib/freeDeck";
 import { shareReadingAsImage } from "@/lib/shareCard";
 import Image from "next/image";
 import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
@@ -84,17 +85,17 @@ export default function TarotTab() {
     } catch { /* ignore */ }
   }, []);
 
-  // Owned premium (store) decks — shown in My Decks alongside the free decks.
+  // Oracle decks this account can play — shown in My Decks alongside the free
+  // decks. Read through fetchDeckEntitlements, the same function the desktop
+  // tarot screen, the Deck Store and the daily card use. This used to read
+  // purchased_decks alone, so on the phone a Mapped Complete account (which
+  // is lent every deck, nothing written to purchased_decks) saw every oracle
+  // deck as "Not in your collection yet", while desktop showed them open.
   useEffect(() => {
     let alive = true;
     (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user || !alive) return;
-      const { data } = await supabase
-        .from("purchased_decks")
-        .select("deck_id")
-        .eq("user_id", session.user.id);
-      if (alive && data) setOwnedStoreDecks(data.map((r) => r.deck_id as string));
+      const { owned } = await fetchDeckEntitlements().catch(() => NO_ENTITLEMENTS);
+      if (alive) setOwnedStoreDecks([...owned]);
     })();
     return () => { alive = false; };
   }, [justPurchasedDeck]);
