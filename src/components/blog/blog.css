@@ -11,14 +11,14 @@
 .mw {
   --mw-card: rgba(30, 39, 64, 0.94); --mw-card2: #18203A; --mw-fg: #e8dfc4; --mw-fg2: #c4b8a0; --mw-muted: #ab9f8a;
   --mw-brass: #c9a961; --mw-terra: #cf7a5f; --mw-go: #9AA6C8; --mw-hair: rgba(169, 189, 238, 0.22); --mw-soft: rgba(255, 255, 255, 0.04);
-  --mw-shadow: rgba(0, 0, 0, 0.5); --mw-btn-ink: #14110E; --mw-top: rgba(16, 13, 10, 0.78);
+  --mw-shadow: rgba(0, 0, 0, 0.5); --mw-btn-ink: #14110E; --mw-top: rgba(16, 13, 10, 0.97);
   --mw-accent: #B4BDD8; --mw-chip: #4A5C8C;
   position: relative; min-height: 100dvh; color: var(--mw-fg); font-family: var(--font-body);
 }
 [data-theme="light"] .mw {
   --mw-card: rgba(253, 248, 236, 0.95); --mw-card2: #f7efdc; --mw-fg: #2c2216; --mw-fg2: #4a3e29; --mw-muted: #5f5138;
   --mw-brass: #7f5e19; --mw-terra: #98472a; --mw-go: #34467A; --mw-hair: rgba(150, 115, 55, 0.24); --mw-soft: rgba(80, 60, 30, 0.045);
-  --mw-shadow: rgba(120, 90, 40, 0.14); --mw-btn-ink: #f7efdc; --mw-top: rgba(245, 236, 214, 0.85);
+  --mw-shadow: rgba(120, 90, 40, 0.14); --mw-btn-ink: #f7efdc; --mw-top: rgba(245, 236, 214, 0.97);
   --mw-accent: #2E3B5E; --mw-chip: #2E3B5E;
 }
 @media (max-width: 899px) {
