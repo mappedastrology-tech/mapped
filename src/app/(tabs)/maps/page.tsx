@@ -2518,6 +2518,19 @@ export default function MapsTab() {
   // Self view (transit overlap)
   const [showSelfView, setShowSelfView] = useState(false);
   const [selfTab, setSelfTab] = useState<"transits" | "synastry" | "solar">("transits");
+  // Opening a person (or your own chart) swaps the whole page, but the window
+  // kept the landing's scroll, so on a laptop the card opened below the fold.
+  // The tab layout scrolls an inner box, not the window, so reset whichever
+  // box above the page is scrolled.
+  useEffect(() => {
+    if (!selectedId && !showSelfView) return;
+    window.scrollTo({ top: 0 });
+    let el: HTMLElement | null = document.querySelector("main");
+    while (el) {
+      if (el.scrollTop > 0) el.scrollTop = 0;
+      el = el.parentElement;
+    }
+  }, [selectedId, showSelfView]);
 
   // Maps is an immersive night-sky experience — force dark while this tab is
   // mounted (no light mode here), and put back whatever was there on leave.
