@@ -68,6 +68,7 @@ const OCCASION_OPTIONS = Object.entries(RITUAL_OCCASIONS).filter(([key]) =>
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import RitualCompletionCheckin from "@/components/RitualCompletionCheckin";
+import RitualRecipe, { type RecipeRitual } from "@/components/rituals/RitualRecipe";
 import ActivityCalendar from "@/components/ActivityCalendar";
 import { getAllCompletions } from "@/lib/feedback";
 import { ritualHistory, type CompletionLike } from "@/lib/practiceHistory";
@@ -690,60 +691,7 @@ function RitualDetailCard({
       {isExpanded && (
         <div className="px-4 pb-4 pt-0">
           <div className="pt-3" style={{ borderTop: "1px solid var(--border)" }}>
-            {ritualArtSrc(ritual.id) && (
-              <div className="flex justify-center mb-3">
-                <Image src={ritualArtSrc(ritual.id)!} alt="" width={156} height={156} style={{ objectFit: "contain" }} />
-              </div>
-            )}
-            <p className="text-[12px] leading-relaxed mb-4" style={{ color: "var(--foreground-secondary)" }}>{ritual.description}</p>
-
-            {/* Tools needed */}
-            {(() => {
-              const r = ritual as CatalogRitual;
-              return r.toolsNeeded && r.toolsNeeded.length > 0 ? (
-                <div className="mb-4 p-2.5 rounded-xl" style={{ backgroundColor: "var(--background-elevated)" }}>
-                  <p className="text-[10px] uppercase tracking-wider font-semibold mb-1.5" style={{ color: "var(--foreground-muted)" }}>You&apos;ll need</p>
-                  <p className="text-[11px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{r.toolsNeeded.join(" · ")}</p>
-                </div>
-              ) : null;
-            })()}
-
-            {/* Best timing */}
-            {(() => {
-              const r = ritual as CatalogRitual;
-              return r.bestTiming ? (
-                <div className="mb-4 flex items-start gap-2">
-                  <span className="text-[11px] mt-0.5">⏰</span>
-                  <p className="text-[11px] italic" style={{ color: "var(--foreground-muted)" }}>{r.bestTiming}</p>
-                </div>
-              ) : null;
-            })()}
-
-            {/* Steps */}
-            <div className="space-y-3">
-              {ritual.steps.map((step, i) => (
-                <div key={i} className="flex gap-3">
-                  <span className="text-[11px] font-bold mt-0.5 shrink-0" style={{ color: "var(--terracotta)", opacity: 0.6 }}>{i + 1}</span>
-                  <p className="text-[12px] leading-[1.7]" style={{ color: "var(--foreground-secondary)" }}>{step}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Affirmation */}
-            {(ritual as CatalogRitual).affirmation && (
-              <div className="mt-4 p-3 rounded-xl" style={{ backgroundColor: "var(--terracotta-bg)", border: "1px solid var(--border-accent)" }}>
-                <p className="text-[9px] uppercase tracking-wider font-semibold mb-1" style={{ color: "var(--foreground-faint)" }}>Affirmation to carry</p>
-                <p className="text-[13px] italic leading-relaxed" style={{ color: "var(--foreground)" }}>&ldquo;{(ritual as CatalogRitual).affirmation}&rdquo;</p>
-              </div>
-            )}
-
-            {/* After instructions */}
-            {(ritual as CatalogRitual).afterInstructions && (
-              <div className="mt-3">
-                <p className="text-[9px] uppercase tracking-wider font-semibold mb-1" style={{ color: "var(--foreground-faint)" }}>After</p>
-                <p className="text-[11px] leading-relaxed" style={{ color: "var(--foreground-muted)" }}>{(ritual as CatalogRitual).afterInstructions}</p>
-              </div>
-            )}
+            <RitualRecipe ritual={ritual as RecipeRitual} />
 
             {/* Honest framing — only when the ritual leans on crystals, oils, or chakras */}
             {(() => {

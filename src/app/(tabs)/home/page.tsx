@@ -106,6 +106,7 @@ import { fetchSetting, saveSetting } from "@/lib/syncedSettings";
 import { getDailyEnergy, eventSpanDay, eventPrepDue } from "@/lib/celestialCalendar";
 import { ritualsForEvent } from "@/lib/ritualCatalog";
 import FolderCard from "@/components/FolderCard";
+import RitualRecipe from "@/components/rituals/RitualRecipe";
 import PanchangGrid from "@/components/PanchangGrid";
 import StartHereCard from "@/components/StartHereCard";
 import MoonPhaseIcon from "@/components/MoonPhaseIcon";
@@ -1840,12 +1841,7 @@ export default function HomeTab() {
                               <span className="block text-[14px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{r.title}</span>
                               <span className="block text-[11px] mt-0.5" style={{ color: "var(--foreground-on-card-muted)" }}>{r.duration}{r.toolsNeeded?.length ? ` · ${r.toolsNeeded.join(", ")}` : ""}</span>
                             </summary>
-                            <p className="text-[12.5px] leading-relaxed mt-2" style={{ color: "var(--foreground-on-card)" }}>{r.description}</p>
-                            <ol className="list-decimal pl-5 mt-2 space-y-1">
-                              {r.steps.map((step, i) => (
-                                <li key={i} className="text-[12.5px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{step}</li>
-                              ))}
-                            </ol>
+                            <div className="mt-3"><RitualRecipe ritual={r} /></div>
                           </details>
                         ))}
                       </div>
