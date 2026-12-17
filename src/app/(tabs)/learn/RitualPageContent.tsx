@@ -66,9 +66,10 @@ const OCCASION_OPTIONS = Object.entries(RITUAL_OCCASIONS).filter(([key]) =>
   ALL_RITUALS.some((r) => r.eventType === key),
 );
 import { supabase } from "@/lib/supabase";
+import { getSavedRitualIds, getSavedRitualContent, toggleSavedRitual, syncSavedRituals, SAVED_RITUALS_EVENT, type SavedRitualContent } from "@/lib/savedRituals";
 import Link from "next/link";
 import RitualCompletionCheckin from "@/components/RitualCompletionCheckin";
-import RitualRecipe, { SAVED_RITUALS_EVENT, type RecipeRitual } from "@/components/rituals/RitualRecipe";
+import RitualRecipe, { type RecipeRitual } from "@/components/rituals/RitualRecipe";
 import ActivityCalendar from "@/components/ActivityCalendar";
 import { getAllCompletions } from "@/lib/feedback";
 import { ritualHistory, type CompletionLike } from "@/lib/practiceHistory";
@@ -153,7 +154,16 @@ const MOOD_LABELS: Record<string, string> = {
 };
 
 // ─── Saved rituals (heart/bookmark system) ─────────────────────────────────
-const SAVED_RITUALS_KEY = "mapped:saved-rituals";
+// Storage and account sync live in lib/savedRituals.
+
+/** A ritual saved from a website holiday post, shaped like a library ritual so the shelf can open it. */
+function websiteRitualCard(id: string, c: SavedRitualContent): CatalogRitual {
+  return {
+    id, title: c.title, description: c.description, steps: c.steps, duration: c.duration || "15 min",
+    category: "foundation", element: "spirit", mood: "reflective", bestPhases: [], icon: "candle",
+    toolsNeeded: c.toolsNeeded, afterInstructions: c.note,
+  };
+}
 
 /**
  * Per-intention accent hexes from the design (Ritual - Today.dc.html CATS).
@@ -877,40 +887,29 @@ export default function RitualPageContent() {
   const [showCustomize, setShowCustomize] = useState(false);
 
   // ─── Saved rituals (hearted for later) ───
+  // Kept by lib/savedRituals: this device first, then the account, so a ritual
+  // hearted here or on a website holiday post reaches every device they sign in on.
   const [savedRituals, setSavedRituals] = useState<string[]>([]);
+  const [savedContent, setSavedContent] = useState<Record<string, SavedRitualContent>>({});
   const [expandedSaved, setExpandedSaved] = useState<string | null>(null);
 
   useEffect(() => {
-    const load = () => { try {
-      const saved = localStorage.getItem(SAVED_RITUALS_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          // Merged rituals keep working: an old id becomes the ritual it was folded into.
-          const ids = parsed.filter((id): id is string => typeof id === "string").map(canonicalRitualId);
-          setSavedRituals([...new Set(ids)]);
-        }
-      }
-    } catch {} };
-    load();
-    // A heart pressed on a recipe card saves straight to the same store.
-    window.addEventListener(SAVED_RITUALS_EVENT, load);
-    return () => window.removeEventListener(SAVED_RITUALS_EVENT, load);
+    const read = () => { setSavedRituals(getSavedRitualIds()); setSavedContent(getSavedRitualContent()); };
+    read();
+    window.addEventListener(SAVED_RITUALS_EVENT, read);
+    syncSavedRituals().catch(() => {});
+    return () => window.removeEventListener(SAVED_RITUALS_EVENT, read);
   }, []);
 
   const toggleSaved = (ritualId: string) => {
-    setSavedRituals((prev) => {
-      const next = prev.includes(ritualId) ? prev.filter((id) => id !== ritualId) : [...prev, ritualId];
-      try { localStorage.setItem(SAVED_RITUALS_KEY, JSON.stringify(next)); } catch {}
-      // The heart on an open recipe card listens for this.
-      queueMicrotask(() => window.dispatchEvent(new Event(SAVED_RITUALS_EVENT)));
-      return next;
-    });
+    toggleSavedRitual(ritualId).catch(() => {});
   };
 
   const savedRitualObjects = useMemo(
-    () => savedRituals.map((id) => findRitual(id)).filter((r): r is CatalogRitual => !!r),
-    [savedRituals]
+    () => savedRituals
+      .map((id) => findRitual(id) ?? (savedContent[id] ? websiteRitualCard(id, savedContent[id]) : undefined))
+      .filter((r): r is CatalogRitual => !!r),
+    [savedRituals, savedContent]
   );
 
   const handleRitualComplete = (ritualId: string, ritualTitle: string) => {
@@ -1774,7 +1773,7 @@ export default function RitualPageContent() {
                     {r.title}
                   </span>
                   <span className="block text-[11px]" style={{ color: "var(--foreground-muted)", marginTop: 4 }}>
-                    {cat?.label || r.category} · {r.duration || "5 min"}
+                    {savedContent[r.id] ? `From ${savedContent[r.id].from.title}` : (cat?.label || r.category)} · {r.duration || "5 min"}
                   </span>
                 </button>
               );

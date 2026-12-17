@@ -13,8 +13,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTheme } from "@/components/ThemeProvider";
 import { signedOutHref } from "@/lib/returnPath";
+import HomeLink from "@/components/HomeLink";
 import { useTonightMoon } from "./useTonightMoon";
 
 export type WebNavKey =
@@ -84,6 +86,27 @@ const MORE_SYSTEM_LINKS = [
 function ProfileMenu() {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
+  /**
+   * Where the open menu sits, measured from the button. The menu is drawn
+   * outside the header: the header is sticky at z 35 with a blur behind it,
+   * which caps everything inside it at z 35, so on Connections the map's
+   * zoom buttons drew on top of the menu and the header's blur showed
+   * through it. Drawn at the top of the page instead, it sits over all of
+   * that, and it still picks up the page's colours.
+   */
+  const [spot, setSpot] = useState<{ top: number; right: number; host: Element } | null>(null);
+  useEffect(() => {
+    if (!open) { setSpot(null); return; }
+    const place = () => {
+      const b = btnRef.current;
+      if (!b) return;
+      const r = b.getBoundingClientRect();
+      setSpot({ top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right), host: b.closest(".mp-web") ?? document.body });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open]);
   // Escape closes the menu and puts focus back on the button that opened it,
   // so a keyboard user is never stranded inside an open menu.
   useEffect(() => {
@@ -103,10 +126,10 @@ function ProfileMenu() {
       >
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6" /></svg>
       </button>
-      {open && (
+      {open && spot && createPortal(
         <>
-          <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 70 }} aria-hidden="true" />
-          <div style={{ position: "absolute", right: 0, top: 50, zIndex: 71, minWidth: 200, padding: 8, borderRadius: 14, background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 16px 40px var(--shadow)" }}>
+          <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 90 }} aria-hidden="true" />
+          <div style={{ position: "fixed", right: spot.right, top: spot.top, zIndex: 91, minWidth: 200, maxHeight: `calc(100vh - ${spot.top + 16}px)`, overflowY: "auto", padding: 8, borderRadius: 14, background: "var(--bg)", backgroundImage: "linear-gradient(var(--card), var(--card))", border: "1px solid var(--hair)", boxShadow: "0 16px 40px var(--shadow)" }}>
             {PROFILE_LINKS.map((l) => (
               <Link key={l.href} href={l.href} onClick={() => setOpen(false)} style={{ display: "block", padding: "10px 12px", borderRadius: 9, fontSize: 14, fontWeight: 500, color: "var(--fg2)" }}>
                 {l.label}
@@ -126,18 +149,21 @@ function ProfileMenu() {
               Account &amp; Settings
             </Link>
           </div>
-        </>
+        </>,
+        spot.host,
       )}
     </div>
   );
 }
 
-function Wordmark({ size = 30 }: { size?: number }) {
+// Signed in, the logo opens Today; signed out, the website's front page.
+// See components/HomeLink for why it no longer always points at "/".
+function Wordmark({ size = 30, initial }: { size?: number; initial: "/" | "/home" }) {
   return (
-    <Link href="/" style={{ fontFamily: "var(--wordmark)", fontSize: size, letterSpacing: "-0.01em", color: "var(--fg)", flex: "0 0 auto" }}>
+    <HomeLink initial={initial} aria-label="Mapped home" style={{ fontFamily: "var(--wordmark)", fontSize: size, letterSpacing: "-0.01em", color: "var(--fg)", flex: "0 0 auto" }}>
       <span style={{ fontStyle: "italic", fontWeight: 400 }}>mapp</span>
       <span style={{ fontWeight: 700 }}>ed.</span>
-    </Link>
+    </HomeLink>
   );
 }
 
@@ -159,6 +185,23 @@ export default function WebShell({
   hideFooter?: boolean;
   children: React.ReactNode;
 }) {
+  // Today, Almanac, Journal and Ask Dolly load their content as a separate
+  // download the first time they open, so their page stood empty for a
+  // moment on every first visit. Fetch those downloads once the current
+  // page has settled, so moving between pages shows the page straight away.
+  useEffect(() => {
+    if (variant !== "app") return;
+    const warm = () => {
+      import("@/app/(tabs)/home/page").catch(() => {});
+      import("@/app/(tabs)/almanac/AlmanacPageContent").catch(() => {});
+      import("@/app/(tabs)/journal/JournalClient").catch(() => {});
+      import("@/app/(tabs)/dolly/page").catch(() => {});
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    if (w.requestIdleCallback) { w.requestIdleCallback(warm); return; }
+    const t = window.setTimeout(warm, 1500);
+    return () => window.clearTimeout(t);
+  }, [variant]);
 
   return (
     <div
@@ -219,7 +262,7 @@ export default function WebShell({
           still slide under the header. */}
       <header style={{ position: "sticky", top: 0, zIndex: 35, backdropFilter: "blur(14px)", background: "var(--topbar)", borderBottom: "1px solid var(--hair)" }}>
         <div className="mp-top-row">
-          <Wordmark />
+          <Wordmark initial={variant === "app" ? "/home" : "/"} />
           <nav aria-label="Main">
             {/* Signed out (the marketing page), app routes go via /welcome
                 with a return path instead of bouncing back to "/". */}
@@ -251,7 +294,11 @@ export default function WebShell({
         </div>
       </header>
 
-      <main style={{ position: "relative" }}>{children}</main>
+      {/* At least a window's height, so while a page is still loading its
+          footer stays at the bottom instead of jumping up under the header
+          and back down when the page arrives. That jump was the flicker
+          on every page change. */}
+      <main style={{ position: "relative", minHeight: "calc(100vh - 77px)" /* the header's height, WEB_HEADER_PX */ }}>{children}</main>
 
       {/* ===== FOOTER ===== */}
       {hideFooter ? null : variant === "marketing" ? <FullFooter /> : <CompactFooter tagline={footerTagline} />}
@@ -338,7 +385,7 @@ export function CompactFooter({ tagline = "Read the sky, then trust yourself." }
           bug-report button (bottom-left, lg:bottom-6) on signed-in pages. */}
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "34px 32px 80px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
         <span style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>© 2026 Mapped. {tagline}</span>
-        <Link href="/" style={{ fontSize: 14, fontWeight: 600, color: "var(--fg2)" }}>← Back to home</Link>
+        <HomeLink initial="/home" style={{ fontSize: 14, fontWeight: 600, color: "var(--fg2)" }}>← Back to home</HomeLink>
       </div>
     </footer>
   );

@@ -1716,6 +1716,8 @@ export interface TodaysMoonEvent {
   isBlue: boolean;        // rare second full moon in a month
   isEclipse: boolean;     // lunar or solar eclipse
   lore?: MoonNameLore;    // rich lore data
+  /** The exact instant the moon is new or full. */
+  at?: Date;
   /**
    * True only on the calendar day holding the exact instant.
    *
@@ -1769,6 +1771,7 @@ export function getTodaysMoonEvent(date: Date, timeZone?: string | null): Todays
       eclipseLabel: eclipse?.label,
       lore: MOON_LORE[name],
       isPeak,
+      at,
     };
   }
 
@@ -1780,6 +1783,7 @@ export function getTodaysMoonEvent(date: Date, timeZone?: string | null): Todays
     eclipseLabel: eclipse?.label,
     lore: NEW_MOON_LORE,
     isPeak,
+    at,
   };
 }
 

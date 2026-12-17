@@ -1868,3 +1868,22 @@ input, select, textarea {
   .rr-ready { width: auto; align-self: flex-end; padding: 0 22px; }
   .rr-row { grid-template-columns: 1.7fr 1fr; align-items: stretch; }
 }
+
+/* ═══ PERSON PAGE (Connections) — night-sky navy instead of the felt ═══
+   Only in the dark theme: the light theme keeps its own surfaces. The
+   variables are re-pointed so every card and panel inside the page turns
+   navy with it. */
+html:not([data-theme="light"]) .person-night {
+  --background: #0b0e1a;
+  --background-elevated: #141a2e;
+  --card: #141a2e;
+  --background-card: rgba(22, 28, 50, 0.92);
+  --background-card-hover: rgba(30, 37, 64, 0.95);
+  background:
+    linear-gradient(180deg, rgba(9, 11, 22, 0.55), rgba(9, 11, 22, 0.92) 420px),
+    url('/night-sky.webp') center top / 100% auto no-repeat,
+    #0b0e1a;
+}
+@media (min-width: 1024px) {
+  html:not([data-theme="light"]) .person-night { border: 1px solid rgba(226, 199, 133, 0.22); }
+}

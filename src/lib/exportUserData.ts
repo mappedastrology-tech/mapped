@@ -20,6 +20,7 @@ export const USER_TABLES: Record<string, string> = {
   ritual_completions: "user_id",
   tarot_readings: "user_id",
   custom_rituals: "user_id",
+  saved_rituals: "user_id",
   dolly_conversations: "user_id",
   // The summary Dolly keeps about someone's life, written by the AI from
   // their own messages. It was the one thing about them they could neither

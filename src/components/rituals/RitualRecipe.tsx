@@ -20,6 +20,8 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ritualArtSrc } from "@/lib/ritualArt";
 import { RITUAL_KINDS, RITUAL_OCCASIONS, ritualKind, type CatalogRitual } from "@/lib/ritualCatalog";
+// Same saved list as the Rituals page and the website holiday posts (device first, then the account).
+import { getSavedRitualIds, toggleSavedRitual, SAVED_RITUALS_EVENT } from "@/lib/savedRituals";
 
 /** Anything the app shows as a ritual: catalog, daily or custom. */
 export type RecipeRitual = Pick<CatalogRitual, "id" | "title" | "description" | "steps"> &
@@ -38,19 +40,6 @@ function whenLabel(r: RecipeRitual): string {
   if (phases.length === 0 || phases.length >= 8) return "Any night";
   if (phases.length === 1) return PHASE_NAMES[phases[0]] ?? phases[0];
   return `${PHASE_NAMES[phases[0]] ?? phases[0]} +`;
-}
-
-/** Same store the Rituals page's hearts use, so a heart here shows there. */
-export const SAVED_RITUALS_KEY = "mapped:saved-rituals";
-export const SAVED_RITUALS_EVENT = "mapped:saved-rituals-changed";
-
-function readSaved(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(SAVED_RITUALS_KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
 }
 
 function HeartIcon({ filled }: { filled: boolean }) {
@@ -82,17 +71,14 @@ export default function RitualRecipe({
   const refs = { top: topRef, gather: gatherRef, method: methodRef, finish: finishRef };
 
   useEffect(() => {
-    const sync = () => setSaved(readSaved().includes(ritual.id));
+    const sync = () => setSaved(getSavedRitualIds().includes(ritual.id));
     sync();
     window.addEventListener(SAVED_RITUALS_EVENT, sync);
     return () => window.removeEventListener(SAVED_RITUALS_EVENT, sync);
   }, [ritual.id]);
 
   function toggleSaved() {
-    const now = readSaved();
-    const next = now.includes(ritual.id) ? now.filter((id) => id !== ritual.id) : [...now, ritual.id];
-    try { localStorage.setItem(SAVED_RITUALS_KEY, JSON.stringify(next)); } catch {}
-    window.dispatchEvent(new Event(SAVED_RITUALS_EVENT));
+    toggleSavedRitual(ritual.id).catch(() => {});
   }
 
   const toggle = (set: Set<number>, i: number) => {

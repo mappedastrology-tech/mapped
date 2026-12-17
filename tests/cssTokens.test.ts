@@ -34,7 +34,10 @@ function definedTokens(): Set<string> {
     for (const name of readdirSync(dir)) {
       const p = join(dir, name);
       if (statSync(p).isDirectory()) walkSrc(p);
-      else if (/\.tsx?$/.test(name)) {
+      else if (/\.css$/.test(name) && !p.endsWith("globals.css")) {
+        // A component's own stylesheet (home.css, blog.css) defines its own tokens.
+        for (const m of readFileSync(p, "utf8").matchAll(/(--[a-z0-9-]+)\s*:/gi)) out.add(m[1]);
+      } else if (/\.tsx?$/.test(name)) {
         const src = readFileSync(p, "utf8");
         // style={{ "--drift": … }} and style={{ ["--lc-from" as string]: … }}
         for (const m of src.matchAll(/\[?\s*["'](--[a-z0-9-]+)["'](?:\s+as\s+string)?\s*\]?\s*:/gi)) {

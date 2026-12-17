@@ -30,7 +30,11 @@ function months(start: Date) {
 
 // Unified card model so the classic tarot deck and the oracle decks share one
 // draw/render path.
-type UCard = { name: string; keyword: string; meaning: string; image: string };
+type UCard = {
+  name: string; keyword: string; meaning: string; image: string;
+  shadow?: string; suit?: string;
+  extras?: { label: string; value: string }[];
+};
 type WebDeck = { id: string; label: string; back: string; cards: UCard[] };
 // The full 78-card deck the mobile page draws from — majors and all four suits.
 const CLASSIC_CARDS: UCard[] = ALL_CARDS.map((c) => ({ name: c.name, keyword: c.uprightKeywords[0], meaning: c.uprightMeaning, image: getCardImagePath(c.id) ?? CARD_BACK_IMAGE }));
@@ -40,7 +44,15 @@ const WEB_DECKS: WebDeck[] = [
     id: d.id,
     label: d.name,
     back: d.backImage,
-    cards: d.cards.map((c) => ({ name: c.animal, keyword: c.keyword, meaning: c.meaning, image: c.image })),
+    cards: d.cards.map((c) => ({
+      name: c.animal, keyword: c.keyword, meaning: c.meaning, image: c.image,
+      shadow: c.shadow, suit: c.suit,
+      extras: c.media
+        ? ([["Read", c.media.book], ["Watch", c.media.film], ["Listen", c.media.song], ["Try", c.media.try]] as const)
+            .filter(([, v]) => !!v)
+            .map(([label, value]) => ({ label, value: value as string }))
+        : undefined,
+    })),
   })),
 ];
 
@@ -438,6 +450,24 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
                   <div style={{ flex: 1 }}>
                     <p style={{ fontSize: 15, fontWeight: 700, color: "var(--fg)", margin: "0 0 4px" }}>{r.card.name} · <span style={{ fontWeight: 500, color: "var(--muted)" }}>{r.card.keyword}</span></p>
                     <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--fg2)", margin: 0, textWrap: "pretty" }}>{r.card.meaning}</p>
+                    {r.card.suit && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 0" }}>{r.card.suit}</p>}
+                    {r.card.shadow && (
+                      <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--fg2)", margin: "10px 0 0", textWrap: "pretty" }}>
+                        <span style={{ fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--muted)" }}>The shadow</span>
+                        <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)" }}>The same habit taken one step too far:</span>
+                        {r.card.shadow}
+                      </p>
+                    )}
+                    {r.card.extras && r.card.extras.length > 0 && (
+                      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "64px 1fr", rowGap: 6, columnGap: 10, fontSize: 13, lineHeight: 1.5 }}>
+                        {r.card.extras.map((e) => (
+                          <div key={e.label} style={{ display: "contents" }}>
+                            <span style={{ fontWeight: 700, color: "var(--brass)" }}>{e.label}</span>
+                            <span style={{ color: "var(--fg2)" }}>{e.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

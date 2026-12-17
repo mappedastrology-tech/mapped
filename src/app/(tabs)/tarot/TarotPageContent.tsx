@@ -613,37 +613,42 @@ export default function TarotTab() {
             {oReversed && <span className="text-muted text-sm ml-2">(Reversed)</span>}
           </h1>
           <span className="text-xs tracking-widest uppercase text-terracotta/70">{oCard.keyword}</span>
+          {oCard.suit && <p className="text-muted text-xs mt-1.5">{oCard.suit}</p>}
         </div>
 
         {/* Meaning */}
         <div className="mb-5">
-          {oReversed && <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed meaning</p>}
+          {oReversed
+            ? <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed meaning</p>
+            : oCard.shadow && <p className="text-muted text-[9px] uppercase tracking-widest mb-1">What it means</p>}
           <p className="text-secondary text-sm leading-relaxed">{oMeaning}</p>
         </div>
+
+        {/* Shadow: the same behaviour taken one step too far */}
+        {oCard.shadow && (
+          <div className="mb-5">
+            <p className="text-muted text-[9px] uppercase tracking-widest mb-1">The shadow</p>
+            <p className="text-muted text-xs mb-1">The same habit taken one step too far:</p>
+            <p className="text-secondary text-sm leading-relaxed">{oCard.shadow}</p>
+          </div>
+        )}
 
         {/* Media recommendations */}
         {oCard.media && (
           <div className="rounded-lg bg-foreground/3 border border-foreground/15 p-4 mb-5">
-            <span className="text-[9px] tracking-widest uppercase text-muted block mb-2.5">Recommended</span>
+            <span className="text-[9px] tracking-widest uppercase text-muted block mb-2.5">For this card</span>
             <div className="space-y-2">
-              {oCard.media.book && (
-                <div className="flex items-start gap-2">
-                  <span className="text-muted text-[10px] mt-0.5">📖</span>
-                  <p className="text-muted text-xs leading-relaxed">{oCard.media.book}</p>
+              {([
+                ["Read", oCard.media.book],
+                ["Watch", oCard.media.film],
+                ["Listen", oCard.media.song],
+                ["Try", oCard.media.try],
+              ] as const).filter(([, v]) => !!v).map(([label, value]) => (
+                <div key={label} className="flex items-start gap-3">
+                  <span className="text-terracotta/80 text-xs font-semibold w-12 shrink-0">{label}</span>
+                  <p className="text-muted text-xs leading-relaxed">{value}</p>
                 </div>
-              )}
-              {oCard.media.film && (
-                <div className="flex items-start gap-2">
-                  <span className="text-muted text-[10px] mt-0.5">🎬</span>
-                  <p className="text-muted text-xs leading-relaxed">{oCard.media.film}</p>
-                </div>
-              )}
-              {oCard.media.song && (
-                <div className="flex items-start gap-2">
-                  <span className="text-muted text-[10px] mt-0.5">🎵</span>
-                  <p className="text-muted text-xs leading-relaxed">{oCard.media.song}</p>
-                </div>
-              )}
+              ))}
             </div>
           </div>
         )}
