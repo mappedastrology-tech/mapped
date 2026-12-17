@@ -18,6 +18,9 @@ import { webRitualId } from "@/lib/savedRituals";
 import { SaveRitualButton, SavedCount } from "@/components/blog/SaveRitualButton";
 import DraftBanner from "@/components/blog/DraftBanner";
 
+/** Mapped's brand colors (as in Mapped HQ), one for each ritual in a holiday plan. */
+const BRAND_RING = ["#F4D35E", "#F3B5D9", "#A9BDEE", "#A2AE5E"];
+
 export const GUIDE_HOME = {
   holiday: { path: "/holidays", name: "Holidays and rituals" },
   lesson: { path: "/astrology", name: "Learn your chart" },
@@ -220,7 +223,7 @@ export default async function GuideArticle({ g }: { g: Guide }) {
               <span className="mw-muted"><SavedCount ids={ritualIds} /></span>
             </div>
             {rituals.map((r, i) => (
-              <div key={r.name} className="mw-stop">
+              <div key={r.name} className="mw-stop" style={{ ["--b-c" as string]: BRAND_RING[i % BRAND_RING.length] }}>
                 <div className="mw-when"><b>{r.when || `Ritual ${i + 1}`}</b><small>{r.time}</small></div>
                 <div className="mw-rail"><i /></div>
                 <div className="mw-card mw-step">

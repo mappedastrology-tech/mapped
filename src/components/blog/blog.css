@@ -9,8 +9,8 @@
  * holidays, an almanac page for chart lessons, cards for the weekly outlook.
  */
 .mw {
-  --mw-card: rgba(26, 22, 18, 0.92); --mw-card2: #14110E; --mw-fg: #e8dfc4; --mw-fg2: #c4b8a0; --mw-muted: #ab9f8a;
-  --mw-brass: #c9a961; --mw-terra: #cf7a5f; --mw-go: #9AA6C8; --mw-hair: rgba(201, 169, 97, 0.16); --mw-soft: rgba(255, 255, 255, 0.04);
+  --mw-card: rgba(30, 39, 64, 0.94); --mw-card2: #18203A; --mw-fg: #e8dfc4; --mw-fg2: #c4b8a0; --mw-muted: #ab9f8a;
+  --mw-brass: #c9a961; --mw-terra: #cf7a5f; --mw-go: #9AA6C8; --mw-hair: rgba(169, 189, 238, 0.22); --mw-soft: rgba(255, 255, 255, 0.04);
   --mw-shadow: rgba(0, 0, 0, 0.5); --mw-btn-ink: #14110E; --mw-top: rgba(16, 13, 10, 0.78);
   --mw-accent: #B4BDD8; --mw-chip: #4A5C8C;
   position: relative; min-height: 100dvh; color: var(--mw-fg); font-family: var(--font-body);
@@ -22,7 +22,7 @@
   --mw-accent: #2E3B5E; --mw-chip: #2E3B5E;
 }
 @media (max-width: 899px) {
-  .mw { --mw-card: #221C16; --mw-fg: #EDE6D6; --mw-muted: #988b78; }
+  .mw { --mw-card: #1E2740; --mw-fg: #EDE6D6; --mw-muted: #a9b0c6; }
   [data-theme="light"] .mw { --mw-card: #ffffff; --mw-fg: #1a1815; --mw-fg2: #3a3528; --mw-muted: #655e4e; --mw-brass: #7c6325; }
 }
 .mw-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: #14110E url('/backgrounds/dark-felt.webp') 0 0 / 512px repeat; }
@@ -148,3 +148,17 @@
   .mw-strip div { font-size: 10px; } .mw-strip b { font-size: 16px; }
   .mw-aside { position: static; } .mw-almanac { gap: 20px; padding: 20px 16px 40px; }
 }
+
+/* Mapped's brand colors (as in Mapped HQ) on the cards, and navy cards instead of brown in dark (Taylor, Dec 17 2026). */
+.mw { --b-pink: #F3B5D9; --b-peri: #A9BDEE; --b-olive: #A2AE5E; --b-yel: #F4D35E; --b-ink: #14110E; }
+.mw-three .mw-card { border: 0; }
+.mw-three .mw-card:nth-child(4n + 1) { background: var(--b-pink); } .mw-three .mw-card:nth-child(4n + 2) { background: var(--b-peri); }
+.mw-three .mw-card:nth-child(4n + 3) { background: var(--b-olive); } .mw-three .mw-card:nth-child(4n + 4) { background: var(--b-yel); }
+.mw-three .mw-card h2, .mw-three .mw-card p { color: var(--b-ink); }
+.mw-three .mw-card img { background: radial-gradient(circle, rgba(255, 255, 255, 0.75) 0 50%, rgba(255, 255, 255, 0) 70%); border-radius: 50%; }
+.mw .mw-savedbar { background: var(--b-yel); border: 0; color: var(--b-ink); } .mw .mw-savedbar b, .mw .mw-savedbar a, .mw .mw-savedbar .mw-muted, .mw .mw-savedbar .mw-fg { color: var(--b-ink); }
+.mw-stop .mw-step { border-left: 6px solid var(--b-c, var(--mw-brass)); }
+.mw-stop .mw-rail i { background: var(--b-c, var(--mw-brass)); box-shadow: 0 0 0 4px var(--mw-card2), 0 0 16px var(--b-c, var(--mw-brass)); }
+:root:not([data-theme="light"]) .mw-stop .mw-when b { color: var(--b-c, var(--mw-brass)); }
+.mw-ev { border-top: 6px solid var(--b-yel); } .mw-events .mw-ev:nth-child(4n + 2) { border-top-color: var(--b-pink); }
+.mw-events .mw-ev:nth-child(4n + 3) { border-top-color: var(--b-peri); } .mw-events .mw-ev:nth-child(4n + 4) { border-top-color: var(--b-olive); }
