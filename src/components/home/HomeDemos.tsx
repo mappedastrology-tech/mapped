@@ -156,10 +156,15 @@ export function DollyDemo() {
       return;
     }
     let dead = false;
-    let id = 0;
+    // The first exchange is already there when the chat scrolls into view, so
+    // it never shows as an empty dark box; the rest type out after it.
+    const first = DOLLY_CHAT[0];
+    setMsgs([{ id: 1, you: first.q }, { id: 2, dolly: first, words: first.a.split(" ").length }]);
+    let id = 2;
     const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
     (async () => {
-      for (let k = 0; !dead; k++) {
+      await wait(3500);
+      for (let k = 1; !dead; k++) {
         const x = DOLLY_CHAT[k % DOLLY_CHAT.length];
         setMsgs((m) => (m.length > 4 ? [] : m));
         for (let c = 1; c <= x.q.length; c++) { if (dead) return; setTyped(x.q.slice(0, c)); await wait(28); }
