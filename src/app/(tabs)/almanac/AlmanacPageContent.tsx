@@ -46,7 +46,7 @@ import { getOnThisDay } from "@/lib/onThisDay";
 // weatherLore removed — kept in celestialCalendar only
 import { getFishingForecast, getUniversalBiteForecast, searchWaterBodies } from "@/lib/fishingForecast";
 import { getBodyTiming } from "@/lib/bodyTiming";
-import { getDailyEnergy } from "@/lib/celestialCalendar";
+import { getDailyEnergy, eventSpanDay, eventPrepDue } from "@/lib/celestialCalendar";
 
 // ─── CONSTANTS ──────────────────────────────────────────────────────────────
 
@@ -941,6 +941,15 @@ export default function AlmanacPageContent() {
   const universalBite = useMemo(() => getUniversalBiteForecast(today), [today]);
   const fishingBite = fishingForecast ?? universalBite;
   const dailyEnergy = useMemo(() => getDailyEnergy(today), [today]);
+  // "Coming up": holidays already running over several nights first, so the
+  // rough nights don't vanish the day they start, then what's ahead.
+  const comingUp = useMemo(
+    () => [
+      ...dailyEnergy.currentEvents.filter((e) => e.category !== "moon" && !!e.endDate),
+      ...dailyEnergy.upcomingEvents,
+    ],
+    [dailyEnergy],
+  );
   const [bodyTimingDate, setBodyTimingDate] = useState<Date>(() => new Date());
   const bodyTiming = useMemo(() => getBodyTiming(bodyTimingDate), [bodyTimingDate]);
 
@@ -3030,32 +3039,42 @@ export default function AlmanacPageContent() {
         )}
 
         {/* Coming Up */}
-        {dailyEnergy.upcomingEvents.length > 0 && (
+        {comingUp.length > 0 && (
           <AlmanacDrawer
             title="Coming up"
             icon={ALMANAC_ICONS.upcoming}
-            preview={`${dailyEnergy.upcomingEvents[0]?.name} — ${dailyEnergy.upcomingEvents[0]?.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
+            preview={`${comingUp[0]?.name} — ${eventSpanDay(comingUp[0], today)?.label ?? comingUp[0]?.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
           >
             <div>
               <p className="text-[10px] leading-relaxed mb-3" style={{ color: "var(--foreground-muted)" }}>
                 Key celestial events in the days ahead — retrogrades, eclipses, sign changes, and more. Use these to plan ahead or simply stay curious.
               </p>
               <div className="flex flex-col gap-2.5">
-              {dailyEnergy.upcomingEvents.slice(0, 4).map((evt, i) => (
+              {comingUp.slice(0, 5).map((evt, i) => {
+                const span = eventSpanDay(evt, today);
+                const prep = eventPrepDue(evt, today) ? evt.prep : undefined;
+                return (
                 <div key={i} className="flex items-center gap-3">
                   <span className="text-[11px] font-bold tabular-nums shrink-0 w-10" style={{ color: "var(--brass)" }}>
-                    {evt.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {span ? "Now" : evt.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="text-[12px] font-semibold" style={{ color: "var(--foreground-on-card)" }}>
-                      {evt.name}
+                      {evt.name}{span ? ` · ${span.label}` : ""}
                     </p>
-                    <p className="text-[10px] mt-0.5 truncate" style={{ color: "var(--foreground-on-card-faint)" }}>
-                      {evt.description}
-                    </p>
+                    {prep ? (
+                      <p className="text-[10px] mt-0.5" style={{ color: "var(--foreground-on-card)" }}>
+                        <span className="font-bold" style={{ color: "var(--sage)" }}>Get ready: </span>{prep}
+                      </p>
+                    ) : (
+                      <p className="text-[10px] mt-0.5 truncate" style={{ color: "var(--foreground-on-card-faint)" }}>
+                        {evt.description}
+                      </p>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
               </div>
             </div>
           </AlmanacDrawer>

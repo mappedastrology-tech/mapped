@@ -65,8 +65,27 @@ export const RITUAL_ART_IDS: ReadonlySet<string> = new Set([
   "zodiac-virgo",
 ]);
 
-/** Path to a ritual's own picture, or null when it has none yet. */
+/**
+ * New rituals that borrow an existing painting until they get their own
+ * (Dec 2026 winter batch). Each one shows an object the ritual actually
+ * uses: the red thread for the string ritual, the envelope for the letter.
+ */
+export const RITUAL_ART_BORROWED: Readonly<Record<string, string>> = {
+  "folk-full-moon-untie-it": "/rituals/meditation-cord-cutting.webp",
+  "folk-full-moon-moon-water": "/rituals/tier1-glass-of-water.webp",
+  "folk-full-moon-dream-question": "/moons/full-moon.webp",
+  "folk-mothers-night-letter": "/rituals/tier0-letter-to-future.webp",
+  "folk-yule-watch-the-light": "/rituals/tier1-sunset-reflection.webp",
+  "folk-rauhnachte-13-wishes": "/rituals/tier0-burn-list.webp",
+  "folk-rauhnachte-dream-log": "/rituals/pp-long-night.webp",
+  "folk-rauhnachte-clear-the-house": "/rituals/tier1-doorway-pause.webp",
+  "folk-wassail-cup": "/rituals/tier1-simmer-pot.webp",
+};
+
+/** Path to a ritual's picture, or null when it has none yet. */
 export function ritualArtSrc(id: string | undefined | null): string | null {
-  if (!id || !RITUAL_ART_IDS.has(id)) return null;
+  if (!id) return null;
+  if (RITUAL_ART_BORROWED[id]) return RITUAL_ART_BORROWED[id];
+  if (!RITUAL_ART_IDS.has(id)) return null;
   return `/rituals/${id}.webp`;
 }
