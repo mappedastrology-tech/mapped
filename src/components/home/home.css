@@ -39,6 +39,9 @@
 [data-theme="light"] .mh-logo .ll{display:block}
 [data-theme="light"] .mh-logo .ld{display:none}
 .mh-nav a.lnk{text-decoration:none;color:var(--fg2);font-size:15px}
+/* Members coming back need a way in from the front page (Dec 17). Visible at every width. */
+.mh-nav a.signin{text-decoration:none;color:var(--fg2);font-size:14.5px;font-weight:600;white-space:nowrap;border:1px solid color-mix(in srgb,var(--fg2) 45%,transparent);border-radius:999px;padding:8px 16px}
+.mh-nav a.signin:hover{color:var(--acc);border-color:var(--acc)}
 .mh .btn{display:inline-block;cursor:pointer;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 24px;background:var(--acc);color:var(--onacc);font-size:16px;white-space:nowrap;text-align:center;border:0;font-family:inherit}
 .mh-nav .btn{padding:9px 18px;font-size:14px}
 
