@@ -388,17 +388,17 @@ export async function GET(request: Request) {
 
     // Is it their hour? An event with a moment of its own keeps it; everything
     // else waits for the hour they chose.
-    const notif = candidates.find((c) => (c.atHour ?? prefs.preferred_hour) === local.hour);
-    if (!notif) { skipped++; continue; }
-
     // Quiet hours, unless the event has its own moment — a solar return
     // announced nine hours late is worse than one that arrives at 3am.
-    if (prefs.quiet_hours && isQuietHour(local.hour) && notif.atHour === undefined) { skipped++; continue; }
-
-    const overBudget = notif.category === "daily_content"
-      ? dailyReadingBlocked(log, now)
-      : exceedsCaps(log, now);
-    if (overBudget) { skipped++; continue; }
+    // Then the first one still within budget, in priority order. It used to
+    // try only the first: on a full-moon evening over the weekly cap, the
+    // daily reading they asked for was skipped too, and nothing arrived.
+    const notif = candidates.find((c) =>
+      (c.atHour ?? prefs.preferred_hour) === local.hour
+      && !(prefs.quiet_hours && isQuietHour(local.hour) && c.atHour === undefined)
+      && !(c.category === "daily_content" ? dailyReadingBlocked(log, now) : exceedsCaps(log, now)),
+    );
+    if (!notif) { skipped++; continue; }
 
     const payload = JSON.stringify({
       title: notif.title, body: notif.body, url: "/home", tag: notif.category,

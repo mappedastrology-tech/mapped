@@ -323,12 +323,34 @@ function countSince(log: SentNotification[], now: Date, ms: number): number {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+
+/**
+ * "Already sent today" looks back 20 hours, not 24.
+ *
+ * The sender runs at the top of every hour and a send lands a few seconds
+ * after it, so yesterday's 7 PM push was always 23 hours 59 minutes old when
+ * today's 7 PM run asked. A 24-hour window therefore blocked every second
+ * day: the daily reading arrived Monday, not Tuesday, Wednesday, not
+ * Thursday. 20 hours still keeps two pushes off the same evening.
+ */
+const SAME_DAY = 20 * HOUR;
+
+/**
+ * Only interruptions count toward the weekly and monthly caps. The daily
+ * reading is something the person asked for, and it used to count: after ten
+ * of them in a month every full moon, retrograde and transit alert was over
+ * budget and never sent.
+ */
+function interruptions(log: SentNotification[]): SentNotification[] {
+  return log.filter((e) => e.category !== "daily_content");
+}
 
 /** Would sending now exceed the budget? The daily reading has its own rules. */
 export function exceedsCaps(log: SentNotification[], now: Date = new Date()): boolean {
-  if (countSince(log, now, DAY) >= CAP_PER_DAY) return true;
-  if (countSince(log, now, 7 * DAY) >= CAP_PER_WEEK) return true;
-  if (countSince(log, now, 30 * DAY) >= CAP_PER_MONTH) return true;
+  if (countSince(log, now, SAME_DAY) >= CAP_PER_DAY) return true;
+  if (countSince(interruptions(log), now, 7 * DAY) >= CAP_PER_WEEK) return true;
+  if (countSince(interruptions(log), now, 30 * DAY) >= CAP_PER_MONTH) return true;
   return false;
 }
 
@@ -339,7 +361,7 @@ export function exceedsCaps(log: SentNotification[], now: Date = new Date()): bo
  * It still cannot double up with another push on the same day.
  */
 export function dailyReadingBlocked(log: SentNotification[], now: Date = new Date()): boolean {
-  return countSince(log, now, DAY) >= CAP_PER_DAY;
+  return countSince(log, now, SAME_DAY) >= CAP_PER_DAY;
 }
 
 /**
