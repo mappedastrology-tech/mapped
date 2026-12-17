@@ -6,7 +6,7 @@
  * One look at who they are across the three systems the app reads:
  * their big three in astrology, their Life Path and Birthday numbers in
  * numerology, and their type, strategy, authority and profile in Human
- * Design. A button at the top goes on to how the two of you fit.
+ * Design. The page's tabs lead on to the rest.
  *
  * Numerology here uses the birth date only. Name numbers need a full birth
  * name, and connections are usually saved under a first name, so they are
@@ -29,8 +29,6 @@ export default function PersonOverview({
   longitude,
   timezone,
   bigThree,
-  fitLabel,
-  onOpenFit,
   onEdit,
 }: {
   name: string;
@@ -41,9 +39,6 @@ export default function PersonOverview({
   longitude: number | null;
   timezone: string | null;
   bigThree: { sun: string; moon: string; rising: string } | null;
-  /** "How you two fit" or, for a partner, "Your compatibility". */
-  fitLabel: string;
-  onOpenFit: () => void;
   onEdit: () => void;
 }) {
   const first = name.split(" ")[0] || name;
@@ -63,7 +58,7 @@ export default function PersonOverview({
   const bday = numbers ? getArchetype(numbers.birthday.value) : null;
 
   const section = (title: string, body: ReactNode) => (
-    <section className="rounded-2xl bg-card/45 border border-foreground/15 p-4 mb-3">
+    <section className="rounded-2xl bg-card/70 border border-brass/20 p-4 mb-3">
       <h3 className="text-[11px] uppercase tracking-widest text-brass font-semibold mb-3">{title}</h3>
       {body}
     </section>
@@ -88,17 +83,6 @@ export default function PersonOverview({
 
   return (
     <div>
-      <button
-        onClick={onOpenFit}
-        className="w-full flex items-center justify-between rounded-2xl px-4 py-3.5 mb-4 bg-terracotta/15 border border-terracotta/25 text-left active:scale-[0.99] transition-all"
-      >
-        <span>
-          <span className="block text-foreground font-semibold text-[15px]">{fitLabel}</span>
-          <span className="block text-muted text-xs mt-0.5">Where you and {first} click, and where you clash</span>
-        </span>
-        <span aria-hidden="true" className="text-terracotta text-xl">›</span>
-      </button>
-
       {section("Astrology", bigThree ? (
         <div>
           {fact("Sun", SIGN_FULL[bigThree.sun] ?? bigThree.sun, "Who they are at the core")}

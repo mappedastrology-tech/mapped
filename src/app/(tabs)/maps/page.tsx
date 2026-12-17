@@ -4595,7 +4595,7 @@ export default function MapsTab() {
 
     return (
       <DetailErrorBoundary onReset={() => { setSelectedId(null); setPersonTab("overview"); }}>
-      <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
+      <main className="person-night flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto lg:my-4 lg:rounded-3xl">
         <button
           onClick={() => { setSelectedId(null); setOpenAspect(null); setPersonTab("overview"); setOpenPlacement(null); setShowDetailedAspects(false); }}
           className="flex items-center gap-2 text-muted text-sm mb-4 active:text-secondary"
@@ -4652,12 +4652,12 @@ export default function MapsTab() {
         </div>
 
         {/* ═══ Tab Bar (6 tabs) ═══ */}
-        <div className="flex rounded-xl bg-card/45 border border-foreground/15 p-1 mb-6">
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-card/60 border border-brass/20 p-1 mb-6">
             <button
               onClick={() => { setPersonTab("overview"); setOpenAspect(null); setOpenPlacement(null); setShowDetailedAspects(false); }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "overview"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
@@ -4665,9 +4665,9 @@ export default function MapsTab() {
             </button>
             <button
               onClick={() => { setPersonTab("synastry"); setOpenPlacement(null); setShowDetailedAspects(false); }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "synastry"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
@@ -4675,9 +4675,9 @@ export default function MapsTab() {
             </button>
             <button
               onClick={() => { setPersonTab("chart"); setOpenAspect(null); setShowDetailedAspects(false); }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "chart"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
@@ -4692,13 +4692,13 @@ export default function MapsTab() {
                   fetchComposite(selected);
                 }
               }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "composite"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
-              Comp.
+              Composite
             </button>
             <button
               onClick={() => {
@@ -4709,9 +4709,9 @@ export default function MapsTab() {
                   fetchTransits(selected);
                 }
               }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "transits"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
@@ -4726,9 +4726,9 @@ export default function MapsTab() {
                   fetchSolarReturn(selected);
                 }
               }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "solar"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
@@ -4747,8 +4747,6 @@ export default function MapsTab() {
             longitude={selected.longitude}
             timezone={selected.timezone}
             bigThree={bt}
-            fitLabel={isPartner ? "Your compatibility" : "How you two fit"}
-            onOpenFit={() => { setPersonTab("synastry"); setOpenPlacement(null); setShowDetailedAspects(false); }}
             onEdit={() => openEditForm(selected)}
           />
         )}
