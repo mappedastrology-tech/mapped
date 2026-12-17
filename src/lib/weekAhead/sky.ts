@@ -198,3 +198,32 @@ export function centralWhen(iso: string): { day: string; date: number; time: str
     time: `${get("hour")}:${get("minute")} ${get("dayPeriod")}`,
   };
 }
+
+/**
+ * The signs that feel an event most, as astrologers usually read it: the
+ * sign it happens in plus the three that share its mode (cardinal, fixed or
+ * mutable), because those sit on the same cross of the chart and are hit by
+ * the conjunction, the opposition or a square. For an aspect, both planets'
+ * signs count. Read for your Rising first, then your Sun.
+ *
+ * Computed, never written by the model, so "who is affected" can't drift
+ * from the sky.
+ */
+const MODES: Record<string, string[]> = {
+  cardinal: ["Aries", "Cancer", "Libra", "Capricorn"],
+  fixed: ["Taurus", "Leo", "Scorpio", "Aquarius"],
+  mutable: ["Gemini", "Virgo", "Sagittarius", "Pisces"],
+};
+const modeOf = (sign: string) => Object.keys(MODES).find((m) => MODES[m].includes(sign));
+
+export function whoFeelsIt(e: Pick<SkyEvent, "kind" | "signs" | "detail">): string[] {
+  const out = new Set<string>();
+  for (const s of e.signs) {
+    const m = modeOf(s);
+    if (!m) continue;
+    // A trine or sextile joins signs of different modes; only the two signs themselves are named.
+    if (e.kind === "aspect" && (e.detail === "trine" || e.detail === "sextile")) out.add(s);
+    else for (const x of MODES[m]) out.add(x);
+  }
+  return SIGNS.filter((s) => out.has(s));
+}

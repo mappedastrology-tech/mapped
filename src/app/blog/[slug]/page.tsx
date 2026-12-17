@@ -95,6 +95,13 @@ export default async function BlogPost({ params }: Params) {
                   <h2 className="text-[24px] leading-[1.1] text-foreground" style={{ fontFamily: "var(--font-display)" }}>{s.heading}</h2>
                   <p className="mt-1 text-[12.5px] font-semibold" style={{ color: "var(--brass)" }}>{w.time} Central · {s.plainName}</p>
                   <p className="mt-2 text-[16px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{s.body}</p>
+                  {(s.whoSigns?.length || s.who) ? (
+                    <div className="mt-3 rounded-xl px-4 py-3" style={{ background: "var(--background-card)" }}>
+                      <p className="text-[11px] uppercase tracking-[0.16em]" style={{ color: "var(--brass)", fontFamily: "var(--font-editorial)" }}>Who feels it most</p>
+                      {s.whoSigns?.length ? <p className="mt-1 text-[15px] font-semibold text-foreground">{s.whoSigns.join(", ")}</p> : null}
+                      {s.who ? <p className="mt-1 text-[15px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{s.who}</p> : null}
+                    </div>
+                  ) : null}
                 </div>
               </section>
             );

@@ -13,12 +13,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export interface BlogPost {
   id: string;
   slug: string;
-  kind: "week-ahead" | "explainer" | "article";
+  kind: "week-ahead" | "explainer" | "article" | "holiday" | "lesson";
   week_start: string | null;
   title: string;
   dek: string;
   intro: string;
-  sections: { at: string; heading: string; plainName: string; body: string }[];
+  sections: { at: string; heading: string; plainName: string; body: string; who?: string; whoSigns?: string[] }[];
   signs: Record<string, string>;
   dates_to_know: string[];
   events: { kind: string; at: string; label: string; weight: string }[];

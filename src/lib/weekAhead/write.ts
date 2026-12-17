@@ -15,7 +15,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createMessageResilient } from "@/lib/aiModel";
 import { SIGNS } from "@/lib/astro/skyCalendar";
-import { centralWhen, weekLabel, type SkyEvent } from "@/lib/weekAhead/sky";
+import { centralWhen, weekLabel, whoFeelsIt, type SkyEvent } from "@/lib/weekAhead/sky";
 
 export type SignName = (typeof SIGNS)[number];
 
@@ -28,6 +28,10 @@ export interface WeekSection {
   plainName: string;
   /** 3 to 5 sentences. */
   body: string;
+  /** One or two sentences on who feels it most and how. */
+  who?: string;
+  /** The signs that feel it most, computed from the sky (lib/weekAhead/sky whoFeelsIt). */
+  whoSigns?: string[];
 }
 
 export interface WeekAheadDraft {
@@ -78,8 +82,9 @@ const SAVE_TOOL: Anthropic.Messages.Tool = {
             heading: { type: "string" },
             plainName: { type: "string", description: "Two to six words for what it feels like, e.g. 'A good day to talk'." },
             body: { type: "string", description: "Three to five sentences." },
+            who: { type: "string", description: "One or two complete sentences on who feels this event most, naming only the signs listed as 'Most felt by' for it, and what it tends to bring up for them in plain words. Tell the reader to check their Rising first, then their Sun." },
           },
-          required: ["at", "heading", "plainName", "body"],
+          required: ["at", "heading", "plainName", "body", "who"],
         },
       },
       signs: {
@@ -102,7 +107,7 @@ function eventLines(events: SkyEvent[]): string {
   return events.map((e) => {
     const w = centralWhen(e.at);
     const signs = e.kind === "aspect" ? ` (${e.bodies[0]} in ${e.signs[0]}, ${e.bodies[1]} in ${e.signs[1]})` : "";
-    return `- ${e.at} | ${w.weekday} ${w.day}, ${w.time} Central | ${e.weight} | ${e.label}${signs}`;
+    return `- ${e.at} | ${w.weekday} ${w.day}, ${w.time} Central | ${e.weight} | ${e.label}${signs} | Most felt by: ${whoFeelsIt(e).join(", ")}`;
   }).join("\n");
 }
 
@@ -130,6 +135,12 @@ export async function writeWeekAhead(monday: Date, events: SkyEvent[]): Promise<
   // Keep only sections that point at a real event, so a section can't invent one.
   const real = new Set(events.map((e) => e.at));
   draft.sections = (draft.sections ?? []).filter((s) => real.has(s.at));
+  // "Who feels it most" signs come from the sky, not from the model.
+  const byAt = new Map(events.map((e) => [e.at, e]));
+  for (const s of draft.sections) {
+    const e = byAt.get(s.at);
+    if (e) s.whoSigns = whoFeelsIt(e);
+  }
   for (const s of SIGNS) if (typeof draft.signs?.[s] !== "string") throw new Error(`Missing the ${s} paragraph`);
   return draft;
 }

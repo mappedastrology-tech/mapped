@@ -10,6 +10,9 @@
  *                                                    admin's own address only
  *      { action: "draft-explainer", term, question?, category? }  a glossary draft
  *      { action: "save-explainer", id, title, answer, dek, explainer_sections, faq, related }
+ *      { action: "draft-holiday", key, year }            a witch's holiday post
+ *      { action: "draft-lesson", topic }                  a chart lesson
+ *      { action: "save-guide", id, title, answer, dek, explainer_sections, faq, related, rituals }
  */
 import { NextResponse } from "next/server";
 import { getAuthedUserId } from "@/lib/apiAuth";
@@ -18,6 +21,7 @@ import { serviceDb } from "@/lib/newsletter/db";
 import { draftNextWeek, type BlogPost } from "@/lib/blog/posts";
 import { draftExplainer, STARTER_TERMS, CATEGORY_NAMES, termSlug, type ExplainerCategory } from "@/lib/blog/explainers";
 import { normalizeSign } from "@/lib/newsletter/personalize";
+import { draftHoliday, draftLesson, upcomingHolidays, holidaySlug, LESSON_TOPICS, lessonSlug } from "@/lib/blog/guides";
 import { weeklyEmail, weeklySubject } from "@/lib/newsletter/email";
 import { missingForSending, newsletterConfig, siteOrigin } from "@/lib/newsletter/config";
 import { sendEmail } from "@/lib/newsletter/send";
@@ -59,8 +63,20 @@ async function handleGET(request: Request) {
     .select("id, slug, term, title, answer, dek, explainer_sections, faq, related, category, status, published_at, updated_at")
     .eq("kind", "explainer").order("term");
   const have = new Set((explainers ?? []).map((e) => e.slug));
+  const { data: guides } = await db.from("blog_posts")
+    .select("id, slug, kind, term, title, answer, dek, explainer_sections, rituals, faq, related, occurs_on, status, published_at, updated_at")
+    .in("kind", ["holiday", "lesson"]).order("updated_at", { ascending: false });
+  const guideSlugs = new Set((guides ?? []).map((g) => g.slug));
   return NextResponse.json({
     admin: true,
+    guides: guides ?? [],
+    // The next holidays, each with whether its post exists yet.
+    holidays: upcomingHolidays(new Date(), 366).slice(0, 8).map((h) => ({
+      key: h.holiday.key, name: h.holiday.name, year: h.year, date: h.date, slug: holidaySlug(h.holiday, h.year),
+      written: guideSlugs.has(holidaySlug(h.holiday, h.year)),
+    })),
+    // Chart lessons not yet drafted, in the order worth writing them.
+    lessonTopics: LESSON_TOPICS.filter((t) => !guideSlugs.has(lessonSlug(t.topic))),
     explainers: explainers ?? [],
     // The beginner questions not yet drafted, in the order worth writing them.
     starters: STARTER_TERMS.filter((t) => !have.has(termSlug(t.term))),
@@ -104,6 +120,35 @@ async function handlePOST(request: Request) {
       const { error } = await db.from("blog_posts").update(update).eq("id", id).eq("kind", "explainer");
       return error ? NextResponse.json({ error: error.message }, { status: 400 }) : NextResponse.json({ ok: true });
     }
+    case "draft-holiday": {
+      const year = Number(body.year);
+      if (!Number.isInteger(year) || year < 2026 || year > 2100) return NextResponse.json({ error: "Bad year" }, { status: 400 });
+      try { return NextResponse.json(await draftHoliday(db, str(body.key, 40), year)); }
+      catch (err) { return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 }); }
+    }
+    case "draft-lesson": {
+      try { return NextResponse.json(await draftLesson(db, str(body.topic, 60))); }
+      catch (err) { return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 }); }
+    }
+    case "save-guide": {
+      const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (typeof body.title === "string") update.title = str(body.title, 160);
+      if (typeof body.answer === "string") update.answer = str(body.answer, 800);
+      if (typeof body.dek === "string") update.dek = str(body.dek, 300);
+      if (Array.isArray(body.explainer_sections)) update.explainer_sections = (body.explainer_sections as Record<string, unknown>[]).slice(0, 8)
+        .map((s) => ({ heading: str(s.heading, 160), body: str(s.body, 2500) })).filter((s) => s.heading || s.body);
+      if (Array.isArray(body.faq)) update.faq = (body.faq as Record<string, unknown>[]).slice(0, 8)
+        .map((f) => ({ q: str(f.q, 200), a: str(f.a, 800) })).filter((f) => f.q && f.a);
+      if (Array.isArray(body.related)) update.related = (body.related as unknown[]).slice(0, 8).map((r) => str(r, 80)).filter(Boolean);
+      if (Array.isArray(body.rituals)) update.rituals = (body.rituals as Record<string, unknown>[]).slice(0, 6).map((r) => ({
+        name: str(r.name, 120), time: str(r.time, 40),
+        needs: Array.isArray(r.needs) ? (r.needs as unknown[]).slice(0, 12).map((n) => str(n, 120)).filter(Boolean) : [],
+        steps: Array.isArray(r.steps) ? (r.steps as unknown[]).slice(0, 12).map((n) => str(n, 600)).filter(Boolean) : [],
+        note: str(r.note, 400) || undefined,
+      })).filter((r) => r.name && r.steps.length);
+      const { error } = await db.from("blog_posts").update(update).eq("id", id).in("kind", ["holiday", "lesson"]);
+      return error ? NextResponse.json({ error: error.message }, { status: 400 }) : NextResponse.json({ ok: true });
+    }
     case "save": {
       const signs: Record<string, string> = {};
       if (body.signs && typeof body.signs === "object") {
@@ -114,6 +159,8 @@ async function handlePOST(request: Request) {
       }
       const sections = Array.isArray(body.sections) ? (body.sections as Record<string, unknown>[]).slice(0, 20).map((s) => ({
         at: str(s.at, 40), heading: str(s.heading, 140), plainName: str(s.plainName, 80), body: str(s.body, 2000),
+        who: str(s.who, 600) || undefined,
+        whoSigns: Array.isArray(s.whoSigns) ? (s.whoSigns as unknown[]).map((x) => normalizeSign(x)).filter((x): x is NonNullable<typeof x> => !!x) : undefined,
       })) : undefined;
       const dates = Array.isArray(body.dates_to_know) ? (body.dates_to_know as unknown[]).slice(0, 8).map((d) => str(d, 200)) : undefined;
       const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
