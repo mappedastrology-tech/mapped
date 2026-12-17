@@ -39,8 +39,8 @@ import ExportButton from "@/components/ExportButton";
 import { WORLD_COUNTRY_PATHS } from "@/lib/worldPaths";
 import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
 import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
-import NightSky from "./NightSky";
 import ConnectionsLanding from "./ConnectionsLanding";
+import StarSky, { useWideScreen } from "./StarSky";
 import { chartCalcParams, chartSystemFromChart, chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { degreeInSign } from "@/lib/astro/degrees";
 
@@ -2485,6 +2485,7 @@ export default function MapsTab() {
   const [showFamilyPanel, setShowFamilyPanel] = useState(false);
   // The pannable star map, opened full screen from the corner of the sky.
   const [showFullSky, setShowFullSky] = useState(false);
+  const wideScreen = useWideScreen();
   const [savedFamily, setSavedFamily] = useState<SavedFamily | null>(null);
 
   // Load any previously-saved family analysis for this user.
@@ -7551,15 +7552,14 @@ export default function MapsTab() {
     }
     setShowAstroMap(true);
   };
-  const skyUserSun = userChart ? SIGN_FULL[userChart.bigThree.sun] : null;
+  const skyUserSunCode = userChart?.bigThree.sun ?? null;
 
   return (
     <main className="w-full">
       {/* ═══ CONNECTIONS — a short sky, then a card per group ═══ */}
       <ConnectionsLanding
         people={skyPeople}
-        userSun={skyUserSun}
-        hasChart={!!userChart}
+        userSunCode={skyUserSunCode}
         onSelectPerson={openPerson}
         onSelectSelf={openSelf}
         onSelectGroup={openGroup}
@@ -7570,16 +7570,17 @@ export default function MapsTab() {
 
       {/* ═══ FULL SKY — the pannable, pinch-to-zoom constellation ═══ */}
       {showFullSky && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Your full sky" style={{ background: "#0E1220" }}>
-          <NightSky
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Your full sky" style={{ background: "#05070d" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/night-sky.webp" alt="" aria-hidden="true" width={1023} height={1537} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.9 }} />
+          <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 40%, rgba(5,5,15,.15), rgba(5,5,15,.55))" }} />
+          <StarSky
+            mode={wideScreen ? "mine" : "zodiac"}
+            variant="full"
             people={skyPeople}
-            userSun={skyUserSun}
-            hasChart={!!userChart}
-            fullScreen
+            userSun={skyUserSunCode}
             onSelectPerson={openPerson}
             onSelectSelf={openSelf}
-            onSelectGroup={openGroup}
-            onAdd={addPerson}
             onOpenPlaces={openPlaces}
           />
           <button
@@ -7590,6 +7591,14 @@ export default function MapsTab() {
           >
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
           </button>
+          <div className="absolute" style={{ left: 70, right: 16, top: "calc(env(safe-area-inset-top, 0px) + 12px)", zIndex: 40, pointerEvents: "none" }}>
+            <h2 style={{ margin: 0, fontFamily: "var(--font-display)", fontWeight: 400, fontSize: 28, lineHeight: 1.05, color: "#f3ead8", textShadow: "0 1px 10px rgba(0,0,0,.8)" }}>
+              Your <i style={{ color: "#e2c785" }}>{wideScreen ? "constellations" : "zodiac sky"}</i>
+            </h2>
+            <p style={{ margin: "3px 0 0", fontFamily: "var(--font-ui)", fontSize: 13, color: "#cdbfa6", textShadow: "0 1px 8px rgba(0,0,0,.8)" }}>
+              {wideScreen ? "Your home, family and friends among the real stars." : "Everyone sits in the constellation of their sun sign."}
+            </p>
+          </div>
         </div>
       )}
 

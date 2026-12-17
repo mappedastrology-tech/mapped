@@ -23,6 +23,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SkyPerson } from "./NightSky";
+import StarSky, { useWideScreen } from "./StarSky";
 
 /**
  * Group colours. Lighter than the NightSky originals so names and borders
@@ -42,71 +43,24 @@ const ADD_OPTIONS: { cat: string; label: string; hint: string }[] = [
   { cat: "friend", label: "Friend", hint: "Anyone else" },
 ];
 
-/** More stars than this and the sky drops the names under them; the cards below always have them. */
-const SKY_NAMES_UP_TO = 12;
-
 export interface LandingPerson extends SkyPerson {
   /** Who they are to you, as picked when they were added: "Father", "Brother", "Friend". */
   relation: string;
 }
 
-type Pt = { x: number; y: number };
-type SkyStar = { id: string; name: string; color: string; group: string; at: Pt };
-
-/**
- * Lay the constellation out in percentages of the sky box, so it fits a phone
- * band and a laptop band alike without zooming. You in the middle, your home
- * above, family to the left, friends to the right, your places below.
- */
-function skyLayout(people: LandingPerson[]): { stars: SkyStar[]; firstOf: Record<string, Pt> } {
-  const groups: Record<string, LandingPerson[]> = { circle: [], origin: [], friend: [] };
-  people.forEach((p) => (groups[p.group] || groups.friend).push(p));
-  const stars: SkyStar[] = [];
-  const firstOf: Record<string, Pt> = {};
-
-  // Your home: a short row across the top.
-  const home = groups.circle;
-  home.forEach((p, i) => {
-    const span = Math.min(30, (home.length - 1) * 12);
-    const x = home.length === 1 ? 50 : 50 - span / 2 + (span * i) / (home.length - 1);
-    stars.push({ id: p.id, name: p.name, color: GROUP_META.circle.color, group: "circle", at: { x, y: 10 } });
-  });
-  if (home.length) firstOf.circle = stars[0].at;
-
-  // Family left, friends right. Each side is one chain that steps outward from
-  // You and zigzags between rows, so the threads never cross and neighbouring
-  // names sit on different rows instead of on top of each other.
-  const side = (g: "origin" | "friend", near: number, far: number) => {
-    const arr = groups[g];
-    if (!arr.length) return;
-    const rowsY = arr.length > 8 ? [26, 50, 74] : [32, 68];
-    arr.forEach((p, i) => {
-      const t = arr.length === 1 ? 0 : i / (arr.length - 1);
-      const x = near + (far - near) * t;
-      const y = rowsY[i % rowsY.length];
-      stars.push({ id: p.id, name: p.name, color: GROUP_META[g].color, group: g, at: { x, y } });
-    });
-    firstOf[g] = stars[stars.length - arr.length].at;
-  };
-  side("origin", 37, 9);
-  side("friend", 63, 91);
-  return { stars, firstOf };
-}
-
 export default function ConnectionsLanding({
   people,
-  userSun,
-  hasChart,
   onSelectPerson,
   onSelectSelf,
   onSelectGroup,
   onAdd,
   onOpenPlaces,
   onOpenSky,
+  userSunCode,
 }: {
   people: LandingPerson[];
-  userSun: string | null;
-  hasChart: boolean;
+  /** The user's sun as the app's short code ("Sco"), for placing You in the zodiac sky. */
+  userSunCode: string | null;
   onSelectPerson: (id: string) => void;
   onSelectSelf: () => void;
   onSelectGroup: (group: string) => void;
@@ -114,6 +68,8 @@ export default function ConnectionsLanding({
   onOpenPlaces: () => void;
   onOpenSky: () => void;
 }) {
+  // Laptop-wide screens get "your own constellations", phones the zodiac sky.
+  const wide = useWideScreen();
   const [addOpen, setAddOpen] = useState(false);
   const addRef = useRef<HTMLDivElement>(null);
 
@@ -125,10 +81,6 @@ export default function ConnectionsLanding({
     return () => window.removeEventListener("pointerdown", off);
   }, [addOpen]);
 
-  const { stars, firstOf } = skyLayout(people);
-  const showNames = stars.length <= SKY_NAMES_UP_TO;
-  const YOU: Pt = { x: 50, y: 44 };
-  const PLACES: Pt = { x: 50, y: 82 };
   const byGroup = (g: string) => people.filter((p) => p.group === g);
   const home = byGroup("circle");
   const homeLabel = home.length && home.every((p) => p.relation.toLowerCase() === "partner") ? "Partner" : "Your home";
@@ -186,23 +138,6 @@ export default function ConnectionsLanding({
     ? card("friend", `Friends · ${friendCount}`, GROUP_META.friend.color, byGroup("friend").map((p, i) => row(p, GROUP_META.friend.color, () => onSelectPerson(p.id), i === 0)))
     : null;
 
-  const skyStar = (s: { at: Pt; color: string; label: string; size: number; onClick: () => void; inner: ReactNode; aria: string }, key: string) => (
-    <button
-      key={key}
-      onClick={s.onClick}
-      aria-label={s.aria}
-      style={{ position: "absolute", left: `${s.at.x}%`, top: `${s.at.y}%`, transform: "translate(-50%,-50%)", display: "flex", flexDirection: "column", alignItems: "center", background: "none", border: "none", padding: 4, cursor: "pointer", color: "inherit" }}
-    >
-      <span style={{ position: "relative", width: s.size, height: s.size, display: "grid", placeItems: "center" }}>
-        <span aria-hidden="true" style={{ position: "absolute", inset: -8, borderRadius: 999, background: `radial-gradient(circle, ${s.color}88, transparent 70%)` }} />
-        <span style={{ position: "relative", width: "100%", height: "100%", borderRadius: 999, display: "grid", placeItems: "center", background: "rgba(14,18,32,.72)", border: `1.5px solid ${s.color}`, color: s.color, fontFamily: "var(--font-ui)", fontWeight: 600, fontSize: Math.round(s.size * 0.4) }}>{s.inner}</span>
-      </span>
-      {s.label && (
-        <span style={{ marginTop: 5, fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 600, color: "#f4ecda", whiteSpace: "nowrap", textShadow: "0 1px 8px rgba(0,0,0,.95), 0 0 2px rgba(0,0,0,.9)" }}>{s.label}</span>
-      )}
-    </button>
-  );
-
   return (
     <div className="w-full">
       {/* ── Sky ── */}
@@ -219,23 +154,17 @@ export default function ConnectionsLanding({
           <p className="hidden lg:block" style={{ margin: "6px 0 0", fontFamily: "var(--font-ui)", fontSize: 15, color: "#c9bda5" }}>Click a star or a name to see how you two fit.</p>
         </div>
 
-        {/* Constellation: You, threads to the first star of each group, and the groups as chains. */}
-        <div className="absolute left-0 right-0 top-[44px] bottom-[6px] lg:left-[36%] lg:right-[12%] lg:top-[10px]" style={{ zIndex: 1 }}>
-          <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-            {Object.entries(firstOf).map(([g, p]) => (
-              <line key={`t-${g}`} x1={YOU.x} y1={YOU.y} x2={p.x} y2={p.y} stroke={GROUP_META[g].color} strokeOpacity=".5" strokeWidth="1" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
-            ))}
-            <line x1={YOU.x} y1={YOU.y} x2={PLACES.x} y2={PLACES.y} stroke={PLACES_COLOR} strokeOpacity=".35" strokeWidth="1" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
-            {stars.map((s, i) => {
-              const next = stars[i + 1];
-              if (!next || next.group !== s.group) return null;
-              return <line key={`c-${s.id}`} x1={s.at.x} y1={s.at.y} x2={next.at.x} y2={next.at.y} stroke={s.color} strokeOpacity=".4" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
-            })}
-          </svg>
-          {skyStar({ at: YOU, color: "#e2c785", label: "You", size: 36, onClick: onSelectSelf, inner: <span aria-hidden="true">{"☉\uFE0E"}</span>, aria: hasChart && userSun ? `You, ${userSun} sun` : "You" }, "you")}
-          {stars.map((s) => skyStar({ at: s.at, color: s.color, label: showNames ? s.name.split(" ")[0] : "", size: 26, onClick: () => onSelectPerson(s.id), inner: s.name.charAt(0).toUpperCase(), aria: s.name }, s.id))}
-          {skyStar({ at: PLACES, color: PLACES_COLOR, label: "Places", size: 26, onClick: onOpenPlaces, aria: "Your places map",
-            inner: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z" /></svg> }, "places")}
+        {/* The sky itself: drag to browse it, tap a star to open that person. */}
+        <div className="absolute inset-0" style={{ zIndex: 1 }}>
+          <StarSky
+            mode={wide ? "mine" : "zodiac"}
+            variant="band"
+            people={people}
+            userSun={userSunCode}
+            onSelectPerson={onSelectPerson}
+            onSelectSelf={onSelectSelf}
+            onOpenPlaces={onOpenPlaces}
+          />
         </div>
 
         {/* Open the full, pannable sky */}
