@@ -247,6 +247,22 @@ export default function OnboardingPage() {
     setStep(STEP.birth);
   }, [isDesktop, step, awaitingConfirm]);
 
+  /**
+   * Nothing is drawn until this browser has said where the person is.
+   *
+   * The server, and the first frame in the browser, can only draw screen 0
+   * (the phone's "Hi. We're Mapped" welcome) in the phone layout: the saved
+   * step lives in localStorage and the laptop check needs the window. So
+   * refreshing the birthday screen on a laptop flashed the phone welcome
+   * before jumping back (Taylor, Dec 17 2026). `restored` turns true in the
+   * render after the restore above and useIsDesktop have both run, and on a
+   * laptop the welcome screen is never drawn at all, since it is skipped.
+   * Declared after the restore on purpose, so it runs after it.
+   */
+  const [restored, setRestored] = useState(false);
+  useEffect(() => { setRestored(true); }, []);
+  const holdFirstPaint = !restored || (isDesktop && step === STEP.welcome && !awaitingConfirm);
+
   /* ── Persist step changes ── */
   useEffect(() => {
     // Hold off until the restored step has actually rendered; writing before
@@ -860,6 +876,17 @@ export default function OnboardingPage() {
     house: string;
     summary: string;
   }>;
+
+  if (holdFirstPaint) {
+    return (
+      <main
+        data-theme="light"
+        aria-busy="true"
+        className="fixed inset-0"
+        style={{ background: `radial-gradient(ellipse at top, ${PAPER} 0%, ${PAPER_DEEP} 100%)` }}
+      />
+    );
+  }
 
   return (
     <main
