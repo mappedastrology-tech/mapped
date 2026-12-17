@@ -99,7 +99,7 @@ export default function StarSky({
     let project: (ra: number, dec: number) => [number, number] = () => [0, 0];
     let nodes: Node[] = [];
     let groupLabels: { text: string; x: number; y: number; color: string; align?: CanvasTextAlign }[] = [];
-    let threads: { from: Node; to: Node; color: string }[] = [];
+    let threads: { from: Node; to: Node; color: string; bend?: number }[] = [];
     let chains: { ids: Node[]; color: string; loop: boolean }[] = [];
     let shown: Shown[] = [];
     const t0 = performance.now();
@@ -154,6 +154,7 @@ export default function StarSky({
             threads.push({ from: you, to: n, color: COL.circle });
           });
           let top = cy + 110;
+          let widest = -1;
           const stack = (arr: LandingPerson[], label: string, color: string) => {
             if (!arr.length) return;
             const n = arr.length;
@@ -165,8 +166,10 @@ export default function StarSky({
             });
             nodes.push(...made);
             if (n > 1) chains.push({ ids: made, color, loop: n > 2 });
-            threads.push({ from: you, to: made[0], color });
+            // A group further down gets its own line that curves round the groups above it, so it reads as joined to you.
+            threads.push({ from: you, to: made[0], color, bend: widest < 0 ? undefined : Math.max(120, widest + 80) });
             groupLabels.push({ text: label, x: cx - Math.max(rx, 70) - 4, y: gy - ry + 4, color, align: "left" });
+            widest = Math.max(widest, rx);
             top = gy + ry + 95;
           };
           stack(groups.origin, "Family", COL.origin);
@@ -330,10 +333,17 @@ export default function StarSky({
       const line = (a: Node, b: Node) => { const [x1, y1] = toScreen(a.x, a.y); const [x2, y2] = toScreen(b.x, b.y); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); };
       ctx.lineWidth = 1.4;
       for (const th of threads) {
-        ctx.setLineDash([4, 5]); ctx.globalAlpha = 0.55; ctx.strokeStyle = th.color;
-        ctx.beginPath(); line(th.from, th.to); ctx.stroke();
+        ctx.setLineDash([4, 5]); ctx.globalAlpha = th.bend ? 0.85 : 0.55; ctx.strokeStyle = th.color; ctx.lineWidth = th.bend ? 1.8 : 1.4;
+        ctx.beginPath();
+        if (th.bend) {
+          const [x1, y1] = toScreen(th.from.x, th.from.y), [x2, y2] = toScreen(th.to.x, th.to.y);
+          const b = th.bend * view.s;
+          ctx.moveTo(x1, y1);
+          ctx.bezierCurveTo(x1 + b, y1 + 50 * view.s, x2 + b * 1.15, y2 - 80 * view.s, x2, y2);
+        } else line(th.from, th.to);
+        ctx.stroke();
       }
-      ctx.setLineDash([]);
+      ctx.setLineDash([]); ctx.lineWidth = 1.4;
       for (const ch of chains) {
         ctx.globalAlpha = 0.55; ctx.strokeStyle = ch.color; ctx.beginPath();
         for (let i = 0; i < ch.ids.length - 1; i++) line(ch.ids[i], ch.ids[i + 1]);
