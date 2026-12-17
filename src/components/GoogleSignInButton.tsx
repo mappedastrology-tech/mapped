@@ -22,6 +22,7 @@
  * origin used for testing.
  *
  * WHERE THE OLD FLOW STILL RUNS
+ * - On any origin not in GIS_ORIGINS below (localhost, CI, other previews).
  * - Inside the native app (Capacitor): Google's button can't run in the
  *   webview, so the app keeps the in-app browser flow in lib/socialSignIn.
  * - If Google's script doesn't load (blocked, offline) within a few seconds,
@@ -42,6 +43,29 @@ const GOOGLE_CLIENT_ID =
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const GIS_DISABLED = process.env.NEXT_PUBLIC_GOOGLE_GIS === "off";
+
+/**
+ * Origins listed on the Google OAuth client. Anywhere else (localhost, CI,
+ * other deploy previews) Google's button refuses and logs an origin error, so
+ * those keep the old flow. Add more with NEXT_PUBLIC_GOOGLE_GIS_ORIGINS
+ * (comma-separated), or open a page once with ?gis=1 to try Google's button on
+ * an origin that has just been added to the client.
+ */
+const GIS_ORIGINS = [
+  "https://mappedastrology.com",
+  "https://www.mappedastrology.com",
+  ...(process.env.NEXT_PUBLIC_GOOGLE_GIS_ORIGINS || "").split(",").map((o) => o.trim()).filter(Boolean),
+];
+
+function gisAllowedHere(): boolean {
+  try {
+    const flag = new URLSearchParams(window.location.search).get("gis");
+    if (flag === "1") sessionStorage.setItem("mapped:gis", "1");
+    if (flag === "0") sessionStorage.removeItem("mapped:gis");
+    if (sessionStorage.getItem("mapped:gis") === "1") return true;
+  } catch { /* storage blocked: fall through to the list */ }
+  return GIS_ORIGINS.includes(window.location.origin);
+}
 
 interface GoogleCredentialResponse { credential?: string }
 interface GoogleId {
@@ -100,7 +124,7 @@ export default function GoogleSignInButton({ onBeforeSignIn, onError, fallbackCl
   callbacks.current = { onBeforeSignIn, onError };
 
   useEffect(() => {
-    if (GIS_DISABLED || isNativeApp()) { setMode("fallback"); return; }
+    if (GIS_DISABLED || isNativeApp() || !gisAllowedHere()) { setMode("fallback"); return; }
     let cancelled = false;
 
     (async () => {
