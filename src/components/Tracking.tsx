@@ -44,7 +44,8 @@ function loadGtag(w: W, ads: boolean) {
   });
   const said = storedConsent();
   if (said) w.gtag("consent", "update", { analytics_storage: said });
-  if (IDS.ga4) w.gtag("config", IDS.ga4, { allow_google_signals: ads, allow_ad_personalization_signals: ads });
+  // Analytics only: Taylor isn't running ads, so Google's ad features stay off (Dec 17).
+  if (IDS.ga4) w.gtag("config", IDS.ga4, { allow_google_signals: false, allow_ad_personalization_signals: false });
   if (ads && IDS.googleAds) w.gtag("config", IDS.googleAds);
   addScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(IDS.ga4 || IDS.googleAds)}`);
 }
