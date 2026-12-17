@@ -13,6 +13,7 @@ import {
   getTodaySky,
   getGoodForToday,
   getHoldOffToday,
+  vocStillAhead,
   getActivityDetail,
   getCategoryDefinitions,
   readCategoryForDay,
@@ -860,6 +861,8 @@ export default function AlmanacPageContent() {
 
   // ── Data ──────────────────────────────────────────────────────────────────
   const sky = useMemo(() => getTodaySky(today, coords), [today, coords]);
+  // Only while the quiet stretch is still running or still ahead today.
+  const liveVoc = useMemo(() => vocStillAhead(sky.voidOfCourseMoon, new Date()), [sky]);
   const goodFor = useMemo(() => getGoodForToday(today), [today]);
   const holdOff = useMemo(() => getHoldOffToday(today), [today]);
   const celestial = useMemo(() => getCelestialData(today, coords.lat, coords.lng), [today, coords]);
@@ -929,9 +932,9 @@ export default function AlmanacPageContent() {
     return () => { cancelled = true; };
   }, [userId]);
   const plantingCal = useMemo(() => {
-    const vocEnd = sky.voidOfCourseMoon?.end;
+    const vocEnd = liveVoc?.end;
     return getPlantingCalendar(today, sky.moonSign, sky.moonPhase.phase, vocEnd, gardenZone, isSouthernHemisphere);
-  }, [today, sky, gardenZone, isSouthernHemisphere]);
+  }, [today, sky, liveVoc, gardenZone, isSouthernHemisphere]);
   const weekData = useMemo(() => getWeekData(today), [today]);
   const sabianSymbol = useMemo(() => getSabianSymbolForDate(today), [today]);
   const onThisDay = useMemo(() => getOnThisDay(today), [today]);
@@ -1031,7 +1034,7 @@ export default function AlmanacPageContent() {
 
   // ── Formatted values ──────────────────────────────────────────────────────
   // "New Moon in Scorpio", not "New Moon Moon in Scorpio" (the full and new labels already end in Moon).
-  const skyLine = `${/Moon$/.test(sky.moonPhase.label) ? sky.moonPhase.label : `${sky.moonPhase.label} Moon`} in ${sky.moonSign} · ${Math.round(sky.moonPhase.illumination)}% · Sun in ${sky.sunSign}${sky.voidOfCourseMoon ? " · quiet Moon" : ""}`;
+  const skyLine = `${/Moon$/.test(sky.moonPhase.label) ? sky.moonPhase.label : `${sky.moonPhase.label} Moon`} in ${sky.moonSign} · ${Math.round(sky.moonPhase.illumination)}% · Sun in ${sky.sunSign}${liveVoc ? " · quiet Moon" : ""}`;
   const dayOfWeek = today.toLocaleDateString("en-US", { weekday: "long" }).toUpperCase();
   const dateLabel = today.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const moonPhaseLabel = sky.moonPhase.label;
@@ -1861,7 +1864,7 @@ export default function AlmanacPageContent() {
         </div>
 
         {/* ━━━ V/C NOTE ━━━ */}
-        {sky.voidOfCourseMoon && (
+        {liveVoc && (
           <div
             className="flex items-center gap-[9px] px-[14px] py-[9px]"
             style={{
@@ -1877,7 +1880,7 @@ export default function AlmanacPageContent() {
               Quiet Moon
             </span>
             <span className="text-[11.5px]" style={{ lineHeight: 1.4, color: "var(--foreground-muted)" }}>
-              {sky.voidOfCourseMoon.summary.replace(/^Moon void of course/, "The Moon goes quiet")}. It&rsquo;s a quiet stretch before the Moon moves into {sky.voidOfCourseMoon.nextSign}: good for routine, and better to save fresh starts until after.
+              {liveVoc.summary.replace(/^Moon void of course/, "The Moon goes quiet")}. It&rsquo;s a quiet stretch before the Moon moves into {liveVoc.nextSign}: good for routine, and better to save fresh starts until after.
               <InfoTip text="Void-of-Course Moon: from the Moon's last exact major aspect (conjunction, sextile, square, trine or opposition to any planet, Sun through Pluto) until it enters the next sign. Tradition treats it as a pause, associated with routine more than fresh starts." />
             </span>
           </div>
