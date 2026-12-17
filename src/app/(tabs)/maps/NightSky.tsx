@@ -18,8 +18,6 @@ export interface SkyPerson {
   name: string;
   group: string; // "circle" | "origin" | "friend"
   sun: string | null;
-  /** Who they are to you ("Father", "Brother"), shown under the name so same-named people differ. */
-  relation?: string;
 }
 
 const GROUP_META: Record<string, { label: string; color: string; angle: number }> = {
@@ -130,7 +128,6 @@ export default function NightSky({
   onSelectGroup,
   onAdd,
   onOpenPlaces,
-  fullScreen = false,
 }: {
   people: SkyPerson[];
   userSun: string | null;
@@ -140,8 +137,6 @@ export default function NightSky({
   onSelectGroup: (group: string) => void;
   onAdd: (category: string) => void;
   onOpenPlaces: () => void;
-  /** Opened over the whole screen from the Connections page, rather than sitting under the top bar. */
-  fullScreen?: boolean;
 }) {
   const skyRef = useRef<HTMLDivElement>(null);
   const midRef = useRef<HTMLDivElement>(null);
@@ -347,7 +342,7 @@ export default function NightSky({
   return (
     <div
       style={{
-        position: "relative", width: "100%", height: fullScreen ? "100dvh" : "calc(100dvh - 131px)", minHeight: 440,
+        position: "relative", width: "100%", height: "calc(100dvh - 131px)", minHeight: 440,
         overflow: "hidden", color: "#e8dfc4", background: "#0E1220", touchAction: "none",
       }}
     >
@@ -361,7 +356,7 @@ export default function NightSky({
       <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,5,15,0.25) 0%, rgba(5,5,15,0.45) 55%, rgba(5,5,15,0.72) 100%)" }} />
 
       {/* Header overlay */}
-      <div style={{ position: "absolute", top: fullScreen ? "calc(env(safe-area-inset-top, 0px) + 18px)" : 18, left: 0, right: 0, zIndex: 30, textAlign: "center", pointerEvents: "none" }}>
+      <div style={{ position: "absolute", top: 18, left: 0, right: 0, zIndex: 30, textAlign: "center", pointerEvents: "none" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, marginBottom: 5 }}>
           <span style={{ width: 18, height: 1, background: "rgba(201,169,97,.5)" }} />
           <span style={{ fontFamily: "var(--font-ui)", fontSize: 9, letterSpacing: ".24em", textTransform: "uppercase", color: "#9a8662", fontWeight: 600 }}>The people in your orbit</span>
@@ -432,8 +427,7 @@ export default function NightSky({
                   {person.name.charAt(0).toUpperCase()}
                 </span>
               </span>
-              <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, fontWeight: 600, color: "#f4ecda", maxWidth: 76, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textShadow: "0 1px 6px rgba(0,0,0,.9)" }}>{person.name.split(" ")[0]}</span>
-              {person.relation && <span style={{ marginTop: -3, fontFamily: "var(--font-ui)", fontSize: 9, color: "#c9bda5", maxWidth: 76, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textShadow: "0 1px 6px rgba(0,0,0,.9)" }}>{person.relation}</span>}
+              <span style={{ fontFamily: "var(--font-ui)", fontSize: 9.5, color: "#e8dfc4", maxWidth: 64, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textShadow: "0 1px 6px rgba(0,0,0,.9)" }}>{person.name.split(" ")[0]}</span>
             </button>
           ))}
 
@@ -516,7 +510,7 @@ export default function NightSky({
       )}
 
       {/* Zoom + recenter — top-right, clear of the clusters */}
-      <div style={{ position: "absolute", right: 14, top: fullScreen ? "calc(env(safe-area-inset-top, 0px) + 74px)" : 74, zIndex: 35, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ position: "absolute", right: 14, top: 74, zIndex: 35, display: "flex", flexDirection: "column", gap: 10 }}>
         <button onClick={() => zoomBy(1.35)} aria-label="Zoom in" style={fabBtn}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="6" x2="12" y2="18" /><line x1="6" y1="12" x2="18" y2="12" /></svg>
         </button>
@@ -529,7 +523,7 @@ export default function NightSky({
       </div>
 
       {/* Add person (with category menu) */}
-      <div style={{ position: "absolute", right: 16, bottom: fullScreen ? "calc(env(safe-area-inset-bottom, 0px) + 84px)" : 84, zIndex: 36 }}>
+      <div style={{ position: "absolute", right: 16, bottom: 84, zIndex: 36 }}>
         {addOpen && (
           <div style={{ position: "absolute", right: 0, bottom: 60, width: 210, borderRadius: 16, background: "rgba(20,26,42,.96)", border: "1px solid rgba(201,169,97,.22)", boxShadow: "0 14px 40px rgba(0,0,0,.5)", overflow: "hidden" }}>
             {ADD_OPTIONS.map((o) => (
@@ -546,7 +540,7 @@ export default function NightSky({
       </div>
 
       {/* Hint pill */}
-      <div style={{ position: "absolute", left: "50%", bottom: fullScreen ? "calc(env(safe-area-inset-bottom, 0px) + 24px)" : 24, transform: "translateX(-50%)", zIndex: 34, display: "flex", alignItems: "center", gap: 7, padding: "7px 14px", borderRadius: 999, background: "rgba(20,26,42,.55)", border: "1px solid rgba(232,223,196,.12)", backdropFilter: "blur(8px)", pointerEvents: "none" }}>
+      <div style={{ position: "absolute", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 34, display: "flex", alignItems: "center", gap: 7, padding: "7px 14px", borderRadius: 999, background: "rgba(20,26,42,.55)", border: "1px solid rgba(232,223,196,.12)", backdropFilter: "blur(8px)", pointerEvents: "none" }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9a8662" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" /></svg>
         <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, color: "#b8a886", letterSpacing: ".02em" }}>Drag to explore · <span className="hidden lg:inline">scroll</span><span className="lg:hidden">pinch</span> to zoom · select a star</span>
       </div>

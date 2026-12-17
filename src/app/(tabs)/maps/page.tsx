@@ -40,7 +40,6 @@ import { WORLD_COUNTRY_PATHS } from "@/lib/worldPaths";
 import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
 import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
 import ConnectionsLanding from "./ConnectionsLanding";
-import StarSky, { useWideScreen } from "./StarSky";
 import { chartCalcParams, chartSystemFromChart, chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { degreeInSign } from "@/lib/astro/degrees";
 
@@ -2483,9 +2482,6 @@ export default function MapsTab() {
   const [familyAnalysis, setFamilyAnalysis] = useState<FamilyAnalysis | null>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [showFamilyPanel, setShowFamilyPanel] = useState(false);
-  // The pannable star map, opened full screen from the corner of the sky.
-  const [showFullSky, setShowFullSky] = useState(false);
-  const wideScreen = useWideScreen();
   const [savedFamily, setSavedFamily] = useState<SavedFamily | null>(null);
 
   // Load any previously-saved family analysis for this user.
@@ -7531,12 +7527,11 @@ export default function MapsTab() {
     relation: RELATIONSHIP_OPTIONS.find((r) => r.value === c.relationship)?.label
       ?? (c.relationship ? c.relationship.charAt(0).toUpperCase() + c.relationship.slice(1) : "Friend"),
   }));
-  const openPerson = (id: string) => { setShowFullSky(false); setSelectedId(id); setShowSelfView(false); };
-  const openSelf = () => { setShowFullSky(false); setShowSelfView(true); setSelectedId(null); setSelfTab("transits"); if (!selfTransitData) fetchSelfTransits(); };
-  const openGroup = (g: string) => { if (g === "origin") { setShowFullSky(false); setShowFamilyPanel(true); } };
-  const addPerson = (category: string) => { setShowFullSky(false); openAddForm(category); };
+  const openPerson = (id: string) => { setSelectedId(id); setShowSelfView(false); };
+  const openSelf = () => { setShowSelfView(true); setSelectedId(null); setSelfTab("transits"); if (!selfTransitData) fetchSelfTransits(); };
+  const openGroup = (g: string) => { if (g === "origin") setShowFamilyPanel(true); };
+  const addPerson = (category: string) => openAddForm(category);
   const openPlaces = () => {
-    setShowFullSky(false);
     if (!shouldRenderTimeFeature("astrocartography")) { setShowBirthTimePlaceholder(true); return; }
     if (gate("astrocartography")) return;
     if (userChart && !userChart.birthDate) {
@@ -7552,55 +7547,20 @@ export default function MapsTab() {
     }
     setShowAstroMap(true);
   };
-  const skyUserSunCode = userChart?.bigThree.sun ?? null;
+  const userSunName = userChart ? SIGN_FULL[userChart.bigThree.sun] ?? null : null;
 
   return (
     <main className="w-full">
-      {/* ═══ CONNECTIONS — a short sky, then a card per group ═══ */}
+      {/* ═══ CONNECTIONS — a family tree, then a card per group ═══ */}
       <ConnectionsLanding
         people={skyPeople}
-        userSunCode={skyUserSunCode}
+        userSun={userSunName}
         onSelectPerson={openPerson}
         onSelectSelf={openSelf}
         onSelectGroup={openGroup}
         onAdd={addPerson}
         onOpenPlaces={openPlaces}
-        onOpenSky={() => setShowFullSky(true)}
       />
-
-      {/* ═══ FULL SKY — the pannable, pinch-to-zoom constellation ═══ */}
-      {showFullSky && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Your full sky" style={{ background: "#05070d" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/night-sky.webp" alt="" aria-hidden="true" width={1023} height={1537} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.9 }} />
-          <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 40%, rgba(5,5,15,.15), rgba(5,5,15,.55))" }} />
-          <StarSky
-            mode={wideScreen ? "mine" : "close"}
-            variant="full"
-            people={skyPeople}
-            userSun={skyUserSunCode}
-            onSelectPerson={openPerson}
-            onSelectSelf={openSelf}
-            onOpenPlaces={openPlaces}
-          />
-          <button
-            onClick={() => setShowFullSky(false)}
-            aria-label="Close the full sky"
-            className="absolute left-3.5"
-            style={{ top: "calc(env(safe-area-inset-top, 0px) + 14px)", zIndex: 40, width: 44, height: 44, borderRadius: 999, background: "rgba(20,26,42,.7)", border: "1px solid rgba(201,169,97,.3)", display: "grid", placeItems: "center", color: "#c9a961", cursor: "pointer" }}
-          >
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
-          </button>
-          <div className="absolute" style={{ left: 70, right: 16, top: "calc(env(safe-area-inset-top, 0px) + 12px)", zIndex: 40, pointerEvents: "none" }}>
-            <h2 style={{ margin: 0, fontFamily: "var(--font-display)", fontWeight: 400, fontSize: 28, lineHeight: 1.05, color: "#f3ead8", textShadow: "0 1px 10px rgba(0,0,0,.8)" }}>
-              Your <i style={{ color: "#e2c785" }}>constellations</i>
-            </h2>
-            <p style={{ margin: "3px 0 0", fontFamily: "var(--font-ui)", fontSize: 13, color: "#cdbfa6", textShadow: "0 1px 8px rgba(0,0,0,.8)" }}>
-              {wideScreen ? "Your home, family and friends among the real stars." : "Tap anyone to see how you two fit."}
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* ═══ ORIGIN FAMILY PANEL — members + generate/view/regenerate ═══ */}
       {showFamilyPanel && (() => {

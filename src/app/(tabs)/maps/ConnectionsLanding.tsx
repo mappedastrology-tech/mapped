@@ -3,37 +3,26 @@
 /**
  * ConnectionsLanding — the first screen of the Connections tab (/maps).
  *
- * A short night sky at the top with the whole constellation in it, then the
- * people in your orbit in night-sky cards, one card per group, each person on
- * a row big enough to read and tap: their name, and under it who they are to
- * you (Father, Brother, Friend).
+ * A family tree at the top: you, and a labelled row of people for each group
+ * (Partner, Family, Friends), every one a button you can tap. Under it the
+ * same people in cards, one card per group, each person on a row big enough
+ * to read and tap: their name, and under it who they are to you (Father,
+ * Brother, Friend). That relationship line is what tells apart two people
+ * with the same name, such as a father and a son.
  *
- * It replaced landing straight on the pannable NightSky. That map had to zoom
- * out to fit a phone, which took names down to about 6px, and it showed first
- * names only, so a father and a son with the same name were two identical
- * stars. The relationship line under every name is what tells them apart. The
- * pannable map is still here: the corner button on the sky opens it full
- * screen.
- *
- * On a laptop (lg+) the cards sit three across under a wide sky: Partner and
- * Your places, then Family, then Friends.
+ * On a laptop (lg+) the cards sit three across: Partner and Your places, then
+ * Family, then Friends.
  *
  * Presentational only — data and navigation live in the Maps page.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { SkyPerson } from "./NightSky";
-import StarSky, { useWideScreen } from "./StarSky";
+import ConnectionsTree, { GROUP_COLORS, type TreePerson } from "./ConnectionsTree";
 
-/**
- * Group colours. Lighter than the NightSky originals so names and borders
- * read on the night-sky cards (the old #7A8AB8 friends blue was too dim for
- * text on this background).
- */
-const GROUP_META: Record<string, { label: string; color: string }> = {
-  circle: { label: "Partner", color: "#d9a191" },
-  origin: { label: "Family", color: "#aab5d8" },
-  friend: { label: "Friends", color: "#93a5d6" },
+const GROUP_META: Record<string, { color: string }> = {
+  circle: { color: GROUP_COLORS.circle },
+  origin: { color: GROUP_COLORS.origin },
+  friend: { color: GROUP_COLORS.friend },
 };
 const PLACES_COLOR = "#c9a961";
 
@@ -43,10 +32,7 @@ const ADD_OPTIONS: { cat: string; label: string; hint: string }[] = [
   { cat: "friend", label: "Friend", hint: "Anyone else" },
 ];
 
-export interface LandingPerson extends SkyPerson {
-  /** Who they are to you, as picked when they were added: "Father", "Brother", "Friend". */
-  relation: string;
-}
+export type LandingPerson = TreePerson;
 
 export default function ConnectionsLanding({
   people,
@@ -55,21 +41,17 @@ export default function ConnectionsLanding({
   onSelectGroup,
   onAdd,
   onOpenPlaces,
-  onOpenSky,
-  userSunCode,
+  userSun,
 }: {
   people: LandingPerson[];
-  /** The user's sun as the app's short code ("Sco"), for placing You in the zodiac sky. */
-  userSunCode: string | null;
+  /** The user's sun sign written out ("Scorpio"), or null with no chart. */
+  userSun: string | null;
   onSelectPerson: (id: string) => void;
   onSelectSelf: () => void;
   onSelectGroup: (group: string) => void;
   onAdd: (category: string) => void;
   onOpenPlaces: () => void;
-  onOpenSky: () => void;
 }) {
-  // Laptop-wide screens get "your own constellations", phones the zodiac sky.
-  const wide = useWideScreen();
   const [addOpen, setAddOpen] = useState(false);
   const addRef = useRef<HTMLDivElement>(null);
 
@@ -140,42 +122,21 @@ export default function ConnectionsLanding({
 
   return (
     <div className="w-full">
-      {/* ── Sky ── */}
-      <div className="relative overflow-hidden h-[300px] lg:h-[320px] lg:rounded-3xl lg:mt-4" style={{ background: "#0E1220", borderBottom: "1px solid rgba(226,199,133,.22)" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/night-sky.webp" alt="" aria-hidden="true" width={1023} height={1537} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.9 }} />
-        <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,5,15,.2), rgba(5,5,15,.55))" }} />
-        <div aria-hidden="true" className="hidden lg:block" style={{ position: "absolute", inset: 0, borderRadius: 24, border: "1px solid rgba(226,199,133,.26)", pointerEvents: "none" }} />
-
-        <div className="absolute left-5 top-4 lg:left-8 lg:top-7" style={{ zIndex: 2, pointerEvents: "none" }}>
+      {/* ── Title and Add ── */}
+      <div className="flex items-center justify-between px-4 pt-4 pb-4 lg:px-0 lg:pt-6 lg:pb-4" style={{ gap: 12 }}>
+        <div className="min-w-0">
           <h1 className="text-[31px] lg:text-[44px]" style={{ margin: 0, fontFamily: "var(--font-display)", fontWeight: 400, lineHeight: 1.05, color: "#f3ead8" }}>
             Your <i style={{ color: "#e2c785" }}>connections</i>
           </h1>
-          <p className="hidden lg:block" style={{ margin: "6px 0 0", fontFamily: "var(--font-ui)", fontSize: 15, color: "#c9bda5" }}>Click a star or a name to see how you two fit.</p>
+          <p className="hidden lg:block" style={{ margin: "6px 0 0", fontFamily: "var(--font-ui)", fontSize: 15, color: "#c9bda5" }}>Click anyone to see how you two fit.</p>
         </div>
-
-        {/* The sky itself: drag to browse it, tap a star to open that person. */}
-        <div className="absolute inset-0" style={{ zIndex: 1 }}>
-          <StarSky
-            mode={wide ? "mine" : "close"}
-            variant="band"
-            people={people}
-            userSun={userSunCode}
-            onSelectPerson={onSelectPerson}
-            onSelectSelf={onSelectSelf}
-            onOpenPlaces={onOpenPlaces}
-          />
-        </div>
-
-        {/* Open the full, pannable sky */}
-        <button onClick={onOpenSky} aria-label="Open the full sky" className="absolute right-3.5 top-3.5" style={{ zIndex: 3, width: 44, height: 44, borderRadius: 999, background: "rgba(20,26,42,.7)", border: "1px solid rgba(201,169,97,.3)", display: "grid", placeItems: "center", color: "#c9a961", cursor: "pointer" }}>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
-        </button>
-
-        {/* Add someone */}
-        <div ref={addRef} className="absolute right-3.5 bottom-3.5" style={{ zIndex: 4 }}>
+        <div ref={addRef} className="relative" style={{ zIndex: 20, flex: "0 0 auto" }}>
+          <button onClick={() => setAddOpen((v) => !v)} aria-expanded={addOpen} aria-haspopup="menu" style={{ display: "flex", alignItems: "center", gap: 7, height: 44, padding: "0 16px", borderRadius: 999, background: "#c9a961", color: "#21170d", border: "none", cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 700, boxShadow: "0 8px 22px rgba(201,169,97,.35)" }}>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            <span className="lg:hidden">Add</span><span className="hidden lg:inline">Add someone</span>
+          </button>
           {addOpen && (
-            <div role="menu" style={{ position: "absolute", right: 0, bottom: 54, width: 220, borderRadius: 16, background: "rgba(20,26,42,.97)", border: "1px solid rgba(201,169,97,.22)", boxShadow: "0 14px 40px rgba(0,0,0,.5)", overflow: "hidden" }}>
+            <div role="menu" style={{ position: "absolute", right: 0, top: 52, width: 220, borderRadius: 16, background: "rgba(20,26,42,.97)", border: "1px solid rgba(201,169,97,.22)", boxShadow: "0 14px 40px rgba(0,0,0,.5)", overflow: "hidden" }}>
               {ADD_OPTIONS.map((o) => (
                 <button key={o.cat} role="menuitem" onClick={() => { setAddOpen(false); onAdd(o.cat); }} style={{ display: "block", width: "100%", textAlign: "left", padding: "11px 14px", minHeight: 48, background: "none", border: "none", borderBottom: "1px solid rgba(232,223,196,.08)", cursor: "pointer", color: "#e8dfc4" }}>
                   <span style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 600, display: "block" }}>{o.label}</span>
@@ -184,18 +145,26 @@ export default function ConnectionsLanding({
               ))}
             </div>
           )}
-          <button onClick={() => setAddOpen((v) => !v)} aria-expanded={addOpen} aria-haspopup="menu" style={{ display: "flex", alignItems: "center", gap: 7, height: 44, padding: "0 16px", borderRadius: 999, background: "#c9a961", color: "#21170d", border: "none", cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 700, boxShadow: "0 8px 22px rgba(201,169,97,.35)" }}>
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-            <span className="lg:hidden">Add</span><span className="hidden lg:inline">Add someone</span>
-          </button>
         </div>
+      </div>
+
+      {/* ── Family tree: tap anyone to open them ── */}
+      <div className="px-3 lg:px-0">
+        <ConnectionsTree
+          people={people}
+          homeLabel={homeLabel}
+          userSun={userSun}
+          onSelectPerson={onSelectPerson}
+          onSelectSelf={onSelectSelf}
+          onOpenPlaces={onOpenPlaces}
+        />
       </div>
 
       {/* ── People ── */}
       <div className="px-4 pt-3.5 lg:px-0 lg:pt-5">
         {people.length === 0 ? (
           <p style={{ margin: "8px 4px 16px", fontFamily: "var(--font-ui)", fontSize: 15, lineHeight: 1.5, color: "#cdbfa6" }}>
-            Add the people in your life and they&rsquo;ll join your sky as stars. Use the Add button on the sky.
+            Add the people in your life and they&rsquo;ll join your tree. Use the Add button at the top.
           </p>
         ) : null}
         {/* Phone: one column. Laptop: Partner and Your places, then Family, then Friends. */}
