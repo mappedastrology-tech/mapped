@@ -1619,7 +1619,7 @@ function SubscriptionSection() {
           checkout === "blocked" && (
             <p className="text-center text-muted text-xs">{CHECKOUT_UNAVAILABLE_MESSAGE}</p>
           )
-        ) : !isPaid ? (
+        ) : (!isPaid || (onTrial && hasSubscription === false && !storeBilled)) ? (
           <div className="flex flex-col gap-2">
             <button
               onClick={handleUpgrade}
@@ -1634,7 +1634,7 @@ function SubscriptionSection() {
               ) : storeMode ? (
                 `See ${TIERS.mid.name} plans`
               ) : (
-                `Upgrade to ${TIERS.mid.name} — $${TIERS.mid.price.toFixed(2)}/mo`
+                `${onTrial ? "Keep" : "Upgrade to"} ${TIERS.mid.name} — $${TIERS.mid.price.toFixed(2)}/mo`
               )}
             </button>
             {!storeMode && (
@@ -1714,6 +1714,7 @@ function SubscriptionSection() {
           currentInterval={subInterval === "year" ? "year" : subInterval === "month" ? "month" : undefined}
           hasSubscription={hasSubscription === true}
           storeSubscription={!!storeSub}
+          onTrial={onTrial && hasSubscription === false && !storeBilled}
           onClose={() => setShowPlans(false)}
         />
       )}
