@@ -240,7 +240,7 @@ const LILITH_DESCRIPTIONS: Record<string, { shadow: string; power: string; recla
   Ari: {
     shadow: "Lilith in Aries points to your anger, your drive and your wish to put yourself first. Some people with this placement felt these qualities were unwelcome, and learned to hold them back or let them out all at once. You may notice it in how you handle your own anger.",
     power: "When you are comfortable with your drive, it gives you an energy and directness that others notice. Your anger can tell you clearly what matters to you.",
-    reclamation: "Practice saying 'I want' in plain words. Healthy anger and healthy self-interest can both be part of who you are.",
+    reclamation: "Practice saying 'I want' out loud. Healthy anger and healthy self-interest can both be part of who you are.",
   },
   Tau: {
     shadow: "Lilith in Taurus points to pleasure, comfort and your relationship with your body and belongings. Some people with this placement felt guilty for enjoying things or for wanting beautiful things. You may notice it when you hesitate to treat yourself.",
