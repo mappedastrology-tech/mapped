@@ -25,7 +25,7 @@ import "./home.css";
 import { StartForm, ReadingCard, DollyDemo, YourMap, ExampleDays, TarotTile, LifePathTile, MoonTile } from "./HomeDemos";
 
 /** The headline's sub-line, in Taylor's words. Used in the page's metadata too. */
-export const HOME_LINE = "Mapped knows your chart, your people and your week, and tells you what to do about it.";
+export const HOME_LINE = "Get a full reading of your chart, numerology and human design, plus a detailed reading of every relationship in your life.";
 
 /** Stars over the sky photo, placed the same way on every visit. */
 function stars() {
