@@ -39,12 +39,32 @@ import {
   RITUAL_CATALOG,
   ALL_RITUALS,
   RITUAL_CATEGORIES,
+  RITUAL_KINDS,
+  RITUAL_OCCASIONS,
+  ritualKind,
   isEverydaySuggestion,
   findRitual,
   canonicalRitualId,
   type CatalogRitual,
   type RitualCategory,
+  type RitualKind,
 } from "@/lib/ritualCatalog";
+
+const MOON_PHASE_OPTIONS: { key: CatalogRitual["bestPhases"][number]; label: string }[] = [
+  { key: "new", label: "New moon" },
+  { key: "waxing-crescent", label: "Waxing crescent" },
+  { key: "first-quarter", label: "First quarter" },
+  { key: "waxing-gibbous", label: "Waxing gibbous" },
+  { key: "full", label: "Full moon" },
+  { key: "waning-gibbous", label: "Waning gibbous" },
+  { key: "last-quarter", label: "Last quarter" },
+  { key: "waning-crescent", label: "Waning crescent" },
+];
+
+/** Occasions that actually have rituals, in the catalog's own order. */
+const OCCASION_OPTIONS = Object.entries(RITUAL_OCCASIONS).filter(([key]) =>
+  ALL_RITUALS.some((r) => r.eventType === key),
+);
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import RitualCompletionCheckin from "@/components/RitualCompletionCheckin";
@@ -911,6 +931,10 @@ export default function RitualPageContent() {
   const [expandedCatalogRitual, setExpandedCatalogRitual] = useState<string | null>(null);
   const [catalogPage, setCatalogPage] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
+  // Browse filters: what kind of practice, which moon, which occasion.
+  const [kindFilter, setKindFilter] = useState<RitualKind | "">("");
+  const [phaseFilter, setPhaseFilter] = useState<string>("");
+  const [occasionFilter, setOccasionFilter] = useState<string>("");
   const ITEMS_PER_PAGE = 8;
 
   // Calendar (interactive month view at top)
@@ -1191,19 +1215,27 @@ export default function RitualPageContent() {
     let pool = selectedCategory
       ? base.filter((r) => r.category === selectedCategory)
       : base;
+    if (kindFilter) pool = pool.filter((r) => ritualKind(r) === kindFilter);
+    if (phaseFilter) pool = pool.filter((r) => (r.bestPhases as string[]).includes(phaseFilter));
+    if (occasionFilter) pool = pool.filter((r) => r.eventType === occasionFilter);
     if (searching) {
       const q = searchQuery.toLowerCase().trim();
+      const kindLabel = (r: CatalogRitual) => RITUAL_KINDS.find((k) => k.key === ritualKind(r))?.label.toLowerCase() ?? "";
+      const occasionLabel = (r: CatalogRitual) => (r.eventType ? RITUAL_OCCASIONS[r.eventType] ?? r.eventType : "").toLowerCase();
       pool = pool.filter(
         (r) =>
           r.title.toLowerCase().includes(q) ||
           r.description.toLowerCase().includes(q) ||
           r.category.toLowerCase().includes(q) ||
           r.mood.toLowerCase().includes(q) ||
+          kindLabel(r).includes(q) ||
+          occasionLabel(r).includes(q) ||
+          (r.toolsNeeded ?? []).some((t) => t.toLowerCase().includes(q)) ||
           (r.contentTags && r.contentTags.some((t) => t.toLowerCase().includes(q)))
       );
     }
     return pool;
-  }, [selectedCategory, toolFilteredCatalog, searchQuery]);
+  }, [selectedCategory, toolFilteredCatalog, searchQuery, kindFilter, phaseFilter, occasionFilter]);
 
   const totalPages = Math.ceil(filteredRituals.length / ITEMS_PER_PAGE);
   const paginatedRituals = useMemo(
@@ -1211,7 +1243,7 @@ export default function RitualPageContent() {
     [filteredRituals, catalogPage]
   );
 
-  useEffect(() => { setCatalogPage(0); }, [selectedCategory, searchQuery]);
+  useEffect(() => { setCatalogPage(0); }, [selectedCategory, searchQuery, kindFilter, phaseFilter, occasionFilter]);
 
   // Ritual history — this month's count, active days, and what is done today.
   // Read after mount (localStorage) and again whenever a check-in closes, so a
@@ -1319,6 +1351,39 @@ export default function RitualPageContent() {
                 </button>
               )}
             </div>
+          </div>
+
+          {/* Browse by kind, moon and occasion. Native selects: on a phone
+              they open the system picker, which is easier than a long row
+              of chips with thirteen kinds in it. */}
+          <div className="mb-4 grid grid-cols-3 gap-2">
+            {([
+              { label: "Kind", value: kindFilter, set: (v: string) => setKindFilter(v as RitualKind | ""), all: "Any kind", options: RITUAL_KINDS.map((k) => [k.key, k.label] as const) },
+              { label: "Moon", value: phaseFilter, set: setPhaseFilter, all: "Any moon", options: MOON_PHASE_OPTIONS.map((p) => [p.key, p.label] as const) },
+              { label: "Occasion", value: occasionFilter, set: setOccasionFilter, all: "Any occasion", options: OCCASION_OPTIONS.map(([k, l]) => [k, l] as const) },
+            ] as { label: string; value: string; set: (v: string) => void; all: string; options: (readonly [string, string])[] }[]).map((f) => (
+              <label key={f.label} className="block min-w-0">
+                <span className="sr-only">{f.label}</span>
+                <select
+                  value={f.value}
+                  onChange={(e) => f.set(e.target.value)}
+                  aria-label={f.label}
+                  /* text-base, as with the search box: iOS zooms on anything smaller. */
+                  className="w-full truncate rounded-2xl px-3 py-2.5 text-base focus:outline-none"
+                  style={{
+                    backgroundColor: f.value ? "color-mix(in srgb, var(--brass) 18%, var(--background-card))" : "var(--background-card)",
+                    border: `1px solid ${f.value ? "var(--brass)" : "var(--border-card)"}`,
+                    color: "var(--foreground)",
+                    boxShadow: cardShadow,
+                  }}
+                >
+                  <option value="">{f.all}</option>
+                  {f.options.map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
           </div>
 
           {/* Ritual list (paginated) */}

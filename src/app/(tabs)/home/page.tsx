@@ -103,7 +103,8 @@ import { ORACLE_DECKS, getDailyOracleCard } from "@/lib/oracleDecks";
 import { useOracleAccess } from "@/lib/oracleAccess";
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 import { fetchSetting, saveSetting } from "@/lib/syncedSettings";
-import { getDailyEnergy } from "@/lib/celestialCalendar";
+import { getDailyEnergy, eventSpanDay, eventPrepDue } from "@/lib/celestialCalendar";
+import { ritualsForEvent } from "@/lib/ritualCatalog";
 import FolderCard from "@/components/FolderCard";
 import PanchangGrid from "@/components/PanchangGrid";
 import StartHereCard from "@/components/StartHereCard";
@@ -423,10 +424,13 @@ export default function HomeTab() {
   }, [dailyTarot, dailyOracle]);
 
   // Upcoming celestial events (next 30 days, skip raw moon events since we show those separately)
+  // Holidays already under way that run several nights (Saturnalia, the
+  // rough nights) come first, with which night it is; then what's ahead.
   const upcomingEvents = useMemo(() => {
     const energy = getDailyEnergy(today);
-    return energy.upcomingEvents
-      .filter(e => e.category !== "moon")
+    const running = energy.currentEvents.filter(e => e.category !== "moon" && !!e.endDate);
+    const ahead = energy.upcomingEvents.filter(e => e.category !== "moon");
+    return [...running, ...ahead]
       .slice(0, 6)
       .map((event) => {
         const eventDate = new Date(event.date);
@@ -441,6 +445,9 @@ export default function HomeTab() {
           description: event.description,
           ritualHint: event.ritualHint,
           element: event.element,
+          span: eventSpanDay(event, today),
+          prep: eventPrepDue(event, today) ? event.prep : undefined,
+          rituals: ritualsForEvent(event.ritualEvent).slice(0, 3),
         };
       });
   }, [today]);
@@ -1808,7 +1815,7 @@ export default function HomeTab() {
                   <div className="flex-1 min-w-0">
                     <p className="text-[9px] tracking-[0.2em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>{horizonEyebrow(event.category, event.tradition)}</p>
                     <p className="text-[16px] font-medium truncate" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{event.name}</p>
-                    <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{event.daysUntil === 0 ? "today" : event.daysUntil === 1 ? "tomorrow" : `in ${event.daysUntil} days`}</p>
+                    <p className="text-[12px] italic mt-0.5" style={{ fontFamily: "var(--font-body)", color: "var(--foreground-on-card-muted)", opacity: 0.8 }}>{event.span ? event.span.label : event.daysUntil === 0 ? "today" : event.daysUntil === 1 ? "tomorrow" : `in ${event.daysUntil} days`}{event.prep ? " · get ready" : ""}</p>
                   </div>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-on-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-30 transition-transform" style={{ transform: openFolder === cardId ? "rotate(90deg)" : "none" }}>
                     <polyline points="9 18 15 12 9 6" />
@@ -1818,7 +1825,31 @@ export default function HomeTab() {
                   <div className="px-4 pb-4 space-y-3">
                     <div className="h-px" style={{ backgroundColor: "var(--border-card)" }} />
                     {event.description && <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{event.description}</p>}
-                    {event.ritualHint && (
+                    {event.prep && (
+                      <div className="rounded-xl p-3" style={{ backgroundColor: "rgba(122, 138, 184, 0.12)", border: "0.5px solid rgba(122, 138, 184, 0.3)" }}>
+                        <p className="text-[9px] uppercase tracking-[0.2em] font-bold mb-1" style={{ color: "var(--sage)" }}>Get ready</p>
+                        <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{event.prep}</p>
+                      </div>
+                    )}
+                    {event.rituals.length > 0 ? (
+                      <div className="space-y-2">
+                        <p className="text-[9px] uppercase tracking-[0.2em] font-bold" style={{ color: "var(--brass)" }}>{event.rituals.length === 1 ? "A ritual for this" : "Rituals for this"}</p>
+                        {event.rituals.map((r) => (
+                          <details key={r.id} className="rounded-xl p-3" style={{ backgroundColor: "rgba(201, 169, 97, 0.1)", border: "0.5px solid rgba(201, 169, 97, 0.2)" }}>
+                            <summary className="cursor-pointer list-none">
+                              <span className="block text-[14px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{r.title}</span>
+                              <span className="block text-[11px] mt-0.5" style={{ color: "var(--foreground-on-card-muted)" }}>{r.duration}{r.toolsNeeded?.length ? ` · ${r.toolsNeeded.join(", ")}` : ""}</span>
+                            </summary>
+                            <p className="text-[12.5px] leading-relaxed mt-2" style={{ color: "var(--foreground-on-card)" }}>{r.description}</p>
+                            <ol className="list-decimal pl-5 mt-2 space-y-1">
+                              {r.steps.map((step, i) => (
+                                <li key={i} className="text-[12.5px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{step}</li>
+                              ))}
+                            </ol>
+                          </details>
+                        ))}
+                      </div>
+                    ) : event.ritualHint && (
                       <div className="rounded-xl p-3" style={{ backgroundColor: "rgba(201, 169, 97, 0.1)", border: "0.5px solid rgba(201, 169, 97, 0.2)" }}>
                         <p className="text-[9px] uppercase tracking-[0.2em] font-bold mb-1" style={{ color: "var(--brass)" }}>Ritual</p>
                         <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{event.ritualHint}</p>
