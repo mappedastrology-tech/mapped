@@ -1,4 +1,4 @@
-import Link from "next/link";
+import HomeLink from "@/components/HomeLink";
 
 /**
  * The laptop sign-up page's left half.
@@ -21,10 +21,10 @@ export default function DeskSignupPanel({ email }: { email: string }) {
       }}
       aria-label="About your free Mapped account"
     >
-      <Link href="/" className="text-[34px] leading-none tracking-tight w-fit" aria-label="Mapped home">
+      <HomeLink className="text-[34px] leading-none tracking-tight w-fit" aria-label="Mapped home">
         <span style={{ fontFamily: "'Bodoni Moda', serif", fontStyle: "italic", fontWeight: 400 }}>mapp</span>
         <span style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700, letterSpacing: "-0.02em" }}>ed.</span>
-      </Link>
+      </HomeLink>
 
       <div className="max-w-[460px]">
         <h1

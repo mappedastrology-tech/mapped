@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "@/components/ThemeProvider";
 import { signedOutHref } from "@/lib/returnPath";
+import HomeLink from "@/components/HomeLink";
 import { useTonightMoon } from "./useTonightMoon";
 
 export type WebNavKey =
@@ -132,12 +133,14 @@ function ProfileMenu() {
   );
 }
 
-function Wordmark({ size = 30 }: { size?: number }) {
+// Signed in, the logo opens Today; signed out, the website's front page.
+// See components/HomeLink for why it no longer always points at "/".
+function Wordmark({ size = 30, initial }: { size?: number; initial: "/" | "/home" }) {
   return (
-    <Link href="/" style={{ fontFamily: "var(--wordmark)", fontSize: size, letterSpacing: "-0.01em", color: "var(--fg)", flex: "0 0 auto" }}>
+    <HomeLink initial={initial} aria-label="Mapped home" style={{ fontFamily: "var(--wordmark)", fontSize: size, letterSpacing: "-0.01em", color: "var(--fg)", flex: "0 0 auto" }}>
       <span style={{ fontStyle: "italic", fontWeight: 400 }}>mapp</span>
       <span style={{ fontWeight: 700 }}>ed.</span>
-    </Link>
+    </HomeLink>
   );
 }
 
@@ -219,7 +222,7 @@ export default function WebShell({
           still slide under the header. */}
       <header style={{ position: "sticky", top: 0, zIndex: 35, backdropFilter: "blur(14px)", background: "var(--topbar)", borderBottom: "1px solid var(--hair)" }}>
         <div className="mp-top-row">
-          <Wordmark />
+          <Wordmark initial={variant === "app" ? "/home" : "/"} />
           <nav aria-label="Main">
             {/* Signed out (the marketing page), app routes go via /welcome
                 with a return path instead of bouncing back to "/". */}
@@ -338,7 +341,7 @@ export function CompactFooter({ tagline = "Read the sky, then trust yourself." }
           bug-report button (bottom-left, lg:bottom-6) on signed-in pages. */}
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "34px 32px 80px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
         <span style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>© 2026 Mapped. {tagline}</span>
-        <Link href="/" style={{ fontSize: 14, fontWeight: 600, color: "var(--fg2)" }}>← Back to home</Link>
+        <HomeLink initial="/home" style={{ fontSize: 14, fontWeight: 600, color: "var(--fg2)" }}>← Back to home</HomeLink>
       </div>
     </footer>
   );
