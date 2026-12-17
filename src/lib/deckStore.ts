@@ -97,9 +97,7 @@ export const STORE_DECKS: StoreDeck[] = [
     cardCount: 44,
     priceCents: 555,
     stripePriceEnv: "STRIPE_PRICE_DECK_CITY",
-    // No Stripe price yet: until one is created and pasted here (or set in the
-    // env var), web checkout for this deck is refused rather than charging.
-    stripePriceLive: "",
+    stripePriceLive: "price_1UnkZcRdq07zsKMQMfQ60gQM",
     stripePriceTest: "",
     coverImage: "/oracle/city/1.webp",
     status: "available",
