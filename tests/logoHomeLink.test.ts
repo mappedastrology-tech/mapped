@@ -46,3 +46,12 @@ test("signing out shows a spinner, not the signed-out 'Create an account' form, 
   assert.ok(fn.indexOf("setSigningOut(true)") < fn.indexOf("supabase.auth.signOut()"), "set it before the session ends");
   assert.match(src, /if \(isLoading \|\| signingOut\) \{/);
 });
+
+test("signing out on a laptop browser lands on the front page, the app on its sign-in screen", () => {
+  const lib = source("src/lib/signedOutLanding.ts");
+  assert.match(lib, /isInstalledApp\(\)\) return "\/welcome"/);
+  assert.match(lib, /matchMedia\("\(min-width: 1024px\)"\)\.matches \? "\/" : "\/welcome"/);
+  const account = source("src/app/account/page.tsx");
+  const fn = account.slice(account.indexOf("async function handleSignOut()"));
+  assert.match(fn.slice(0, 2500), /router\.replace\(signedOutLanding\(\)\)/);
+});

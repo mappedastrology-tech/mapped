@@ -13,6 +13,7 @@ import { Suspense, useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { signInWithProvider } from "@/lib/socialSignIn";
+import { signedOutLanding } from "@/lib/signedOutLanding";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { authedFetch } from "@/lib/authedFetch";
 import { useTheme } from "@/components/ThemeProvider";
@@ -2682,10 +2683,11 @@ function AccountPage() {
     setEmail(null);
     setUserName(null);
     setUserId(null);
-    // Signing out of an app lands on its sign-in screen — on every device,
-    // never the marketing site. replace(), so Back can't return to a signed-in
-    // page that no longer has anyone behind it.
-    router.replace("/welcome");
+    // The app (installed, or phone-sized) lands on its sign-in screen; a laptop
+    // browser lands on the website's front page (lib/signedOutLanding).
+    // replace(), so Back can't return to a signed-in page that no longer has
+    // anyone behind it.
+    router.replace(signedOutLanding());
   }
 
   const inputClass = `w-full px-4 py-3.5 rounded-xl bg-surface border border-foreground/18
