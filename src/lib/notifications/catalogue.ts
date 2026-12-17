@@ -45,6 +45,8 @@ export type NotificationCategory =
   | "retrograde_shadow"
   | "mercury_retrograde"
   | "major_ingresses"
+  // Holidays
+  | "witchy_holidays"
   // Chart
   | "major_transits"
   | "transit_approaching"
@@ -59,7 +61,7 @@ export type NotificationCategory =
   // Lifecycle
   | "re_engagement";
 
-export type NotificationGroup = "sky" | "chart" | "practice" | "daily" | "lifecycle";
+export type NotificationGroup = "sky" | "holidays" | "chart" | "practice" | "daily" | "lifecycle";
 
 /**
  * Which group each category belongs to.
@@ -79,6 +81,8 @@ export const CATEGORY_GROUP: Record<NotificationCategory, NotificationGroup> = {
   retrograde_shadow: "sky",
   mercury_retrograde: "sky",
   major_ingresses: "sky",
+
+  witchy_holidays: "holidays",
 
   major_transits: "chart",
   transit_approaching: "chart",
@@ -100,6 +104,9 @@ export function categoriesInGroup(group: NotificationGroup): NotificationCategor
 
 /* ─── Preferences ─── */
 
+export type DailyDays = "every" | "weekdays" | "weekends";
+export type AlertAmount = "big" | "few" | "all";
+
 export interface NotificationPreferences {
   new_moon: boolean;
   new_moon_act: boolean;
@@ -111,6 +118,8 @@ export interface NotificationPreferences {
   retrograde_shadow: boolean;
   mercury_retrograde: boolean;
   major_ingresses: boolean;
+
+  witchy_holidays: boolean;
 
   major_transits: boolean;
   transit_approaching: boolean;
@@ -124,10 +133,18 @@ export interface NotificationPreferences {
   daily_content: boolean;
   re_engagement: boolean;
 
-  /** Hour in the user's own timezone, 0–23. */
+  /** Hour in the user's own timezone, 0–23. When the daily horoscope arrives. */
   preferred_hour: number;
-  /** Suppress everything between 22:00 and 07:00 local, except exact-instant events. */
+  /** 0 or 30: the daily horoscope can be set to any half hour. */
+  preferred_minute: number;
+  /** Which days the daily horoscope comes. */
+  daily_days: DailyDays;
+  /** How many alerts: the preset the person picked, which also sets the weekly cap. */
+  alert_amount: AlertAmount;
+  /** Suppress everything between quiet_start and quiet_end, local hours. */
   quiet_hours: boolean;
+  quiet_start: number;
+  quiet_end: number;
   paused_until: string | null;
   email_marketing: boolean;
 }
@@ -145,15 +162,20 @@ export const DEFAULT_PREFERENCES: NotificationPreferences = {
   mercury_retrograde: false,   // the stations say it better; see the copy note
   major_ingresses: true,
 
+  // The eight witchy holidays. Asked for by name (Dec 2026).
+  witchy_holidays: true,
+
   // Chart — the rarest and most specific things the app can say.
   major_transits: true,
   transit_approaching: false,
   solar_return: true,
   birthday_week: true,
 
-  // Practice — their own material.
-  journal_checkin: true,
-  practice_reminders: true,
+  // Practice — taken out of the app's notifications in Dec 2026 at the owner's
+  // request ("no my practice"). See RETIRED_CATEGORIES: stored values are
+  // ignored, so nobody keeps receiving them.
+  journal_checkin: false,
+  practice_reminders: false,
   /**
    * Off by default, and deliberately.
    *
@@ -169,7 +191,12 @@ export const DEFAULT_PREFERENCES: NotificationPreferences = {
   re_engagement: false,        // see shouldSendReengagement
 
   preferred_hour: 19,
+  preferred_minute: 0,
+  daily_days: "every",
+  alert_amount: "few",
   quiet_hours: true,
+  quiet_start: 22,
+  quiet_end: 7,
   paused_until: null,
   email_marketing: false,
 };
@@ -198,14 +225,96 @@ export function setGroup(
   return next;
 }
 
-export const TIME_OPTIONS = [
-  { label: "Morning", hour: 8, description: "8 AM your time" },
-  { label: "Late morning", hour: 10, description: "10 AM" },
-  { label: "Lunchtime", hour: 12, description: "12 PM" },
-  { label: "Late afternoon", hour: 17, description: "5 PM" },
-  { label: "Evening", hour: 19, description: "7 PM" },
-  { label: "Night", hour: 21, description: "9 PM" },
-] as const;
+/** "7:30 PM". */
+export function formatClock(hour: number, minute = 0): string {
+  const h = ((hour % 24) + 24) % 24;
+  const suffix = h < 12 ? "AM" : "PM";
+  return `${h % 12 || 12}:${String(minute).padStart(2, "0")} ${suffix}`;
+}
+
+/** Every half hour from 6 AM to 10 PM: the times the daily horoscope can be set to. */
+export const DAILY_TIMES: { hour: number; minute: number; label: string }[] = (() => {
+  const out: { hour: number; minute: number; label: string }[] = [];
+  for (let h = 6; h <= 22; h++) {
+    for (const m of [0, 30]) {
+      if (h === 22 && m === 30) continue;
+      out.push({ hour: h, minute: m, label: formatClock(h, m) });
+    }
+  }
+  return out;
+})();
+
+export const DAILY_DAY_OPTIONS: { key: DailyDays; label: string }[] = [
+  { key: "every", label: "Every day" },
+  { key: "weekdays", label: "Weekdays" },
+  { key: "weekends", label: "Weekends" },
+];
+
+/** Is `weekday` (0 = Sunday) one of the days the horoscope comes? */
+export function isDailyDay(days: DailyDays | undefined, weekday: number): boolean {
+  if (days === "weekdays") return weekday >= 1 && weekday <= 5;
+  if (days === "weekends") return weekday === 0 || weekday === 6;
+  return true;
+}
+
+/* ─── How many alerts ─── */
+
+/**
+ * The three amounts on the settings screen. Each one switches the sky and
+ * chart alerts to a preset and sets how many can arrive in a week and a month.
+ * "Choose individually" can still change single alerts after that.
+ */
+export const ALERT_AMOUNTS: {
+  key: AlertAmount; label: string; desc: string; perWeek: number; perMonth: number;
+}[] = [
+  { key: "big", label: "Only the big ones", perWeek: 1, perMonth: 4,
+    desc: "Up to 1 a week: eclipses, planets turning retrograde and your solar return." },
+  { key: "few", label: "A few a week", perWeek: 4, perMonth: 10,
+    desc: "Up to 4 a week: full and new moons, eclipses, retrogrades and transits to your chart." },
+  { key: "all", label: "Everything", perWeek: 7, perMonth: 30,
+    desc: "Every moon phase, sign change and transit, and never more than 1 a day." },
+];
+
+const BIG_ONES = new Set<NotificationCategory>([
+  "eclipses", "retrograde_stations", "solar_return",
+]);
+
+/** Switch the sky and chart alerts to an amount's preset. */
+export function applyAlertAmount(
+  prefs: NotificationPreferences,
+  amount: AlertAmount,
+): NotificationPreferences {
+  const next: NotificationPreferences = { ...prefs, alert_amount: amount };
+  for (const c of [...categoriesInGroup("sky"), ...categoriesInGroup("chart")]) {
+    const on = amount === "all" ? true : amount === "big" ? BIG_ONES.has(c) : DEFAULT_PREFERENCES[c];
+    (next as unknown as Record<string, boolean>)[c] = on as boolean;
+  }
+  return next;
+}
+
+function capsFor(amount: AlertAmount | undefined): { perWeek: number; perMonth: number } {
+  return ALERT_AMOUNTS.find((a) => a.key === amount) ?? ALERT_AMOUNTS[1];
+}
+
+/* ─── Retired categories ─── */
+
+/**
+ * The practice reminders were taken out in Dec 2026. Anyone who had them on
+ * still has `true` stored, so the stored value is ignored rather than trusted.
+ */
+export const RETIRED_CATEGORIES: NotificationCategory[] = [
+  "journal_checkin", "practice_reminders", "learning_reminder",
+];
+
+/** Stored preferences, filled out with the defaults, with retired ones off. */
+export function effectivePreferences(
+  stored: Partial<NotificationPreferences> | null | undefined,
+): NotificationPreferences {
+  const prefs: NotificationPreferences = { ...DEFAULT_PREFERENCES, ...(stored ?? {}) };
+  for (const c of RETIRED_CATEGORIES) (prefs as unknown as Record<string, boolean>)[c] = false;
+  if (prefs.preferred_minute !== 30) prefs.preferred_minute = 0;
+  return prefs;
+}
 
 export const PAUSE_OPTIONS = [
   { label: "A day", hours: 24 },
@@ -238,6 +347,7 @@ export const PRIORITY_ORDER: NotificationCategory[] = [
   "transit_approaching",
   "retrograde_stations",
   "major_ingresses",
+  "witchy_holidays",
   "full_moon",
   "new_moon",
   "journal_checkin",
@@ -287,8 +397,12 @@ export function usesNaturalTime(category: NotificationCategory): boolean {
 export const QUIET_START = 22;
 export const QUIET_END = 7;
 
-export function isQuietHour(localHour: number): boolean {
-  return localHour >= QUIET_START || localHour < QUIET_END;
+/** Is this local hour inside quiet hours? The window can wrap past midnight. */
+export function isQuietHour(localHour: number, start: number = QUIET_START, end: number = QUIET_END): boolean {
+  if (start === end) return false;
+  return start > end
+    ? localHour >= start || localHour < end
+    : localHour >= start && localHour < end;
 }
 
 /* ─── Frequency caps ─── */
@@ -346,22 +460,53 @@ function interruptions(log: SentNotification[]): SentNotification[] {
   return log.filter((e) => e.category !== "daily_content");
 }
 
-/** Would sending now exceed the budget? The daily reading has its own rules. */
-export function exceedsCaps(log: SentNotification[], now: Date = new Date()): boolean {
-  if (countSince(log, now, SAME_DAY) >= CAP_PER_DAY) return true;
-  if (countSince(interruptions(log), now, 7 * DAY) >= CAP_PER_WEEK) return true;
-  if (countSince(interruptions(log), now, 30 * DAY) >= CAP_PER_MONTH) return true;
-  return false;
+/** The calendar date of an instant where this person is, as YYYY-MM-DD. */
+export function ymdInZone(at: Date, timeZone?: string | null): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: timeZone || "UTC", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(at);
+  } catch {
+    return at.toISOString().slice(0, 10);
+  }
+}
+
+/** Was something in `log` sent on the same local day as `now`? */
+function sentToday(log: SentNotification[], now: Date, timeZone?: string | null): boolean {
+  if (timeZone === undefined) return countSince(log, now, SAME_DAY) > 0;
+  const today = ymdInZone(now, timeZone);
+  return log.some((e) => ymdInZone(new Date(e.sent_at), timeZone) === today
+    && new Date(e.sent_at).getTime() <= now.getTime());
 }
 
 /**
- * The daily reading is exempt from the weekly and monthly caps — it is
- * anticipated content that someone asked for, which is a different thing from
- * an interruption, and capping it at four a week would just make it erratic.
- * It still cannot double up with another push on the same day.
+ * Would sending an alert now exceed the budget?
+ *
+ * The daily horoscope is separate: it never counts here, and alerts never
+ * block it. Alerts get one a day, and a weekly and monthly limit set by the
+ * amount the person picked.
  */
-export function dailyReadingBlocked(log: SentNotification[], now: Date = new Date()): boolean {
-  return countSince(log, now, SAME_DAY) >= CAP_PER_DAY;
+export function exceedsCaps(
+  log: SentNotification[],
+  now: Date = new Date(),
+  amount: AlertAmount = "few",
+  timeZone?: string | null,
+): boolean {
+  const alerts = interruptions(log);
+  const { perWeek, perMonth } = capsFor(amount);
+  if (sentToday(alerts, now, timeZone)) return true;
+  if (countSince(alerts, now, 7 * DAY) >= perWeek) return true;
+  if (countSince(alerts, now, 30 * DAY) >= perMonth) return true;
+  return false;
+}
+
+/** Has today's horoscope already gone out? Alerts never block it. */
+export function dailyReadingBlocked(
+  log: SentNotification[],
+  now: Date = new Date(),
+  timeZone?: string | null,
+): boolean {
+  return sentToday(log.filter((e) => e.category === "daily_content"), now, timeZone);
 }
 
 /**

@@ -83,13 +83,14 @@ test("the caps are enforced against a real log", () => {
   assert.equal(exceedsCaps(ten, now), true, "ten a month");
 });
 
-test("the daily reading is exempt from the weekly cap but not from doubling up", () => {
+test("the daily reading is exempt from the caps, and alerts never block it", () => {
   // It is anticipated content someone asked for, not an interruption — capping
   // it at four a week would just make it erratic.
   const now = new Date();
   const week: SentNotification[] = [1, 2, 3, 4].map((d) => ({ category: "daily_content", sent_at: ago(d) }));
   assert.equal(dailyReadingBlocked(week, now), false);
-  assert.equal(dailyReadingBlocked([{ category: "full_moon", sent_at: ago(0.1) }], now), true);
+  // Alerts never block it: the horoscope is its own thing now.
+  assert.equal(dailyReadingBlocked([{ category: "full_moon", sent_at: ago(0.1) }], now), false);
 });
 
 test("the daily reading arrives every day, not every other day", () => {
@@ -297,4 +298,144 @@ test("house lookup degrades to something sayable when the chart has no houses", 
   assert.equal(houseOf({ ...CHART, houses: null }, 200), "1st");
   assert.equal(houseOf(CHART, 35), "2nd");
   assert.equal(houseOf(CHART, 340), "12th");
+});
+
+/* ─── Customizable notifications (Dec 2026) ─── */
+
+import { dueNotification } from "../src/app/api/cron/notifications/route";
+import {
+  effectivePreferences, applyAlertAmount, isDailyDay, DAILY_TIMES,
+} from "../src/lib/notifications/catalogue";
+import { dailyHoroscopePush, houseNumber } from "../src/lib/notifications/dailyHoroscope";
+import { witchyHolidayOn } from "../src/lib/notifications/witchyHolidays";
+
+const CHI = "America/Chicago";
+const readingOn = (over: Partial<NotificationPreferences> = {}) =>
+  effectivePreferences({ daily_content: true, preferred_hour: 19, preferred_minute: 30, ...over });
+
+test("the daily horoscope comes at the half hour they picked, every day", () => {
+  const prefs = readingOn();
+  // Thursday 17 Dec 2026, 7:30 PM in Chicago is 01:30 UTC on the 18th.
+  const at = new Date("2026-12-18T01:30:04Z");
+  const due = dueNotification(at, localNow(at, CHI), prefs, [], [], CHART);
+  assert.equal(due?.category, "daily_content");
+  assert.match(due!.title, /^Your Thursday horoscope: a day for /);
+  // Not at 7:00.
+  const early = new Date("2026-12-18T01:00:04Z");
+  assert.equal(dueNotification(early, localNow(early, CHI), prefs, [], [], CHART), null);
+  // Not twice.
+  const later = new Date("2026-12-18T02:00:04Z");
+  const log = [{ category: "daily_content" as const, sent_at: at.toISOString() }];
+  assert.equal(dueNotification(later, localNow(later, CHI), prefs, [], log, CHART), null);
+});
+
+test("a run that fails is caught up within three hours, and not after", () => {
+  const prefs = readingOn({ preferred_minute: 0 });
+  const late = new Date("2026-12-18T03:30:00Z");   // 9:30 PM, 2.5 h after 7 PM
+  assert.equal(dueNotification(late, localNow(late, CHI), prefs, [], [], CHART)?.category, "daily_content");
+  const tooLate = new Date("2026-12-18T04:00:00Z"); // 10 PM
+  assert.equal(dueNotification(tooLate, localNow(tooLate, CHI), prefs, [], [], CHART), null);
+});
+
+test("an alert never stops the horoscope, and waits half an hour behind it", () => {
+  const prefs = readingOn({ preferred_minute: 0 });
+  const transit = { category: "major_transits" as const, title: "t", body: "b" };
+  const seven = new Date("2026-12-18T01:00:00Z");
+  assert.equal(dueNotification(seven, localNow(seven, CHI), prefs, [transit], [], CHART)?.category, "daily_content");
+  const log = [{ category: "daily_content" as const, sent_at: seven.toISOString() }];
+  const sevenThirty = new Date("2026-12-18T01:30:00Z");
+  assert.equal(dueNotification(sevenThirty, localNow(sevenThirty, CHI), prefs, [transit], log, CHART)?.category, "major_transits");
+});
+
+test("weekdays means no horoscope on Saturday", () => {
+  const prefs = readingOn({ daily_days: "weekdays", preferred_minute: 0 });
+  const sat = new Date("2026-12-20T01:00:00Z");   // Saturday 19 Dec, 7 PM Chicago
+  assert.equal(localNow(sat, CHI).weekday, 6);
+  assert.equal(dueNotification(sat, localNow(sat, CHI), prefs, [], [], CHART), null);
+  assert.equal(isDailyDay("weekends", 6), true);
+  assert.equal(isDailyDay("weekends", 3), false);
+  assert.equal(isDailyDay("every", 3), true);
+});
+
+test("an alert with its own moment arrives then, or when quiet hours end", () => {
+  const prefs = readingOn();
+  const moon = { category: "full_moon" as const, title: "m", body: "b", atHour: 15 };
+  const three = new Date("2026-12-17T21:00:00Z");  // 3 PM Chicago
+  assert.equal(dueNotification(three, localNow(three, CHI), prefs, [moon], [], CHART)?.category, "full_moon");
+  const night = { ...moon, atHour: 3 };
+  const threeAm = new Date("2026-12-17T09:00:00Z");
+  assert.equal(dueNotification(threeAm, localNow(threeAm, CHI), prefs, [night], [], CHART), null, "quiet");
+  const sevenAm = new Date("2026-12-17T13:00:00Z");
+  assert.equal(dueNotification(sevenAm, localNow(sevenAm, CHI), prefs, [night], [], CHART)?.category, "full_moon");
+});
+
+test("quiet hours can be set to any window, including one inside the day", () => {
+  assert.equal(isQuietHour(23, 21, 8), true);
+  assert.equal(isQuietHour(8, 21, 8), false);
+  assert.equal(isQuietHour(13, 12, 14), true);
+  assert.equal(isQuietHour(14, 12, 14), false);
+  assert.equal(isQuietHour(3, 9, 9), false, "the same start and end is no window");
+});
+
+test("the amount picked sets which alerts are on and how many a week", () => {
+  const big = applyAlertAmount(DEFAULT_PREFERENCES, "big");
+  assert.equal(big.eclipses, true);
+  assert.equal(big.full_moon, false);
+  assert.equal(big.alert_amount, "big");
+  const all = applyAlertAmount(DEFAULT_PREFERENCES, "all");
+  assert.equal(all.quarter_moon, true);
+  const few = applyAlertAmount(all, "few");
+  assert.equal(few.quarter_moon, false);
+  assert.equal(few.full_moon, true);
+
+  const now = new Date();
+  const one = [{ category: "eclipses" as const, sent_at: ago(2) }];
+  assert.equal(exceedsCaps(one, now, "big"), true, "one a week on big");
+  assert.equal(exceedsCaps(one, now, "few"), false);
+  const five = [2, 3, 4, 5, 6].map((d) => ({ category: "full_moon" as const, sent_at: ago(d) }));
+  assert.equal(exceedsCaps(five, now, "all"), false);
+  // Still one a day on everything.
+  assert.equal(exceedsCaps([{ category: "full_moon", sent_at: ago(0.1) }], now, "all"), true);
+});
+
+test("practice reminders are gone, even for people who had them on", () => {
+  const p = effectivePreferences({ journal_checkin: true, practice_reminders: true, learning_reminder: true });
+  assert.equal(p.journal_checkin, false);
+  assert.equal(p.practice_reminders, false);
+  assert.equal(p.learning_reminder, false);
+  assert.equal(p.witchy_holidays, true, "holidays on by default");
+});
+
+test("the time list is every half hour from 6 AM to 10 PM", () => {
+  assert.equal(DAILY_TIMES[0].label, "6:00 AM");
+  assert.equal(DAILY_TIMES[DAILY_TIMES.length - 1].label, "10:00 PM");
+  assert.equal(DAILY_TIMES.length, 33);
+  assert.ok(DAILY_TIMES.some((t) => t.label === "7:30 PM"));
+});
+
+test("the horoscope is about the house the Moon is in, in plain words", () => {
+  const at = new Date("2026-12-18T01:30:00Z");
+  const push = dailyHoroscopePush(CHART, at, 4, 20000);
+  assert.match(push.body, /The Moon is in \w+ and in your \d+(st|nd|rd|th) house, the part of your chart about /);
+  assert.doesNotMatch(push.body, /Nothing much today/);
+  // Two days in the same house read differently.
+  assert.notEqual(dailyHoroscopePush(CHART, at, 4, 20000).body, dailyHoroscopePush(CHART, at, 4, 20001).body);
+  // No birth time: houses counted from the Sun's sign.
+  const noTime: ChartRow = { ...CHART, houses: null };
+  assert.equal(houseNumber(noTime, 15), 1);
+  assert.equal(houseNumber(noTime, 100), 4);
+  // No chart at all still says something true.
+  assert.match(dailyHoroscopePush(undefined, at, 4, 1).title, /^Your Thursday horoscope$/);
+});
+
+test("the eight witchy holidays land on the right local days", () => {
+  assert.equal(witchyHolidayOn("2026-10-31", CHI)?.name, "Samhain");
+  assert.equal(witchyHolidayOn("2026-02-01", CHI)?.name, "Imbolc");
+  assert.equal(witchyHolidayOn("2026-12-21", CHI)?.name, "Yule");
+  assert.equal(witchyHolidayOn("2026-03-20", CHI)?.name, "Ostara");
+  assert.equal(witchyHolidayOn("2026-06-21", CHI)?.name, "Litha");
+  assert.equal(witchyHolidayOn("2026-09-22", CHI)?.name, "Mabon");
+  assert.equal(witchyHolidayOn("2026-09-18", CHI), null);
+  const cats = candidatesFor(new Date(2026, 9, 31, 12), effectivePreferences({}), CHART, undefined, CHI).map((c) => c.category);
+  assert.ok(cats.includes("witchy_holidays"));
 });

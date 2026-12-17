@@ -28,9 +28,10 @@ import { AI_PROVIDER_NAME, readAiConsent, declineAiConsent, type AiConsentState 
 import Link from "next/link";
 import { ORACLE_DECKS } from "@/lib/oracleDecks";
 import {
-  DEFAULT_PREFERENCES, TIME_OPTIONS, PAUSE_OPTIONS, getPauseUntil,
+  PAUSE_OPTIONS, getPauseUntil,
+  DAILY_TIMES, DAILY_DAY_OPTIONS, ALERT_AMOUNTS, applyAlertAmount, effectivePreferences, formatClock,
   groupEnabled, setGroup, isPaused,
-  type NotificationPreferences, type NotificationGroup,
+  type NotificationPreferences, type NotificationGroup, type AlertAmount,
 } from "@/lib/notifications/catalogue";
 import { useOracleAccess } from "@/lib/oracleAccess";
 import { getProfile, invalidateProfile } from "@/lib/profileCache";
@@ -825,7 +826,7 @@ function NotificationSettingsSection() {
       setAdminUser(isAdmin(profile.id));
       // Merged over the defaults so a preference added since this profile was
       // last saved arrives with its intended default rather than undefined.
-      setPrefs({ ...DEFAULT_PREFERENCES, ...(profile.notification_preferences ?? {}) });
+      setPrefs(effectivePreferences(profile.notification_preferences) as unknown as Record<string, boolean | number | string | null>);
       setLoaded(true);
     }
     load();
@@ -943,7 +944,17 @@ function NotificationSettingsSection() {
   }
 
   function setValue(key: string, value: boolean | number | string | null) {
-    const updated = { ...prefs, [key]: value };
+    setValues({ [key]: value });
+  }
+
+  function setValues(patch: Record<string, boolean | number | string | null>) {
+    const updated = { ...prefs, ...patch };
+    setPrefs(updated);
+    save(updated);
+  }
+
+  function applyAmount(amount: AlertAmount) {
+    const updated = applyAlertAmount(prefs as unknown as NotificationPreferences, amount) as unknown as Record<string, boolean | number | string | null>;
     setPrefs(updated);
     save(updated);
   }
@@ -968,7 +979,7 @@ function NotificationSettingsSection() {
   const groups: { key: NotificationGroup; label: string; desc: string }[] = [
     { key: "sky", label: "The sky", desc: "Full moons, eclipses, retrogrades. A heads-up when the sky shifts, so you can plan around it instead of finding out after." },
     { key: "chart", label: "My chart", desc: "When a planet lands on a point in your own chart: the moments that are about you, not everyone. Plus your solar return." },
-    { key: "practice", label: "My practice", desc: "Reminders for the journal prompts and rituals you've saved, on the night they're meant for." },
+    { key: "holidays", label: "Witchy holidays", desc: "Yule, Imbolc, Ostara, Beltane, Litha, Lughnasadh, Mabon and Samhain, with one thing to do on each." },
   ];
 
   // Everything, for anyone who wants to tune it. Astrologers disagree with each
@@ -988,9 +999,6 @@ function NotificationSettingsSection() {
     { key: "transit_approaching", label: "Transits approaching", desc: "Four days' warning before a big one, so it doesn't catch you off guard." },
     { key: "solar_return", label: "Your solar return", desc: "Your astrological new year, to the minute. A good moment to set the year's intentions." },
     { key: "birthday_week", label: "Birthday week", desc: "A few days ahead, to look at what your coming year holds." },
-    { key: "journal_checkin", label: "Journal check-ins", desc: "A journal question written for what you're moving through right now." },
-    { key: "practice_reminders", label: "Saved rituals", desc: "On the night they're for, so you don't miss the moon you planned around." },
-    { key: "learning_reminder", label: "Learning reminder", desc: "An occasional nudge to pick up a lesson where you left off, if you want one." },
   ];
 
   return (
@@ -1077,9 +1085,79 @@ function NotificationSettingsSection() {
         </div>
       )}
 
-      {/* Three switches, a time, and a pause. Everything else is one tap down. */}
+      {/* The daily horoscope first (a time, the days), then how many alerts and
+          which kinds, then quiet hours and a pause. Everything else is one tap down. */}
       {isEnabled && (
         <div className="border-t border-foreground/8">
+          <p className="px-5 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Your daily horoscope</p>
+
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-foreground/5">
+            <div className="flex-1 mr-4">
+              <p className="text-foreground text-[14px] font-medium">A horoscope every day</p>
+              <p className="text-muted text-[12px] mt-0.5">A short horoscope written from your own chart, at the time you pick.</p>
+            </div>
+            <ToggleSwitch
+              label="A horoscope every day"
+              checked={!!prefs.daily_content}
+              onChange={() => setValue("daily_content", !prefs.daily_content)}
+            />
+          </div>
+
+          {/* Delivery time: any half hour from 6 AM to 10 PM, on their own clock. */}
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-foreground/5">
+            <div className="flex-1 mr-4">
+              <p className="text-foreground text-[14px] font-medium">Send at</p>
+              <p className="text-muted text-[12px] mt-0.5">Your time, wherever you are</p>
+            </div>
+            <select
+              id="notif-hour"
+              aria-label="Send your daily horoscope at"
+              value={`${prefs.preferred_hour ?? 19}:${prefs.preferred_minute === 30 ? 30 : 0}`}
+              onChange={(e) => {
+                const [h, m] = e.target.value.split(":").map(Number);
+                setValues({ preferred_hour: h, preferred_minute: m });
+              }}
+              className="text-[13px] bg-transparent border border-foreground/20 rounded-lg px-2 py-1.5 text-foreground"
+            >
+              {DAILY_TIMES.map((t) => (
+                <option key={`${t.hour}:${t.minute}`} value={`${t.hour}:${t.minute}`}>{t.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="px-5 py-3.5 border-b border-foreground/5">
+            <p className="text-foreground text-[14px] font-medium">Which days</p>
+            <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label="Which days">
+              {DAILY_DAY_OPTIONS.map((o) => (
+                <ChoiceChip
+                  key={o.key}
+                  label={o.label}
+                  selected={(prefs.daily_days ?? "every") === o.key}
+                  onClick={() => setValue("daily_days", o.key)}
+                />
+              ))}
+            </div>
+          </div>
+
+          <p className="px-5 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Alerts, sent when they happen</p>
+
+          <div className="px-5 py-3.5 border-b border-foreground/5">
+            <p className="text-foreground text-[14px] font-medium">How many</p>
+            <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label="How many alerts">
+              {ALERT_AMOUNTS.map((a) => (
+                <ChoiceChip
+                  key={a.key}
+                  label={a.label}
+                  selected={(prefs.alert_amount ?? "few") === a.key}
+                  onClick={() => applyAmount(a.key)}
+                />
+              ))}
+            </div>
+            <p className="text-muted text-[12px] mt-2">
+              {(ALERT_AMOUNTS.find((a) => a.key === (prefs.alert_amount ?? "few")) ?? ALERT_AMOUNTS[1]).desc}
+            </p>
+          </div>
+
           {groups.map((g) => (
             <div key={g.key} className="flex items-center justify-between px-5 py-3.5 border-b border-foreground/5">
               <div className="flex-1 mr-4">
@@ -1096,39 +1174,12 @@ function NotificationSettingsSection() {
 
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-foreground/5">
             <div className="flex-1 mr-4">
-              <p className="text-foreground text-[14px] font-medium">A reading every day</p>
-              <p className="text-muted text-[12px] mt-0.5">One short reading from your own chart each day, so you have a reason to check in without having to remember.</p>
-            </div>
-            <ToggleSwitch
-              label="A reading every day"
-              checked={!!prefs.daily_content}
-              onChange={() => setValue("daily_content", !prefs.daily_content)}
-            />
-          </div>
-
-          {/* Delivery time. This is the setting that did nothing at all until
-              the sender learned to run hourly and read the user's timezone. */}
-          <div className="flex items-center justify-between px-5 py-3.5 border-b border-foreground/5">
-            <div className="flex-1 mr-4">
-              <p className="text-foreground text-[14px] font-medium">Send at</p>
-              <p className="text-muted text-[12px] mt-0.5">Your time, wherever you are</p>
-            </div>
-            <select
-              id="notif-hour"
-              value={String(prefs.preferred_hour ?? 19)}
-              onChange={(e) => setValue("preferred_hour", Number(e.target.value))}
-              className="text-[13px] bg-transparent border border-foreground/20 rounded-lg px-2 py-1.5 text-foreground"
-            >
-              {TIME_OPTIONS.map((t) => (
-                <option key={t.hour} value={t.hour}>{t.label} · {t.description}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center justify-between px-5 py-3.5 border-b border-foreground/5">
-            <div className="flex-1 mr-4">
               <p className="text-foreground text-[14px] font-medium">Quiet hours</p>
-              <p className="text-muted text-[12px] mt-0.5">Nothing between 10 PM and 7 AM</p>
+              <p className="text-muted text-[12px] mt-0.5">
+                {prefs.quiet_hours === false
+                  ? "Off: alerts can come at any hour"
+                  : `No alerts from ${formatClock(Number(prefs.quiet_start ?? 22))} to ${formatClock(Number(prefs.quiet_end ?? 7))}`}
+              </p>
             </div>
             <ToggleSwitch
               label="Quiet hours"
@@ -1136,6 +1187,33 @@ function NotificationSettingsSection() {
               onChange={() => setValue("quiet_hours", prefs.quiet_hours === false)}
             />
           </div>
+
+          {prefs.quiet_hours !== false && (
+            <div className="flex items-center gap-2 px-5 py-3 border-b border-foreground/5 text-[13px] text-foreground">
+              <span className="text-muted text-[12px] mr-auto">From</span>
+              <select
+                aria-label="Quiet hours start"
+                value={String(prefs.quiet_start ?? 22)}
+                onChange={(e) => setValue("quiet_start", Number(e.target.value))}
+                className="text-[13px] bg-transparent border border-foreground/20 rounded-lg px-2 py-1.5 text-foreground"
+              >
+                {Array.from({ length: 24 }, (_, h) => (
+                  <option key={h} value={h}>{formatClock(h)}</option>
+                ))}
+              </select>
+              <span className="text-muted text-[12px]">to</span>
+              <select
+                aria-label="Quiet hours end"
+                value={String(prefs.quiet_end ?? 7)}
+                onChange={(e) => setValue("quiet_end", Number(e.target.value))}
+                className="text-[13px] bg-transparent border border-foreground/20 rounded-lg px-2 py-1.5 text-foreground"
+              >
+                {Array.from({ length: 24 }, (_, h) => (
+                  <option key={h} value={h}>{formatClock(h)}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="px-5 py-3.5 border-b border-foreground/5">
             <div className="flex items-center justify-between">
@@ -1204,6 +1282,23 @@ function NotificationSettingsSection() {
       )}
 
     </div>
+  );
+}
+
+/** A pill that shows one choice of a few as selected. */
+function ChoiceChip({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className="text-[12px] rounded-full px-3 py-1.5 border transition-colors"
+      style={selected
+        ? { background: "var(--brass)", borderColor: "var(--brass)", color: "var(--background)" }
+        : { borderColor: "color-mix(in srgb, var(--foreground) 20%, transparent)", color: "var(--foreground)" }}
+    >
+      {label}
+    </button>
   );
 }
 
