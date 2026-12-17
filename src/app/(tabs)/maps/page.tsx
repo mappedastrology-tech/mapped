@@ -40,6 +40,7 @@ import { WORLD_COUNTRY_PATHS } from "@/lib/worldPaths";
 import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
 import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
 import ConnectionsLanding from "./ConnectionsLanding";
+import PersonOverview from "./PersonOverview";
 import { chartCalcParams, chartSystemFromChart, chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { degreeInSign } from "@/lib/astro/degrees";
 
@@ -2365,7 +2366,7 @@ export default function MapsTab() {
 
   // Navigation
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [personTab, setPersonTab] = useState<"synastry" | "chart" | "transits" | "solar" | "composite">("synastry");
+  const [personTab, setPersonTab] = useState<"overview" | "synastry" | "chart" | "transits" | "solar" | "composite">("overview");
   const [openPlacement, setOpenPlacement] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [addCategory, setAddCategory] = useState<string | null>(null);
@@ -2945,7 +2946,7 @@ export default function MapsTab() {
     if (!userId) saveLocalConnections(updated);
     setSelectedId(null);
     setOpenAspect(null);
-    setPersonTab("synastry");
+    setPersonTab("overview");
     setOpenPlacement(null);
     setShowDetailedAspects(false);
   }, [userId, connections]);
@@ -3097,7 +3098,7 @@ export default function MapsTab() {
       // the detail view re-mounts cleanly when the user taps again.
       if (birthChanged) {
         setSelectedId(null);
-        setPersonTab("synastry");
+        setPersonTab("overview");
         setShowDetailedAspects(false);
       }
     } catch (err) {
@@ -4580,7 +4581,7 @@ export default function MapsTab() {
           <p className="text-muted text-xs mb-4 max-w-sm break-words">{errMsg}</p>
           <pre className="text-muted text-[8px] leading-tight mb-4 max-w-sm overflow-auto max-h-48 text-left whitespace-pre-wrap break-all bg-foreground/5 p-2 rounded">{errStack}</pre>
           <button
-            onClick={() => { setSelectedId(null); setPersonTab("synastry"); }}
+            onClick={() => { setSelectedId(null); setPersonTab("overview"); }}
             className="px-5 py-2 rounded-full bg-terracotta text-cream text-sm font-medium"
           >
             Back to your map
@@ -4593,10 +4594,10 @@ export default function MapsTab() {
     const firstName = String(selected.name || "").split(" ")[0] || "them";
 
     return (
-      <DetailErrorBoundary onReset={() => { setSelectedId(null); setPersonTab("synastry"); }}>
+      <DetailErrorBoundary onReset={() => { setSelectedId(null); setPersonTab("overview"); }}>
       <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
         <button
-          onClick={() => { setSelectedId(null); setOpenAspect(null); setPersonTab("synastry"); setOpenPlacement(null); setShowDetailedAspects(false); }}
+          onClick={() => { setSelectedId(null); setOpenAspect(null); setPersonTab("overview"); setOpenPlacement(null); setShowDetailedAspects(false); }}
           className="flex items-center gap-2 text-muted text-sm mb-4 active:text-secondary"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -4650,8 +4651,18 @@ export default function MapsTab() {
           </div>
         </div>
 
-        {/* ═══ Tab Bar (5 tabs) ═══ */}
+        {/* ═══ Tab Bar (6 tabs) ═══ */}
         <div className="flex rounded-xl bg-card/45 border border-foreground/15 p-1 mb-6">
+            <button
+              onClick={() => { setPersonTab("overview"); setOpenAspect(null); setOpenPlacement(null); setShowDetailedAspects(false); }}
+              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+                personTab === "overview"
+                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  : "text-muted border border-transparent"
+              }`}
+            >
+              Overview
+            </button>
             <button
               onClick={() => { setPersonTab("synastry"); setOpenPlacement(null); setShowDetailedAspects(false); }}
               className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
@@ -4724,6 +4735,23 @@ export default function MapsTab() {
               Solar
             </button>
         </div>
+
+        {/* ═══ OVERVIEW TAB — astrology, numerology and Human Design at a glance ═══ */}
+        {personTab === "overview" && (
+          <PersonOverview
+            name={selected.name}
+            birthDate={selected.birth_date}
+            birthTime={selected.birth_time}
+            unknownTime={selected.unknown_time}
+            latitude={selected.latitude}
+            longitude={selected.longitude}
+            timezone={selected.timezone}
+            bigThree={bt}
+            fitLabel={isPartner ? "Your compatibility" : "How you two fit"}
+            onOpenFit={() => { setPersonTab("synastry"); setOpenPlacement(null); setShowDetailedAspects(false); }}
+            onEdit={() => openEditForm(selected)}
+          />
+        )}
 
         {/* ═══ SYNASTRY / COMPATIBILITY TAB ═══ */}
         {personTab === "synastry" && (
@@ -7527,7 +7555,7 @@ export default function MapsTab() {
     relation: RELATIONSHIP_OPTIONS.find((r) => r.value === c.relationship)?.label
       ?? (c.relationship ? c.relationship.charAt(0).toUpperCase() + c.relationship.slice(1) : "Friend"),
   }));
-  const openPerson = (id: string) => { setSelectedId(id); setShowSelfView(false); };
+  const openPerson = (id: string) => { setSelectedId(id); setPersonTab("overview"); setShowSelfView(false); };
   const openSelf = () => { setShowSelfView(true); setSelectedId(null); setSelfTab("transits"); if (!selfTransitData) fetchSelfTransits(); };
   const openGroup = (g: string) => { if (g === "origin") setShowFamilyPanel(true); };
   const addPerson = (category: string) => openAddForm(category);

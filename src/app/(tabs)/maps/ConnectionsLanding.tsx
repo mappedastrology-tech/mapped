@@ -128,7 +128,7 @@ export default function ConnectionsLanding({
           <h1 className="text-[31px] lg:text-[44px]" style={{ margin: 0, fontFamily: "var(--font-display)", fontWeight: 400, lineHeight: 1.05, color: "#f3ead8" }}>
             Your <i style={{ color: "#e2c785" }}>connections</i>
           </h1>
-          <p className="hidden lg:block" style={{ margin: "6px 0 0", fontFamily: "var(--font-ui)", fontSize: 15, color: "#c9bda5" }}>Click anyone to see how you two fit.</p>
+          <p className="hidden lg:block" style={{ margin: "6px 0 0", fontFamily: "var(--font-ui)", fontSize: 15, color: "#c9bda5" }}>Click anyone to see more about them.</p>
         </div>
         <div ref={addRef} className="relative" style={{ zIndex: 20, flex: "0 0 auto" }}>
           <button onClick={() => setAddOpen((v) => !v)} aria-expanded={addOpen} aria-haspopup="menu" style={{ display: "flex", alignItems: "center", gap: 7, height: 44, padding: "0 16px", borderRadius: 999, background: "#c9a961", color: "#21170d", border: "none", cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 700, boxShadow: "0 8px 22px rgba(201,169,97,.35)" }}>

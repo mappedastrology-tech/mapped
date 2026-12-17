@@ -8,7 +8,7 @@
  * is a real button with their initial, their name, and under it who they are
  * to you, so two people with the same name (a father and a son) never look
  * alike. Tapping someone lights them and their lines up, dims the rest, and
- * opens a small card under the tree with a button into "How you two fit".
+ * opens a small card under the tree with a button into their page.
  *
  * Phones get one tree going down the page, three people to a row. Wider
  * screens get one column per group under a bar from You.
@@ -240,7 +240,7 @@ export default function ConnectionsTree({
     const color = colorOf(selNode);
     const name = selNode.kind === "you" ? "You" : selNode.kind === "places" ? "Your places" : selNode.p.name;
     const sub = selNode.kind === "you" ? youLine : selNode.kind === "places" ? "Where your chart lands on Earth" : selNode.p.relation;
-    const go = selNode.kind === "you" ? "Your transits" : selNode.kind === "places" ? "Open map" : "How you two fit";
+    const go = selNode.kind === "you" ? "Your transits" : selNode.kind === "places" ? "Open map" : "More about this connection";
     const act = selNode.kind === "you" ? onSelectSelf : selNode.kind === "places" ? onOpenPlaces : () => onSelectPerson(selNode.id);
     const initial = selNode.kind === "you" ? "Y" : selNode.kind === "places" ? "◎" : name.charAt(0).toUpperCase();
     return (
