@@ -343,3 +343,14 @@ test("the delete dialog says who to cancel the subscription with", () => {
   assert.match(read("src/app/api/account/delete/route.ts"), /stripe\.subscriptions\.cancel/, "the dialog promises a cancellation the route does not make");
   assert.match(src, /Dolly conversations/, "the dialog does not say Dolly history goes too");
 });
+
+test("someone signed in to an unfinished account can sign out from setup", () => {
+  // Every page sends an unfinished account back to onboarding, and the
+  // "Already have an account?" link is hidden for signed-in people. Without a
+  // sign-out here, picking the wrong Google account left no way out.
+  const src = read("src/app/onboarding/page.tsx");
+  assert.match(src, /Not you\?/);
+  assert.match(src, /async function signOutHere\(\)/);
+  assert.match(src, /supabase\.auth\.signOut\(\)/);
+  assert.match(src, /clearOnSignOut\(\)/);
+});
