@@ -230,6 +230,8 @@ export default function OnboardingPage() {
   // from the homepage), a restored "welcome" must not undo the skip.
   useEffect(() => {
     if (!isDesktop || step !== STEP.welcome || awaitingConfirm) return;
+    // On the way back to a later saved screen: leave it to the restore.
+    if (restoreTarget.current !== null && restoreTarget.current !== STEP.welcome) return;
     // A restored "welcome" would otherwise hold the step from being saved.
     if (restoreTarget.current === STEP.welcome) restoreTarget.current = null;
     setStep(STEP.birth);
