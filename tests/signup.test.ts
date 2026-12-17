@@ -254,10 +254,12 @@ test("Apple sign-in is offered everywhere Google is", () => {
   ]) {
     const src = read(file);
     assert.match(src, /Continue with Apple/, `${file} does not offer Apple`);
-    assert.match(src, /Continue with Google/, `${file} lost Google`);
+    // Google draws its own "Continue with Google" button (GoogleSignInButton),
+    // so the screen renders the component rather than the words.
+    assert.match(src, /<GoogleSignInButton/, `${file} lost Google`);
     // Apple first is the iOS convention, and reviewers look for it.
     assert.ok(
-      src.indexOf("Continue with Apple") < src.indexOf("Continue with Google"),
+      src.indexOf("Continue with Apple") < src.indexOf("<GoogleSignInButton"),
       `${file} puts Google above Apple`,
     );
   }
