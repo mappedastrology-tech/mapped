@@ -20,6 +20,8 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { ageOn, latestAdultBirthDate, MIN_AGE } from "@/lib/age";
 import { useRouter } from "next/navigation";
+import { clearOnSignOut } from "@/lib/accountIsolation";
+import { invalidateProfile } from "@/lib/profileCache";
 import CitySearch, { LocationResult } from "@/components/CitySearch";
 import SignPlate from "@/components/SignPlate";
 import { supabase } from "@/lib/supabase";
@@ -129,6 +131,9 @@ export default function OnboardingPage() {
   const [password, setPassword] = useState("");
   const [hasAccount, setHasAccount] = useState(false);
   const [existingUserId, setExistingUserId] = useState<string | null>(null);
+  // Who is signed in, for "Signed in as … Not you?" on the birth data screen.
+  const [existingEmail, setExistingEmail] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const [existingUserName, setExistingUserName] = useState<string | null>(null);
   /** The Sunday email, asked for here now that the homepage sends people straight to their chart. Off until they tick it. */
   const [wantsSundayEmail, setWantsSundayEmail] = useState(false);
@@ -190,12 +195,6 @@ export default function OnboardingPage() {
    * laptop visitor goes straight to their birth details.
    */
   const isDesktop = useIsDesktop();
-  useEffect(() => {
-    if (!isDesktop || step !== STEP.welcome || awaitingConfirm) return;
-    // A restored "welcome" would otherwise hold the step from being saved.
-    if (restoreTarget.current === STEP.welcome) restoreTarget.current = null;
-    setStep(STEP.birth);
-  }, [isDesktop, step, awaitingConfirm]);
 
   /* ── Restore step from localStorage ──
      restoreTarget holds the step we are on our way back to. It exists because
@@ -231,6 +230,18 @@ export default function OnboardingPage() {
     }
   }, []);
 
+  // Declared after the restore above on purpose: when both run in the same
+  // commit (the laptop view known from the first frame, as on a move here
+  // from the homepage), a restored "welcome" must not undo the skip.
+  useEffect(() => {
+    if (!isDesktop || step !== STEP.welcome || awaitingConfirm) return;
+    // On the way back to a later saved screen: leave it to the restore.
+    if (restoreTarget.current !== null && restoreTarget.current !== STEP.welcome) return;
+    // A restored "welcome" would otherwise hold the step from being saved.
+    if (restoreTarget.current === STEP.welcome) restoreTarget.current = null;
+    setStep(STEP.birth);
+  }, [isDesktop, step, awaitingConfirm]);
+
   /* ── Persist step changes ── */
   useEffect(() => {
     // Hold off until the restored step has actually rendered; writing before
@@ -240,6 +251,20 @@ export default function OnboardingPage() {
     localStorage.setItem(LS_KEY, String(step));
   }, [step]);
 
+  /* ── leave an account that isn't theirs, same as Account > Sign out ── */
+  async function signOutHere() {
+    setSigningOut(true);
+    try {
+      const { unsubscribeFromPush } = await import("@/lib/notifications");
+      await unsubscribeFromPush();
+    } catch { /* the sign-out matters more than the tidy-up */ }
+    try { await supabase.auth.signOut(); } catch { /* clear local state anyway */ }
+    clearOnSignOut();
+    invalidateProfile();
+    try { localStorage.removeItem(ONBOARDING_STEP_KEY); } catch { /* fine */ }
+    router.replace("/welcome?mode=signin");
+  }
+
   /* ── check if user is already signed in ── */
   useEffect(() => {
     async function checkSession() {
@@ -247,6 +272,7 @@ export default function OnboardingPage() {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user) {
           setExistingUserId(session.user.id);
+          setExistingEmail(session.user.email ?? null);
           const userName = session.user.user_metadata?.name ||
                            session.user.user_metadata?.full_name || "";
           setExistingUserName(userName);
@@ -1336,6 +1362,25 @@ export default function OnboardingPage() {
                     "Build my chart"
                   )}
                 </button>
+
+                {existingUserId && (
+                  // Someone signed in to the wrong account (say, a Google
+                  // account that isn't the one their Mapped account uses) got
+                  // a new, unfinished account. Every page sends an unfinished
+                  // account back here, and the sign-in link below is hidden
+                  // for signed-in people, so without this there was no way out.
+                  <p className="text-muted text-xs self-center pb-2 text-center">
+                    {existingEmail ? <>Signed in as {existingEmail}. </> : null}
+                    <button
+                      type="button"
+                      disabled={signingOut}
+                      onClick={signOutHere}
+                      className="text-terracotta hover:opacity-80 transition-colors"
+                    >
+                      Not you? <span className="underline underline-offset-2">{signingOut ? "Signing out…" : "Sign out"}</span>
+                    </button>
+                  </p>
+                )}
 
                 {!existingUserId && (
                   <button

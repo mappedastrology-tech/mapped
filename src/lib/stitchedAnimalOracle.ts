@@ -6,11 +6,17 @@ export interface OracleCard {
   meaning: string;      // 4-6 sentence reading
   /** Reversed meaning, for decks that have one (Bird Oracle). */
   reversed?: string;
+  /** The same behaviour taken one step too far, for decks that have one (Fifty Ordinary Dogs). */
+  shadow?: string;
+  /** Suit line shown under the title, e.g. "Rest · The Parlor". */
+  suit?: string;
   image: string;        // path e.g. "/oracle/stitched-animal/1.webp"
   media?: {
     book?: string;
     film?: string;
     song?: string;
+    /** One small thing to do when you pull the card. */
+    try?: string;
   };
 }
 

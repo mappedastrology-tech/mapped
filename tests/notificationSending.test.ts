@@ -92,6 +92,24 @@ test("the daily reading is exempt from the weekly cap but not from doubling up",
   assert.equal(dailyReadingBlocked([{ category: "full_moon", sent_at: ago(0.1) }], now), true);
 });
 
+test("the daily reading arrives every day, not every other day", () => {
+  // Yesterday's 7 PM push lands a few seconds after the hour, so at today's
+  // 7 PM run it is just under 24 hours old.
+  const now = new Date("2026-12-17T01:00:05Z");
+  const yesterday = [{ category: "daily_content" as const, sent_at: "2026-12-16T01:00:59Z" }];
+  assert.equal(dailyReadingBlocked(yesterday, now), false);
+  // Two on the same evening are still blocked.
+  assert.equal(dailyReadingBlocked([{ category: "daily_content", sent_at: "2026-12-16T23:00:00Z" }], now), true);
+});
+
+test("daily readings do not use up the budget for real sky events", () => {
+  const now = new Date();
+  const month: SentNotification[] = Array.from({ length: 25 }, (_, i) => ({ category: "daily_content", sent_at: ago(1 + i) }));
+  assert.equal(exceedsCaps(month, now), false, "a full moon still gets through");
+  const withEvents = month.concat([2, 3, 4, 5].map((d) => ({ category: "full_moon" as const, sent_at: ago(d + 0.5) })));
+  assert.equal(exceedsCaps(withEvents, now), true, "four real interruptions a week is still the limit");
+});
+
 test("quiet hours cover the night and nothing else", () => {
   for (const h of [22, 23, 0, 3, 6]) assert.equal(isQuietHour(h), true, String(h));
   for (const h of [7, 9, 12, 19, 21]) assert.equal(isQuietHour(h), false, String(h));
