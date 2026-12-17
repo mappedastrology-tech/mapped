@@ -40,6 +40,7 @@ import { WORLD_COUNTRY_PATHS } from "@/lib/worldPaths";
 import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
 import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
 import NightSky from "./NightSky";
+import ConnectionsLanding from "./ConnectionsLanding";
 import { chartCalcParams, chartSystemFromChart, chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { degreeInSign } from "@/lib/astro/degrees";
 
@@ -2482,6 +2483,8 @@ export default function MapsTab() {
   const [familyAnalysis, setFamilyAnalysis] = useState<FamilyAnalysis | null>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [showFamilyPanel, setShowFamilyPanel] = useState(false);
+  // The pannable star map, opened full screen from the corner of the sky.
+  const [showFullSky, setShowFullSky] = useState(false);
   const [savedFamily, setSavedFamily] = useState<SavedFamily | null>(null);
 
   // Load any previously-saved family analysis for this user.
@@ -7513,43 +7516,82 @@ export default function MapsTab() {
   }
 
   // ─── Main map view ───
-  return (
-    <main className="w-full overflow-hidden" style={{ marginBottom: -16 }}>
-      {/* ═══ NIGHT SKY — Your Constellation ═══ */}
-      <NightSky
-        people={connections.map((c) => ({
-          id: c.id,
-          name: c.name,
-          sun: c.big_three?.sun ?? null,
-          group: c.category === "friend"
-            ? "friend"
-            : (c.category === "partner" || CIRCLE_RELATIONSHIPS.includes(c.relationship))
-              ? "circle"
-              : "origin",
-        }))}
-        userSun={userChart ? SIGN_FULL[userChart.bigThree.sun] : null}
-        hasChart={!!userChart}
-        onSelectPerson={(id) => { setSelectedId(id); setShowSelfView(false); }}
-        onSelectSelf={() => { setShowSelfView(true); setSelectedId(null); setSelfTab("transits"); if (!selfTransitData) fetchSelfTransits(); }}
-        onSelectGroup={(g) => { if (g === "origin") setShowFamilyPanel(true); }}
-        onAdd={(category) => openAddForm(category)}
-        onOpenPlaces={() => {
-          if (!shouldRenderTimeFeature("astrocartography")) { setShowBirthTimePlaceholder(true); return; }
-          if (gate("astrocartography")) return;
-          if (userChart && !userChart.birthDate) {
-            try {
-              const raw = sessionStorage.getItem("chartResult");
-              if (raw) {
-                const parsed = JSON.parse(raw);
-                if (parsed.birthDate) {
-                  setUserChart((prev) => prev ? { ...prev, birthDate: parsed.birthDate, birthTime: parsed.birthTime, latitude: parsed.latitude, longitude: parsed.longitude, timezone: parsed.timezone } : prev);
-                }
-              }
-            } catch { /* ignore */ }
+  const skyPeople = connections.map((c) => ({
+    id: c.id,
+    name: c.name,
+    sun: c.big_three?.sun ?? null,
+    group: c.category === "friend"
+      ? "friend"
+      : (c.category === "partner" || CIRCLE_RELATIONSHIPS.includes(c.relationship))
+        ? "circle"
+        : "origin",
+    // Who they are to you, under every name: the only way to tell apart two
+    // people with the same name, such as a father and a son.
+    relation: RELATIONSHIP_OPTIONS.find((r) => r.value === c.relationship)?.label
+      ?? (c.relationship ? c.relationship.charAt(0).toUpperCase() + c.relationship.slice(1) : "Friend"),
+  }));
+  const openPerson = (id: string) => { setShowFullSky(false); setSelectedId(id); setShowSelfView(false); };
+  const openSelf = () => { setShowFullSky(false); setShowSelfView(true); setSelectedId(null); setSelfTab("transits"); if (!selfTransitData) fetchSelfTransits(); };
+  const openGroup = (g: string) => { if (g === "origin") { setShowFullSky(false); setShowFamilyPanel(true); } };
+  const addPerson = (category: string) => { setShowFullSky(false); openAddForm(category); };
+  const openPlaces = () => {
+    setShowFullSky(false);
+    if (!shouldRenderTimeFeature("astrocartography")) { setShowBirthTimePlaceholder(true); return; }
+    if (gate("astrocartography")) return;
+    if (userChart && !userChart.birthDate) {
+      try {
+        const raw = sessionStorage.getItem("chartResult");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.birthDate) {
+            setUserChart((prev) => prev ? { ...prev, birthDate: parsed.birthDate, birthTime: parsed.birthTime, latitude: parsed.latitude, longitude: parsed.longitude, timezone: parsed.timezone } : prev);
           }
-          setShowAstroMap(true);
-        }}
+        }
+      } catch { /* ignore */ }
+    }
+    setShowAstroMap(true);
+  };
+  const skyUserSun = userChart ? SIGN_FULL[userChart.bigThree.sun] : null;
+
+  return (
+    <main className="w-full">
+      {/* ═══ CONNECTIONS — a short sky, then a card per group ═══ */}
+      <ConnectionsLanding
+        people={skyPeople}
+        userSun={skyUserSun}
+        hasChart={!!userChart}
+        onSelectPerson={openPerson}
+        onSelectSelf={openSelf}
+        onSelectGroup={openGroup}
+        onAdd={addPerson}
+        onOpenPlaces={openPlaces}
+        onOpenSky={() => setShowFullSky(true)}
       />
+
+      {/* ═══ FULL SKY — the pannable, pinch-to-zoom constellation ═══ */}
+      {showFullSky && (
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Your full sky" style={{ background: "#0E1220" }}>
+          <NightSky
+            people={skyPeople}
+            userSun={skyUserSun}
+            hasChart={!!userChart}
+            fullScreen
+            onSelectPerson={openPerson}
+            onSelectSelf={openSelf}
+            onSelectGroup={openGroup}
+            onAdd={addPerson}
+            onOpenPlaces={openPlaces}
+          />
+          <button
+            onClick={() => setShowFullSky(false)}
+            aria-label="Close the full sky"
+            className="absolute left-3.5"
+            style={{ top: "calc(env(safe-area-inset-top, 0px) + 14px)", zIndex: 40, width: 44, height: 44, borderRadius: 999, background: "rgba(20,26,42,.7)", border: "1px solid rgba(201,169,97,.3)", display: "grid", placeItems: "center", color: "#c9a961", cursor: "pointer" }}
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+      )}
 
       {/* ═══ ORIGIN FAMILY PANEL — members + generate/view/regenerate ═══ */}
       {showFamilyPanel && (() => {
