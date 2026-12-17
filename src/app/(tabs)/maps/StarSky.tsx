@@ -60,7 +60,8 @@ export default function StarSky({
   onSelectSelf,
   onOpenPlaces,
 }: {
-  mode: "zodiac" | "mine";
+  /** zodiac: people in their sun signs; mine: your groups spread across a wide sky (laptops); close: your groups stacked to fit a phone. */
+  mode: "zodiac" | "mine" | "close";
   variant: "band" | "full";
   people: LandingPerson[];
   /** The user's sun as the app's short code ("Sco"), or null without a chart. */
@@ -97,7 +98,7 @@ export default function StarSky({
     let worldW = 0, worldH = 0;
     let project: (ra: number, dec: number) => [number, number] = () => [0, 0];
     let nodes: Node[] = [];
-    let groupLabels: { text: string; x: number; y: number; color: string }[] = [];
+    let groupLabels: { text: string; x: number; y: number; color: string; align?: CanvasTextAlign }[] = [];
     let threads: { from: Node; to: Node; color: string }[] = [];
     let chains: { ids: Node[]; color: string; loop: boolean }[] = [];
     let shown: Shown[] = [];
@@ -145,6 +146,36 @@ export default function StarSky({
         nodes.push(you);
         const groups: Record<string, LandingPerson[]> = { circle: [], origin: [], friend: [] };
         people.forEach((p) => (groups[p.group] || groups.friend).push(p));
+        if (mode === "close") {
+          // Phones: home above you, then family, then friends, stacked so everyone fits one screen with big names.
+          groups.circle.forEach((p, i) => {
+            const n = { id: p.id, name: p.name, rel: p.relation, group: p.group, x: cx + (i - (groups.circle.length - 1) / 2) * 110, y: cy - 100 } as Node;
+            nodes.push(n);
+            threads.push({ from: you, to: n, color: COL.circle });
+          });
+          let top = cy + 110;
+          const stack = (arr: LandingPerson[], label: string, color: string) => {
+            if (!arr.length) return;
+            const n = arr.length;
+            const rx = n === 1 ? 0 : Math.min(150, 70 + n * 10), ry = n === 1 ? 0 : Math.min(110, 24 + n * 8);
+            const gy = top + ry;
+            const made = arr.map((p, i) => {
+              const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+              return { id: p.id, name: p.name, rel: p.relation, group: p.group, x: cx + Math.cos(a) * rx, y: gy + Math.sin(a) * ry } as Node;
+            });
+            nodes.push(...made);
+            if (n > 1) chains.push({ ids: made, color, loop: n > 2 });
+            threads.push({ from: you, to: made[0], color });
+            groupLabels.push({ text: label, x: cx - Math.max(rx, 70) - 4, y: gy - ry + 4, color, align: "left" });
+            top = gy + ry + 95;
+          };
+          stack(groups.origin, "Family", COL.origin);
+          stack(groups.friend, "Friends", COL.friend);
+          places.x = cx + 110; places.y = cy - 40;
+          nodes.push(places);
+          threads.push({ from: you, to: places, color: COL.places });
+          return;
+        }
         // Each group: members round an ellipse, joined in a loop, so the lines never cross.
         const ring = (arr: LandingPerson[], gx: number, gy: number, label: string, color: string) => {
           if (!arr.length) return;
@@ -188,6 +219,14 @@ export default function StarSky({
     const centreOnYou = () => {
       const you = nodes.find((n) => n.id === "you");
       if (!you) return;
+      if (mode === "close") {
+        // Fit the stack from your home down to your friends, with room for the title above.
+        const topY = Math.min(...nodes.map((n) => n.y)), botY = Math.max(...nodes.map((n) => n.y)) + 50;
+        view.s = variant === "band" ? 0.72 : Math.max(0.6, Math.min(1, (H - 130) / (botY - topY)));
+        view.x = you.x - W / 2 / view.s;
+        view.y = variant === "band" ? you.y - (H * 0.5) / view.s : topY - 110 / view.s;
+        return;
+      }
       if (mode === "mine") {
         // Hold everyone on screen: the groups span about 1100 by 800 world pixels.
         view.s = Math.max(0.45, Math.min(1, W / 1100, H / 820));
@@ -239,7 +278,7 @@ export default function StarSky({
       // Constellation figures (zodiac ones in brass on the zodiac sky)
       for (const c of sky.cons) {
         const strong = mode === "zodiac" && !!CON_SIGN[c.id];
-        ctx.strokeStyle = strong ? "rgba(226,199,133,.6)" : "rgba(232,223,196,.16)";
+        ctx.strokeStyle = strong ? "rgba(226,199,133,.6)" : mode === "close" ? "rgba(232,223,196,.1)" : "rgba(232,223,196,.16)";
         ctx.lineWidth = strong ? 1.4 : 1;
         for (const seg of c.l) {
           ctx.beginPath();
@@ -280,7 +319,7 @@ export default function StarSky({
           ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 8;
           ctx.fillText(sign, x, y - 52);
           ctx.shadowBlur = 0;
-        } else if (mode === "mine" || view.s > 0.8) {
+        } else if (mode === "mine" || (mode === "zodiac" && view.s > 0.8)) {
           ctx.font = '600 10px "DM Sans", sans-serif';
           ctx.fillStyle = "rgba(232,223,196,.42)";
           ctx.fillText(c.name.toUpperCase(), x, y);
@@ -306,8 +345,10 @@ export default function StarSky({
         const [x, y] = toScreen(g.x, g.y);
         ctx.font = 'italic 26px "Instrument Serif", Georgia, serif';
         ctx.fillStyle = g.color; ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 10;
+        ctx.textAlign = g.align ?? "center";
         ctx.fillText(g.text, x, y); ctx.shadowBlur = 0;
       }
+      ctx.textAlign = "center";
 
       // People
       shown = [];
@@ -343,10 +384,11 @@ export default function StarSky({
     const MIN = 0.45, MAX = 2.4;
 
     const down = (e: PointerEvent) => {
-      if (!full && e.pointerType === "touch" && mode === "mine") return; // the band on a phone never shows "mine", but be safe
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       moved = 0;
       setTouched(true);
+      // On a phone's band only the zodiac pans; otherwise a finger just taps, and the page scrolls.
+      if (!full && e.pointerType === "touch" && mode !== "zodiac") { drag = null; return; }
       if (full && pts.size === 2) {
         const [a, b] = [...pts.values()];
         pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: view.s }; drag = null;
@@ -458,14 +500,14 @@ export default function StarSky({
     <div ref={wrapRef} className="absolute inset-0" style={{ overflow: "hidden" }}>
       <canvas
         ref={canvasRef}
-        aria-label={mode === "zodiac" ? "The zodiac sky with the people in your orbit in their sun signs" : "Your constellations: your home, family and friends among the real stars"}
+        aria-label={mode === "zodiac" ? "The zodiac sky with the people in your orbit in their sun signs" : "Your constellations: your home, family and friends among the stars"}
         role="img"
         style={{ position: "absolute", inset: 0, cursor: "grab", touchAction: full ? "none" : "pan-y" }}
       />
 
-      {!touched && (
+      {!touched && !(mode === "close" && !full) && (
         <div aria-hidden="true" style={{ position: "absolute", left: full ? "50%" : 14, transform: full ? "translateX(-50%)" : "none", bottom: full ? (mode === "zodiac" ? "calc(env(safe-area-inset-bottom, 0px) + 72px)" : "calc(env(safe-area-inset-bottom, 0px) + 22px)") : 14, padding: "7px 13px", borderRadius: 999, background: "rgba(20,26,42,.7)", border: "1px solid rgba(232,223,196,.14)", fontFamily: "var(--font-ui)", fontSize: 12.5, color: "#d4c7ae", whiteSpace: "nowrap", pointerEvents: "none", zIndex: 2 }}>
-          {full ? (mode === "zodiac" ? "Drag to travel the zodiac · pinch to zoom" : "Drag to browse the sky · scroll to zoom") : mode === "zodiac" ? "Drag sideways to travel the zodiac" : "Drag to browse the sky"}
+          {full ? (mode === "zodiac" ? "Drag to travel the zodiac · pinch to zoom" : mode === "close" ? "Tap a star to see how you fit" : "Drag to browse the sky · scroll to zoom") : mode === "zodiac" ? "Drag sideways to travel the zodiac" : mode === "close" ? "Tap a star to see how you fit" : "Drag to browse the sky"}
         </div>
       )}
 

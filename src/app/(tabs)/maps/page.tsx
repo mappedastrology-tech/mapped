@@ -7575,7 +7575,7 @@ export default function MapsTab() {
           <img src="/night-sky.webp" alt="" aria-hidden="true" width={1023} height={1537} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.9 }} />
           <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 40%, rgba(5,5,15,.15), rgba(5,5,15,.55))" }} />
           <StarSky
-            mode={wideScreen ? "mine" : "zodiac"}
+            mode={wideScreen ? "mine" : "close"}
             variant="full"
             people={skyPeople}
             userSun={skyUserSunCode}
@@ -7593,10 +7593,10 @@ export default function MapsTab() {
           </button>
           <div className="absolute" style={{ left: 70, right: 16, top: "calc(env(safe-area-inset-top, 0px) + 12px)", zIndex: 40, pointerEvents: "none" }}>
             <h2 style={{ margin: 0, fontFamily: "var(--font-display)", fontWeight: 400, fontSize: 28, lineHeight: 1.05, color: "#f3ead8", textShadow: "0 1px 10px rgba(0,0,0,.8)" }}>
-              Your <i style={{ color: "#e2c785" }}>{wideScreen ? "constellations" : "zodiac sky"}</i>
+              Your <i style={{ color: "#e2c785" }}>constellations</i>
             </h2>
             <p style={{ margin: "3px 0 0", fontFamily: "var(--font-ui)", fontSize: 13, color: "#cdbfa6", textShadow: "0 1px 8px rgba(0,0,0,.8)" }}>
-              {wideScreen ? "Your home, family and friends among the real stars." : "Everyone sits in the constellation of their sun sign."}
+              {wideScreen ? "Your home, family and friends among the real stars." : "Tap anyone to see how you two fit."}
             </p>
           </div>
         </div>

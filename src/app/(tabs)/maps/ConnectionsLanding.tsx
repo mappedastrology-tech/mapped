@@ -157,7 +157,7 @@ export default function ConnectionsLanding({
         {/* The sky itself: drag to browse it, tap a star to open that person. */}
         <div className="absolute inset-0" style={{ zIndex: 1 }}>
           <StarSky
-            mode={wide ? "mine" : "zodiac"}
+            mode={wide ? "mine" : "close"}
             variant="band"
             people={people}
             userSun={userSunCode}
