@@ -32,6 +32,56 @@
 
         </activity>
 
+        <!-- Home Screen widgets. See src/lib/widgets and java/.../widgets. -->
+        <receiver
+            android:name=".widgets.MappedWidgetProvider$YourDayWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_your_day_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.MappedWidgetProvider$MoonLeadsWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_moon_leads_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.MappedWidgetProvider$TodaysMoonWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_todays_moon_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.MappedWidgetProvider$MoonWeekWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_moon_week_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.MidnightReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

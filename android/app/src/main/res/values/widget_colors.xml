@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mapped widget colours, day look. The night look is in values-night. -->
+<resources>
+    <color name="widget_bg">#F1E6D0</color>
+    <color name="widget_fg">#2C2216</color>
+    <color name="widget_muted">#5F5138</color>
+    <color name="widget_gold">#7F5E19</color>
+    <color name="widget_line">#737F5E19</color>
+    <color name="widget_hair">#4D967337</color>
+    <color name="widget_pill">#B3FDF8EC</color>
+    <color name="widget_card">#E6FDF8EC</color>
+    <color name="widget_glow">#66C9A961</color>
+</resources>

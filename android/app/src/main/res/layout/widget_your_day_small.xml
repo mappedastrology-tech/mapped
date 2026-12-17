@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mapped widget. Filled in by com.mappedastrology.app.widgets.WidgetViews. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:clipToOutline="true">
+
+    <FrameLayout android:id="@+id/moon_box" android:layout_width="94dp" android:layout_height="94dp" android:layout_gravity="bottom|end" android:layout_marginEnd="-14dp" android:layout_marginBottom="-14dp">
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+                android:src="@drawable/widget_glow" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/moon" android:layout_width="64dp" android:layout_height="64dp"
+                android:layout_gravity="center" android:scaleType="fitCenter" android:contentDescription="Moon" />
+        </FrameLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:padding="16dp">
+        <TextView android:id="@+id/accent" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="15sp" android:textColor="@color/widget_gold" android:fontFamily="serif" android:textStyle="italic"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+        <TextView android:id="@+id/headline" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="21sp" android:textColor="@color/widget_fg" android:fontFamily="serif"
+            android:maxLines="4" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="6dp" android:layout_marginEnd="8dp" android:lineSpacingMultiplier="0.95"/>
+    </LinearLayout>
+</FrameLayout>

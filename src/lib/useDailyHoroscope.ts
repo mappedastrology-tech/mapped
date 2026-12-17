@@ -18,6 +18,7 @@ import { buildFallbackHoroscope } from "@/lib/fallbackHoroscope";
 import { getMoonPhase, getCurrentZodiacSeason, getCurrentNakshatra, PLANETARY_DAYS } from "@/lib/celestialCalendar";
 import { chartSystemFromRow, transitParams } from "@/lib/astro/vedic/system";
 import { FORCE_HOROSCOPE_KEY } from "@/lib/chartSystemSync";
+import { syncWidgets } from "@/lib/widgets/syncWidgets";
 
 export interface DailyHoroscope {
   headline: string;
@@ -262,6 +263,14 @@ export function useDailyHoroscope(opts: {
     doFetch();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, horoscopeStatus, tier, tierLoading]);
+
+  // Give the phone's Home Screen and Lock Screen widgets today's reading once
+  // it has settled (the AI version, or the local one when that's all there is).
+  // Does nothing outside the iPhone and Android apps.
+  useEffect(() => {
+    if (!horoscope || horoscopeStatus !== "done" || horoscopeUpgrading) return;
+    void syncWidgets({ horoscope, horoscopeDate: todayLocal });
+  }, [horoscope, horoscopeStatus, horoscopeUpgrading, todayLocal]);
 
   return { horoscope, status: horoscopeStatus, upgrading: horoscopeUpgrading };
 }
