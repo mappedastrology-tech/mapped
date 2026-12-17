@@ -2188,6 +2188,11 @@ function AccountPage() {
   const [email, setEmail] = useState<string | null>(null);
   const [userName, setUserName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // True from the moment Sign out is pressed until /welcome takes over. Without
+  // it, clearing the email below re-rendered this page as its signed-out view
+  // ("Create an account") for a moment before the redirect landed, so signing
+  // out flickered a sign-up form (Taylor, Dec 17 2026).
+  const [signingOut, setSigningOut] = useState(false);
 
   // Chart system preference. Saving it recalculates the user's chart and
   // connections (lib/chartSystemSync.ts), so it is authoritative everywhere.
@@ -2560,6 +2565,7 @@ function AccountPage() {
   }
 
   async function handleSignOut() {
+    setSigningOut(true);
     // Before the session goes, hand back this device's push subscription.
     // push_subscriptions is unique per endpoint and keyed to a user, so leaving
     // it behind means this phone keeps receiving notifications written for the
@@ -2592,7 +2598,7 @@ function AccountPage() {
                       focus:outline-none focus:border-terracotta/50 focus:ring-1 focus:ring-terracotta/25
                       text-base`;
 
-  if (isLoading) {
+  if (isLoading || signingOut) {
     return (
       <main className="acct-scope flex-1 flex items-center justify-center">
         <div className="w-6 h-6 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin" role="status" aria-label="Loading" />
