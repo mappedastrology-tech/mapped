@@ -7,9 +7,9 @@
  * which changes every two or three days, and the day of the week, so it reads
  * differently every day and is about them.
  *
- * Every line says what the day means and what to do with it first, and only
- * then where in the chart that comes from, because people open a horoscope for
- * the meaning, not the mechanics. Built locally with no AI call, so it costs
+ * Every line says what the day means and what to do with it first, then names
+ * the part of life it is about in plain words, with no house numbers, because
+ * people open a horoscope for the meaning, not the mechanics. Built locally with no AI call, so it costs
  * nothing per send. The full reading is on Home, which is where a tap goes.
  */
 
@@ -97,11 +97,6 @@ const HOUSE_DAYS: HouseDay[] = [
     ] },
 ];
 
-function ordinal(n: number): string {
-  const s = ["th", "st", "nd", "rd"], v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
-}
-
 /** The Moon's longitude in the same zodiac the person's chart uses. */
 function moonLongitude(chart: ChartRow | undefined, at: Date): number {
   const tropical = apparentLongitude("Moon", at);
@@ -171,6 +166,6 @@ export function dailyHoroscopePush(
   const advice = h.advice[((dayIndex % 2) + 2) % 2];
   return {
     title: `Your ${day} horoscope: a day for ${h.focus}`,
-    body: `${advice} The Moon is in ${sign} and in your ${ordinal(house)} house, the part of your chart about ${h.area}.`,
+    body: `${advice} The Moon is moving through the part of your chart about ${h.area}.`,
   };
 }

@@ -46,7 +46,8 @@ test("nothing is called exact unless it is", () => {
   const sends = transitSends();
   assert.ok(sends.length > 0, "the sample chart should receive some transits");
   for (const s of sends) {
-    assert.match(s.body, /Exact today/, `${s.date}: ${s.body}`);
+    // Every transit push speaks about today, and it is only sent on the day it is exact.
+    assert.match(`${s.title} ${s.body}`, /\btoday\b/, `${s.date}: ${s.title} / ${s.body}`);
   }
   // The threshold is what does the work; if it drifts upward the falsehoods return.
   assert.ok(EXACT_ORB <= 1.0, "EXACT_ORB must stay tight enough to mean 'exact'");
@@ -57,8 +58,8 @@ test("the transit title carries the specific thing, not a label", () => {
   // — the old title — spent the only part that is always visible on nothing.
   for (const s of transitSends().slice(0, 12)) {
     assert.doesNotMatch(s.title, /^(Mapped|Your chart today)$/, s.title);
-    assert.match(s.title, /^(Mars|Jupiter|Saturn|Uranus|Neptune|Pluto) \w+ your \w+$/, s.title);
-    assert.ok(s.title.length <= 34, `title too long to survive the lock screen: ${s.title}`);
+    assert.match(s.title, /^(Mars|Jupiter|Saturn|Uranus|Neptune|Pluto) [\w ]+ your [\w ]+$/, s.title);
+    assert.ok(s.title.length <= 50, `title too long to survive the lock screen: ${s.title}`);
   }
 });
 

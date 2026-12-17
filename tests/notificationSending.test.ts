@@ -416,7 +416,8 @@ test("the time list is every half hour from 6 AM to 10 PM", () => {
 test("the horoscope is about the house the Moon is in, in plain words", () => {
   const at = new Date("2026-12-18T01:30:00Z");
   const push = dailyHoroscopePush(CHART, at, 4, 20000);
-  assert.match(push.body, /The Moon is in \w+ and in your \d+(st|nd|rd|th) house, the part of your chart about /);
+  assert.match(push.body, /The Moon is moving through the part of your chart about /);
+  assert.doesNotMatch(push.body, /\bhouse\b/, "no house numbers for a beginner");
   assert.doesNotMatch(push.body, /Nothing much today/);
   // Two days in the same house read differently.
   assert.notEqual(dailyHoroscopePush(CHART, at, 4, 20000).body, dailyHoroscopePush(CHART, at, 4, 20001).body);
