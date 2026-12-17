@@ -10,7 +10,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { IDS, adsOptedOut, rememberFirstTouch, trackingAllowedHere } from "@/lib/tracking";
+import { CONSENT_REGIONS, IDS, adsOptedOut, rememberFirstTouch, storedConsent, trackPurchase, trackingAllowedHere } from "@/lib/tracking";
 
 type W = Window & {
   dataLayer?: unknown[];
@@ -37,7 +37,15 @@ function loadGtag(w: W, ads: boolean) {
   // eslint-disable-next-line prefer-rest-params
   w.gtag = function gtag() { (w.dataLayer as unknown[]).push(arguments); };
   w.gtag("js", new Date());
-  if (IDS.ga4) w.gtag("config", IDS.ga4, { allow_google_signals: ads, allow_ad_personalization_signals: ads });
+  // Europe, the UK and Switzerland: no analytics or ad cookies until the visitor says yes (CookieNotice).
+  w.gtag("consent", "default", {
+    analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
+    region: CONSENT_REGIONS, wait_for_update: 500,
+  });
+  const said = storedConsent();
+  if (said) w.gtag("consent", "update", { analytics_storage: said });
+  // Analytics only: Taylor isn't running ads, so Google's ad features stay off (Dec 17).
+  if (IDS.ga4) w.gtag("config", IDS.ga4, { allow_google_signals: false, allow_ad_personalization_signals: false });
   if (ads && IDS.googleAds) w.gtag("config", IDS.googleAds);
   addScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(IDS.ga4 || IDS.googleAds)}`);
 }
@@ -60,6 +68,28 @@ function loadTikTok(w: W) {
   addInline(`!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=d.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=d.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};ttq.load('${IDS.tiktok}');ttq.page();}(window,document,'ttq');`);
 }
 
+/**
+ * Stripe sends a buyer back with a marker in the address: ?upgraded=true&plan=…
+ * after a plan, ?deck_purchased=<deck> after a deck. Count it once as a purchase.
+ */
+function countPurchaseFromReturn() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const day = new Date().toISOString().slice(0, 10);
+    if (q.get("upgraded") === "true") {
+      const plan = (q.get("plan") || "plan").replace(/[^a-z]/g, "");
+      const interval = (q.get("interval") || "").replace(/[^a-z]/g, "");
+      const item = interval ? `${plan}-${interval}` : plan;
+      trackPurchase("plan", item, `plan-${item}-${day}`);
+    }
+    const deck = q.get("deck_purchased");
+    if (deck) {
+      const d = deck.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
+      trackPurchase("deck", d, `deck-${d}-${day}`);
+    }
+  } catch { /* never break the page */ }
+}
+
 export default function Tracking() {
   const pathname = usePathname() || "/";
   const started = useRef(false);
@@ -75,6 +105,7 @@ export default function Tracking() {
       loadGtag(w, ads);
       if (ads) { loadMeta(w); loadTikTok(w); }
       lastPath.current = pathname;
+      countPurchaseFromReturn();
       return;
     }
     if (lastPath.current === pathname) return;

@@ -93,3 +93,22 @@ test("no clock time is invented when the birth time is unknown", () => {
     birthTimezone: CHICAGO, birthLatitude: 29.76, birthLongitude: -95.37, year: 2026,
   }), null);
 });
+
+test("days since the birthday, and Dolly's birthday note", async () => {
+  const { daysSinceBirthday } = await import("../src/lib/birthday");
+  const { buildBirthdaySection } = await import("../src/lib/dollyUserData");
+  const tz = "America/Chicago";
+  // 11 PM Chicago on Nov 12 is already Nov 13 in UTC.
+  const lateOnBirthday = new Date("2026-11-13T05:00:00Z");
+  assert.equal(daysSinceBirthday("1993-11-12", lateOnBirthday, tz), 0);
+  assert.equal(daysSinceBirthday("1993-11-12", lateOnBirthday, "UTC"), 1);
+  assert.equal(daysSinceBirthday("1993-11-12", new Date("2026-11-11T18:00:00Z"), tz), 364);
+  assert.equal(daysSinceBirthday("2000-02-29", new Date("2027-03-01T18:00:00Z"), tz), 1);
+  assert.equal(daysSinceBirthday("2026-11-12", new Date("2026-11-13T18:00:00Z"), tz), null);
+
+  const today = buildBirthdaySection("1993-11-12", lateOnBirthday, tz);
+  assert.match(today, /Today is their birthday, their 33rd/);
+  assert.match(buildBirthdaySection("1993-11-12", new Date("2026-11-14T18:00:00Z"), tz), /33rd birthday was 2 days ago/);
+  assert.equal(buildBirthdaySection("1993-11-12", new Date("2026-11-25T18:00:00Z"), tz), "");
+  assert.equal(buildBirthdaySection(null, lateOnBirthday, tz), "");
+});

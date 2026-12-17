@@ -1,167 +1,168 @@
 /**
- * The website's homepage: a marketing page for people who want astrology to
- * help with real life, and the first step of the funnel (homepage, then the
- * Sunday email, then the app once it launches).
+ * The website's homepage. Taylor approved this page as the "Mapped homepage,
+ * final" mock on Dec 16, 2026; the copy here is hers to change.
  *
- * Rendered on the server with no data of its own, so search engines and AI
- * tools read the whole page. The two live parts (this week's outlook and the
- * newest glossary pages) load in the browser from LatestOutlook.
+ * Rendered on the server so search engines and AI tools read every word. The
+ * moving parts (the reading card, the Dolly chat, Your Map, the example days
+ * and the three things to try) are small client pieces in HomeDemos.tsx, and
+ * their example content is in homeExamples.ts.
  *
- * Copy rules are Taylor's: written for someone who has never opened a chart,
- * meaning before mechanics, complete sentences, no setup-then-reversal, no
+ * Dark mode is the app's night sky with brass, and light mode is its day
+ * paper with periwinkle; both follow the app's own theme setting. The page
+ * has its own header and footer so the blog pages keep theirs.
+ *
+ * The plans only show once the app launches (lib/launch). The email box
+ * sends people to make their chart, and the account step is where they can
+ * ask for the Sunday email.
+ *
+ * Copy rules are Taylor's: complete sentences, no setup-then-reversal, no
  * phrases that carry no information, no em dashes.
- *
- * HERO holds the headline options she is choosing between. Change HERO_PICK
- * to switch; nothing else needs to move.
  */
 
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import BlogShell from "@/components/blog/BlogShell";
-import SubscribeForm from "@/components/newsletter/SubscribeForm";
-import { LatestOutlook, NewestTerms } from "./LatestOutlook";
-import AppSections from "./AppSections";
+import "./home.css";
+import { StartForm, ReadingCard, DollyDemo, YourMap, ExampleDays, TarotTile, LifePathTile, MoonTile } from "./HomeDemos";
 
-export const HERO = [
-  {
-    eyebrow: "Astrology in plain words",
-    title: "Know what’s coming, and what to do with it.",
-    body: "Mapped explains the sky in plain words for people who are new to their chart. Every Sunday we send the week ahead: what is happening, which days it peaks, and how to work with it.",
-  },
-  {
-    eyebrow: "For the hard weeks",
-    title: "Astrology that helps when life gets bumpy.",
-    body: "A one-line horoscope does not say much when something real is going on. Mapped explains what the sky is doing this week, why it may feel the way it does, and what tends to help.",
-  },
-  {
-    eyebrow: "Start from zero",
-    title: "Learn to read your own chart.",
-    body: "Mapped explains every term the first time you see it. Each Sunday’s outlook shows you how the week’s sky works, so you can start reading it for yourself.",
-  },
-] as const;
-export const HERO_PICK = 0;
+/** The headline's sub-line, in Taylor's words. Used in the page's metadata too. */
+export const HOME_LINE = "Get a full reading of your chart, numerology and human design, plus a detailed reading of every relationship in your life.";
 
-const WANTS = [
-  { title: "You want to know what’s coming.", body: "The weekly outlook lists the week’s main events in the sky with the day and time each one peaks, so you can plan around the busy days and rest on the quiet ones." },
-  { title: "You want to know why a week feels the way it does.", body: "Each event comes with what it tends to bring, in plain words: what you might notice, what it is good for, and what to go easy on." },
-  { title: "You want it to be about you.", body: "Add your Sun, Moon and Rising after you sign up, and each Sunday email includes a part written for your signs." },
-  { title: "You want to understand it yourself.", body: "The glossary explains each term from the beginning, starting with what a birth chart is, so you never have to guess what a word means." },
+/** Stars over the sky photo, placed the same way on every visit. */
+function stars() {
+  let seed = 20260710;
+  const r = () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return Array.from({ length: 90 }, () => {
+    const z = (r() * 1.7 + 0.6).toFixed(1);
+    return { left: `${(r() * 100).toFixed(2)}%`, top: `${(r() * 100).toFixed(2)}%`, width: `${z}px`, height: `${z}px`, ["--d" as string]: `${(r() * 3 + 2.4).toFixed(1)}s`, ["--dl" as string]: `${(-r() * 4).toFixed(1)}s` };
+  });
+}
+const STARS = stars();
+
+const PLANS = [
+  { name: "Free", price: "$0", per: "Free for good", items: ["Your birth chart, read for you", "The daily Almanac", "Your journal", "The Library’s lessons"], cta: "Make your free chart" },
+  { name: "Mapped+", price: "$11.11", month: true, per: "or $100 a year", hi: true, items: ["Dolly, every day", "A daily horoscope written for your chart", "Your relationship’s own chart", "Unlimited tarot pulls", "Rituals made for your chart"], cta: "Get Mapped+" },
+  { name: "Mapped Complete", price: "$22.22", month: true, per: "or $200 a year", items: ["Everything in Mapped+", "Three times the time with Dolly", "Everyone in your life on your map", "Every tarot and oracle deck"], cta: "Get Mapped Complete" },
 ];
-
-const WHY = [
-  { title: "It explains every term.", body: "The first time a post uses a word like transit, square or retrograde, it says what that word means in the same sentence." },
-  { title: "It starts with what it means for you.", body: "We say what a week tends to bring before we say which planet moved where." },
-  { title: "It uses the real sky.", body: "Every date and time is calculated from where the planets actually are, and each post gives the day and hour each event peaks." },
-  { title: "It stays calm.", body: "We describe what a week tends to bring and leave the decisions to you. Nothing here is written to frighten you into reading more." },
-];
-
-const rule = "1px solid color-mix(in srgb, var(--foreground) 12%, transparent)";
-const eyebrow = "text-[11px] uppercase tracking-[0.24em]";
 
 export default function MarketingHome({ launched }: { launched: boolean }) {
-  const hero = HERO[HERO_PICK];
   return (
-    <BlogShell>
-      {/* Hero: night sky, the promise, and the sign-up in one row. */}
-      <section className="relative overflow-hidden" style={{ background: "#14110E", color: "#EDE6D6" }}>
-        <div className="absolute inset-0 opacity-60" style={{ background: "url(/night-sky.webp) center/cover" }} aria-hidden />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(20,17,14,0.2) 0%, rgba(20,17,14,0.85) 100%)" }} aria-hidden />
-        <div className="relative max-w-5xl mx-auto px-5 pt-16 pb-16 sm:pt-24 sm:pb-24 grid md:grid-cols-[1.25fr_0.75fr] gap-10 items-center">
-          <div>
-            <p className={eyebrow} style={{ color: "#c9a961", fontFamily: "var(--font-editorial)" }}>{hero.eyebrow}</p>
-            <h1 className="mt-4 text-[44px] sm:text-[62px] leading-[1.02]" style={{ fontFamily: "var(--font-display)" }}>{hero.title}</h1>
-            <p className="mt-5 text-[17px] sm:text-[19px] leading-relaxed max-w-[32em]" style={{ color: "#d8cdb6" }}>{hero.body}</p>
-            <div className="mt-8 max-w-[34rem]">
-              <SubscribeForm tone="dark" inline heading={false} source="home-hero" button="Get the week ahead" />
+    <div className="mh">
+      <div className="mh-sky" aria-hidden>
+        <div className="photo" /><div className="tex" />
+        {STARS.map((s, i) => <span key={i} style={s} />)}
+      </div>
+
+      <div className="mh-page">
+        <nav className="mh-nav">
+          <div className="w">
+            <Link href="/" className="mh-logo" aria-label="Mapped home">
+              <img className="ld" src="/logo-dark.webp" alt="mapped." height={30} />
+              <img className="ll" src="/logo-light.webp" alt="" height={30} />
+            </Link>
+            <Link className="lnk" href="/blog">Weekly outlook</Link>
+            <Link className="lnk" href="/glossary">Glossary</Link>
+            <Link className="lnk" href="/tarot-pull">Pull a tarot card</Link>
+            <Link className="btn" href="/onboarding">Make your free chart</Link>
+          </div>
+        </nav>
+
+        <header className="mh-hero">
+          <div className="w">
+            <div>
+              <h1>Your chart called.<br /><em>It has notes.</em></h1>
+              <p className="mh-sub">{HOME_LINE}</p>
+              <div style={{ marginTop: 28 }}><StartForm where="home-hero" /></div>
+              <p className="mh-small">It&rsquo;s free, and you don&rsquo;t need a card.</p>
+            </div>
+            <div>
+              <ReadingCard />
+              <p className="mh-cap">Mapped compares your chart with the charts of your partner, your friends and your family.</p>
             </div>
           </div>
-          <div className="hidden md:flex justify-center">
-            <img src="/moons/full-moon.webp" alt="" width={600} height={600} className="w-[300px] h-[300px] rounded-full"
-              style={{ filter: "drop-shadow(0 30px 60px rgba(0,0,0,0.55))" }} />
-          </div>
-        </div>
-      </section>
+        </header>
 
-      {/* The social videos send people here for a tarot pull, so it sits right under the hero. */}
-      <section className="max-w-5xl mx-auto px-5 pt-12">
-        <Link href="/tarot-pull" className="flex items-center justify-between gap-6 rounded-[20px] px-6 py-5" style={{ background: "var(--background-card)", border: "1px solid color-mix(in srgb, var(--brass) 35%, transparent)" }}>
-          <span>
-            <span className="block text-[24px] leading-tight text-foreground" style={{ fontFamily: "var(--font-display)" }}>Pull a free tarot card.</span>
-            <span className="block mt-1 text-[15px]" style={{ color: "var(--foreground-secondary)" }}>Pick one of three cards and read what it means in plain words. You don&rsquo;t need an account.</span>
-          </span>
-          <span className="rounded-full px-5 py-2.5 text-[15px] font-semibold whitespace-nowrap" style={{ background: "var(--brass)", color: "var(--on-brass)" }}>Pull a card</span>
-        </Link>
-      </section>
-
-      {/* What people come to astrology for, and how Mapped answers each. */}
-      <section className="max-w-5xl mx-auto px-5 pt-20">
-        <p className={eyebrow} style={{ color: "var(--brass)", fontFamily: "var(--font-editorial)" }}>Why people come to Mapped</p>
-        <h2 className="mt-3 text-[34px] sm:text-[44px] leading-[1.05] text-foreground max-w-[18em]" style={{ fontFamily: "var(--font-display)" }}>
-          Mapped is for the moments when you want to understand what is going on.
-        </h2>
-        <div className="mt-10 grid sm:grid-cols-2 gap-x-12">
-          {WANTS.map((w) => (
-            <div key={w.title} className="py-6" style={{ borderTop: rule }}>
-              <h3 className="text-[22px] leading-tight text-foreground" style={{ fontFamily: "var(--font-display)" }}>{w.title}</h3>
-              <p className="mt-2 text-[16px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{w.body}</p>
+        <section className="mh-s">
+          <div className="w mh-two">
+            <div>
+              <p className="mh-eb">In the app: Ask Dolly</p>
+              <h2>Meet Dolly, the guide who knows your chart.</h2>
+              <p className="mh-lead">Dolly is Mapped&rsquo;s AI guide. She has read your birth chart, your numbers and the charts of everyone you add, so you can ask her about your week, your people or yourself.</p>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* A real week, straight from the blog. */}
-      <section className="mt-20" style={{ background: "#14110E" }}>
-        <div className="max-w-5xl mx-auto px-5 py-16 grid md:grid-cols-[0.8fr_1.2fr] gap-10">
-          <div>
-            <p className={eyebrow} style={{ color: "#c9a961", fontFamily: "var(--font-editorial)" }}>The weekly outlook</p>
-            <h2 className="mt-3 text-[34px] leading-[1.05]" style={{ fontFamily: "var(--font-display)", color: "#EDE6D6" }}>This is what arrives every Sunday.</h2>
-            <p className="mt-3 text-[16px] leading-relaxed" style={{ color: "#c4b8a0" }}>
-              Each outlook goes through the week day by day. It names what is happening in the sky, says when it peaks, and explains what it tends to bring.
-            </p>
-            <Link href="/blog" className="inline-block mt-5 text-[15px] underline underline-offset-4" style={{ color: "#c9a961" }}>See every week</Link>
+            <DollyDemo />
           </div>
-          <LatestOutlook />
-        </div>
-      </section>
+        </section>
 
-      {/* Why Mapped is the right fit for a beginner. */}
-      <section className="max-w-5xl mx-auto px-5 pt-20">
-        <p className={eyebrow} style={{ color: "var(--brass)", fontFamily: "var(--font-editorial)" }}>How Mapped is different</p>
-        <h2 className="mt-3 text-[34px] sm:text-[44px] leading-[1.05] text-foreground max-w-[16em]" style={{ fontFamily: "var(--font-display)" }}>
-          Mapped is written for people who are new to their chart.
-        </h2>
-        <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {WHY.map((w, i) => (
-            <div key={w.title}>
-              <span className="text-[28px]" style={{ fontFamily: "var(--font-display)", color: "var(--brass)" }}>{["i", "ii", "iii", "iv"][i]}</span>
-              <h3 className="mt-2 text-[20px] leading-tight text-foreground" style={{ fontFamily: "var(--font-display)" }}>{w.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{w.body}</p>
+        <section className="mh-s">
+          <div className="w mh-two">
+            <div>
+              <p className="mh-eb">In the app: Maps</p>
+              <h2>See how you fit with everyone in your life.</h2>
+              <p className="mh-lead">Add your partner, your friends and your family. Mapped puts each person on your map and compares their chart with yours, so you can see what comes easily between you and where you&rsquo;ll need more patience.</p>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* The glossary, for anyone who wants to start learning now. */}
-      <section className="max-w-5xl mx-auto px-5 pt-20">
-        <div className="flex items-end justify-between gap-4 flex-wrap">
-          <div>
-            <p className={eyebrow} style={{ color: "var(--brass)", fontFamily: "var(--font-editorial)" }}>The glossary</p>
-            <h2 className="mt-3 text-[34px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>New to astrology? Start here.</h2>
-            <p className="mt-2 text-[16px] max-w-[34em]" style={{ color: "var(--foreground-secondary)" }}>
-              Every page answers one question in a few sentences, then explains how to use the answer. You don&rsquo;t need an account to read any of it.
-            </p>
+            <YourMap />
           </div>
-          <Link href="/glossary" className="rounded-full px-5 py-2.5 text-[15px]" style={{ border: "1px solid var(--brass)", color: "var(--brass)" }}>Open the glossary</Link>
-        </div>
-        <NewestTerms />
-      </section>
+        </section>
 
-      {launched && <AppSections />}
+        <section className="mh-s">
+          <div className="w">
+            <p className="mh-eb">In the app: Today and the Almanac</p>
+            <h2>Know what today holds.</h2>
+            <p className="mh-lead">Every morning, Mapped writes your horoscope for your chart and shows you what the day is good for and what to hold off on.</p>
+            <ExampleDays />
+          </div>
+        </section>
 
-      {/* Last call. */}
-      <section className="max-w-3xl mx-auto px-5 pt-20">
-        <SubscribeForm tone="dark" source="home-footer" />
-      </section>
-    </BlogShell>
+        <section className="mh-s">
+          <div className="w">
+            <p className="mh-eb">Every system, one home</p>
+            <h2>Mapped is a home for learning about your personality.</h2>
+            <p className="mh-lead">Your birth chart, numerology, Human Design, tarot and the Moon all live in Mapped. Try three of them here.</p>
+            <div className="mh-tiles">
+              <TarotTile />
+              <LifePathTile />
+              <MoonTile />
+            </div>
+          </div>
+        </section>
+
+        {launched && (
+          <section className="mh-s">
+            <div className="w mh-center">
+              <p className="mh-eb">Plans</p>
+              <h2>Start free, and upgrade when you want more.</h2>
+              <div className="mh-plans">
+                {PLANS.map((p) => (
+                  <div key={p.name} className={`mh-plan${p.hi ? " hi" : ""}`}>
+                    <h3>{p.name}</h3>
+                    <div className="price">{p.price}{p.month && <small>/month</small>}</div>
+                    <div className="per">{p.per}</div>
+                    <ul>{p.items.map((x) => <li key={x}>{x}</li>)}</ul>
+                    <Link className="mh-pbtn" href="/onboarding">{p.cta}</Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <section className="mh-s mh-last">
+          <div className="w mh-center">
+            <h2>Make your free chart.</h2>
+            <StartForm where="home-footer" />
+          </div>
+        </section>
+
+        <footer className="mh-foot">
+          <div className="w">
+            mapped. · <Link href="/blog">Weekly outlook</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/tarot-pull">Pull a tarot card</Link> · <Link href="/newsletter">The Sunday email</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+          </div>
+        </footer>
+      </div>
+    </div>
   );
 }

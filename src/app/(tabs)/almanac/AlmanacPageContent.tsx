@@ -1894,13 +1894,13 @@ export default function AlmanacPageContent() {
           </p>
         </div>
 
-        {/* ━━━ GOOD FOR TODAY ━━━ */}
-        <div>
-          <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground)" }}>
-            GOOD FOR TODAY
+        {/* ━━━ GOOD FOR TODAY ━━━ (on a card: on the bare background it was hard to read, Taylor, Dec 16 2026) */}
+        <div className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
+          <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground-on-card)" }}>
+            Good for today
             <InfoTip text="Activities the current Moon sign and phase support today. Tap any line for the full why, the best window, and how it hits your chart." />
           </h3>
-          <p className="text-[11.5px]" style={{ lineHeight: 1.5, color: "var(--foreground-faint)", margin: "4px 0 6px" }}>
+          <p className="text-[13px]" style={{ lineHeight: 1.5, color: "var(--foreground-on-card-muted)", margin: "4px 0 6px" }}>
             Timed to the Moon&apos;s sign and phase. Tap any line for why.
           </p>
           <div>
@@ -1912,17 +1912,17 @@ export default function AlmanacPageContent() {
                 style={{ background: "transparent", border: "none", borderBottom: "0.5px solid var(--border-card)" }}
               >
                 <span className="shrink-0 rounded-full" style={{ width: 7, height: 7, background: "var(--sage)", boxShadow: "0 0 0 4px color-mix(in srgb, var(--sage) 18%, transparent)" }} />
-                <span className="flex-1 min-w-0 text-[15px]" style={{ color: "var(--foreground)" }}>{item.activity}</span>
-                <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-faint)" }}>→</span>
+                <span className="flex-1 min-w-0 text-[16px]" style={{ color: "var(--foreground-on-card)" }}>{item.activity}</span>
+                <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-on-card-muted)" }}>→</span>
               </button>
             ))}
           </div>
         </div>
 
         {/* ━━━ HOLD OFF ON ━━━ */}
-        <div>
-          <h3 className="mb-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: "0 0 6px", color: "var(--foreground)" }}>
-            HOLD OFF ON
+        <div className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
+          <h3 className="mb-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: "0 0 6px", color: "var(--foreground-on-card)" }}>
+            Hold off on
             <InfoTip text="Activities the sky discourages today — better to wait. Tap any line to see why." />
           </h3>
           <div>
@@ -1934,18 +1934,18 @@ export default function AlmanacPageContent() {
                 style={{ background: "transparent", border: "none", borderBottom: "0.5px solid var(--border-card)" }}
               >
                 <span className="shrink-0 rounded-full" style={{ width: 7, height: 7, background: "var(--hold)", boxShadow: "0 0 0 4px color-mix(in srgb, var(--hold) 18%, transparent)" }} />
-                <span className="flex-1 min-w-0 text-[14px]" style={{ color: "var(--foreground-muted)" }}>{item.activity}</span>
-                <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-faint)" }}>→</span>
+                <span className="flex-1 min-w-0 text-[16px]" style={{ color: "var(--foreground-on-card)" }}>{item.activity}</span>
+                <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-on-card-muted)" }}>→</span>
               </button>
             ))}
           </div>
         </div>
 
         {/* ━━━ YOUR DAY — the categories this person tracks, read from the real sky ━━━ */}
-        <section aria-labelledby="your-day-heading">
+        <section aria-labelledby="your-day-heading" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
           <div className="flex items-baseline justify-between gap-3">
-            <h3 id="your-day-heading" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground)" }}>
-              YOUR DAY
+            <h3 id="your-day-heading" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground-on-card)" }}>
+              Your day
               <InfoTip text="Each score starts at 5 and adds what is really in today's sky for that kind of thing: the sign and dignity of its planet (Venus for love, Mercury for communication, Mars for the body), retrogrades, the Moon's sign and phase, the void-of-course Moon, and the exact aspects of the day. Tap a line to see the configurations behind it." />
             </h3>
             <button
@@ -1956,7 +1956,7 @@ export default function AlmanacPageContent() {
               Edit
             </button>
           </div>
-          <p className="text-[11.5px]" style={{ lineHeight: 1.5, color: "var(--foreground-faint)", margin: "4px 0 6px" }}>
+          <p className="text-[13px]" style={{ lineHeight: 1.5, color: "var(--foreground-on-card-muted)", margin: "4px 0 6px" }}>
             {SCORE_EXPLAINER}
           </p>
           {categoryReadings.length === 0 ? (
@@ -1982,7 +1982,7 @@ export default function AlmanacPageContent() {
                   >
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-2">
-                        <span className="text-[15px]" style={{ color: "var(--foreground)" }}>{r.name}</span>
+                        <span className="text-[16px]" style={{ color: "var(--foreground-on-card)" }}>{r.name}</span>
                         <span
                           className="text-[9.5px] font-bold uppercase px-1.5 py-[2px] rounded"
                           style={{ letterSpacing: "0.07em", color: TIER_TEXT[r.tier], background: `color-mix(in srgb, ${accent} 14%, transparent)` }}
@@ -1991,7 +1991,7 @@ export default function AlmanacPageContent() {
                         </span>
                       </span>
                       {top && (
-                        <span className="block text-[11.5px] truncate mt-[3px]" style={{ color: "var(--foreground-muted)" }}>
+                        <span className="block text-[13px] truncate mt-[3px]" style={{ color: "var(--foreground-on-card-muted)" }}>
                           {top.label}
                         </span>
                       )}
@@ -2000,11 +2000,11 @@ export default function AlmanacPageContent() {
                       <span className="block rounded-full overflow-hidden" style={{ width: 52, height: 5, background: "color-mix(in srgb, var(--foreground) 11%, transparent)" }}>
                         <span className="block h-full rounded-full" style={{ width: `${r.score * 10}%`, background: accent }} />
                       </span>
-                      <span className="text-[13px] tabular-nums text-right" style={{ width: 26, fontFamily: "var(--font-ui)", color: "var(--foreground-secondary)" }}>
+                      <span className="text-[13px] tabular-nums text-right" style={{ width: 26, fontFamily: "var(--font-ui)", color: "var(--foreground-on-card)" }}>
                         {r.score.toFixed(1)}
                       </span>
                     </span>
-                    <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-faint)" }} aria-hidden="true">→</span>
+                    <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-on-card-muted)" }} aria-hidden="true">→</span>
                   </button>
                 );
               })}
@@ -2013,7 +2013,7 @@ export default function AlmanacPageContent() {
           <button
             onClick={() => setShowCategoryLibrary(true)}
             className="mt-3 text-[12.5px] font-semibold px-1"
-            style={{ color: "var(--foreground-muted)", background: "transparent", border: "none" }}
+            style={{ color: "var(--brass)", background: "transparent", border: "none" }}
           >
             + Add or remove categories
           </button>
@@ -2025,7 +2025,7 @@ export default function AlmanacPageContent() {
 
         {/* Divider */}
         <div className="flex items-center gap-3 py-1">
-          <span className="text-[9px] uppercase tracking-[0.2em] font-bold" style={{ color: "var(--foreground-faint)" }}>
+          <span className="text-[11px] uppercase tracking-[0.2em] font-bold" style={{ color: "var(--foreground-secondary)" }}>
             Explore the day
           </span>
           <div className="flex-1 h-px" style={{ background: "var(--border-card)" }} />
