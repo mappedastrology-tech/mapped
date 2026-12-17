@@ -9,7 +9,7 @@
 import { SIGN_NAMES } from "@/components/ChartWheel";
 import { SIGN_FULL } from "@/lib/knowledge";
 import { degreeInSign } from "@/lib/astro/degrees";
-import { EXTRA_POINT_TEXT, type SignAbbr } from "@/lib/astro/extraPointText";
+import { EXTRA_POINT_TEXT, houseLine, type SignAbbr } from "@/lib/astro/extraPointText";
 
 export type ExtraPointKey = keyof typeof EXTRA_POINT_TEXT;
 
@@ -50,6 +50,7 @@ export default function ExtraPlacementCard({
   const text = EXTRA_POINT_TEXT[pointKey];
   const color = elementColor(sign);
   const reading = text.bySign[sign as SignAbbr];
+  const inHouse = houseLine(pointKey, house);
   return (
     <div className="placement-card transition-colors duration-200">
       <button
@@ -82,9 +83,9 @@ export default function ExtraPlacementCard({
           <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-heading)" }}>
             {title} in {SIGN_FULL[sign] || sign}
           </h3>
+          <p className="placement-card-text-secondary text-sm leading-relaxed mb-4">{text.whatItIs}</p>
           {reading && <p className="placement-card-text text-[15px] leading-relaxed mb-4">{reading}</p>}
-          <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>What this point is</p>
-          <p className="placement-card-text-secondary text-sm leading-relaxed">{text.whatItIs}</p>
+          {inHouse && <p className="placement-card-text text-[15px] leading-relaxed">{inHouse}</p>}
         </div>
       </div>
     </div>

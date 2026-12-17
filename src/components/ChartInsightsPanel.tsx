@@ -1511,7 +1511,6 @@ function EmptyHousesSection({ readings }: { readings: ReturnType<typeof emptyHou
           {readings.map((r) => (
             <div key={r.house} style={{ marginBottom: 14 }}>
               <span style={{ color: "var(--insight-ink)", fontWeight: 600 }}>{ordinalHouse(r.house)} house</span>
-              <span style={{ color: "var(--insight-muted)", marginLeft: 6, fontSize: 13 }}>{signName(r.sign)}</span>
               <p style={{ margin: 0, marginTop: 2, color: "var(--insight-body)" }}>{r.text}</p>
             </div>
           ))}
