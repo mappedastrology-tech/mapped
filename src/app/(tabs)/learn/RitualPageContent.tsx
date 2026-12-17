@@ -1465,7 +1465,7 @@ export default function RitualPageContent() {
     const { ritual, customId } = openRitual;
     return (
       <DoneTodayContext.Provider value={history.doneToday}>
-      <main ref={mainRef} className="flex-1 flex flex-col max-w-lg lg:max-w-2xl mx-auto w-full pb-6 px-5 lg:pt-6">
+      <main ref={mainRef} className="flex-1 flex flex-col max-w-lg lg:max-w-4xl mx-auto w-full pb-6 px-5 lg:pt-6">
         <div className="flex items-center gap-3 pt-4 pb-3">
           <button
             onClick={closeScreen}
@@ -1516,7 +1516,7 @@ export default function RitualPageContent() {
     const lockedHere = selectedCategory ? lockedRituals.filter((r) => r.category === selectedCategory).length : lockedRituals.length;
     return (
       <DoneTodayContext.Provider value={history.doneToday}>
-      <main ref={mainRef} className="flex-1 flex flex-col max-w-lg lg:max-w-2xl mx-auto w-full pb-6 px-5 lg:pt-6">
+      <main ref={mainRef} className="flex-1 flex flex-col max-w-lg lg:max-w-4xl mx-auto w-full pb-6 px-5 lg:pt-6">
         <div className="flex items-center gap-3 pt-4 pb-3">
           <button
             onClick={closeScreen}
@@ -1551,7 +1551,7 @@ export default function RitualPageContent() {
 
   return (
     <DoneTodayContext.Provider value={history.doneToday}>
-    <main ref={mainRef} className="flex-1 flex flex-col max-w-lg lg:max-w-2xl mx-auto w-full pb-6 px-5 lg:pt-6">
+    <main ref={mainRef} className="flex-1 flex flex-col max-w-lg lg:max-w-4xl mx-auto w-full pb-6 px-5 lg:pt-6">
 
       {/* ═══ GREETING HEADER ═══ */}
       <div className="relative pt-5 pb-4">

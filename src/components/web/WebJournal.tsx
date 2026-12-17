@@ -22,7 +22,7 @@ const JournalClient = dynamic(() => import("@/app/(tabs)/journal/JournalClient")
 
 export default function WebJournal() {
   return (
-    <WebEmbed current="journal" maxWidth={760} footerTagline="Your words, kept in rhythm with the sky.">
+    <WebEmbed current="journal" maxWidth={1100} footerTagline="Your words, kept in rhythm with the sky.">
       <JournalClient />
     </WebEmbed>
   );
