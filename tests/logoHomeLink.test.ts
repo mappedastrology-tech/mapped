@@ -38,3 +38,11 @@ test("the laptop app's logo starts out pointing at Today", () => {
   const src = source("src/components/web/WebShell.tsx");
   assert.match(src, /<Wordmark initial=\{variant === "app" \? "\/home" : "\/"\} \/>/);
 });
+
+test("signing out shows a spinner, not the signed-out 'Create an account' form, until /welcome loads", () => {
+  const src = source("src/app/account/page.tsx");
+  const fn = src.slice(src.indexOf("async function handleSignOut()"));
+  assert.ok(fn.indexOf("setSigningOut(true)") > 0, "handleSignOut must set signingOut");
+  assert.ok(fn.indexOf("setSigningOut(true)") < fn.indexOf("supabase.auth.signOut()"), "set it before the session ends");
+  assert.match(src, /if \(isLoading \|\| signingOut\) \{/);
+});
