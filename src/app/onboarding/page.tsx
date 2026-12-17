@@ -190,12 +190,6 @@ export default function OnboardingPage() {
    * laptop visitor goes straight to their birth details.
    */
   const isDesktop = useIsDesktop();
-  useEffect(() => {
-    if (!isDesktop || step !== STEP.welcome || awaitingConfirm) return;
-    // A restored "welcome" would otherwise hold the step from being saved.
-    if (restoreTarget.current === STEP.welcome) restoreTarget.current = null;
-    setStep(STEP.birth);
-  }, [isDesktop, step, awaitingConfirm]);
 
   /* ── Restore step from localStorage ──
      restoreTarget holds the step we are on our way back to. It exists because
@@ -230,6 +224,18 @@ export default function OnboardingPage() {
       }
     }
   }, []);
+
+  // Declared after the restore above on purpose: when both run in the same
+  // commit (the laptop view known from the first frame, as on a move here
+  // from the homepage), a restored "welcome" must not undo the skip.
+  useEffect(() => {
+    if (!isDesktop || step !== STEP.welcome || awaitingConfirm) return;
+    // On the way back to a later saved screen: leave it to the restore.
+    if (restoreTarget.current !== null && restoreTarget.current !== STEP.welcome) return;
+    // A restored "welcome" would otherwise hold the step from being saved.
+    if (restoreTarget.current === STEP.welcome) restoreTarget.current = null;
+    setStep(STEP.birth);
+  }, [isDesktop, step, awaitingConfirm]);
 
   /* ── Persist step changes ── */
   useEffect(() => {

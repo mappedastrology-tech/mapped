@@ -73,7 +73,10 @@ test("the phone pages' sheets and modals cover the desktop header", () => {
   // Phone overlays start at z 40 (WidgetSettingsPanel), sheets at 45–50.
   assert.ok(Number(header[1]) < 40, "the header sits above the phone pages' overlays");
   // A zIndex on <main> would trap every overlay beneath the header again.
-  assert.match(shell, /<main style=\{\{ position: "relative" \}\}>/);
+  const main = shell.match(/<main style=\{\{([^}]*)\}\}>/);
+  assert.ok(main, "main not found");
+  assert.match(main[1], /position: "relative"/);
+  assert.doesNotMatch(main[1], /zIndex/);
 });
 
 test("Account can be reached from the desktop chrome", () => {
