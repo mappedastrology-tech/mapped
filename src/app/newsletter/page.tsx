@@ -58,7 +58,7 @@ function NewsletterPage() {
     state === "confirmed" ? "You're in." :
     state === "unsubscribed" ? "You're off the list." :
     state === "bad-link" ? "That link didn't work." :
-    token ? "Your week-ahead email" : "The Weekly Outlook, in your inbox";
+    token ? "Your week-ahead email" : "Mapped Weekly, in your inbox";
   const sub =
     state === "confirmed" ? "Your first week ahead arrives on Sunday morning. If you know your Sun, Moon or Rising, add them below and part of each email will be written for your signs. You can skip this." :
     state === "unsubscribed" ? "You won't get any more weekly emails. If that was a mistake, you can come back below." :

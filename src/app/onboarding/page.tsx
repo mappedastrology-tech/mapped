@@ -1525,7 +1525,7 @@ export default function OnboardingPage() {
                         </svg>
                       )}
                     </span>
-                    <span className="text-[12px] text-secondary leading-snug">Email me the Weekly Outlook every Sunday.</span>
+                    <span className="text-[12px] text-secondary leading-snug">Email me Mapped Weekly every Sunday.</span>
                   </button>
                 )}
 
