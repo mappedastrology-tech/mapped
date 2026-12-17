@@ -105,7 +105,10 @@
 .mw-lesson-sec p { font-size: 17px; line-height: 1.65; color: var(--mw-fg2); }
 .mw-split { display: grid; grid-template-columns: 1fr 250px; gap: 26px; align-items: center; }
 .mw-wheel { background: #1E2740; border-radius: 18px; padding: 14px; } .mw-wheel figcaption { color: #B4BDD8; font-size: 13px; margin-top: 6px; text-align: center; }
-.mw-lesson-answer .mw-kick { color: var(--mw-accent); }
+/* The short answer on lessons and glossary pages: a navy panel so it reads first in dark and light (Taylor, Dec 17). */
+.mw .mw-lesson-answer { background: linear-gradient(135deg, #1E2740, #2E3B5E); border: 1px solid rgba(180, 189, 216, 0.28); border-left: 5px solid #c9a961; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); }
+.mw .mw-lesson-answer .mw-kick { color: #c9a961; } .mw .mw-lesson-answer p.mw-fg, .mw .mw-lesson-answer p { color: #EDE6D6; font-size: 19px; }
+.mw .mw-lesson-answer li { color: #D5DAEA; }
 .mw-lesson .mw-chips a { background: var(--mw-chip); color: #EDE6D6; border-color: var(--mw-chip); }
 .mw-lesson .mw-faq { grid-template-columns: 1fr; }
 
@@ -132,6 +135,13 @@
   .mw-hero-in { padding: 22px 20px 26px; }
   .mw-hero h1, .mw-band h1 { font-size: 38px; } .mw-dek { font-size: 17px; }
   .mw-hero-art { width: 170px; order: -1; } .mw-band-art { width: 120px; }
+  .mw-band-in { padding: 16px 18px 22px; gap: 8px; align-items: start; }
+  .mw-band .mw-band-art { width: 76px; order: -1; justify-self: start; }
+  .mw-band h1 { font-size: 32px; line-height: 1.05; } .mw-band p { font-size: 16px; }
+  .mw-aside { position: static; } .mw-aside nav { display: none; }
+  .mw-glance dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  .mw-almanac { padding: 20px 16px 40px; gap: 20px; }
+  .mw .mw-lesson-answer p { font-size: 17px; }
   .mw-wrap { padding: 18px 14px 40px; } .mw-h2 { font-size: 32px; margin-top: 38px; }
   .mw-stop { grid-template-columns: 1fr; } .mw-when { text-align: left; padding-top: 6px; } .mw-when b { display: inline; margin-right: 6px; } .mw-rail { display: none; }
   .mw-step { grid-template-columns: 1fr; } .mw-step img { width: 90px; order: -1; }

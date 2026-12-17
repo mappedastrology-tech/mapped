@@ -2,7 +2,7 @@
  * The public website's frame for the blog, glossary and newsletter pages: a
  * slim top bar and a footer. Server component with no data of its own.
  *
- * Before the app launches (lib/launch) the call to action is the Sunday
+ * Before the app launches (lib/launch) the call to action is the Weekly Outlook
  * email; after, it is the app.
  *
  * Sits on the app's own backgrounds (blog.css): the night sky on a dark
@@ -30,13 +30,13 @@ export default function BlogShell({ children }: { children: React.ReactNode }) {
             <Link href="/tarot-pull" className="hidden sm:inline mw-fg2">Pull a card</Link>
             {launched
               ? <Link href="/onboarding" className="rounded-full px-3.5 py-1.5 font-semibold" style={{ background: "#c9a961", color: "#14110E" }}>Get my chart</Link>
-              : <Link href="/newsletter" className="rounded-full px-3.5 py-1.5 font-semibold" style={{ background: "#c9a961", color: "#14110E" }}>Get the Sunday email</Link>}
+              : <Link href="/newsletter" className="rounded-full px-3.5 py-1.5 font-semibold" style={{ background: "#c9a961", color: "#14110E" }}>Get the Weekly Outlook</Link>}
           </nav>
         </div>
       </header>
       {children}
       <footer className="mw-foot mt-16 py-8 px-5 text-center text-[13px]">
-        <Link href="/blog" className="underline underline-offset-2">Weekly outlook</Link> · <Link href="/holidays" className="underline underline-offset-2">Holidays and rituals</Link> · <Link href="/astrology" className="underline underline-offset-2">Learn your chart</Link> · <Link href="/glossary" className="underline underline-offset-2">Glossary</Link> · <Link href="/tarot-pull" className="underline underline-offset-2">Free tarot pull</Link> · <Link href="/newsletter" className="underline underline-offset-2">The Sunday email</Link> · <Link href="/privacy" className="underline underline-offset-2">Privacy</Link> · <Link href="/terms" className="underline underline-offset-2">Terms</Link>
+        <Link href="/blog" className="underline underline-offset-2">Weekly outlook</Link> · <Link href="/holidays" className="underline underline-offset-2">Holidays and rituals</Link> · <Link href="/astrology" className="underline underline-offset-2">Learn your chart</Link> · <Link href="/glossary" className="underline underline-offset-2">Glossary</Link> · <Link href="/tarot-pull" className="underline underline-offset-2">Free tarot pull</Link> · <Link href="/newsletter" className="underline underline-offset-2">The Weekly Outlook</Link> · <Link href="/privacy" className="underline underline-offset-2">Privacy</Link> · <Link href="/terms" className="underline underline-offset-2">Terms</Link>
       </footer>
     </div>
   );

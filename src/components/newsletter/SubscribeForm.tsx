@@ -57,7 +57,7 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
       <div className={wrap} style={wrapStyle} role="status">
         <p className="text-[26px] leading-tight" style={{ fontFamily: "var(--font-display)" }}>You&rsquo;re on the list.</p>
         <p className="mt-2 text-[15px]" style={{ color: c.muted }}>
-          We&rsquo;ll email {email} a link to confirm before your first Sunday email. Open it, and the week ahead starts arriving.
+          We&rsquo;ll email {email} a link to confirm before your first Weekly Outlook. Open it, and the week ahead starts arriving.
         </p>
       </div>
     );
@@ -67,7 +67,7 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
     <form onSubmit={submit} className={wrap} style={wrapStyle} noValidate>
       {heading && (
         <>
-          <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: c.accent, fontFamily: "var(--font-editorial)" }}>Every Sunday</p>
+          <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: c.accent, fontFamily: "var(--font-editorial)" }}>The Weekly Outlook · every Sunday</p>
           <p className="mt-2 text-[30px] leading-[1.05]" style={{ fontFamily: "var(--font-display)" }}>Get the week ahead in your inbox.</p>
           <p className="mt-2 text-[15px]" style={{ color: c.muted }}>
             Each Sunday morning we send the week&rsquo;s sky in plain words: what is happening, which days it peaks, and what it means for you.
