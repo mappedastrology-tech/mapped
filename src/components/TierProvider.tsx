@@ -25,6 +25,14 @@ import { getActivePromoTier } from "@/lib/promoCodes";
 import { getProfile, invalidateProfile } from "@/lib/profileCache";
 import { API_BASE } from "@/lib/apiBase";
 import { storeBillingAvailable, syncStorePurchases } from "@/lib/iap";
+import {
+  applyTierPreview,
+  canPreviewTier as canPreviewTierFor,
+  parseTierPreview,
+  setActiveTierPreview,
+  TIER_PREVIEW_SETTING_KEY,
+} from "@/lib/tierPreview";
+import { clearSetting, fetchSetting, saveSetting } from "@/lib/syncedSettings";
 
 type Limits = { dollyMessagesPerDay: number; pullsPerDay: number; synastryPartners: number; familyMembers: number; wizardPerMonth: number; transitsShown: number };
 
@@ -49,6 +57,16 @@ interface TierContextValue {
    * first seven days is never told their trial is running out.
    */
   trial: TrialStatus;
+  /**
+   * Tier preview, for the team's test accounts only (lib/tierPreview.ts).
+   * `tier` above already reflects the preview; these say whether one is on,
+   * what the account really has, and let the switch change it.
+   */
+  canPreviewTier: boolean;
+  tierPreview: TierLevel | null;
+  realTier: TierLevel;
+  /** Pick a plan to preview, or null for the account's own access. Reloads the page. */
+  setTierPreview: (tier: TierLevel | null) => Promise<void>;
 }
 
 const TierContext = createContext<TierContextValue>({
@@ -59,6 +77,10 @@ const TierContext = createContext<TierContextValue>({
   refreshTier: async () => {},
   trialDaysLeft: 0,
   trial: { state: "none" },
+  canPreviewTier: false,
+  tierPreview: null,
+  realTier: "free",
+  setTierPreview: async () => {},
 });
 
 export function TierProvider({ children }: { children: ReactNode }) {
@@ -66,6 +88,16 @@ export function TierProvider({ children }: { children: ReactNode }) {
   const [trialLeft, setTrialLeft] = useState(0);
   const [trial, setTrial] = useState<TrialStatus>({ state: "none" });
   const [loading, setLoading] = useState(true);
+  const [realTier, setRealTier] = useState<TierLevel>("free");
+  const [tierPreview, setTierPreviewState] = useState<TierLevel | null>(null);
+  const [canPreview, setCanPreview] = useState(false);
+  /**
+   * The account's own tier, without any preview. The Stripe and store
+   * reconcilers below compare against this, so previewing Free on a Complete
+   * account does not look like a disagreement and trigger a re-read on every
+   * app switch.
+   */
+  const realTierRef = useRef<TierLevel>("free");
 
   /**
    * Which signed-in user the current `tier` was computed for — null for
@@ -91,6 +123,11 @@ export function TierProvider({ children }: { children: ReactNode }) {
       resolvedForRef.current = userId;
       if (!userId) {
         setTier("free");
+        setRealTier("free");
+        realTierRef.current = "free";
+        setTierPreviewState(null);
+        setCanPreview(false);
+        setActiveTierPreview(null);
         setTrial({ state: "none" });
         setLoading(false);
         return;
@@ -119,9 +156,32 @@ export function TierProvider({ children }: { children: ReactNode }) {
       // AI routes resolve the tier through the same function, so what this
       // offers and what the server allows cannot drift apart.
       const paidTier = effectiveTier(profile?.tier, profile?.created_at);
-      setTier(higherTier(paidTier, promoTier));
-      setTrialLeft(trialDaysLeft(profile?.created_at));
-      setTrial(trialStatus(profile?.tier, profile?.created_at, promoTier));
+      const real = higherTier(paidTier, promoTier);
+      realTierRef.current = real;
+      setRealTier(real);
+
+      // Tier preview (lib/tierPreview.ts): only read for the test accounts on
+      // the list, and it can only lower the tier. The server reads the same
+      // setting, so Dolly and checkout agree with what this shows.
+      const allowed = canPreviewTierFor(userId);
+      setCanPreview(allowed);
+      const stored = allowed ? parseTierPreview(await fetchSetting(userId, TIER_PREVIEW_SETTING_KEY)) : null;
+      const shown = applyTierPreview(real, stored, userId);
+      const previewing = stored !== null && shown !== real ? shown : null;
+      setTierPreviewState(previewing);
+      // Any stored preview blocks checkout, even one equal to the real tier.
+      setActiveTierPreview(stored);
+
+      setTier(shown);
+      if (previewing) {
+        // Show the trial note a customer on this plan would see, not the
+        // real account's. No promo: a customer previewed here has none.
+        setTrialLeft(0);
+        setTrial(trialStatus(previewing, profile?.created_at, null));
+      } else {
+        setTrialLeft(trialDaysLeft(profile?.created_at));
+        setTrial(trialStatus(profile?.tier, profile?.created_at, promoTier));
+      }
     } catch {
       setTier("free");
     }
@@ -224,7 +284,7 @@ export function TierProvider({ children }: { children: ReactNode }) {
         // Only re-read when Stripe disagreed with what we are showing;
         // otherwise this would invalidate the shared profile cache on every
         // app switch.
-        if (body && body.tier !== tier) await fetchTier({ fresh: true });
+        if (body && body.tier !== realTierRef.current) await fetchTier({ fresh: true });
       } catch {
         /* Best-effort. A failure here must never break the app. */
       }
@@ -234,13 +294,32 @@ export function TierProvider({ children }: { children: ReactNode }) {
       // if the RevenueCat webhook was missed.
       if (storeBillingAvailable()) {
         const store = await syncStorePurchases();
-        if (store && store.tier !== tier) await fetchTier({ fresh: true });
+        if (store && store.tier !== realTierRef.current) await fetchTier({ fresh: true });
       }
     };
     void onVisible();
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [fetchTier, tier]);
+
+  /**
+   * Save or clear the preview, then reload so every screen re-reads what it
+   * shows — decks, Dolly, the map — exactly as it would for that customer.
+   * Choosing the account's own tier (or higher) clears the preview.
+   */
+  const setTierPreview = useCallback(async (next: TierLevel | null) => {
+    const profile = await getProfile();
+    const userId = profile?.id ?? null;
+    if (!userId || !canPreviewTierFor(userId)) return;
+    const effective = next === null ? null : applyTierPreview(realTierRef.current, next, userId);
+    if (effective === null || effective === realTierRef.current) {
+      await clearSetting(userId, TIER_PREVIEW_SETTING_KEY);
+    } else {
+      await saveSetting(userId, TIER_PREVIEW_SETTING_KEY, effective);
+    }
+    invalidateProfile();
+    if (typeof window !== "undefined") window.location.reload();
+  }, []);
 
   const value: TierContextValue = {
     tier,
@@ -250,6 +329,10 @@ export function TierProvider({ children }: { children: ReactNode }) {
     refreshTier: () => fetchTier({ fresh: true }),
     trialDaysLeft: trialLeft,
     trial,
+    canPreviewTier: canPreview,
+    tierPreview,
+    realTier,
+    setTierPreview,
   };
 
   return <TierContext.Provider value={value}>{children}</TierContext.Provider>;
