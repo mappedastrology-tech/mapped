@@ -78,13 +78,13 @@ export default async function GlossaryIndex() {
         <main className="pp-main">
           <Paper seed={3} className="pp-hero">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/learn/halftone-eye.webp" alt="" style={{ left: 22, top: 18, width: 96, height: 60 }} />
+            <img src="/images/learn/halftone-eye.webp" alt="" style={{ left: 26, top: 14, width: 140, height: 84 }} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/learn/cosmic-eye.webp" alt="" style={{ left: 34, bottom: 18, width: 92, height: 92 }} />
+            <img src="/images/learn/cosmic-eye.webp" alt="" style={{ left: 30, bottom: 16, width: 120, height: 120 }} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/learn/sparkle-stars-sketch.webp" alt="" style={{ right: 40, top: 18, width: 70, height: 70 }} />
+            <img src="/images/learn/sparkle-stars-sketch.webp" alt="" style={{ right: 40, top: 16, width: 90, height: 90 }} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/learn/dried-flower-branch-mauve.webp" alt="" style={{ right: 0, bottom: 0, width: 90, height: 130 }} />
+            <img src="/images/learn/dried-flower-branch-mauve.webp" alt="" style={{ right: 4, bottom: 0, width: 110, height: 170 }} />
             <h1>The Mapped Glossary</h1>
             <p>Every astrology word you keep seeing, answered in a few sentences, for people who have never opened a birth chart.</p>
           </Paper>

@@ -46,7 +46,7 @@
 .pp-side { position: sticky; top: 96px; max-height: calc(100dvh - 112px); overflow-y: auto; background: var(--pp-panel); border: 1px solid var(--pp-line); border-radius: 18px; padding: 20px; scrollbar-width: thin; }
 .pp-main { min-width: 0; }
 .pp-kick { font: 700 12px/1.2 var(--pp-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--pp-clay); }
-.pp-side .pp-kick { margin: 22px 0 10px; }
+.pp-side .pp-kick { margin: 18px 0 8px; }
 .pp-side-note { font-size: 13.5px; color: var(--pp-muted); margin: -4px 0 10px; }
 
 /* Search */
@@ -60,30 +60,37 @@
 .pp-nohit { padding: 8px 10px; font-size: 14px; color: var(--pp-muted); }
 
 /* Letters */
-.pp-letters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.pp-letters a, .pp-letters span { display: grid; place-items: center; height: 36px; border-radius: 8px; font: 400 21px/1 var(--font-display); }
+.pp-letters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.pp-letters a, .pp-letters span { display: grid; place-items: center; height: 32px; border-radius: 8px; font: 400 20px/1 var(--font-display); }
 .pp-letters a { background: var(--pp-pill); border: 1px solid var(--pp-pill-line); color: var(--pp-ink); }
 .pp-letters a:hover { background: var(--pp-chip); border-color: var(--pp-lav); }
 .pp-letters span { color: color-mix(in srgb, var(--pp-muted) 50%, transparent); }
 
 /* Side rows (groups and topics) */
 .pp-rows { list-style: none; margin: 0; padding: 0; }
-.pp-rows a { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 12px; font-size: 16.5px; }
+.pp-rows a { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 12px; font-size: 16px; }
 .pp-rows a:hover { background: var(--pp-chip); }
-.pp-rows img { width: 38px; height: 38px; object-fit: contain; }
+.pp-rows img { width: 36px; height: 36px; object-fit: contain; }
 .pp-rows small { font: 13px var(--pp-mono); color: var(--pp-muted); }
 
 /* Sign tiles */
 .pp-signs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.pp-signs a { display: grid; justify-items: center; gap: 2px; padding: 8px 2px 6px; border-radius: 10px; background: var(--pp-pill); border: 1px solid var(--pp-pill-line); font-size: 11.5px; color: var(--pp-ink2); }
+.pp-signs a { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 10px; background: var(--pp-pill); border: 1px solid var(--pp-pill-line); font-size: 11.5px; color: var(--pp-ink2); }
 .pp-signs a:hover { border-color: var(--pp-lav); background: var(--pp-chip); }
-.pp-signs i { font: normal 30px/1 'Astrologicus', serif; color: var(--pp-ink); }
+.pp-signs i { font: normal 26px/1 'Astrologicus', serif; color: var(--pp-ink); }
 
 /* Mapped Weekly box */
-.pp-weekly { margin-top: 24px; background: var(--pp-lav); color: var(--pp-lav-fg); border-radius: 14px; padding: 20px 18px 18px; }
+.pp-weekly { margin-top: 18px; background: var(--pp-lav); color: var(--pp-lav-fg); border-radius: 14px; padding: 20px 18px 18px; }
 .pp-weekly p.pp-kick { color: var(--pp-lav-fg); margin: 0; font-size: 11px; }
-.pp-weekly h3 { font: 400 25px/1.15 var(--font-display); margin: 12px 0 18px; }
+.pp-weekly h3 { font: 400 23px/1.15 var(--font-display); margin: 10px 0 14px; }
 .pp-weekly a { display: block; text-align: center; background: var(--pp-lav-fg); color: #2a2240 !important; border-radius: 999px; padding: 11px 12px; font-weight: 600; font-size: 15px; }
+
+/* The app's small cutouts sit in the middle of a tall, mostly empty canvas,
+   so they fill their box by width instead of shrinking to fit its height. */
+.pp img[src*="/learn/cloud-"], .pp img[src*="/learn/cosmic-eye"], .pp img[src*="/learn/crystal-ball"],
+.pp img[src*="/learn/dried-flower"], .pp img[src*="/learn/halftone-eye"], .pp img[src*="/learn/paper-sun"],
+.pp img[src*="/learn/parchment-stars"], .pp img[src*="/learn/sparkle-stars"], .pp img[src*="/learn/watercolor-botanical"],
+.pp img[src*="/learn/zodiac-"] { object-fit: cover; }
 
 /* Torn paper */
 .pp-tear { filter: drop-shadow(0 6px 10px var(--pp-shadow)); }
@@ -129,7 +136,7 @@
 .pp-subjects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 30px; }
 .pp-subject { display: block; transition: transform 0.15s ease; }
 .pp-subject:hover { transform: translateY(-3px) rotate(-0.4deg); }
-.pp-subject .pp-paper { aspect-ratio: 0.88; position: relative; }
+.pp-subject > .pp-tear > .pp-paper { aspect-ratio: 0.88; position: relative; }
 .pp-subject .pp-subj-art { position: absolute; inset: 6% 8% 30% 8%; }
 .pp-subject .pp-subj-art img { position: absolute; object-fit: contain; }
 .pp-label { position: absolute; left: 9%; right: 9%; bottom: 7%; }
