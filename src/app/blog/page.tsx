@@ -1,7 +1,8 @@
 /**
  * /blog — the front of the blog, in the plain paper look Taylor picked on
  * Dec 22 2026: a pinned side panel (search, find by topic, find by your sign,
- * Mapped Weekly), six subject cards on torn paper, then the newest posts.
+ * Mapped Weekly) beside every post in date order, newest first, grouped by
+ * month like an ordinary blog (her ask, Dec 22 3:20 PM).
  * Website only (parked out of the app build, see scripts/build-app.mjs),
  * rendered on request so a post shows up the moment it is published.
  */
@@ -68,27 +69,21 @@ export default async function BlogIndex() {
       return { key: g.id, kind: "Holiday", href: `/holidays/${g.slug}`, title: g.title, dek: g.dek, art: h ? holidayArt(h.holiday).hero : "/rituals/pp-long-night.webp", tone: "#1a2548", at: g.published_at ?? g.updated_at };
     }),
     ...lessons.map((g) => ({ key: g.id, kind: "Chart lesson", href: `/astrology/${g.slug}`, title: g.title, dek: g.dek, art: lessonArt(g.slug), tone: "#2e3b5e", at: g.published_at ?? g.updated_at })),
-  ].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "")).slice(0, 6);
+  ].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+
+  const tz = "America/Chicago";
+  const dayFmt = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: tz });
+  const monthFmt = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: tz });
+  const months: { name: string; posts: typeof newest }[] = [];
+  for (const p of newest) {
+    const name = p.at ? monthFmt.format(new Date(p.at)) : "Coming soon";
+    const last = months[months.length - 1];
+    if (last && last.name === name) last.posts.push(p); else months.push({ name, posts: [p] });
+  }
 
   const search: SearchItem[] = [
     ...newest.map((p) => ({ label: p.title, href: p.href, hint: p.kind, text: p.dek })),
-    ...weeks.slice(6).map((p) => ({ label: p.title, href: `/blog/${p.slug}`, hint: "This week's sky", text: p.dek })),
     ...words.map((w) => ({ label: termLabel(w), href: `/glossary/${w.slug}`, hint: "Glossary", text: w.answer })),
-  ];
-
-  const subjects = [
-    { title: "This week's sky", sub: "Every Sunday", href: latest ? `/blog/${latest.slug}` : "#newest",
-      art: [{ src: "/images/learn/sparkle-stars-sketch.webp", style: { left: "6%", top: "4%", width: "26%", height: "34%" } }, { src: "/moons/full-moon.webp", style: { left: "24%", top: "14%", width: "56%", height: "76%" } }] },
-    { title: "Holidays", sub: "And rituals", href: "/holidays",
-      art: [{ src: "/images/learn/almanac-yule.webp", style: { left: "6%", top: "6%", width: "88%", height: "90%" } }] },
-    { title: "Chart lessons", sub: "Learn your chart", href: "/astrology",
-      art: [{ src: "/images/learn/crystal-ball.webp", style: { left: "2%", top: "4%", width: "36%", height: "44%" } }, { src: "/images/learn/num-7.webp", style: { left: "26%", top: "6%", width: "66%", height: "90%" } }] },
-    { title: "Moon phases", sub: "New, full and between", href: "/glossary#group-sky",
-      art: [{ src: "/images/learn/sparkle-stars-sketch.webp", style: { left: "4%", top: "18%", width: "26%", height: "34%" } }, { src: "/images/learn/almanac-monday-moon.webp", style: { left: "26%", top: "4%", width: "56%", height: "92%" } }] },
-    { title: "Planets", sub: "What each one rules", href: "/glossary#group-planets",
-      art: [{ src: "/images/learn/cloud-sunset-pink.webp", style: { left: "-2%", top: "8%", width: "50%", height: "50%" } }, { src: "/planets/saturn.webp", style: { left: "8%", top: "4%", width: "92%", height: "94%" } }] },
-    { title: "Signs", sub: "All twelve", href: "/glossary#group-basics",
-      art: [{ src: "/images/learn/dried-flower-branch-mauve.webp", style: { left: "6%", top: "2%", width: "30%", height: "70%" } }, { src: "/signs/sign.leo.webp", style: { left: "28%", top: "8%", width: "66%", height: "90%" } }] },
   ];
 
   const signTiles = latest ? (
@@ -135,48 +130,39 @@ export default async function BlogIndex() {
         </aside>
 
         <main className="pp-main">
-          <Paper seed={5} className="pp-hero">
-            <Art src="/images/learn/sparkle-stars-sketch.webp" style={{ left: 60, top: 40, width: 100, height: 100 }} />
-            <Art src="/images/learn/cosmic-eye.webp" style={{ left: 50, bottom: 30, width: 120, height: 120 }} />
-            <Art src="/images/learn/paper-sun.webp" style={{ right: 30, top: 24, width: 150, height: 130 }} />
-            <Art src="/images/learn/dried-flower-branch-mauve.webp" style={{ right: 0, bottom: 0, width: 100, height: 170 }} />
+          <Paper seed={5} className="pp-hero pp-hero-slim">
+            <Art src="/images/learn/sparkle-stars-sketch.webp" style={{ left: 50, top: 24, width: 80, height: 80 }} />
+            <Art src="/images/learn/paper-sun.webp" style={{ right: 40, top: 20, width: 110, height: 96 }} />
             <h1>The Mapped Blog</h1>
             <p>Read what the sky is doing this week, learn the old holidays, and find out how to read your own chart.</p>
           </Paper>
 
-          <section className="pp-sec" aria-labelledby="subjects">
-            <h2 id="subjects" className="pp-kick">Start with a subject</h2>
-            <div className="pp-subjects">
-              {subjects.map((s, i) => (
-                <Link key={s.title} href={s.href} className="pp-subject">
-                  <Paper seed={21 + i}>
-                    <div className="pp-subj-art" aria-hidden="true">{s.art.map((a) => <Art key={a.src} src={a.src} style={a.style} />)}</div>
-                    <div className="pp-label"><Paper seed={61 + i}><b>{s.title}</b><small>{s.sub}</small></Paper></div>
-                  </Paper>
-                </Link>
-              ))}
-            </div>
-          </section>
-
           {signTiles && <section className="pp-sec pp-phone">{signTiles}</section>}
 
-          <section id="newest" className="pp-sec" aria-labelledby="newest-h">
-            <h2 id="newest-h" className="pp-kick">Newest posts</h2>
+          <section id="newest" className="pp-sec" aria-label="All posts, newest first">
             {newest.length === 0 ? (
               <p>The first week ahead is on its way. Sign up for Mapped Weekly and it&rsquo;ll be in your inbox on Sunday.</p>
-            ) : (
-              <div className="pp-posts">
-                {newest.map((p) => (
-                  <Link key={p.key} href={p.href} className="pp-post">
-                    <div className="pp-post-art" style={{ background: p.tone }}><img src={p.art} alt="" loading="lazy" /></div>
-                    <div className="pp-post-in">
-                      <p className="pp-kick">{p.kind}</p>
-                      <h3>{p.title}</h3>
-                    </div>
-                  </Link>
-                ))}
+            ) : months.map((m) => (
+              <div key={m.name} className="pp-month">
+                <h2 className="pp-month-h">{m.name}</h2>
+                <div className="pp-feed">
+                  {m.posts.map((p) => (
+                    <Link key={p.key} href={p.href} className="pp-entry">
+                      <div className="pp-entry-art" style={{ background: p.tone }}><img src={p.art} alt="" loading="lazy" /></div>
+                      <div className="pp-entry-in">
+                        <p className="pp-entry-meta">
+                          {p.at && <time dateTime={p.at}>{dayFmt.format(new Date(p.at))}</time>}
+                          <span className="pp-entry-kind">{p.kind}</span>
+                        </p>
+                        <h3>{p.title}</h3>
+                        {p.dek && <p className="pp-entry-dek">{p.dek}</p>}
+                        <span className="pp-more">Read the post</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
               </div>
-            )}
+            ))}
           </section>
 
           <div className="pp-phone">{weekly}</div>

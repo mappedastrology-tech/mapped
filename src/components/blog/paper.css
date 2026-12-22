@@ -202,3 +202,30 @@
   .pp-note p { padding-right: 0; }
   .pp-letter-h { font-size: 52px; }
 }
+
+/* Blog front: every post in date order, newest first, grouped by month (Dec 22). */
+.pp-hero-slim .pp-paper { padding: 40px 150px 44px; }
+.pp-hero-slim h1 { font-size: clamp(42px, 5vw, 72px); }
+.pp-month { margin-top: 8px; }
+.pp-month + .pp-month { margin-top: 40px; }
+.pp-month-h { display: flex; align-items: center; gap: 16px; margin: 0 0 18px; font: 400 34px/1 var(--font-display); color: var(--pp-ink); }
+.pp-month-h::after { content: ""; flex: 1; height: 1px; background: var(--pp-line); }
+.pp-feed { display: grid; gap: 20px; }
+.pp-entry { display: grid; grid-template-columns: 240px 1fr; border-radius: 16px; overflow: hidden; background: var(--pp-paper); border: 1px solid var(--pp-line); box-shadow: 0 8px 22px var(--pp-shadow); color: var(--pp-ink); transition: transform 0.15s ease; }
+.pp-entry:hover { transform: translateY(-2px); }
+.pp-entry-art { position: relative; min-height: 190px; }
+.pp-entry-art img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; }
+.pp-entry-in { padding: 22px 28px 22px; display: flex; flex-direction: column; }
+.pp-entry-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; font: 700 12px/1.2 var(--pp-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pp-muted); }
+.pp-entry-kind { background: var(--pp-chip); color: var(--pp-pill-ink); border-radius: 6px; padding: 4px 8px; }
+.pp-entry h3 { margin: 12px 0 0; font: 400 28px/1.15 var(--font-display); color: var(--pp-ink); }
+.pp-entry-dek { margin: 10px 0 14px; font-size: 16px; line-height: 1.55; color: var(--pp-ink2); }
+.pp-entry .pp-more { margin-top: auto; color: var(--pp-clay); font-weight: 600; font-size: 15px; }
+@media (max-width: 899px) {
+  .pp-hero-slim .pp-paper { padding: 30px 24px 32px; }
+  .pp-entry { grid-template-columns: 1fr; }
+  .pp-entry-art { min-height: 160px; }
+  .pp-entry-in { padding: 18px 20px; }
+  .pp-entry h3 { font-size: 24px; }
+  .pp-month-h { font-size: 28px; }
+}
