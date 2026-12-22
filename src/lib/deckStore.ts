@@ -104,7 +104,7 @@ export const STORE_DECKS: StoreDeck[] = [
   },
   {
     id: "aesthetics",
-    name: "The Aesthetics Oracle",
+    name: "The Home Oracle",
     tagline: "Forty-four rooms, one for every mood.",
     description:
       "A 44-card oracle with one card for each interior aesthetic, from Grandmillennial and Dark Academia to Hill Country Ranch and Celestial. Every card is a styled photograph of a room in that style, and every card has an upright meaning and a shadow.",

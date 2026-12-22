@@ -1,5 +1,5 @@
 /**
- * The Aesthetics Oracle — a 44-card oracle, one card per interior aesthetic,
+ * The Home Oracle — a 44-card oracle, one card per interior aesthetic,
  * from Grandmillennial to Celestial. Each card is a styled photograph of a
  * dresser, shelf or table top in that style, with the aesthetic's name in
  * script across the bottom.
@@ -14,7 +14,7 @@ import type { OracleDeckInfo } from "./stitchedAnimalOracle";
 
 export const AESTHETICS_ORACLE: OracleDeckInfo = {
   id: "aesthetics",
-  name: "The Aesthetics Oracle",
+  name: "The Home Oracle",
   description: "A 44-card oracle with one card for each interior aesthetic, from Grandmillennial and Dark Academia to Hill Country Ranch and Celestial. Every card is a styled photograph and has an upright meaning and a shadow.",
   cardCount: 44,
   coverImage: "/oracle/aesthetics/1.webp",
