@@ -17,17 +17,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { canonicalUrlFor, isStaleHost, CANONICAL_ORIGIN } from "../src/components/CanonicalHost";
+import { canonicalUrlFor, isStaleHost, CANONICAL_ORIGIN, NETLIFY_HOST } from "../src/components/CanonicalHost";
 
-test("the canonical origin is the Netlify site the app builds against", () => {
-  // scripts/build-app.mjs requires NEXT_PUBLIC_API_BASE and documents this
-  // host; if the two drift, the phone app and the website talk to different
-  // servers again.
-  assert.equal(CANONICAL_ORIGIN, "https://mapped-astrology.netlify.app");
-  assert.match(readFileSync("scripts/build-app.mjs", "utf8"), /mapped-astrology\.netlify\.app/);
+test("visitors go to mappedastrology.com, where Google's own sign-in button runs", () => {
+  assert.equal(CANONICAL_ORIGIN, "https://mappedastrology.com");
+  assert.match(readFileSync("src/components/GoogleSignInButton.tsx", "utf8"), /https:\/\/mappedastrology\.com/);
 });
 
-test("the retired vercel.app copy is recognised", () => {
+test("the Netlify address the phone apps call for the API is the one pages move off", () => {
+  // The apps' API base stays on Netlify; only page loads run CanonicalHost.
+  assert.match(readFileSync("scripts/build-app.mjs", "utf8"), new RegExp(NETLIFY_HOST.replace(/\./g, "\\.")));
+});
+
+test("the retired vercel.app copy and the old Netlify address are recognised", () => {
+  assert.ok(isStaleHost("mapped-astrology.netlify.app"));
   assert.ok(isStaleHost("mapped-olive.vercel.app"));
   assert.ok(isStaleHost("mapped-git-main-something.vercel.app"));
   assert.ok(isStaleHost("vercel.app"));
@@ -38,7 +41,7 @@ test("nothing else is — above all, not the app's own shells", () => {
   // the one this fixes: Capacitor serves from localhost, and a bounce to the
   // public site would strand someone outside their own app.
   for (const host of [
-    "mapped-astrology.netlify.app",
+    "mappedastrology.com",
     "deploy-preview-12--mapped-astrology.netlify.app",
     "localhost",
     "127.0.0.1",
@@ -54,21 +57,27 @@ test("the sign-in code and the session hash both survive the bounce", () => {
   // silent sign-out — which is the whole failure being fixed.
   assert.equal(
     canonicalUrlFor("https://mapped-olive.vercel.app/auth/verify?code=abc123&next=%2Fhome"),
-    "https://mapped-astrology.netlify.app/auth/verify?code=abc123&next=%2Fhome",
+    "https://mappedastrology.com/auth/verify?code=abc123&next=%2Fhome",
   );
   assert.equal(
     canonicalUrlFor("https://mapped-olive.vercel.app/auth/verify#access_token=xyz&type=bearer"),
-    "https://mapped-astrology.netlify.app/auth/verify#access_token=xyz&type=bearer",
+    "https://mappedastrology.com/auth/verify#access_token=xyz&type=bearer",
   );
   assert.equal(
     canonicalUrlFor("https://mapped-olive.vercel.app/dolly"),
-    "https://mapped-astrology.netlify.app/dolly",
+    "https://mappedastrology.com/dolly",
+  );
+  assert.equal(
+    canonicalUrlFor("https://mapped-astrology.netlify.app/welcome?mode=signin"),
+    "https://mappedastrology.com/welcome?mode=signin",
   );
 });
 
 test("a visitor already on the real site is left alone", () => {
   // Returning a URL here would be an infinite redirect.
-  assert.equal(canonicalUrlFor("https://mapped-astrology.netlify.app/dolly?x=1#y"), null);
+  assert.equal(canonicalUrlFor("https://mappedastrology.com/dolly?x=1#y"), null);
+  assert.equal(canonicalUrlFor("https://www.mappedastrology.com/dolly"), null);
+  assert.equal(canonicalUrlFor("https://deploy-preview-12--mapped-astrology.netlify.app/dolly"), null);
   assert.equal(canonicalUrlFor("http://localhost:3000/dolly"), null);
   assert.equal(canonicalUrlFor("capacitor://localhost/dolly"), null);
 });

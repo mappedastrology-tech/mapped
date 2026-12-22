@@ -10,17 +10,34 @@ export default function SignPicker({ signs }: { signs: Record<string, string> })
   const [pick, setPick] = useState<string | null>(null);
   useEffect(() => {
     // localStorage exists only after mount; reading it in render would make the
-    // server HTML and the first client paint disagree.
+    // server HTML and the first client paint disagree. A sign tile on the
+    // blog's front page links here with ?sign=Leo, which wins and is remembered.
+    const fromLink = new URLSearchParams(window.location.search).get("sign");
+    let s: string | null = null;
+    try {
+      if (fromLink && SIGNS.includes(fromLink)) { s = fromLink; localStorage.setItem(KEY, fromLink); }
+      else s = localStorage.getItem(KEY);
+    } catch { s = fromLink; /* private mode */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    try { const s = localStorage.getItem(KEY); if (s && SIGNS.includes(s)) setPick(s); } catch { /* private mode */ }
+    if (s && SIGNS.includes(s)) setPick(s);
   }, []);
   const choose = (s: string) => {
     setPick(s);
     try { localStorage.setItem(KEY, s); } catch { /* fine */ }
   };
+  // Light up the week's event cards that name this sign under "Who feels it most".
+  useEffect(() => {
+    const box = document.querySelector(".mw-events");
+    if (!box) return;
+    box.classList.toggle("picked", !!pick);
+    box.querySelectorAll<HTMLElement>(".mw-ev").forEach((ev) => {
+      const names = (ev.dataset.signs || "").split(",");
+      ev.classList.toggle("match", !!pick && names.includes(pick));
+    });
+  }, [pick]);
   return (
     <div className="rounded-2xl p-4" style={{ background: "var(--background-card)", border: "1px solid color-mix(in srgb, var(--foreground) 12%, transparent)" }}>
-      <p className="text-[14px] font-semibold text-foreground">Pick your Rising, or your Sun if you don&rsquo;t know it</p>
+      <p className="text-[14px] font-semibold text-foreground">Pick your Rising sign, or your Sun sign if you don&rsquo;t know your Rising</p>
       <div className="mt-3 grid grid-cols-4 sm:grid-cols-6 gap-1.5">
         {SIGNS.map((s) => (
           <button key={s} onClick={() => choose(s)} aria-pressed={pick === s}

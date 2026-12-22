@@ -17,7 +17,7 @@ import { authedFetch } from "@/lib/authedFetch";
 
 const SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
 
-interface Section { at: string; heading: string; plainName: string; body: string }
+interface Section { at: string; heading: string; plainName: string; body: string; who?: string; whoSigns?: string[] }
 interface Post {
   id: string; slug: string; week_start: string; title: string; dek: string; intro: string;
   sections: Section[]; signs: Record<string, string>; dates_to_know: string[];
@@ -88,6 +88,7 @@ export default function AdminBlogPage() {
           A draft is written every Saturday morning. Read it, fix anything, and press Publish. The Sunday email only goes out for a published post.
         </p>
         <Link href="/admin/glossary" className="mt-2 inline-block text-[14px] underline underline-offset-2" style={{ color: "var(--brass)" }}>Glossary explainers →</Link>
+        <Link href="/admin/guides" className="mt-2 ml-4 inline-block text-[14px] underline underline-offset-2" style={{ color: "var(--brass)" }}>Holidays and chart lessons →</Link>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
           <div className="rounded-xl px-4 py-3" style={card}>
@@ -160,6 +161,8 @@ export default function AdminBlogPage() {
                 <input className={input} style={card} value={s.heading} onChange={(e) => set({ sections: edit.sections.map((x, j) => j === i ? { ...x, heading: e.target.value } : x) })} />
                 <input className={input} style={card} value={s.plainName} onChange={(e) => set({ sections: edit.sections.map((x, j) => j === i ? { ...x, plainName: e.target.value } : x) })} />
                 <textarea rows={4} className={input} style={card} value={s.body} onChange={(e) => set({ sections: edit.sections.map((x, j) => j === i ? { ...x, body: e.target.value } : x) })} />
+                {s.whoSigns?.length ? <p className="mt-2 text-[12px]" style={{ color: "var(--foreground-secondary)" }}>Who feels it most: {s.whoSigns.join(", ")}</p> : null}
+                {s.who !== undefined && <textarea rows={2} className={input} style={card} value={s.who} onChange={(e) => set({ sections: edit.sections.map((x, j) => j === i ? { ...x, who: e.target.value } : x) })} />}
               </div>
             ))}
 

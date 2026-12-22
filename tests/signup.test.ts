@@ -254,10 +254,12 @@ test("Apple sign-in is offered everywhere Google is", () => {
   ]) {
     const src = read(file);
     assert.match(src, /Continue with Apple/, `${file} does not offer Apple`);
-    assert.match(src, /Continue with Google/, `${file} lost Google`);
+    // Google draws its own "Continue with Google" button (GoogleSignInButton),
+    // so the screen renders the component rather than the words.
+    assert.match(src, /<GoogleSignInButton/, `${file} lost Google`);
     // Apple first is the iOS convention, and reviewers look for it.
     assert.ok(
-      src.indexOf("Continue with Apple") < src.indexOf("Continue with Google"),
+      src.indexOf("Continue with Apple") < src.indexOf("<GoogleSignInButton"),
       `${file} puts Google above Apple`,
     );
   }
@@ -340,4 +342,15 @@ test("the delete dialog says who to cancel the subscription with", () => {
   assert.match(src, /web subscription is cancelled along with your account/, "web subscribers get no word on billing");
   assert.match(read("src/app/api/account/delete/route.ts"), /stripe\.subscriptions\.cancel/, "the dialog promises a cancellation the route does not make");
   assert.match(src, /Dolly conversations/, "the dialog does not say Dolly history goes too");
+});
+
+test("someone signed in to an unfinished account can sign out from setup", () => {
+  // Every page sends an unfinished account back to onboarding, and the
+  // "Already have an account?" link is hidden for signed-in people. Without a
+  // sign-out here, picking the wrong Google account left no way out.
+  const src = read("src/app/onboarding/page.tsx");
+  assert.match(src, /Not you\?/);
+  assert.match(src, /async function signOutHere\(\)/);
+  assert.match(src, /supabase\.auth\.signOut\(\)/);
+  assert.match(src, /clearOnSignOut\(\)/);
 });

@@ -25,7 +25,7 @@ import "./home.css";
 import { StartForm, ReadingCard, DollyDemo, YourMap, ExampleDays, TarotTile, LifePathTile, MoonTile } from "./HomeDemos";
 
 /** The headline's sub-line, in Taylor's words. Used in the page's metadata too. */
-export const HOME_LINE = "Mapped knows your chart, your people and your week, and tells you what to do about it.";
+export const HOME_LINE = "Get a full reading of your chart, numerology and human design, plus a detailed reading of every relationship in your life.";
 
 /** Stars over the sky photo, placed the same way on every visit. */
 function stars() {
@@ -67,6 +67,7 @@ export default function MarketingHome({ launched }: { launched: boolean }) {
             <Link className="lnk" href="/blog">Weekly outlook</Link>
             <Link className="lnk" href="/glossary">Glossary</Link>
             <Link className="lnk" href="/tarot-pull">Pull a tarot card</Link>
+            <Link className="signin" href="/welcome?mode=signin">Sign in</Link>
             <Link className="btn" href="/onboarding">Make your free chart</Link>
           </div>
         </nav>
@@ -159,7 +160,7 @@ export default function MarketingHome({ launched }: { launched: boolean }) {
 
         <footer className="mh-foot">
           <div className="w">
-            mapped. · <Link href="/blog">Weekly outlook</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/tarot-pull">Pull a tarot card</Link> · <Link href="/newsletter">The Sunday email</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+            mapped. · <Link href="/blog">Weekly outlook</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/tarot-pull">Pull a tarot card</Link> · <Link href="/newsletter">Mapped Weekly</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
           </div>
         </footer>
       </div>

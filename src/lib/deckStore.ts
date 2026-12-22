@@ -76,7 +76,7 @@ export const STORE_DECKS: StoreDeck[] = [
   },
   {
     id: "ordinary-dogs",
-    name: "Fifty Ordinary Dogs",
+    name: "The Dog Oracle",
     tagline: "Fifty dogs, fifty small dignities.",
     description:
       "A 50-card oracle in five suits: Rest, Work, Want, Watch and Go. Every card is a different breed caught partway through a human life, like a Dalmatian on a smoke break or an Akita waiting on a platform. Every card has an upright meaning and a shadow, which is the same behaviour taken one step too far.",
@@ -86,6 +86,34 @@ export const STORE_DECKS: StoreDeck[] = [
     stripePriceLive: "price_1Un450Rdq07zsKMQonXYggtq",
     stripePriceTest: "",
     coverImage: "/oracle/ordinary-dogs/1.webp",
+    status: "available",
+  },
+  {
+    id: "city",
+    name: "The City Oracle",
+    tagline: "Forty-four cities, one small thing to do in each.",
+    description:
+      "A 44-card oracle with one card for each city, from New York to Melbourne. Every card pairs a local animal with the city's landmarks, painted in thick, chunky strokes, and every meaning ends with one small thing to do when you pull it. Read upright only.",
+    cardCount: 44,
+    priceCents: 555,
+    stripePriceEnv: "STRIPE_PRICE_DECK_CITY",
+    stripePriceLive: "price_1UnkZcRdq07zsKMQMfQ60gQM",
+    stripePriceTest: "",
+    coverImage: "/oracle/city/1.webp",
+    status: "available",
+  },
+  {
+    id: "aesthetics",
+    name: "The Home Oracle",
+    tagline: "Forty-four rooms, one for every mood.",
+    description:
+      "A 44-card oracle with one card for each interior aesthetic, from Grandmillennial and Dark Academia to Hill Country Ranch and Celestial. Every card is a styled photograph of a room in that style, and every card has an upright meaning and a shadow.",
+    cardCount: 44,
+    priceCents: 555,
+    stripePriceEnv: "STRIPE_PRICE_DECK_AESTHETICS",
+    stripePriceLive: "price_1Upa9mRdq07zsKMQBYeeB9dB",
+    stripePriceTest: "",
+    coverImage: "/oracle/aesthetics/1.webp",
     status: "available",
   },
 ];

@@ -8,6 +8,8 @@
 import { STITCHED_ANIMAL_ORACLE, type OracleDeckInfo, type OracleCard } from "./stitchedAnimalOracle";
 import { BIRD_ORACLE, type BirdOracleCard } from "./birdOracle";
 import { ORDINARY_DOGS_ORACLE } from "./ordinaryDogsOracle";
+import { CITY_ORACLE } from "./cityOracle";
+import { AESTHETICS_ORACLE } from "./aestheticsOracle";
 
 export type { OracleDeckInfo, OracleCard, BirdOracleCard };
 
@@ -30,14 +32,18 @@ export const ORACLE_DECKS: OracleDeckInfo[] = [
       number: c.number,
       animal: c.animal,
       keyword: c.keyword,
+      onCard: c.onCard,
       meaning: c.meaning,
       reversed: c.reversed,
+      question: c.question,
+      suit: c.suit,
       image: c.image,
       media: c.media,
     })),
   },
-  // Fifty Ordinary Dogs: the shadow reading follows the upright one, since
-  // the deck's base card shape has a single meaning field.
+  // Fifty Ordinary Dogs: the shadow and suit get their own fields, so the card
+  // screen can show the shadow as its own section rather than tacked onto the
+  // meaning.
   {
     id: ORDINARY_DOGS_ORACLE.id,
     name: ORDINARY_DOGS_ORACLE.name,
@@ -50,10 +56,17 @@ export const ORACLE_DECKS: OracleDeckInfo[] = [
       number: c.number,
       animal: c.animal,
       keyword: c.keyword,
-      meaning: `${c.meaning} Shadow: ${c.shadow}`,
+      onCard: c.onCard,
+      meaning: c.meaning,
+      shadow: c.shadow,
+      question: c.question,
+      suit: c.suit,
       image: c.image,
+      media: c.media,
     })),
   },
+  CITY_ORACLE,
+  AESTHETICS_ORACLE,
 ];
 
 /** Get a deck by ID */

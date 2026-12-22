@@ -1,0 +1,57 @@
+# Checks that the iPhone and Android apps still build, without signing or
+# shipping anything. Runs on demand, and on pushes to branches that touch the
+# native projects or the widgets. Nothing here uploads to a store.
+
+name: Native build check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["widgets"]
+    paths:
+      - "ios/**"
+      - "android/**"
+      - "src/lib/widgets/**"
+      - ".github/workflows/native-check.yml"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      # The web bundle isn't needed to check the native code compiles.
+      - run: mkdir -p .next-app && echo '<!doctype html><title>Mapped</title>' > .next-app/index.html
+      - run: npx cap sync android
+      - name: Build debug APK (unsigned)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p .next-app && echo '<!doctype html><title>Mapped</title>' > .next-app/index.html
+      - run: npx cap sync ios
+      - name: Build for the simulator (no signing)
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build | tail -200
+          test ${PIPESTATUS[0]} -eq 0

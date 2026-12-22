@@ -19,7 +19,7 @@ export const SIGN_NAMES = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo"
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; msg: string };
 
-export default function SubscribeForm({ tone = "dark", source = "blog", heading = true, inline = false, button = "Send me the week ahead" }: {
+export default function SubscribeForm({ tone = "dark", source = "blog", heading = true, inline = false, button = "Get Mapped Weekly" }: {
   tone?: "dark" | "light"; source?: string; heading?: boolean; inline?: boolean; button?: string;
 }) {
   const [email, setEmail] = useState("");
@@ -57,7 +57,7 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
       <div className={wrap} style={wrapStyle} role="status">
         <p className="text-[26px] leading-tight" style={{ fontFamily: "var(--font-display)" }}>You&rsquo;re on the list.</p>
         <p className="mt-2 text-[15px]" style={{ color: c.muted }}>
-          We&rsquo;ll email {email} a link to confirm before your first Sunday email. Open it, and the week ahead starts arriving.
+          We&rsquo;ll email {email} a link to confirm before your first Mapped Weekly. Open it, and Mapped Weekly starts arriving every Sunday.
         </p>
       </div>
     );
@@ -67,10 +67,10 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
     <form onSubmit={submit} className={wrap} style={wrapStyle} noValidate>
       {heading && (
         <>
-          <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: c.accent, fontFamily: "var(--font-editorial)" }}>Every Sunday</p>
-          <p className="mt-2 text-[30px] leading-[1.05]" style={{ fontFamily: "var(--font-display)" }}>Get the week ahead in your inbox.</p>
+          <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: c.accent, fontFamily: "var(--font-editorial)" }}>Mapped Weekly · every Sunday</p>
+          <p className="mt-2 text-[30px] leading-[1.05]" style={{ fontFamily: "var(--font-display)" }}>Plan your week with the sky in mind.</p>
           <p className="mt-2 text-[15px]" style={{ color: c.muted }}>
-            Each Sunday morning we send the week&rsquo;s sky in plain words: what is happening, which days it peaks, and what it means for you.
+            Every Sunday you get the week&rsquo;s transits, the days that matter most, and what to do on each one.
           </p>
         </>
       )}

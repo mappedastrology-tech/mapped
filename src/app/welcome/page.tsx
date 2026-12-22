@@ -27,13 +27,15 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { signInWithProvider } from "@/lib/socialSignIn";
 import { safeNext } from "@/lib/returnPath";
-import { AppleIcon, GoogleIcon } from "@/components/SocialIcons";
+import { AppleIcon } from "@/components/SocialIcons";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import MoonPhaseIcon from "@/components/MoonPhaseIcon";
 import { getMoonPhase } from "@/lib/celestialCalendar";
 import { greetingFor } from "@/lib/greeting";
 import { TRIAL_DAYS } from "@/lib/tier";
 import { friendlyAuthError } from "@/lib/authErrors";
 import { ONBOARDING_STEP_KEY, STEP } from "@/lib/onboardingSteps";
+import { signedInBefore } from "@/lib/accountIsolation";
 
 /**
  * Onboarding opens on its own "Hi. We're Mapped" screen. This page already
@@ -78,6 +80,11 @@ function WelcomePage() {
   const params = useSearchParams();
   const [checking, setChecking] = useState(true);
   const [view, setView] = useState<View>(params.get("mode") === "signin" ? "signin" : "choose");
+  // Someone who has signed in on this device before gets "Welcome back", not
+  // the first-time screen. Read after mount: the static export has no storage.
+  useEffect(() => {
+    if (!params.get("mode") && signedInBefore()) setView("signin");
+  }, [params]);
   // Where they were headed before being asked to sign in (lib/returnPath).
   const next = safeNext(params.get("next"));
 
@@ -253,14 +260,12 @@ function WelcomePage() {
               Continue with Apple
             </button>
 
-            <button
-              onClick={() => social("google")}
-              className="mt-2.5 w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-card border border-foreground/15 text-foreground text-sm font-medium active:scale-[0.98] transition-all"
-              style={{ minHeight: 44 }}
-            >
-              <GoogleIcon />
-              Continue with Google
-            </button>
+            <div className="mt-2.5 w-full">
+              <GoogleSignInButton
+                onError={(err) => setError(friendlyAuthError(err))}
+                fallbackClassName="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-card border border-foreground/15 text-foreground text-sm font-medium active:scale-[0.98] transition-all"
+              />
+            </div>
 
             <div className="flex items-center gap-3 my-5">
               <div className="flex-1 h-px bg-foreground/10" />

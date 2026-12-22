@@ -20,6 +20,8 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { ageOn, latestAdultBirthDate, MIN_AGE } from "@/lib/age";
 import { useRouter } from "next/navigation";
+import { clearOnSignOut } from "@/lib/accountIsolation";
+import { invalidateProfile } from "@/lib/profileCache";
 import CitySearch, { LocationResult } from "@/components/CitySearch";
 import SignPlate from "@/components/SignPlate";
 import { supabase } from "@/lib/supabase";
@@ -36,9 +38,13 @@ import LocalDaylightNote from "@/components/LocalDaylightNote";
 import { ONBOARDING_STEP_KEY, LEGACY_ONBOARDING_STEP_KEY, STEP, TOTAL_STEPS, readSavedStep } from "@/lib/onboardingSteps";
 import { friendlyAuthError } from "@/lib/authErrors";
 import { signInWithProvider } from "@/lib/socialSignIn";
-import { AppleIcon, GoogleIcon } from "@/components/SocialIcons";
+import { AppleIcon } from "@/components/SocialIcons";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { apiUrl } from "@/lib/apiBase";
 import { firstTouch, trackLead } from "@/lib/tracking";
+import { useIsDesktop } from "@/lib/useIsDesktop";
+import DeskSignupPanel from "@/components/onboarding/DeskSignupPanel";
+import { DAILY_TIMES } from "@/lib/notifications/catalogue";
 
 /**
  * The account ask is its own screen (step 4), after the chart rather than
@@ -126,6 +132,9 @@ export default function OnboardingPage() {
   const [password, setPassword] = useState("");
   const [hasAccount, setHasAccount] = useState(false);
   const [existingUserId, setExistingUserId] = useState<string | null>(null);
+  // Who is signed in, for "Signed in as … Not you?" on the birth data screen.
+  const [existingEmail, setExistingEmail] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const [existingUserName, setExistingUserName] = useState<string | null>(null);
   /** The Sunday email, asked for here now that the homepage sends people straight to their chart. Off until they tick it. */
   const [wantsSundayEmail, setWantsSundayEmail] = useState(false);
@@ -172,6 +181,10 @@ export default function OnboardingPage() {
     re_engagement: false,
   });
   const [notifHour, setNotifHour] = useState(19); // 7 PM default
+  const [notifMinute, setNotifMinute] = useState(0);
+  // The daily horoscope is asked for here, with its time, rather than
+  // switched on for everyone: a daily push has to be something you chose.
+  const [dailyOn, setDailyOn] = useState(false);
 
   /* ── headline cards swipe index ── */
   const [cardIndex, setCardIndex] = useState(0);
@@ -180,6 +193,13 @@ export default function OnboardingPage() {
   const touchStartX = useRef(0);
   const touchDeltaX = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * On a laptop the phone app's welcome screen is skipped. The page itself
+   * explains Mapped in the panel beside the form (DeskSignupPanel), so a
+   * laptop visitor goes straight to their birth details.
+   */
+  const isDesktop = useIsDesktop();
 
   /* ── Restore step from localStorage ──
      restoreTarget holds the step we are on our way back to. It exists because
@@ -215,6 +235,34 @@ export default function OnboardingPage() {
     }
   }, []);
 
+  // Declared after the restore above on purpose: when both run in the same
+  // commit (the laptop view known from the first frame, as on a move here
+  // from the homepage), a restored "welcome" must not undo the skip.
+  useEffect(() => {
+    if (!isDesktop || step !== STEP.welcome || awaitingConfirm) return;
+    // On the way back to a later saved screen: leave it to the restore.
+    if (restoreTarget.current !== null && restoreTarget.current !== STEP.welcome) return;
+    // A restored "welcome" would otherwise hold the step from being saved.
+    if (restoreTarget.current === STEP.welcome) restoreTarget.current = null;
+    setStep(STEP.birth);
+  }, [isDesktop, step, awaitingConfirm]);
+
+  /**
+   * Nothing is drawn until this browser has said where the person is.
+   *
+   * The server, and the first frame in the browser, can only draw screen 0
+   * (the phone's "Hi. We're Mapped" welcome) in the phone layout: the saved
+   * step lives in localStorage and the laptop check needs the window. So
+   * refreshing the birthday screen on a laptop flashed the phone welcome
+   * before jumping back (Taylor, Dec 17 2026). `restored` turns true in the
+   * render after the restore above and useIsDesktop have both run, and on a
+   * laptop the welcome screen is never drawn at all, since it is skipped.
+   * Declared after the restore on purpose, so it runs after it.
+   */
+  const [restored, setRestored] = useState(false);
+  useEffect(() => { setRestored(true); }, []);
+  const holdFirstPaint = !restored || (isDesktop && step === STEP.welcome && !awaitingConfirm);
+
   /* ── Persist step changes ── */
   useEffect(() => {
     // Hold off until the restored step has actually rendered; writing before
@@ -224,6 +272,20 @@ export default function OnboardingPage() {
     localStorage.setItem(LS_KEY, String(step));
   }, [step]);
 
+  /* ── leave an account that isn't theirs, same as Account > Sign out ── */
+  async function signOutHere() {
+    setSigningOut(true);
+    try {
+      const { unsubscribeFromPush } = await import("@/lib/notifications");
+      await unsubscribeFromPush();
+    } catch { /* the sign-out matters more than the tidy-up */ }
+    try { await supabase.auth.signOut(); } catch { /* clear local state anyway */ }
+    clearOnSignOut();
+    invalidateProfile();
+    try { localStorage.removeItem(ONBOARDING_STEP_KEY); } catch { /* fine */ }
+    router.replace("/welcome?mode=signin");
+  }
+
   /* ── check if user is already signed in ── */
   useEffect(() => {
     async function checkSession() {
@@ -231,6 +293,7 @@ export default function OnboardingPage() {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user) {
           setExistingUserId(session.user.id);
+          setExistingEmail(session.user.email ?? null);
           const userName = session.user.user_metadata?.name ||
                            session.user.user_metadata?.full_name || "";
           setExistingUserName(userName);
@@ -443,12 +506,16 @@ export default function OnboardingPage() {
    * /auth/verify looks for it, then hands off to the provider (an in-app
    * browser sheet inside the native app — see lib/socialSignIn).
    */
-  async function social(provider: "google" | "apple") {
-    setError("");
+  function keepChartForVerify() {
     try {
       const result = sessionStorage.getItem("chartResult") || (chartData ? JSON.stringify(chartData) : null);
       if (result) sessionStorage.setItem("chartResult", result);
     } catch { /* the step restore still has mapped:chartData */ }
+  }
+
+  async function social(provider: "google" | "apple") {
+    setError("");
+    keepChartForVerify();
     const { error: err } = await signInWithProvider(provider);
     if (err) setError(friendlyAuthError(err));
   }
@@ -810,6 +877,17 @@ export default function OnboardingPage() {
     summary: string;
   }>;
 
+  if (holdFirstPaint) {
+    return (
+      <main
+        data-theme="light"
+        aria-busy="true"
+        className="fixed inset-0"
+        style={{ background: `radial-gradient(ellipse at top, ${PAPER} 0%, ${PAPER_DEEP} 100%)` }}
+      />
+    );
+  }
+
   return (
     <main
       // The onboarding is a fixed light/paper experience (INK = var(--foreground),
@@ -818,7 +896,7 @@ export default function OnboardingPage() {
       // copy disappears against the parchment. The step-2 sect reveal sets its own
       // explicit colors, so pinning light doesn't affect it.
       data-theme="light"
-      className="fixed inset-0 flex flex-col overflow-hidden"
+      className="fixed inset-0 flex flex-col lg:flex-row overflow-hidden"
       style={{
         background:
           step === 2 && sectInfo
@@ -841,6 +919,9 @@ export default function OnboardingPage() {
           }}
         />
       )}
+
+      {/* Laptop only: what Mapped is, beside the form. */}
+      <DeskSignupPanel email={email} />
 
       {/* ── Mobile-width column ── */}
       <div
@@ -1314,6 +1395,25 @@ export default function OnboardingPage() {
                   )}
                 </button>
 
+                {existingUserId && (
+                  // Someone signed in to the wrong account (say, a Google
+                  // account that isn't the one their Mapped account uses) got
+                  // a new, unfinished account. Every page sends an unfinished
+                  // account back here, and the sign-in link below is hidden
+                  // for signed-in people, so without this there was no way out.
+                  <p className="text-muted text-xs self-center pb-2 text-center">
+                    {existingEmail ? <>Signed in as {existingEmail}. </> : null}
+                    <button
+                      type="button"
+                      disabled={signingOut}
+                      onClick={signOutHere}
+                      className="text-terracotta hover:opacity-80 transition-colors"
+                    >
+                      Not you? <span className="underline underline-offset-2">{signingOut ? "Signing out…" : "Sign out"}</span>
+                    </button>
+                  </p>
+                )}
+
                 {!existingUserId && (
                   <button
                     // Goes to the sign-in screen. This used to set hasAccount
@@ -1382,15 +1482,11 @@ export default function OnboardingPage() {
                       <AppleIcon />
                       Continue with Apple
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => social("google")}
-                      className="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-card border border-foreground/15 text-foreground text-sm font-medium active:scale-[0.98] transition-all"
-                      style={{ minHeight: 44 }}
-                    >
-                      <GoogleIcon />
-                      Continue with Google
-                    </button>
+                    <GoogleSignInButton
+                      onBeforeSignIn={keepChartForVerify}
+                      onError={(err) => setError(friendlyAuthError(err))}
+                      fallbackClassName="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-card border border-foreground/15 text-foreground text-sm font-medium active:scale-[0.98] transition-all"
+                    />
                     <div className="flex items-center gap-3 my-1">
                       <div className="flex-1 h-px bg-foreground/12" />
                       <span className="text-muted text-xs">or with email</span>
@@ -1500,7 +1596,7 @@ export default function OnboardingPage() {
                         </svg>
                       )}
                     </span>
-                    <span className="text-[12px] text-secondary leading-snug">Email me the week ahead every Sunday.</span>
+                    <span className="text-[12px] text-secondary leading-snug">Email me Mapped Weekly every Sunday.</span>
                   </button>
                 )}
 
@@ -1804,7 +1900,7 @@ export default function OnboardingPage() {
               */}
               <p className="text-secondary text-sm leading-relaxed max-w-xs mb-3">
                 Dolly is your AI guide. She reads your chart against the current sky &mdash; your transits,
-                your timing, the people you add &mdash; and answers in plain language. Less
+                your timing, the people you add &mdash; and answers without the jargon. Less
                 fortune-telling, more a sharp second opinion on what&apos;s actually in front of you.
               </p>
               <p className="text-secondary text-xs leading-relaxed max-w-xs mb-8">
@@ -1840,10 +1936,45 @@ export default function OnboardingPage() {
               <p className="text-secondary text-sm mb-2 max-w-xs leading-relaxed">
                 New and full moons, eclipses, and the transits that actually hit your chart.
               </p>
-              <p className="text-muted text-xs mb-8 max-w-xs leading-relaxed">
-                A few a week, at 7pm your time. Nothing chasing you to come back. Change any of it
+              <p className="text-muted text-xs mb-6 max-w-xs leading-relaxed">
+                A few a week, as they happen. Nothing chasing you to come back. Change any of it
                 in Settings.
               </p>
+
+              <div className="w-full max-w-sm mb-8 rounded-2xl border border-foreground/15 px-4 py-3 text-left">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span>
+                    <span className="block text-foreground text-sm font-medium">Daily horoscope</span>
+                    <span className="block text-muted text-xs mt-0.5">A short horoscope from your own chart, every day.</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={dailyOn}
+                    onChange={(e) => setDailyOn(e.target.checked)}
+                    className="h-5 w-5 accent-current"
+                    aria-label="Send me a daily horoscope"
+                  />
+                </label>
+                {dailyOn && (
+                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-foreground/10">
+                    <span className="text-muted text-xs">Send it at</span>
+                    <select
+                      aria-label="Send your daily horoscope at"
+                      value={`${notifHour}:${notifMinute}`}
+                      onChange={(e) => {
+                        const [h, m] = e.target.value.split(":").map(Number);
+                        setNotifHour(h);
+                        setNotifMinute(m);
+                      }}
+                      className="text-[13px] bg-transparent border border-foreground/20 rounded-lg px-2 py-1.5 text-foreground"
+                    >
+                      {DAILY_TIMES.map((t) => (
+                        <option key={`${t.hour}:${t.minute}`} value={`${t.hour}:${t.minute}`}>{t.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
 
               <div className="flex flex-col gap-3 w-full max-w-sm">
                 <button
@@ -1871,8 +2002,9 @@ export default function OnboardingPage() {
                             // switching it on under that sentence is the
                             // sentence not being true. Both are still
                             // available in Settings for anyone who wants them.
-                            daily_content: false, practice_reminders: false, re_engagement: false,
-                            preferred_hour: 19, paused_until: null, email_marketing: false,
+                            daily_content: dailyOn, practice_reminders: false, re_engagement: false,
+                            preferred_hour: notifHour, preferred_minute: notifMinute,
+                            paused_until: null, email_marketing: false,
                           },
                         }).eq("id", session.user.id);
                       }

@@ -15,7 +15,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createMessageResilient } from "@/lib/aiModel";
 import { SIGNS } from "@/lib/astro/skyCalendar";
-import { centralWhen, weekLabel, type SkyEvent } from "@/lib/weekAhead/sky";
+import { centralWhen, weekLabel, whoFeelsIt, type SkyEvent } from "@/lib/weekAhead/sky";
 
 export type SignName = (typeof SIGNS)[number];
 
@@ -28,6 +28,10 @@ export interface WeekSection {
   plainName: string;
   /** 3 to 5 sentences. */
   body: string;
+  /** One or two sentences on who feels it most and how. */
+  who?: string;
+  /** The signs that feel it most, computed from the sky (lib/weekAhead/sky whoFeelsIt). */
+  whoSigns?: string[];
 }
 
 export interface WeekAheadDraft {
@@ -48,7 +52,7 @@ How Mapped sounds: a warm, steady guide with dry, loving humor. Flat and observa
 
 Rules you must follow:
 1. Say what each event MEANS for the reader's week: what they might notice, what it is good for, what to be careful about. Dates, degrees and which planet moved where are not the content on their own. Every mention of a planet, sign or aspect must come with what it means in plain words.
-2. The first time you use a term a beginner might not know (square, trine, retrograde, Full Moon, house, Rising), explain it in the same sentence in plain words.
+2. The first time you use a term a beginner might not know (square, trine, retrograde, Full Moon, house, Rising), explain it in the same sentence in everyday words.
 3. Every line is a complete sentence with a subject and a verb. No sentence fragments, no headline-style clipped phrases in body text.
 4. Never use the setup-then-reversal pattern ("X says this. Y disagrees." / "Most people think... but..." / "It's not X, it's Y."). State the point directly.
 5. No phrases that sound nice but carry no information ("the cosmos invites you", "energy shifts", "the universe is conspiring"). If a sentence would be true of any week, cut it.
@@ -56,7 +60,8 @@ Rules you must follow:
 7. No medical, legal or financial advice, and no claims about anyone's health, money or relationships ending or starting.
 8. No em dashes. Use commas or full stops.
 9. Use only the events, dates and times you are given. Do not add planets, aspects or dates that are not in the list. Times are Central.
-10. Sign paragraphs use whole-sign houses counted from that sign as the 1st house, and name the life area in plain words ("your work and reputation"), not the house number.
+10. Sign paragraphs use whole-sign houses counted from that sign as the 1st house, and name the life area in everyday words ("your work and reputation"), not the house number.
+11. Never use the phrases "plain words" or "plain language" in what you write.
 `.trim();
 
 const SAVE_TOOL: Anthropic.Messages.Tool = {
@@ -66,7 +71,7 @@ const SAVE_TOOL: Anthropic.Messages.Tool = {
     type: "object",
     properties: {
       title: { type: "string", description: "Starts with 'The week ahead: ' then the date range given." },
-      dek: { type: "string", description: "One sentence naming the two or three biggest events in plain words." },
+      dek: { type: "string", description: "One sentence naming the two or three biggest events in everyday words." },
       intro: { type: "string", description: "Three or four sentences: what the week holds overall and one practical suggestion." },
       sections: {
         type: "array",
@@ -78,8 +83,9 @@ const SAVE_TOOL: Anthropic.Messages.Tool = {
             heading: { type: "string" },
             plainName: { type: "string", description: "Two to six words for what it feels like, e.g. 'A good day to talk'." },
             body: { type: "string", description: "Three to five sentences." },
+            who: { type: "string", description: "One or two complete sentences on who feels this event most, naming only the signs listed as 'Most felt by' for it, and what it tends to bring up for them in plain words. Tell the reader to check their Rising first, then their Sun." },
           },
-          required: ["at", "heading", "plainName", "body"],
+          required: ["at", "heading", "plainName", "body", "who"],
         },
       },
       signs: {
@@ -102,7 +108,7 @@ function eventLines(events: SkyEvent[]): string {
   return events.map((e) => {
     const w = centralWhen(e.at);
     const signs = e.kind === "aspect" ? ` (${e.bodies[0]} in ${e.signs[0]}, ${e.bodies[1]} in ${e.signs[1]})` : "";
-    return `- ${e.at} | ${w.weekday} ${w.day}, ${w.time} Central | ${e.weight} | ${e.label}${signs}`;
+    return `- ${e.at} | ${w.weekday} ${w.day}, ${w.time} Central | ${e.weight} | ${e.label}${signs} | Most felt by: ${whoFeelsIt(e).join(", ")}`;
   }).join("\n");
 }
 
@@ -130,6 +136,12 @@ export async function writeWeekAhead(monday: Date, events: SkyEvent[]): Promise<
   // Keep only sections that point at a real event, so a section can't invent one.
   const real = new Set(events.map((e) => e.at));
   draft.sections = (draft.sections ?? []).filter((s) => real.has(s.at));
+  // "Who feels it most" signs come from the sky, not from the model.
+  const byAt = new Map(events.map((e) => [e.at, e]));
+  for (const s of draft.sections) {
+    const e = byAt.get(s.at);
+    if (e) s.whoSigns = whoFeelsIt(e);
+  }
   for (const s of SIGNS) if (typeof draft.signs?.[s] !== "string") throw new Error(`Missing the ${s} paragraph`);
   return draft;
 }

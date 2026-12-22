@@ -58,13 +58,13 @@ function NewsletterPage() {
     state === "confirmed" ? "You're in." :
     state === "unsubscribed" ? "You're off the list." :
     state === "bad-link" ? "That link didn't work." :
-    token ? "Your week-ahead email" : "The week ahead, in your inbox";
+    token ? "Your week-ahead email" : "Mapped Weekly, in your inbox";
   const sub =
     state === "confirmed" ? "Your first week ahead arrives on Sunday morning. If you know your Sun, Moon or Rising, add them below and part of each email will be written for your signs. You can skip this." :
     state === "unsubscribed" ? "You won't get any more weekly emails. If that was a mistake, you can come back below." :
     state === "bad-link" ? "It may be old or cut off. You can sign up again below and we'll send a fresh link." :
     token ? "Change your signs or your name here. It takes effect from next Sunday." :
-    "Every Sunday morning: the week's sky in plain words, what it means, and which days it peaks.";
+    "Every Sunday morning: what's happening in the sky, what it means, and which days it peaks.";
 
   return (
     <main className="min-h-dvh px-5 py-10" style={{ background: "var(--background)" }}>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mapped widget. Filled in by com.mappedastrology.app.widgets.WidgetViews. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:clipToOutline="true">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:padding="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView android:id="@+id/accent" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="17sp" android:textColor="@color/widget_gold" android:fontFamily="serif" android:textStyle="italic"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+                <TextView android:id="@+id/headline" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="29sp" android:textColor="@color/widget_fg" android:fontFamily="serif"
+            android:maxLines="3" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="4dp" android:lineSpacingMultiplier="0.95"/>
+            </LinearLayout>
+            <FrameLayout android:id="@+id/moon_box" android:layout_width="106dp" android:layout_height="106dp">
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+                android:src="@drawable/widget_glow" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/moon" android:layout_width="72dp" android:layout_height="72dp"
+                android:layout_gravity="center" android:scaleType="fitCenter" android:contentDescription="Moon" />
+        </FrameLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+            android:layout_marginTop="14dp">
+            <LinearLayout android:id="@+id/row0" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/widget_oval"
+            android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="7dp" android:paddingBottom="7dp"
+            android:layout_marginTop="0dp">
+            <TextView android:id="@+id/row0_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="17sp" android:textColor="@color/widget_gold" android:fontFamily="serif" android:textStyle="italic"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:minWidth="46dp"/>
+            <TextView android:id="@+id/row0_text" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:textSize="13.5sp" android:textColor="@color/widget_fg" android:fontFamily="sans-serif"
+            android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginStart="6dp"/>
+        </LinearLayout>
+            <LinearLayout android:id="@+id/row1" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/widget_oval"
+            android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="7dp" android:paddingBottom="7dp"
+            android:layout_marginTop="7dp">
+            <TextView android:id="@+id/row1_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="17sp" android:textColor="@color/widget_gold" android:fontFamily="serif" android:textStyle="italic"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:minWidth="46dp"/>
+            <TextView android:id="@+id/row1_text" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:textSize="13.5sp" android:textColor="@color/widget_fg" android:fontFamily="sans-serif"
+            android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginStart="6dp"/>
+        </LinearLayout>
+        </LinearLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+        <LinearLayout android:id="@+id/moon_card" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/widget_card"
+            android:padding="12dp">
+            <ImageView android:id="@+id/card_sign" android:layout_width="48dp" android:layout_height="48dp" android:scaleType="fitCenter"
+                android:contentDescription="Moon sign" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:orientation="vertical" android:layout_marginStart="12dp">
+                <TextView android:id="@+id/card_eyebrow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="The moon today"
+            android:textSize="10sp" android:textColor="@color/widget_gold" android:fontFamily="sans-serif-medium"
+            android:textStyle="bold" android:letterSpacing="0.13" android:textAllCaps="true" android:includeFontPadding="false" />
+                <TextView android:id="@+id/card_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="20sp" android:textColor="@color/widget_fg" android:fontFamily="serif"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="3dp"/>
+                <TextView android:id="@+id/card_line" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="13sp" android:textColor="@color/widget_muted" android:fontFamily="sans-serif"
+            android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="2dp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

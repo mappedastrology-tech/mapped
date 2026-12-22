@@ -148,6 +148,13 @@ interface PlansPageProps {
   currentTier: TierLevel;
   onClose: () => void;
   /**
+   * On the free 7-day trial nothing is paid for yet, so every paid plan,
+   * the one being trialled included, has to stay buyable here. Without this
+   * the trialled plan read "Current plan" with no button, and the account
+   * page offered no way to subscribe at all until the trial ran out.
+   */
+  onTrial?: boolean;
+  /**
    * What they are billed today, so the sheet opens on the interval they are
    * already on. An annual subscriber who opened this saw Monthly selected and
    * a monthly price, and could move from a $100 year to a $22.22 month
@@ -205,7 +212,7 @@ const COMPLETE_FEATURES = [
   "New decks the day they arrive",
 ];
 
-export function PlansPage({ currentTier, onClose, currentInterval, hasSubscription = false, storeSubscription = false }: PlansPageProps) {
+export function PlansPage({ currentTier, onClose, currentInterval, hasSubscription = false, storeSubscription = false, onTrial = false }: PlansPageProps) {
   const [loadingPlan, setLoadingPlan] = useState<"mid" | "max" | null>(null);
   const { refreshTier } = useTier();
   /**
@@ -412,7 +419,8 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
     children: React.ReactNode;
   }) {
     const isCurrent = currentTier === plan;
-    const canBuy = rank[plan] > rank[currentTier] && plan !== "free" && !webBilledInApp && !stripeBlocked;
+    const paidFrom: TierLevel = onTrial ? "free" : currentTier;
+    const canBuy = rank[plan] > rank[paidFrom] && plan !== "free" && !webBilledInApp && !stripeBlocked;
     const switching = storeMode ? storeSubscription : hasSubscription;
     return (
       <div className={`rounded-2xl border p-5 ${isCurrent ? "border-sage bg-sage/5" : "border-foreground/12 bg-card/40"}`}>
@@ -429,7 +437,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
 
         {isCurrent && (
           <div className="text-center  text-xs font-semibold py-2" style={{ color: "var(--sage-bright)" }}>
-            Current plan
+            {onTrial ? "On your free trial" : "Current plan"}
           </div>
         )}
         {canBuy && (

@@ -1321,7 +1321,7 @@ function JournalPage() {
 
   return (
     <main className="min-h-full">
-      <div className="max-w-lg mx-auto px-5 py-6 pb-8">
+      <div className="max-w-lg lg:max-w-5xl mx-auto px-5 py-6 pb-8">
         {/* Header */}
         <div className="flex items-start justify-between mb-5">
           <div>
@@ -1366,8 +1366,12 @@ function JournalPage() {
           </div>
         )}
 
+        {/* On a laptop: writing on the left, calendar and stats on the right.
+            On a phone the order classes keep the old single-column order. */}
+        <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-x-8 lg:items-start">
+        <div className="contents lg:block">
         {/* HERO PROMPT CARD */}
-        <div className="relative overflow-hidden rounded-[22px] p-[22px] mb-4" style={{ background: "linear-gradient(165deg, color-mix(in srgb, var(--journal-accent) 20%, var(--background-card)), var(--background-card))", border: `0.5px solid color-mix(in srgb, var(--journal-accent) 22%, transparent)` }}>
+        <div className="order-1 relative overflow-hidden rounded-[22px] p-[22px] mb-4" style={{ background: "linear-gradient(165deg, color-mix(in srgb, var(--journal-accent) 20%, var(--background-card)), var(--background-card))", border: `0.5px solid color-mix(in srgb, var(--journal-accent) 22%, transparent)` }}>
           <div aria-hidden className="absolute pointer-events-none" style={{ top: -40, right: -30, width: 150, height: 150, borderRadius: "50%", background: "radial-gradient(circle, color-mix(in srgb, var(--journal-accent) 14%, transparent), transparent 68%)" }} />
           <div className="flex items-center gap-1.5 mb-3 relative">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /><circle cx="12" cy="12" r="3.4" /></svg>
@@ -1394,7 +1398,7 @@ function JournalPage() {
         </div>
 
         {/* MORNING / EVENING SPLIT */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="order-2 grid grid-cols-2 gap-3 mb-6">
           {[
             { title: "Morning intention", sub: "Set the day", color: TYPE_COLOR.heavy, icon: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></> },
             { title: "Evening reflection", sub: "Unwind & release", color: TYPE_COLOR.ritual, icon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /> },
@@ -1409,8 +1413,44 @@ function JournalPage() {
           ))}
         </div>
 
+        {/* RECENT */}
+        <div className="order-5 flex items-baseline justify-between mb-3">
+          <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 18, fontWeight: 500, color: "var(--foreground)", margin: 0 }}>Recent</h3>
+          {feed.length > 0 && (
+            <button onClick={() => { setAllFilter("all"); setView("all"); }} className="text-[11.5px] font-semibold" style={{ letterSpacing: "0.02em", color: "var(--journal-accent)" }}>
+              All entries &rsaquo;
+            </button>
+          )}
+        </div>
+        <div className="order-6">
+        {recent.length === 0 ? (
+          <div className="rounded-2xl p-8 text-center" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
+            <p className="text-[14px]" style={{ color: "var(--foreground-muted)" }}>No entries yet — your first reflection starts above.</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-[11px]">
+            {recent.map((f) => (
+              <button key={f.key} onClick={() => { if (f.entry) openEntry(f.entry); }} className="flex gap-3.5 p-[15px] rounded-2xl text-left" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
+                <div className="shrink-0 w-11 text-center">
+                  <div style={{ fontFamily: "var(--font-heading)", fontSize: 22, fontWeight: 600, color: "var(--foreground)", lineHeight: 1 }}>{f.date.getDate()}</div>
+                  <div className="text-[10px] uppercase mt-0.5" style={{ letterSpacing: "0.08em", color: "var(--foreground-muted)" }}>{f.date.toLocaleDateString("en-US", { month: "short" })}</div>
+                </div>
+                <div className="flex-1 min-w-0 pl-[13px]" style={{ borderLeft: `0.5px solid ${cardBd}` }}>
+                  <div className="inline-flex items-center gap-1.5 mb-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: TYPE_COLOR[f.type] }} />
+                    <span className="text-[10px] font-semibold" style={{ color: TYPE_COLOR[f.type] }}>{TYPE_LABEL[f.type]}</span>
+                  </div>
+                  <p className="text-[13.5px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-secondary)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{f.excerpt || "(no words)"}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+        </div>
+        </div>
+        <div className="contents lg:block">
         {/* CALENDAR CARD */}
-        <div className="rounded-[22px] p-[20px_18px] mb-4" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
+        <div className="order-3 rounded-[22px] p-[20px_18px] mb-4" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
           <div className="flex items-center justify-between mb-4">
             <div>
               <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--foreground)", lineHeight: 1 }}>Your month</div>
@@ -1453,7 +1493,7 @@ function JournalPage() {
         </div>
 
         {/* STATS RING */}
-        <div className="rounded-[22px] p-[22px_20px] mb-6" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
+        <div className="order-4 rounded-[22px] p-[22px_20px] mb-6" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
           <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--foreground)", marginBottom: 2 }}>Your journal, so far</div>
           <div className="text-[11.5px] mb-5" style={{ color: "var(--foreground-muted)" }}>Every night you&rsquo;ve kept the practice</div>
           <div className="flex items-center justify-center mb-[22px]">
@@ -1478,38 +1518,8 @@ function JournalPage() {
           </div>
         </div>
 
-        {/* RECENT */}
-        <div className="flex items-baseline justify-between mb-3">
-          <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 18, fontWeight: 500, color: "var(--foreground)", margin: 0 }}>Recent</h3>
-          {feed.length > 0 && (
-            <button onClick={() => { setAllFilter("all"); setView("all"); }} className="text-[11.5px] font-semibold" style={{ letterSpacing: "0.02em", color: "var(--journal-accent)" }}>
-              All entries &rsaquo;
-            </button>
-          )}
         </div>
-        {recent.length === 0 ? (
-          <div className="rounded-2xl p-8 text-center" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-            <p className="text-[14px]" style={{ color: "var(--foreground-muted)" }}>No entries yet — your first reflection starts above.</p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-[11px]">
-            {recent.map((f) => (
-              <button key={f.key} onClick={() => { if (f.entry) openEntry(f.entry); }} className="flex gap-3.5 p-[15px] rounded-2xl text-left" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-                <div className="shrink-0 w-11 text-center">
-                  <div style={{ fontFamily: "var(--font-heading)", fontSize: 22, fontWeight: 600, color: "var(--foreground)", lineHeight: 1 }}>{f.date.getDate()}</div>
-                  <div className="text-[10px] uppercase mt-0.5" style={{ letterSpacing: "0.08em", color: "var(--foreground-muted)" }}>{f.date.toLocaleDateString("en-US", { month: "short" })}</div>
-                </div>
-                <div className="flex-1 min-w-0 pl-[13px]" style={{ borderLeft: `0.5px solid ${cardBd}` }}>
-                  <div className="inline-flex items-center gap-1.5 mb-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: TYPE_COLOR[f.type] }} />
-                    <span className="text-[10px] font-semibold" style={{ color: TYPE_COLOR[f.type] }}>{TYPE_LABEL[f.type]}</span>
-                  </div>
-                  <p className="text-[13.5px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-secondary)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{f.excerpt || "(no words)"}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
+        </div>
       </div>
     </main>
   );

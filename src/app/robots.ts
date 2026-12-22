@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       // "/tarot-pull" is public and must be listed: "/tarot" below would block it by prefix.
-      allow: ["/", "/privacy", "/terms", "/delete-account", "/tarot-pull", "/blog", "/glossary", "/newsletter"],
+      allow: ["/", "/privacy", "/terms", "/delete-account", "/tarot-pull", "/blog", "/glossary", "/holidays", "/astrology", "/newsletter"],
       disallow: [
         "/home",
         "/you",

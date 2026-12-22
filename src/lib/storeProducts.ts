@@ -64,6 +64,8 @@ export const DECK_PRODUCTS: Record<string, string> = {
   "stitched-animal": "deck_stitched_animal",
   bird: "deck_bird",
   "ordinary-dogs": "deck_ordinary_dogs",
+  city: "deck_city",
+  aesthetics: "deck_aesthetics",
 };
 
 /** The deck a store product id unlocks, if it is one. */

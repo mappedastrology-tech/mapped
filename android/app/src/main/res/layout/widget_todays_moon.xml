@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mapped widget. Filled in by com.mappedastrology.app.widgets.WidgetViews. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:clipToOutline="true">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center" android:padding="12dp">
+        <FrameLayout android:id="@+id/moon_box" android:layout_width="92dp" android:layout_height="92dp">
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+                android:src="@drawable/widget_glow" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/moon" android:layout_width="62dp" android:layout_height="62dp"
+                android:layout_gravity="center" android:scaleType="fitCenter" android:contentDescription="Moon" />
+        </FrameLayout>
+        <TextView android:id="@+id/phase_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="19sp" android:textColor="@color/widget_fg" android:fontFamily="serif" android:gravity="center"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="2dp"/>
+        <TextView android:id="@+id/phase_line" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="14.5sp" android:textColor="@color/widget_gold" android:fontFamily="serif" android:textStyle="italic" android:gravity="center"
+            android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="4dp"/>
+    </LinearLayout>
+</FrameLayout>

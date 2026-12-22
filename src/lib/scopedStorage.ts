@@ -69,7 +69,7 @@ const FOREIGN_SESSION = /^(__|sb-)/;
  * decides the namespace, so it cannot live inside one. mapped:test-auth is the
  * dev-only session shim, read to work out who is signed in.
  */
-const UNSCOPED = new Set(["mapped:theme", "mapped:last-user", "mapped:test-auth"]);
+const UNSCOPED = new Set(["mapped:theme", "mapped:last-user", "mapped:test-auth", "mapped:signed-in-before"]);
 
 /** Marks a physical key as belonging to one account's namespace. */
 const NS = "mapped:u:";
