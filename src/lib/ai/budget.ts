@@ -24,6 +24,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { effectiveTier, trialDaysLeft, type TierLevel } from "@/lib/tier";
 import { AI_TIER_MULTIPLIER } from "@/lib/ai/dailyLimits";
 import { costMicros, type TokenUsage } from "@/lib/ai/pricing";
+import { applyTierPreview } from "@/lib/tierPreview";
+import { readTierPreview } from "@/lib/tierPreviewServer";
 
 /**
  * Micro-dollars of Claude spend allowed per calendar month, per tier.
@@ -112,7 +114,12 @@ export async function checkAiBudget(userId: string): Promise<BudgetVerdict> {
   // trial and gets Mapped+ without having paid. The browser resolves the tier
   // through the same function, so the plan the UI offers and the one this
   // enforces cannot drift apart.
-  const tier = effectiveTier(profile?.tier, profile?.created_at);
+  //
+  // Then the tier preview (lib/tierPreview.ts): a test account previewing Free
+  // is refused here exactly as a Free customer would be. It can only lower the
+  // tier, and is only read for accounts on the preview list.
+  const realTier = effectiveTier(profile?.tier, profile?.created_at);
+  const tier = applyTierPreview(realTier, await readTierPreview(db, userId), userId);
   const budget = MONTHLY_BUDGET_MICROS[tier];
 
   if (budget <= 0) {
