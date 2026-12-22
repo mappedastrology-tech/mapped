@@ -175,7 +175,6 @@ export default function WebShell({
   variant = "app",
   theme,
   onToggleTheme,
-  footerTagline,
   hideFooter = false,
   children,
 }: {
@@ -304,7 +303,7 @@ export default function WebShell({
       <main style={{ position: "relative", minHeight: "calc(100vh - 77px)" /* the header's height, WEB_HEADER_PX */ }}>{children}</main>
 
       {/* ===== FOOTER ===== */}
-      {hideFooter ? null : variant === "marketing" ? <FullFooter /> : <CompactFooter tagline={footerTagline} />}
+      {hideFooter ? null : <FullFooter signedIn={variant !== "marketing"} />}
     </div>
   );
 }
@@ -318,6 +317,7 @@ export default function WebShell({
 const SUPPORT_EMAIL = "mappedastrology@gmail.com";
 
 const FOOT_COLS = [
+  { head: "Read", links: [ { label: "Blog", href: "/blog" }, { label: "Glossary", href: "/glossary" }, { label: "Holidays and rituals", href: "/holidays" }, { label: "Learn your chart", href: "/astrology" }, { label: "Mapped Weekly", href: "/newsletter" } ] },
   { head: "Explore", links: [ { label: "Almanac", href: "/almanac" }, { label: "Connections", href: "/maps" }, { label: "Learn", href: "/library" }, { label: "Tarot", href: "/tarot" } ] },
   { head: "Practice", links: [ { label: "Journal", href: "/journal" }, { label: "Ask Dolly", href: "/dolly" }, { label: "Rituals", href: "/learn" }, { label: "Numerology", href: "/numerology" } ] },
   // "About" was href="/" too — a self-link from the page it sits on. It points
@@ -328,13 +328,13 @@ const FOOT_COLS = [
   { head: "Company", links: [ { label: "About", href: "/#features" }, { label: "The app", href: "/home" }, { label: "Help", href: `mailto:${SUPPORT_EMAIL}` }, { label: "Log in", href: "/welcome?mode=signin" } ] },
 ];
 
-function FullFooter() {
+function FullFooter({ signedIn = false }: { signedIn?: boolean }) {
   // "Made under a waxing gibbous moon" was printed whatever the Moon was doing.
   const moon = useTonightMoon();
   const phaseWords = moon ? moon.label.replace(/ Moon$/, "").toLowerCase() : null;
   return (
     <footer style={{ position: "relative", zIndex: 10, borderTop: "1px solid var(--hair)", background: "var(--bg2)" }}>
-      <div style={{ maxWidth: 1240, margin: "0 auto", padding: "60px 32px 30px", display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 1fr", gap: 36 }}>
+      <div style={{ maxWidth: 1240, margin: "0 auto", padding: "60px 32px 30px", display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 1fr 1fr", gap: 32 }}>
         <div>
           <div style={{ fontFamily: "var(--wordmark)", fontSize: 28, color: "var(--fg)", marginBottom: 12 }}>
             <span style={{ fontStyle: "italic" }}>mapp</span><span style={{ fontWeight: 700 }}>ed.</span>
@@ -343,7 +343,11 @@ function FullFooter() {
             An almanac for the modern sky-watcher. Read the sky, then trust yourself.
           </p>
         </div>
-        {FOOT_COLS.map((fc) => (
+        {FOOT_COLS.map((fc) => ({
+          ...fc,
+          // Signed in, "Log in" makes no sense; Account takes its place.
+          links: signedIn ? fc.links.map((l) => (l.label === "Log in" ? { label: "Account", href: "/account" } : l)) : fc.links,
+        })).map((fc) => (
           <div key={fc.head}>
             <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--faint)", margin: "0 0 16px" }}>{fc.head}</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
@@ -352,13 +356,13 @@ function FullFooter() {
               {fc.links.map((l) => (
                 l.href.startsWith("mailto:")
                   ? <a key={l.label} href={l.href} style={{ fontSize: 14.5, color: "var(--fg2)" }}>{l.label}</a>
-                  : <Link key={l.label} href={signedOutHref(l.href)} style={{ fontSize: 14.5, color: "var(--fg2)" }}>{l.label}</Link>
+                  : <Link key={l.label} href={signedIn ? l.href : signedOutHref(l.href)} style={{ fontSize: 14.5, color: "var(--fg2)" }}>{l.label}</Link>
               ))}
             </div>
           </div>
         ))}
       </div>
-      <div style={{ maxWidth: 1240, margin: "0 auto", padding: "22px 32px", borderTop: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+      <div style={{ maxWidth: 1240, margin: "0 auto", padding: signedIn ? "22px 32px 80px" : "22px 32px", borderTop: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
         <span style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>© 2026 Mapped.{phaseWords ? ` Made under a ${phaseWords} moon.` : ""}</span>
         <div style={{ display: "flex", gap: 22 }}>
           <Link href="/privacy" style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, color: "var(--faint)" }}>Privacy</Link>
