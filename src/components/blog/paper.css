@@ -224,7 +224,7 @@
 @media (max-width: 899px) {
   .pp-hero-slim .pp-paper { padding: 30px 24px 32px; }
   .pp-entry { grid-template-columns: 1fr; }
-  .pp-entry-art { min-height: 160px; }
+  .pp-entry-art { min-height: 140px; }
   .pp-entry-in { padding: 18px 20px; }
   .pp-entry h3 { font-size: 24px; }
   .pp-month-h { font-size: 28px; }

@@ -137,8 +137,6 @@ export default async function BlogIndex() {
             <p>Read what the sky is doing this week, learn the old holidays, and find out how to read your own chart.</p>
           </Paper>
 
-          {signTiles && <section className="pp-sec pp-phone">{signTiles}</section>}
-
           <section id="newest" className="pp-sec" aria-label="All posts, newest first">
             {newest.length === 0 ? (
               <p>The first week ahead is on its way. Sign up for Mapped Weekly and it&rsquo;ll be in your inbox on Sunday.</p>
@@ -165,6 +163,7 @@ export default async function BlogIndex() {
             ))}
           </section>
 
+          {signTiles && <section className="pp-sec pp-phone">{signTiles}</section>}
           <div className="pp-phone">{weekly}</div>
         </main>
       </div>
