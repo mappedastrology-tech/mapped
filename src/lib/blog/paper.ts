@@ -22,12 +22,12 @@ export const GLOSSARY_GROUPS: GlossaryGroup[] = [
   {
     key: "basics", name: "Chart basics", blurb: "Start here if you have never opened a birth chart.",
     art: "/signs/sign.aries.webp", accent: "/images/learn/halftone-eye.webp",
-    slugs: ["aspects", "big-three", "birth-chart", "birth-time", "elements", "houses", "midheaven", "modalities", "moon-sign", "north-node", "rising-sign", "ruling-planet", "sun-sign", "tropical-and-sidereal-zodiac", "whole-sign-houses"],
+    slugs: ["aspects", "big-three", "birth-chart", "birth-time", "elements", "houses", "midheaven", "modalities", "moon-sign", "north-node", "rising-sign", "ruling-planet", "sun-sign", "tropical-and-sidereal-zodiac", "whole-sign-houses", "born-on-the-cusp", "descendant", "stellium", "south-node", "conjunction", "trine", "square", "opposition"],
   },
   {
     key: "planets", name: "Planets in your chart", blurb: "Each planet shows one part of you, like how you love or how you talk.",
     art: "/planets/venus.webp", accent: "/images/learn/sparkle-stars-sketch.webp",
-    slugs: ["mars-sign", "mercury-sign", "venus-sign", "saturn-return", "solar-return"],
+    slugs: ["mars-sign", "mercury-sign", "venus-sign", "saturn-return", "solar-return", "chiron", "black-moon-lilith"],
   },
   {
     key: "sky", name: "Moon and sky events", blurb: "These words explain what the sky is doing right now and how it touches your chart.",
@@ -60,7 +60,7 @@ export function groupName(k: GroupKey): string {
 }
 
 /** How a word is written on the page, where the stored term reads oddly. */
-const LABELS: Record<string, string> = { "north-node": "North Node" };
+const LABELS: Record<string, string> = { "north-node": "North Node", "south-node": "South Node" };
 export const termLabel = (e: Pick<Explainer, "slug" | "term">) => LABELS[e.slug] ?? e.term;
 
 const TERM_ART: Record<string, string> = {
@@ -99,6 +99,16 @@ const TERM_ART: Record<string, string> = {
   "life-path-number": "/images/learn/num-7.webp",
   "personal-year-number": "/images/learn/num-1.webp",
   "vedic-astrology": "/images/learn/chakra-third-eye.webp",
+  "born-on-the-cusp": "/images/learn/zodiac-wheel-fragment-1.webp",
+  descendant: "/images/learn/almanac-monday-moon.webp",
+  stellium: "/images/learn/parchment-stars-pair.webp",
+  "south-node": "/images/learn/halftone-eye.webp",
+  chiron: "/images/learn/crystal-ball.webp",
+  "black-moon-lilith": "/moons/waning-crescent.webp",
+  conjunction: "/images/learn/sparkle-stars-sketch.webp",
+  trine: "/images/learn/watercolor-botanical-arrangement.webp",
+  square: "/images/learn/parchment-stars-pair.webp",
+  opposition: "/images/learn/paper-sun.webp",
 };
 
 export function termArt(e: Pick<Explainer, "slug" | "category">): string {
