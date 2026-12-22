@@ -5,7 +5,8 @@
  * (Taylor asked for "a calendar for dates here", Dec 16 2026). It marks the
  * moon dates, solstices and equinoxes, and festivals from the app's own
  * celestial calendar; a marked day is colored, and clicking it opens a
- * window that says what happens that day. Arrows step through
+ * window that says what happens that day, or, on Today, fills the side
+ * column with it (DeskDayPanel). Arrows step through
  * months. (Taylor asked for the calendar alone, without a list.) Laptop only; the phone never renders it.
  */
 
@@ -24,7 +25,19 @@ function markOf(e: CelestialEvent): "full" | "new" | "sun" | "fest" {
   return "fest";
 }
 
-export default function DeskMonthCalendar({ today, className = "" }: { today: Date; className?: string }) {
+export default function DeskMonthCalendar({
+  today,
+  className = "",
+  selected = null,
+  onSelectDay,
+}: {
+  today: Date;
+  className?: string;
+  /** The day showing in the side panel, outlined here. */
+  selected?: Date | null;
+  /** When given, a marked day opens in the side panel instead of a pop-up. */
+  onSelectDay?: (date: Date, events: CelestialEvent[]) => void;
+}) {
   const [offset, setOffset] = useState(0);
   const [openDay, setOpenDay] = useState<number | null>(null);
   const view = new Date(today.getFullYear(), today.getMonth() + offset, 1);
@@ -49,6 +62,8 @@ export default function DeskMonthCalendar({ today, className = "" }: { today: Da
   ];
   const isThisMonth = year === today.getFullYear() && month === today.getMonth();
   const monthName = view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const isSelected = (d: number) =>
+    !!selected && selected.getFullYear() === year && selected.getMonth() === month && selected.getDate() === d;
 
   return (
     <section aria-label={`Calendar for ${monthName}`} className={`desk-cal rounded-3xl px-8 py-7 ${className}`}>
@@ -84,8 +99,9 @@ export default function DeskMonthCalendar({ today, className = "" }: { today: Da
               <button
                 key={i}
                 type="button"
-                onClick={() => setOpenDay(d)}
-                className={`desk-cal-day has-event tint-${marks[0]}${isToday ? " is-today" : ""}`}
+                onClick={() => (onSelectDay ? onSelectDay(new Date(year, month, d), dayEvents) : setOpenDay(d))}
+                aria-pressed={onSelectDay ? isSelected(d) : undefined}
+                className={`desk-cal-day has-event tint-${marks[0]}${isToday ? " is-today" : ""}${isSelected(d) ? " is-selected" : ""}`}
                 aria-label={`${view.toLocaleDateString("en-US", { month: "long" })} ${d}: ${dayEvents.map((e) => cleanName(e.name)).join(", ")}`}
               >
                 <span>{d}</span>
