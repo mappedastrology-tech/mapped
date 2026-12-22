@@ -10,28 +10,59 @@
  *   night: Asc + Sun - Moon).
  * - Descendant and IC are exactly opposite the Ascendant and Midheaven, so
  *   bySign here is keyed by the sign of the point itself, not of its opposite.
- * - IC and Descendant only start the 4th and 7th houses in quadrant house
- *   systems (Mapped's tropical default, Placidus). With whole-sign houses they
- *   fall inside a house rather than starting it, so whatItIs says "standard
- *   chart" rather than claiming it for every chart.
+ * - whatItIs and HOUSE_LINE say what a point means for the reader, not how
+ *   it is worked out, and point only to Mapped's own chart wheel.
  */
+
+import { HOUSE_AREA } from "@/lib/emptyHouses";
 
 export type SignAbbr = "Ari"|"Tau"|"Gem"|"Can"|"Leo"|"Vir"|"Lib"|"Sco"|"Sag"|"Cap"|"Aqu"|"Pis";
 
 export interface ExtraPointText {
   /** Short label under the title, 2-5 words, e.g. "Who you're drawn to partner with" */
   kicker: string;
-  /** 2-3 sentences for someone who has never opened a birth chart: what this point is, and where to find it on a chart wheel and what its symbol or abbreviation looks like, in plain words. */
+  /** 2 sentences for someone who has never opened a birth chart: what this point means for them (never how it is calculated), then where it is on Mapped's chart wheel and what its mark looks like. */
   whatItIs: string;
   /** 2 sentences per sign: what this placement in this sign can mean for the reader. */
   bySign: Record<SignAbbr, string>;
+}
+
+/** Ordinal words for house numbers. */
+const ORD = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
+
+/**
+ * Second sentence of the house line for points whose house varies. The
+ * Descendant and IC are left out: in Mapped's chart they always start the 7th
+ * and 4th houses, so a house line would only repeat what they mean.
+ */
+const HOUSE_MEANING: Partial<Record<keyof typeof EXTRA_POINT_TEXT, string>> = {
+  "Part of Fortune": "That part of your life is where things often go your way.",
+  Vertex: "Turning points and meetings that change your direction often come through that part of your life.",
+  Ceres: "Caring for others and being cared for often shows up in that part of your life.",
+  Pallas: "That part of your life is often where your knack for solving problems shows.",
+  Juno: "What you need from a long-term partner often ties into that part of your life.",
+  Vesta: "That part of your life is often where you put your deepest focus.",
+};
+
+/**
+ * What the point's house means for the reader, e.g. "Your Part of Fortune is in
+ * your 12th house, the part of your chart about rest, time alone and your inner
+ * life. That part of your life is where things often go your way." Null when
+ * the house is unknown or the point has no house line.
+ */
+export function houseLine(point: keyof typeof EXTRA_POINT_TEXT, house: number | string | null | undefined): string | null {
+  const meaning = HOUSE_MEANING[point];
+  const n = typeof house === "number" ? house : house != null ? parseInt(String(house), 10) : NaN;
+  if (!meaning || !(n >= 1 && n <= 12)) return null;
+  const name = point === "Part of Fortune" || point === "Vertex" ? `Your ${point}` : point;
+  return `${name} is in your ${ORD[n]} house, the part of your chart about ${HOUSE_AREA[n]}. ${meaning}`;
 }
 
 export const EXTRA_POINT_TEXT: Record<"Descendant"|"IC"|"Part of Fortune"|"Vertex"|"Ceres"|"Pallas"|"Juno"|"Vesta", ExtraPointText> = {
   Descendant: {
     kicker: "What you seek in partners",
     whatItIs:
-      "Your Descendant describes the qualities you tend to look for, and keep meeting, in close partners. On a chart wheel, find the horizontal line across the middle: your rising sign sits at its left end and the Descendant sits at its right end, often marked DSC, and in Mapped's standard chart it is where the 7th house (the part of the chart about one-on-one relationships) begins. Because it always sits exactly opposite your rising sign, it is always in the opposite sign.",
+      "Your Descendant shows the kind of people you're drawn to as partners and close friends, and what you tend to find in them. On your chart wheel, it's on the right side, marked DSC.",
     bySign: {
       Ari: "You may be drawn to partners who are direct, energetic and quick to act, people who say plainly what they want. Close relationships can teach you to speak up for yourself, since the people across from you often show the boldness you hold back.",
       Tau: "You may look for partners who feel steady, patient and physically present, people you can count on to show up the same way every day. Relationships often work best for you when they move at an unhurried pace and include simple comforts you share.",
@@ -51,7 +82,7 @@ export const EXTRA_POINT_TEXT: Record<"Descendant"|"IC"|"Part of Fortune"|"Verte
   IC: {
     kicker: "Home, roots and private life",
     whatItIs:
-      "Your IC (short for Imum Coeli, Latin for the bottom of the sky) describes home, family background, your private self and what helps you feel settled. On a chart wheel, it sits at the very bottom, where the vertical line meets the circle, often marked IC, and in Mapped's standard chart it is where the 4th house begins. Because it always sits exactly opposite your Midheaven (marked MC, at the top of the chart), it is always in the opposite sign.",
+      "Your IC shows what home means to you, from the family you grew up in to what you need to feel settled in private. On your chart wheel, it's at the bottom, marked IC.",
     bySign: {
       Ari: "You may need a home where you can move freely, make decisions and start new projects without waiting for permission. Your private life can carry a lot of energy, and you often feel settled when you have room to be independent under your own roof.",
       Tau: "You may feel most settled in a home that is comfortable, stable and full of things you love to touch, eat and look at. Roots matter to you, and you often recharge through quiet routines, good food and a space that stays the same.",
@@ -71,7 +102,7 @@ export const EXTRA_POINT_TEXT: Record<"Descendant"|"IC"|"Part of Fortune"|"Verte
   "Part of Fortune": {
     kicker: "Where life goes your way",
     whatItIs:
-      "The Part of Fortune is a calculated point made from the positions of the Sun, the Moon and your rising sign, so it is not a planet. It points to the area of life where ease, well-being and things going your way tend to show up for you. Mapped lists it here rather than on the wheel. On other sites' chart wheels, look for a small circle with an X through it (some apps draw it with a plus sign instead), and it can sit in any part of the chart.",
+      "Your Part of Fortune shows where things tend to come easily for you and where you feel most at home in yourself. On your chart wheel, it's the small circle with an X through it.",
     bySign: {
       Ari: "Things often go your way when you act on your own initiative and move first instead of waiting. You may feel most at ease and most like yourself when you have a challenge to take on and the freedom to do it your way.",
       Tau: "Ease often shows up for you through steady effort, simple pleasures and taking your time. You may feel your best when your days include good food, comfortable surroundings and work you can see adding up slowly.",
@@ -91,7 +122,7 @@ export const EXTRA_POINT_TEXT: Record<"Descendant"|"IC"|"Part of Fortune"|"Verte
   Vertex: {
     kicker: "Meetings that change your course",
     whatItIs:
-      "The Vertex is a calculated point, not a planet, linked to meetings and turning points that can feel arranged by circumstance, often through other people. Mapped lists it here rather than on the wheel. On other sites' chart wheels it is marked Vx, and it almost always sits on the right-hand half of the chart, the side that has to do with other people. Some astrologers give it a lot of weight and others rarely use it, so it reads best alongside the rest of your chart.",
+      "Your Vertex shows the kind of people and events that tend to change your direction, like a meeting that feels as if it happened for a reason. On your chart wheel, it's marked Vx.",
     bySign: {
       Ari: "Turning points may come through people who are bold, direct or in a hurry, and who push you to act sooner than you planned. These meetings can show you how much courage you have once someone else gets you moving.",
       Tau: "Turning points may come through people who are steady and grounded, often around comfort, things you build with your hands or a place you settle into. These meetings can help you slow down and notice what you truly value.",
@@ -111,7 +142,7 @@ export const EXTRA_POINT_TEXT: Record<"Descendant"|"IC"|"Part of Fortune"|"Verte
   Ceres: {
     kicker: "Giving and receiving care",
     whatItIs:
-      "Ceres is the largest body in the asteroid belt between Mars and Jupiter (astronomers now call it a dwarf planet), and it is named for the Roman goddess of the harvest. In astrology it describes how you care for others, how you like to be cared for, your relationship with food and comfort, and how you cope when someone or something you love goes away for a while and comes back. Mapped lists it here rather than on the wheel. On other sites' chart wheels, look for a symbol that looks like a sickle, a curved hook sitting on top of a small cross.",
+      "Ceres shows how you take care of the people you love and what helps you feel cared for, including the comforts you reach for, like food, home and routine. On your chart wheel, it's the small hook sitting on top of a cross.",
     bySign: {
       Ari: "You may show care through quick action, encouragement and helping people stand on their own. You often feel cared for when someone respects your independence and backs you up without fussing over you.",
       Tau: "You may show care through food, physical comfort and a steady presence, the kind of person who shows up with a meal. You often feel cared for through touch, reliable routines and someone making your surroundings cozy and calm.",
@@ -131,7 +162,7 @@ export const EXTRA_POINT_TEXT: Record<"Descendant"|"IC"|"Part of Fortune"|"Verte
   Pallas: {
     kicker: "How you solve problems",
     whatItIs:
-      "Pallas, also called Pallas Athena, is one of the largest asteroids, and it is named for the Greek goddess of wisdom and strategy. In astrology it describes how your mind spots patterns, plans ahead and solves problems in creative ways. Mapped lists it here rather than on the wheel. On other sites' chart wheels, look for a symbol shaped like a small diamond sitting on top of a cross, a bit like a spear.",
+      "Pallas shows how your mind works through problems, like spotting patterns, making a plan or finding a smart way around something. On your chart wheel, it's the small diamond sitting on top of a cross.",
     bySign: {
       Ari: "You may solve problems fast, trusting your first instinct and acting before others have finished talking it over. Your strategic strength often lies in seeing the quickest route to a goal and being willing to take it.",
       Tau: "You may solve problems in a practical, hands-on way, working through them patiently until something solid comes of it. Your intelligence often shows in craft, design or any work where you turn good ideas into something real and lasting.",
@@ -151,7 +182,7 @@ export const EXTRA_POINT_TEXT: Record<"Descendant"|"IC"|"Part of Fortune"|"Verte
   Juno: {
     kicker: "What you need long term",
     whatItIs:
-      "Juno is one of the first asteroids ever discovered, and it is named for the Roman goddess linked with marriage and loyalty. In astrology it describes what you need from a long-term, committed partner, including the kind of loyalty, fairness and give-and-take that helps you feel secure. Mapped lists it here rather than on the wheel. On other sites' chart wheels, look for a symbol that looks like a cross with a small star at the top.",
+      "Juno shows what you need from a long-term partner to feel secure, like loyalty, fairness or a certain kind of attention. On your chart wheel, it's the cross with a small star at the top.",
     bySign: {
       Ari: "In a committed partnership, you may need a partner who is honest, direct and energetic, someone who can handle disagreement and keep things moving. You often feel secure when each of you keeps your independence inside the relationship.",
       Tau: "In a committed partnership, you may need steadiness, physical affection and a partner who shows up reliably over the long term. You often feel secure when the two of you are building a comfortable, shared life at an unhurried pace.",
@@ -171,7 +202,7 @@ export const EXTRA_POINT_TEXT: Record<"Descendant"|"IC"|"Part of Fortune"|"Verte
   Vesta: {
     kicker: "What you keep sacred",
     whatItIs:
-      "Vesta is the brightest asteroid seen from Earth, and it is named for the Roman goddess of the hearth, whose temple fire was kept burning day and night. In astrology it describes what you devote yourself to, where you can focus most deeply, and what you treat as sacred or keep for yourself. Mapped lists it here rather than on the wheel. On other sites' chart wheels, look for a symbol that looks like a small flame rising from a hearth or altar.",
+      "Vesta shows what you give your full focus to and protect as your own, like a craft, a practice or a private part of your life. On your chart wheel, it's the small symbol shaped like a flame.",
     bySign: {
       Ari: "You may devote yourself most fully to personal goals, challenges and things you started on your own. You often focus best in short, intense bursts, and you may guard your independence as something sacred.",
       Tau: "You may devote yourself to steady, patient work, especially anything you build, grow or make with care. You often treat your comforts and quiet daily rituals as something private and protected.",

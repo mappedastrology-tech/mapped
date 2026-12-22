@@ -1,11 +1,9 @@
 /**
  * Empty houses for the Insights tab: which of the 12 houses hold none of the
  * ten planets, and how each one is read through the planet that rules the
- * sign on its cusp. Only the ten planets count, which is the usual
+ * sign on its cusp (the text names only the house it ties to). Only the ten planets count, which is the usual
  * convention; Chiron, the Nodes, Lilith and the asteroids don't fill a house.
  */
-
-import { SIGN_FULL } from "@/lib/knowledge";
 
 const TEN_PLANETS = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
 
@@ -39,15 +37,12 @@ const HOUSE_SHORT: Record<number, string> = {
   10: "your career and reputation", 11: "your friends and groups", 12: "rest and time alone",
 };
 
-/** "the Sun", "the Moon", otherwise the planet's name. */
-const withThe = (planet: string) => (planet === "Sun" || planet === "Moon" ? `the ${planet}` : planet);
-
 const ORD = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
 
 export const EMPTY_HOUSES_INTRO = [
-  "Your chart is divided into 12 slices called houses, and each one stands for a part of your life, like money, home or friendships. On the chart wheel they are the numbered slices. The 1st house starts at the left side, just under the horizontal line, and the numbers go down and around the circle from there.",
-  "An empty house is a slice with none of the ten planets in it. Everyone has some, because ten planets can't fill twelve slices, and most charts have four to six. That part of your life is still active for you. With no planet sitting there from birth, it tends to ask for less of your attention and often feels more straightforward.",
-  "To read an empty house, look at the sign where the slice starts and at the planet that rules that sign. Where that planet sits in your chart shows which other part of your life feeds the empty one.",
+  "Your chart is split into 12 parts called houses, and each one stands for an area of your life, like money, home or friendships. On your chart wheel, they're the 12 numbered slices.",
+  "An empty house is an area of life where none of your planets landed when you were born. Everyone has a few. That area still matters in your life, and it usually takes less effort and pulls less of your attention than the areas that have planets in them.",
+  "Each empty house is still tied to another area of your life, and the list below says which one.",
 ];
 
 interface PlanetLike { name: string; sign: string; house: number | string | null }
@@ -85,11 +80,10 @@ export function emptyHouseReadings(planets: PlanetLike[], houses: HouseLike[]): 
     const ruler = SIGN_RULER[h.sign];
     const rp = planets.find((p) => p.name === ruler);
     const rulerHouse = rp ? houseNum(rp.house) : null;
-    const signName = SIGN_FULL[h.sign] || h.sign;
     const area = HOUSE_AREA[h.number];
-    let text = `Your ${ORD[h.number]} house is about ${area}. It starts in ${signName}, and ${signName} is ruled by ${withThe(ruler)}.`;
+    let text = `Your ${ORD[h.number]} house is about ${area}, and none of your planets are in it.`;
     if (rp && rulerHouse) {
-      text += ` Your ${ruler} sits in your ${ORD[rulerHouse]} house, which is about ${HOUSE_AREA[rulerHouse]}. That means ${HOUSE_SHORT[rulerHouse]} can shape ${HOUSE_SHORT[h.number]}.`;
+      text += ` It's tied to ${HOUSE_SHORT[rulerHouse]}, so what happens there often shapes ${HOUSE_SHORT[h.number]}.`;
     }
     out.push({ house: h.number, area, sign: h.sign, ruler, rulerHouse, rulerSign: rp?.sign ?? null, text });
   }
