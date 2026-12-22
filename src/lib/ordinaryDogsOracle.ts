@@ -39,7 +39,7 @@ export const ORDINARY_DOGS_ORACLE: OrdinaryDogsDeckInfo = {
   description: "A 50-card oracle in five suits: Rest, Work, Want, Watch and Go. Every card is a different breed caught partway through a human life, and every card has an upright meaning and a shadow.",
   cardCount: 50,
   coverImage: "/oracle/ordinary-dogs/1.webp",
-  backImage: "/oracle/ordinary-dogs/cardback-dog-oracle.webp",
+  backImage: "/oracle/ordinary-dogs/cardback-playing-card.webp",
   cards: [
     {
       id: "od-1",
