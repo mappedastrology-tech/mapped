@@ -1698,6 +1698,7 @@ input, select, textarea {
   .desk-today .desk-cal-day.has-event { font-weight: 700; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
   .desk-today .desk-cal-day.has-event:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
   .desk-today .desk-cal-day.has-event:focus-visible { outline: 2px solid #e3a9bd; outline-offset: 2px; }
+  .desk-today .desk-cal-day.is-selected { outline: 2px solid var(--brass); outline-offset: 2px; }
   .desk-today .desk-cal-day.tint-full { background: #efe4c6; color: #1E2740; }
   .desk-today .desk-cal-day.tint-new { background: #1E2740; color: #f4f5fa; }
   .desk-today .desk-cal-day.tint-sun { background: #e9b94e; color: #2a1d05; }

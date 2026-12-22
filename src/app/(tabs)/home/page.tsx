@@ -29,6 +29,8 @@ import { BirthTimeRepromptBanner } from "@/components/BirthTimeCue";
 import BirthdayBanner from "@/components/BirthdayBanner";
 import FolderPop from "@/components/home/FolderPop";
 import DeskMonthCalendar from "@/components/home/DeskMonthCalendar";
+import DeskDayPanel from "@/components/home/DeskDayPanel";
+import type { CelestialEvent } from "@/lib/celestialCalendar";
 import PersonalDayCard from "@/components/home/PersonalDayCard";
 import DeskQuoteBackdrop from "@/components/home/DeskQuoteBackdrop";
 import { getPullUsageToday, incrementPullUsage } from "@/lib/tier";
@@ -163,6 +165,8 @@ export default function HomeTab() {
   const [hasChart, setHasChart] = useState(remembered?.hasChart ?? false);
   const [isLoading, setIsLoading] = useState(!remembered);
   const [openFolder, setOpenFolder] = useState<string | null>(null);
+  // Laptop only: the calendar day open in the side column, in place of "On the horizon".
+  const [deskDay, setDeskDay] = useState<{ date: Date; events: CelestialEvent[] } | null>(null);
   const toggleFolder = (id: string) => setOpenFolder(prev => prev === id ? null : id);
   const [horoscopeError, setHoroscopeError] = useState<string>("");
   const [journalPrompt, setJournalPrompt] = useState<string | null>(null);
@@ -1098,7 +1102,7 @@ export default function HomeTab() {
             {"✦︎"} {dailyQuote.reason}
           </p>
         </div>
-        <DeskMonthCalendar today={today} className="hidden lg:block" />
+        <DeskMonthCalendar today={today} className="hidden lg:block" selected={deskDay?.date ?? null} onSelectDay={(date, events) => setDeskDay({ date, events })} />
         </div>
 
         </div>{/* ── end left column ── */}
@@ -1722,6 +1726,9 @@ export default function HomeTab() {
 
         {/* ─── On the Horizon ─── */}
         <div className="desk-horizon lg:col-start-3 lg:row-start-5">
+        {deskDay ? (
+          <DeskDayPanel key={deskDay.date.toISOString()} date={deskDay.date} events={deskDay.events} eyebrowFor={horizonEyebrow} onBack={() => setDeskDay(null)} />
+        ) : (<>
         <p
           className="text-[9px] lg:text-[12px] lg:tracking-[0.14em] tracking-[0.25em] uppercase font-medium mb-4"
           style={{ color: "var(--brass)" }}
@@ -1862,6 +1869,7 @@ export default function HomeTab() {
             );
           })}
         </div>
+        </>)}
 
         </div>{/* ── end On the Horizon ── */}
 
