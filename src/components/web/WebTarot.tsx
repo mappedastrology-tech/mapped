@@ -441,36 +441,47 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
 
         {/* reading */}
         {reading.length > 0 && (
-          <div className="mp-reveal" style={{ marginTop: 22, borderRadius: 20, padding: "28px 30px 30px", background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 6px 22px var(--shadow)" }}>
-            <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 16px" }}>Your reading</p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {reading.map((r) => (
-                <div key={r.label} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
-                  <span style={{ flex: "0 0 auto", width: 80, fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 14, color: "var(--brass)", paddingTop: 2 }}>{r.label}</span>
-                  <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 15, fontWeight: 700, color: "var(--fg)", margin: "0 0 4px" }}>{r.card.name} · <span style={{ fontWeight: 500, color: "var(--muted)" }}>{r.card.keyword}</span></p>
-                    <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--fg2)", margin: 0, textWrap: "pretty" }}>{r.card.meaning}</p>
-                    {r.card.suit && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 0" }}>{r.card.suit}</p>}
-                    {r.card.shadow && (
-                      <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--fg2)", margin: "10px 0 0", textWrap: "pretty" }}>
-                        <span style={{ fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--muted)" }}>The shadow</span>
-                        <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)" }}>The same habit taken one step too far:</span>
-                        {r.card.shadow}
-                      </p>
-                    )}
-                    {r.card.extras && r.card.extras.length > 0 && (
-                      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "64px 1fr", rowGap: 6, columnGap: 10, fontSize: 13, lineHeight: 1.5 }}>
-                        {r.card.extras.map((e) => (
-                          <div key={e.label} style={{ display: "contents" }}>
-                            <span style={{ fontWeight: 700, color: "var(--brass)" }}>{e.label}</span>
-                            <span style={{ color: "var(--fg2)" }}>{e.value}</span>
-                          </div>
-                        ))}
+          <div className="mp-reveal" style={{ marginTop: 22 }}>
+            <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 14px" }}>Your reading</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {reading.map((r, i) => {
+                const hasShadow = !!r.card.shadow;
+                const extras = r.card.extras ?? [];
+                return (
+                  <div key={r.label} style={{ display: "grid", gridTemplateColumns: hasShadow ? "170px minmax(0,1fr) 290px" : "170px minmax(0,1fr)", borderRadius: 22, overflow: "hidden", border: "1px solid rgba(124,99,37,.25)", boxShadow: "0 10px 26px rgba(40,28,10,.16)", color: "#2a2016" }}>
+                    <div style={{ background: "#7A3028", padding: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                      <span style={{ fontFamily: "var(--deco)", fontSize: 38, lineHeight: 1, color: "#F1D9A8" }}>{String(i + 1).padStart(2, "0")}</span>
+                      <img src={r.card.image} alt={r.card.name} style={{ width: 136, borderRadius: 10, boxShadow: "0 8px 18px rgba(0,0,0,.4)" }} />
+                    </div>
+                    <div style={{ background: "#FBF6EA", padding: "20px 26px" }}>
+                      <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 16, color: "#a88a40", margin: 0 }}>{r.label}</p>
+                      <p style={{ fontFamily: "var(--deco)", fontSize: 38, lineHeight: 1, margin: "2px 0 0" }}>{r.card.name}</p>
+                      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", margin: "6px 0 10px" }}>
+                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "#7f5e19" }}>{r.card.keyword}</span>
+                        {r.card.suit && <><span style={{ width: 4, height: 4, borderRadius: "50%", background: "#c9a961" }} /><span style={{ fontSize: 12, color: "#7A3028" }}>{r.card.suit}</span></>}
+                      </div>
+                      <p style={{ fontFamily: "var(--deco)", fontSize: 23, lineHeight: 1.32, margin: 0, textWrap: "pretty" }}>{r.card.meaning}</p>
+                      {extras.length > 0 && (
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 14 }}>
+                          {extras.map((e) => (
+                            <div key={e.label} style={{ background: "#F1E7CF", border: "1px solid rgba(124,99,37,.22)", borderRadius: 12, padding: "8px 12px" }}>
+                              <div style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "#7f5e19" }}>{e.label}</div>
+                              <div style={{ fontSize: 13.5, lineHeight: 1.35 }}>{e.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    {hasShadow && (
+                      <div style={{ background: "#F5E3DC", padding: "20px 22px", borderLeft: "1px solid rgba(122,48,40,.2)" }}>
+                        <div style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "#7A3028", marginBottom: 4 }}>The shadow</div>
+                        <div style={{ fontSize: 12.5, color: "#7a5a52", marginBottom: 6 }}>The same habit taken one step too far:</div>
+                        <div style={{ fontFamily: "var(--deco)", fontSize: 21, lineHeight: 1.3, color: "#3a1a18", textWrap: "pretty" }}>{r.card.shadow}</div>
                       </div>
                     )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
             <p style={{ fontSize: 13, lineHeight: 1.5, color: "var(--muted)", margin: "20px 0 0", textAlign: "center" }}>{TAROT_REFLECTION_NOTE}</p>
           </div>
