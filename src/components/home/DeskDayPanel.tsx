@@ -17,6 +17,17 @@ import { ritualsForEvent } from "@/lib/ritualCatalog";
 import { getSavedRitualIds, toggleSavedRitual, SAVED_RITUALS_EVENT } from "@/lib/savedRituals";
 import RitualRecipe from "@/components/rituals/RitualRecipe";
 
+/**
+ * Moons and eclipses carry no ritualEvent of their own, but the catalog has
+ * full moon, new moon and eclipse rituals, so those days get them too.
+ */
+function ritualEventFor(e: CelestialEvent): string | undefined {
+  if (e.ritualEvent) return e.ritualEvent;
+  if (/eclipse/i.test(e.name)) return "eclipse";
+  if (e.category === "moon") return e.name.startsWith("New") ? "new-moon" : "full-moon";
+  return undefined;
+}
+
 /** "Full Cold Moon (Esbat)" reads as "Full Cold Moon". */
 const cleanName = (name: string) => name.replace(/ \(Esbat\)$/, "");
 
@@ -58,7 +69,7 @@ export default function DeskDayPanel({
 
       <div className="flex flex-col gap-4">
         {events.map((e) => {
-          const rituals = ritualsForEvent(e.ritualEvent).slice(0, 3);
+          const rituals = ritualsForEvent(ritualEventFor(e)).slice(0, 3);
           return (
             <article key={e.id} className="rounded-2xl px-5 py-5" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
               <p className="text-[11px] tracking-[0.18em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>
