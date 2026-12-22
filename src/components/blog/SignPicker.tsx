@@ -10,9 +10,16 @@ export default function SignPicker({ signs }: { signs: Record<string, string> })
   const [pick, setPick] = useState<string | null>(null);
   useEffect(() => {
     // localStorage exists only after mount; reading it in render would make the
-    // server HTML and the first client paint disagree.
+    // server HTML and the first client paint disagree. A sign tile on the
+    // blog's front page links here with ?sign=Leo, which wins and is remembered.
+    const fromLink = new URLSearchParams(window.location.search).get("sign");
+    let s: string | null = null;
+    try {
+      if (fromLink && SIGNS.includes(fromLink)) { s = fromLink; localStorage.setItem(KEY, fromLink); }
+      else s = localStorage.getItem(KEY);
+    } catch { s = fromLink; /* private mode */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    try { const s = localStorage.getItem(KEY); if (s && SIGNS.includes(s)) setPick(s); } catch { /* private mode */ }
+    if (s && SIGNS.includes(s)) setPick(s);
   }, []);
   const choose = (s: string) => {
     setPick(s);

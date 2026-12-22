@@ -93,7 +93,7 @@ export default async function BlogPost({ params }: Params) {
           ) : null}
         </div>
 
-        <div className="mt-6"><SignPicker signs={post.signs} /></div>
+        <div id="signs" className="mt-6" style={{ scrollMarginTop: 72 }}><SignPicker signs={post.signs} /></div>
 
         <div className="mw-events">
           {post.sections.map((s) => {
