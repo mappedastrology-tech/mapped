@@ -5,7 +5,7 @@ import { GLOSSARY_GROUPS, groupOf, termArt, firstSentence, tornEdge, termLabel }
 
 test("every glossary word sits in exactly one group", () => {
   const all = GLOSSARY_GROUPS.flatMap((g) => g.slugs);
-  assert.equal(all.length, 35);
+  assert.equal(all.length, 45);
   assert.equal(new Set(all).size, all.length);
 });
 
