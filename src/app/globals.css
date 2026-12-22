@@ -1888,3 +1888,14 @@ html:not([data-theme="light"]) .person-night {
 @media (min-width: 1024px) {
   html:not([data-theme="light"]) .person-night { border: 1px solid rgba(226, 199, 133, 0.22); }
 }
+
+/* "On the horizon" cards: a soft wash of each kind's color with a matching edge. */
+.hz-card { border: 1px solid var(--border-card); border-left-width: 5px; }
+.hz-full { background: rgba(185, 87, 122, 0.2); border-left-color: #b9577a; }
+.hz-new { background: rgba(110, 125, 180, 0.2); border-left-color: #8a96c8; }
+.hz-eclipse { background: rgba(140, 90, 150, 0.22); border-left-color: #a77ab0; }
+.hz-sun { background: rgba(233, 185, 78, 0.16); border-left-color: #e9b94e; }
+[data-theme="light"] .hz-full { background: #f4dde6; border-left-color: #b9577a; }
+[data-theme="light"] .hz-new { background: #dde1ee; border-left-color: #1E2740; }
+[data-theme="light"] .hz-eclipse { background: #e8dce8; border-left-color: #6b3a6a; }
+[data-theme="light"] .hz-sun { background: #f7e7bd; border-left-color: #d4a23a; }

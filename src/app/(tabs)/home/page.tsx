@@ -106,7 +106,7 @@ import { ORACLE_DECKS, getDailyOracleCard } from "@/lib/oracleDecks";
 import { useOracleAccess } from "@/lib/oracleAccess";
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 import { fetchSetting, saveSetting } from "@/lib/syncedSettings";
-import { getDailyEnergy, eventSpanDay, eventPrepDue } from "@/lib/celestialCalendar";
+import { getDailyEnergy, eventSpanDay, eventPrepDue, getCelestialEvents } from "@/lib/celestialCalendar";
 import { ritualsForEvent } from "@/lib/ritualCatalog";
 import FolderCard from "@/components/FolderCard";
 import RitualRecipe from "@/components/rituals/RitualRecipe";
@@ -147,7 +147,7 @@ type HorizonEvent = {
 
 /** Small caps label over each "On the horizon" card, matching Today's energy. */
 function horizonEyebrow(category: string, tradition: string): string {
-  const kind: Record<string, string> = { solar: "Turning point", festival: "Festival", season: "Season", planetary: "Planetary" };
+  const kind: Record<string, string> = { solar: "Turning point", eclipse: "Eclipse", festival: "Festival", season: "Season", planetary: "Planetary" };
   const k = kind[category] ?? "Coming up";
   if (!tradition || tradition === "astronomical" || tradition === "western") return k;
   return `${k} · ${tradition.charAt(0).toUpperCase()}${tradition.slice(1)}`;
@@ -457,6 +457,36 @@ export default function HomeTab() {
           span: eventSpanDay(event, today),
           prep: eventPrepDue(event, today) ? event.prep : undefined,
           rituals: ritualsForEvent(event.ritualEvent).slice(0, 3),
+        };
+      });
+  }, [today]);
+
+  // "On the horizon" lists only the big sky events: eclipses, solstices and
+  // equinoxes (the next full and new moon have their own cards above them).
+  // Festivals stay on the calendar and open from there.
+  const horizonEvents = useMemo(() => {
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const isBig = (e: CelestialEvent) =>
+      /eclipse/i.test(e.name) || ((e.category === "solar" || e.category === "season") && /solstice|equinox/i.test(e.name));
+    return [...getCelestialEvents(today.getFullYear()), ...getCelestialEvents(today.getFullYear() + 1)]
+      .filter((e) => isBig(e) && e.date >= start)
+      .sort((a, b) => a.date.getTime() - b.date.getTime())
+      .slice(0, 3)
+      .map((event) => {
+        const eventDate = new Date(event.date);
+        const daysUntil = Math.max(0, Math.ceil((eventDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+        return {
+          name: event.name,
+          daysUntil,
+          tradition: event.tradition,
+          category: /eclipse/i.test(event.name) ? "eclipse" : event.category,
+          date: eventDate,
+          description: event.description,
+          ritualHint: event.ritualHint,
+          element: event.element,
+          span: eventSpanDay(event, today),
+          prep: eventPrepDue(event, today) ? event.prep : undefined,
+          rituals: ritualsForEvent(event.ritualEvent ?? (/eclipse/i.test(event.name) ? "eclipse" : undefined)).slice(0, 3),
         };
       });
   }, [today]);
@@ -1744,7 +1774,7 @@ export default function HomeTab() {
             const cardId = `moon-${item!.event.kind}`;
             const isToday = item!.event.daysUntil === 0;
             return (
-              <div key={item!.event.kind} className="rounded-2xl overflow-hidden transition-all" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
+              <div key={item!.event.kind} className={`hz-card ${item!.event.kind === "full" ? "hz-full" : "hz-new"} rounded-2xl overflow-hidden transition-all`}>
                 <button
                   type="button"
                   onClick={() => isToday ? setShowMoonEvent(true) : toggleFolder(cardId)}
@@ -1802,10 +1832,10 @@ export default function HomeTab() {
           })}
 
           {/* Cultural events */}
-          {upcomingEvents.map((event, idx) => {
+          {horizonEvents.map((event, idx) => {
             const cardId = `event-${idx}`;
             return (
-              <div key={idx} className="rounded-2xl overflow-hidden transition-all" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
+              <div key={idx} className={`hz-card ${event.category === "eclipse" ? "hz-eclipse" : "hz-sun"} rounded-2xl overflow-hidden transition-all`}>
                 <button
                   type="button"
                   onClick={() => toggleFolder(cardId)}
