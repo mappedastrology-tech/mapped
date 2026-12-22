@@ -19,6 +19,7 @@ import { getTarotHistoryKey } from "@/lib/completionSync";
 import { ORACLE_DECKS } from "@/lib/oracleDecks";
 import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE, TAROT_REFLECTION_NOTE } from "@/lib/tarot";
 import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
+import ReadingRow from "./ReadingRow";
 
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 const past = ["Where you've been", "Where you are", "Where you're headed"];
@@ -441,36 +442,10 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
 
         {/* reading */}
         {reading.length > 0 && (
-          <div className="mp-reveal" style={{ marginTop: 22, borderRadius: 20, padding: "28px 30px 30px", background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 6px 22px var(--shadow)" }}>
-            <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 16px" }}>Your reading</p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {reading.map((r) => (
-                <div key={r.label} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
-                  <span style={{ flex: "0 0 auto", width: 80, fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 14, color: "var(--brass)", paddingTop: 2 }}>{r.label}</span>
-                  <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 15, fontWeight: 700, color: "var(--fg)", margin: "0 0 4px" }}>{r.card.name} · <span style={{ fontWeight: 500, color: "var(--muted)" }}>{r.card.keyword}</span></p>
-                    <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--fg2)", margin: 0, textWrap: "pretty" }}>{r.card.meaning}</p>
-                    {r.card.suit && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 0" }}>{r.card.suit}</p>}
-                    {r.card.shadow && (
-                      <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--fg2)", margin: "10px 0 0", textWrap: "pretty" }}>
-                        <span style={{ fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--muted)" }}>The shadow</span>
-                        <span style={{ display: "block", fontSize: 12.5, color: "var(--muted)" }}>The same habit taken one step too far:</span>
-                        {r.card.shadow}
-                      </p>
-                    )}
-                    {r.card.extras && r.card.extras.length > 0 && (
-                      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "64px 1fr", rowGap: 6, columnGap: 10, fontSize: 13, lineHeight: 1.5 }}>
-                        {r.card.extras.map((e) => (
-                          <div key={e.label} style={{ display: "contents" }}>
-                            <span style={{ fontWeight: 700, color: "var(--brass)" }}>{e.label}</span>
-                            <span style={{ color: "var(--fg2)" }}>{e.value}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+          <div className="mp-reveal" style={{ marginTop: 22 }}>
+            <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 14px" }}>Your reading</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {reading.map((r, i) => <ReadingRow key={r.label} card={r.card} label={r.label} index={i} />)}
             </div>
             <p style={{ fontSize: 13, lineHeight: 1.5, color: "var(--muted)", margin: "20px 0 0", textAlign: "center" }}>{TAROT_REFLECTION_NOTE}</p>
           </div>
