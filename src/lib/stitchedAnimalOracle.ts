@@ -3,11 +3,15 @@ export interface OracleCard {
   number: number;       // 1-36 (matches image filename)
   animal: string;       // e.g. "Rabbit"
   keyword: string;      // e.g. "Sensitivity"
+  /** What the picture shows and why it fits the card, for someone new to the deck. */
+  onCard?: string;
   meaning: string;      // 4-6 sentence reading
   /** Reversed meaning, for decks that have one (Bird Oracle). */
   reversed?: string;
   /** The same behaviour taken one step too far, for decks that have one (Fifty Ordinary Dogs). */
   shadow?: string;
+  /** One question to ask yourself when you pull the card. */
+  question?: string;
   /** Suit line shown under the title, e.g. "Rest · The Parlor". */
   suit?: string;
   image: string;        // path e.g. "/oracle/stitched-animal/1.webp"
@@ -45,468 +49,612 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       number: 1,
       animal: "Rabbit",
       keyword: "Sensitivity",
-      meaning: "Your sensitivity is not a weakness—it is your ability to perceive what others miss. You may be picking up on subtle shifts in energy, emotion, or environment. Right now, your receptiveness is an asset, allowing you to navigate your surroundings with care and awareness. Trust what you sense, even if you cannot yet explain it. This is a time to honor your emotional intelligence and move gently through the world.",
+      onCard: "A cream embroidered rabbit sits upright among small stitched flowers with its long ears raised. Rabbits can see almost all the way around themselves and hear very well, so they notice changes around them before most animals do.",
+      meaning: "You are picking up on more than other people in the room, like a shift in a friend's mood or tension at work that nobody has mentioned. That kind of noticing is useful, and it is also tiring. Trust what you are sensing, and check it gently before you act on it. Ask the person directly instead of carrying the worry on your own.",
+      shadow: "Noticing everything can slide into reading meaning into things that aren't there. If you have spent a whole evening replaying a coworker's short reply or a friend's late text, you may be reacting to a story you built yourself. Ask the person before you decide what they meant.",
+      question: "What have you noticed lately that nobody else has said out loud?",
       image: "/oracle/stitched-animal/1.webp",
       media: {
         book: "The Highly Sensitive Person by Elaine N. Aron",
-        film: "Watership Down",
-        song: "Sensitive by The Pains of Being Pure at Heart"
-      }
+        film: "Watership Down (1978)",
+        song: "Fragile by Sting",
+        try: "Pick one thing you sensed this week and ask the person about it with a simple, direct question.",
+      },
     },
     {
       id: "sa-2",
       number: 2,
       animal: "Fox",
       keyword: "Instinct",
-      meaning: "Your gut knows something your mind has not yet caught up with. The fox trusts its inner knowing, moving with alertness and perception. You are being invited to rely more on your instincts and less on logic alone. There may be a situation where you need to trust your initial impression or act on intuition. Pay attention to what feels true beneath the surface.",
+      onCard: "An embroidered red fox sits among stitched wildflowers and looks straight at you. Foxes survive by noticing small things quickly, like a sound in the grass, which is why they stand for instinct.",
+      meaning: "You already have a read on a situation, even though you can't explain it yet. It might be a feeling about a person, a job offer or a plan that looks fine on paper. Give that first impression some weight before you talk yourself out of it. You can look for the reasons afterward, and they are often there.",
+      shadow: "A gut feeling can become a reason to skip the facts. If you turned down a good apartment or wrote off a new coworker on a first impression and then ignored everything that disagreed with it, your instinct has turned into stubbornness. Check your read against one solid fact before you act on it.",
+      question: "What did you notice about this situation in the first five minutes?",
       image: "/oracle/stitched-animal/2.webp",
       media: {
-        book: "The Only Astrology Book You'll Ever Need by Stefanie Iris Weiss",
-        film: "Fantastic Mr. Fox",
-        song: "Cunning by Christine Lavin"
-      }
+        book: "Blink by Malcolm Gladwell",
+        film: "Fantastic Mr. Fox (2009)",
+        song: "Gut Feeling by Devo",
+        try: "Before your next decision, write down your first answer before you think it over.",
+      },
     },
     {
       id: "sa-3",
       number: 3,
       animal: "Chicks",
       keyword: "Nurture",
-      meaning: "Growth is happening, but it needs tending. The chicks represent new life that requires care, warmth, and attention. You may be nurturing something precious—a project, a relationship, or an aspect of yourself that is still vulnerable. This card reminds you that protection and nourishment go hand in hand. Show up consistently for what needs your care right now.",
+      onCard: "Three fluffy yellow chicks with flat orange bills, which makes them baby ducks, huddle together among stitched flowers. Ducklings stay close to their mother for warmth in their first weeks, before their adult feathers grow in.",
+      meaning: "Something new in your life is still small and needs regular care to grow. It could be a new friendship, a garden, a side business or a habit you started last month. Small attention given often does more for it than one big effort. Keep showing up for it on ordinary days, even when nothing seems to be changing.",
+      shadow: "Too much tending can crowd out the thing you are trying to grow. If you check the new plant every hour, text the new friend every day or rework the side business plan every night, you may be smothering it. Some growth happens while you leave it alone.",
+      question: "What new thing in your life needs more regular attention than you have been giving it?",
       image: "/oracle/stitched-animal/3.webp",
       media: {
-        book: "The Gifts of Imperfect Parenting by Brené Brown",
-        film: "Charlotte's Web",
-        song: "Grow Old With You by Adam Sandler"
-      }
+        book: "Make Way for Ducklings by Robert McCloskey",
+        film: "Babe (1995)",
+        song: "Beautiful Boy (Darling Boy) by John Lennon",
+        try: "Put fifteen minutes on your calendar this week for the new thing you are growing.",
+      },
     },
     {
       id: "sa-4",
       number: 4,
       animal: "Swan",
       keyword: "Transformation",
-      meaning: "You are in the midst of becoming something new. The swan knows that true transformation requires surrendering the old form. What you are moving through may feel uncomfortable or uncertain, but it is part of a deeper unfolding. Trust the process of change, even when you cannot see the final form. You are not breaking—you are evolving into something more aligned with who you truly are.",
+      onCard: "A white swan with an orange and black beak floats on stitched blue water with its neck curved. Swans start life as fluffy gray cygnets and take a year or two to turn white, which is where the story of the Ugly Duckling comes from.",
+      meaning: "You are in the middle of a change that isn't finished yet. Maybe you left a job and haven't settled into the next one, or you are getting used to a new city or a new role. The in-between part is awkward, and it is still part of the change. Give it the time it actually takes instead of judging yourself by where you will be next year.",
+      shadow: "Waiting for the change to finish can become a reason to put your whole life on hold. If you keep saying you will start dating, decorate the apartment or make friends once you feel settled, a whole year can pass that way. You can live in the in-between part while it lasts.",
+      question: "What part of your life are you judging before it has finished changing?",
       image: "/oracle/stitched-animal/4.webp",
       media: {
-        book: "The Year of Magical Thinking by Joan Didion",
-        film: "Black Swan",
-        song: "The Swan by Saint-Saëns"
-      }
+        book: "The Ugly Duckling by Hans Christian Andersen",
+        film: "The Princess Diaries (2001)",
+        song: "Changes by David Bowie",
+        try: "Write down three ways you are different from who you were a year ago.",
+      },
     },
     {
       id: "sa-5",
       number: 5,
       animal: "Moth",
       keyword: "Attraction",
-      meaning: "You are drawn toward something that calls to your inner light. The moth follows what attracts it, moving toward illumination and meaning. This card suggests that your desires are valid and that you should pay attention to what naturally pulls you forward. Something is calling you—a person, a path, or a possibility. Move toward it with awareness and trust what magnetizes you.",
+      onCard: "A soft brown moth spreads wings marked with round eyespots, and its antennae look like small feathers. Moths with feathery antennae like these can pick up a scent from a long way off and follow it, which is why this card is about what draws you in.",
+      meaning: "Something keeps catching your attention, and it is worth asking why. It could be a class you keep looking up, a person you want to know better or a kind of work you envy when you see others doing it. What draws you in usually points to something you want for yourself. Take one step toward it so you can see whether it is as good up close.",
+      shadow: "Moths fly into porch lights, and some of what draws you in can burn you too. If you keep going back to an ex, a job that keeps disappointing you or a shopping cart you fill every night, the pull may be habit more than real wanting. Ask whether the thing has ever given you what you hoped it would.",
+      question: "What do you keep looking at, online or in person, that you haven't let yourself try?",
       image: "/oracle/stitched-animal/5.webp",
       media: {
-        book: "Desire: The Untold Story by Daniel Bergman",
-        film: "The Mothman Prophecies",
-        song: "Drawn to You by Miyuki Nakajima"
-      }
+        book: "The Alchemist by Paulo Coelho",
+        film: "Midnight in Paris (2011)",
+        song: "Moth to a Flame by Swedish House Mafia and The Weeknd",
+        try: "Sign up, send the message or book the first lesson for the thing you keep coming back to.",
+      },
     },
     {
       id: "sa-6",
       number: 6,
       animal: "Fawn",
       keyword: "Newness",
-      meaning: "You are at the beginning of something, even if it feels uncertain. The fawn represents softness, vulnerability, and new experiences. You may feel unsteady or unsure, but that is part of starting something new. This card encourages you to move gently with yourself as you step into unfamiliar space.",
+      onCard: "A spotted fawn lies folded in the grass among small flowers, with big ears and dark eyes. Fawns can stand within about an hour of being born, though they wobble a lot at first.",
+      meaning: "Starting something new usually comes with a few wobbly weeks, and you are in them now. It might be a new job, a new home, a new relationship or the first weeks of a new routine. Being clumsy at the beginning is normal, and it says nothing about how good you will be later. Let yourself be new for a while and ask the questions a beginner asks.",
+      shadow: "For some people, staying a beginner feels safer than being tested. If you have started four hobbies this year and quit each one once it got hard, the wobbly stage may have become a place to hide. Pick one thing and stay with it past the awkward weeks.",
+      question: "Where are you expecting yourself to be an expert when you have only just started?",
       image: "/oracle/stitched-animal/6.webp",
       media: {
-        book: "The Courage to Be Disliked by Ichiro Kishimi",
-        film: "Bambi",
-        song: "New Beginning by Ysabelle Cuevas"
-      }
+        book: "Zen Mind, Beginner's Mind by Shunryu Suzuki",
+        film: "Bambi (1942)",
+        song: "Here Comes the Sun by The Beatles",
+        try: "Ask one beginner question this week that you have been too embarrassed to ask.",
+      },
     },
     {
       id: "sa-7",
       number: 7,
       animal: "Dog",
       keyword: "Loyalty",
-      meaning: "True loyalty is a gift that asks for presence and consistency. The dog shows up, again and again, without question. This card speaks to the power of showing up for what matters and for the people you care about. It may also be asking you to examine where your loyalties truly lie. Are you giving your devotion to what deserves it? Trust in those who have proven themselves faithful.",
+      onCard: "A blue merle Australian Shepherd with a pink tongue sits among white flowers and looks happy to see you. Aussies were bred to work beside their people all day, and they tend to stay close to the family they belong to.",
+      meaning: "This card is about the people who keep showing up for you and the people you show up for. Think of the friend who answers at midnight or the coworker who always backs you up in meetings. Notice who those people are and tell them you see it. It is also a good time to check whether you are giving your loyalty to someone who doesn't give any back.",
+      shadow: "Loyalty goes wrong when you keep showing up for people who stopped showing up for you. If you are still covering for a coworker who takes credit for your work, or answering every call from a friend who never asks how you are, your loyalty is being used. You are allowed to step back from someone who doesn't return it.",
+      question: "Who has shown up for you lately without being asked?",
       image: "/oracle/stitched-animal/7.webp",
       media: {
         book: "The Art of Racing in the Rain by Garth Stein",
-        film: "Hachi: A Dog's Tale",
-        song: "Man's Best Friend by Don Henley"
-      }
+        film: "Hachi: A Dog's Tale (2009)",
+        song: "You've Got a Friend by Carole King",
+        try: "Send a thank-you text to one person who has been steady for you.",
+      },
     },
     {
       id: "sa-8",
       number: 8,
       animal: "Cat",
       keyword: "Independence",
-      meaning: "You are exactly where you need to be, on your own terms. The cat answers to no one but itself, moving with grace and intention. This card reminds you that independence is not isolation—it is self-knowing. You do not need permission to make decisions that are right for you. Trust your own judgment and honor your need for autonomy. Your path does not have to look like anyone else's.",
+      onCard: "An orange tabby cat sits upright with its tail curled around its feet and looks at you calmly. Cats were never bred to follow orders the way dogs were, and they still like to do things on their own schedule.",
+      meaning: "You can make this decision without collecting everyone's opinion first. It might be about where you live, how you spend your weekends or a job that other people think is a strange choice. Your own judgment has gotten you this far, and it can lead here too. Time on your own is good for you right now, as long as you still let people in when you want them.",
+      shadow: "Independence can turn into refusing help you actually need. If you moved a couch by yourself, missed a deadline rather than ask a question or stopped telling friends when things are hard, you may be proving a point at your own cost. Letting someone help once won't take your judgment away.",
+      question: "Whose approval are you waiting for before you do what you already want to do?",
       image: "/oracle/stitched-animal/8.webp",
       media: {
-        book: "Eat, Pray, Love by Elizabeth Gilbert",
-        film: "The Aristocats",
-        song: "Independent Woman Part I by Destiny's Child"
-      }
+        book: "A Room of One's Own by Virginia Woolf",
+        film: "Breakfast at Tiffany's (1961)",
+        song: "Independent Women Part I by Destiny's Child",
+        try: "Make one small decision today without asking anyone what they think.",
+      },
     },
     {
       id: "sa-9",
       number: 9,
       animal: "Stag",
       keyword: "Grace",
-      meaning: "Move through this moment with quiet dignity. The stag embodies grace—not perfection, but a kind of natural elegance that comes from knowing yourself. You may be navigating something challenging, but you have the capacity to do so with poise. Grace is not about being flawless; it is about moving through difficulty without losing your center. You are more capable than you realize.",
+      onCard: "A stag with a full set of branching antlers sits tall among white flowers and looks straight ahead. Stags lose their antlers every winter and grow a new set each year, and they carry all that weight through the woods with very little noise.",
+      meaning: "A hard situation is easier on everyone when one person in it stays steady, and that person can be you. This might be a tense family holiday, a breakup, a layoff or a difficult talk at work. Grace here means staying calm, being fair and keeping your temper when someone else loses theirs. You don't have to do it perfectly for it to count.",
+      shadow: "Staying calm for everyone else can mean nobody knows when you are hurting. If you were the steady one through the funeral, the layoff and the move, and nobody has asked how you are doing, your composure may be hiding how tired you are. Tell one person the truth about how hard it has been.",
+      question: "How would you like to remember handling this situation a year from now?",
       image: "/oracle/stitched-animal/9.webp",
       media: {
-        book: "The Power of Now by Eckhart Tolle",
-        film: "The Lion King",
-        song: "Graceful by Sara Bareilles"
-      }
+        book: "Meditations by Marcus Aurelius",
+        film: "The King's Speech (2010)",
+        song: "Let It Be by The Beatles",
+        try: "Before your next hard conversation, write down the one thing you want the other person to understand.",
+      },
     },
     {
       id: "sa-10",
       number: 10,
       animal: "Butterfly",
       keyword: "Renewal",
-      meaning: "Something is being restored within you or your life. The butterfly emerges from its cocoon fundamentally changed, yet itself. This is not starting over—this is renewal. An old pattern may be falling away, making space for fresh energy. You are shedding what no longer serves you and stepping into a version of yourself that feels more alive. This transformation is gentle and natural.",
+      onCard: "A monarch butterfly with orange wings outlined in black and dotted with white spreads out flat above white flowers. A monarch spends about two weeks in a chrysalis and comes out with wings it didn't have as a caterpillar.",
+      meaning: "Something in your life is getting a fresh start after a hard or tired stretch. It might be your health after an illness, a friendship after a falling-out or your interest in your work after burnout. You are still the same person, and you have more room for the things you care about. Let the new version show up in small ways, like a new routine or a rearranged room.",
+      shadow: "A fresh start can turn into a habit of starting over every time something gets hard. If you have changed jobs, cities or diets several times in a few years, hoping the next version will finally stick, look at what keeps following you from one to the next. Some things need fixing where they are.",
+      question: "What part of your life feels like it is coming back to life?",
       image: "/oracle/stitched-animal/10.webp",
       media: {
         book: "The Very Hungry Caterpillar by Eric Carle",
-        film: "Papillon",
-        song: "Butterfly by Crazy Town"
-      }
+        film: "Under the Tuscan Sun (2003)",
+        song: "Feeling Good by Nina Simone",
+        try: "Change one small thing in your space or routine so it matches how you feel now.",
+      },
     },
     {
       id: "sa-11",
       number: 11,
       animal: "Owl",
       keyword: "Wisdom",
-      meaning: "You already know what you need to know. The owl sees in darkness, perceiving truth beneath the surface. This card invites you to trust the wisdom you have gathered from your experiences. You do not need to look elsewhere for answers—look within. Pay attention to your intuition, your experience, and the quiet knowing that lives inside you. You are wiser than you give yourself credit for.",
+      onCard: "A barn owl with a pale heart-shaped face and dark eyes perches among flowers. Barn owls can catch a mouse in complete darkness by sound alone, because that heart-shaped face works like a dish that gathers sound toward their ears.",
+      meaning: "Your own experience already holds more of the answer than you think. You have been through something like it before, whether that was a hard boss, a money problem or a friend who needed help. Before you ask five people for advice, write down what you learned last time. Your own experience is often the most useful advice you will get.",
+      shadow: "Watch for the point where trusting your own experience means never asking anyone else. If you still handle every money problem or health question the way you did ten years ago, you may be missing what has changed since then. Your past is one good source, and it helps to check it against someone who knows more.",
+      question: "What did the last situation like this one teach you?",
       image: "/oracle/stitched-animal/11.webp",
       media: {
-        book: "Man's Search for Meaning by Viktor Frankl",
-        film: "Legend of the Guardians",
-        song: "Knowledge is Power by Sam Cooke"
-      }
+        book: "Tuesdays with Morrie by Mitch Albom",
+        film: "Good Will Hunting (1997)",
+        song: "Everybody's Free (To Wear Sunscreen) by Baz Luhrmann",
+        try: "Write a short note of advice to yourself as if you were a friend asking for help.",
+      },
     },
     {
       id: "sa-12",
       number: 12,
       animal: "Wolf",
       keyword: "Guidance",
-      meaning: "There is a path ahead, and you are not alone. The wolf moves with purpose and community, guided by something larger than itself. You may be seeking direction or feeling unsure of your next steps. This card suggests that guidance is available—through your inner knowing, through the people around you, or through following signs that resonate. Trust that you are being guided, even when the path is not fully visible.",
+      onCard: "A gray wolf's head and shoulders fill the card, and its amber eyes look straight at you. A wolf pack is usually one family, and the parents lead the young wolves and teach them the territory.",
+      meaning: "You are looking for direction, and help is closer than you think. It might come from a mentor, an older friend, a parent or someone who already has the job you want. Ask one person who is a few steps ahead of you for advice. You can also be that guide for someone who is a few steps behind you.",
+      shadow: "Relying on a guide can turn into handing them your decisions. If you won't pick a job, a car or a paint color until a mentor or a parent signs off, you may be avoiding the risk of being wrong on your own. Ask for advice, and then make the call yourself.",
+      question: "Who do you know who has already done the thing you are trying to figure out?",
       image: "/oracle/stitched-animal/12.webp",
       media: {
-        book: "The Hero with a Thousand Faces by Joseph Campbell",
-        film: "Princess Mononoke",
-        song: "Runaway by AURORA"
-      }
+        book: "Julie of the Wolves by Jean Craighead George",
+        film: "The Karate Kid (1984)",
+        song: "Lean on Me by Bill Withers",
+        try: "Ask one person who is ahead of you for twenty minutes of their time, and bring two specific questions.",
+      },
     },
     {
       id: "sa-13",
       number: 13,
       animal: "Bat",
       keyword: "Rebirth",
-      meaning: "You are being reborn. The bat navigates through darkness using inner senses and emerging stronger. This card speaks to death and renewal on a deep level—the ending of something old and the emergence of something new. You may be in a period of darkness or transition that feels disorienting. Trust that you are moving toward your own rebirth. What is ending is necessary for what wants to begin.",
+      onCard: "A tan bat with big pointed ears spreads its webbed wings wide as if it is about to take off. Bats spend the day hanging in dark caves and trees and fly out at dusk, which makes them a fitting sign for coming out the other side of a dark time.",
+      meaning: "You are coming out of a hard stretch, and the person who comes out is different from the one who went in. It might follow a loss, a divorce, a move or a long season of feeling low. Some things ended for good, and that is part of why you can start again. Build the next part of your life around who you are now.",
+      shadow: "Getting through a hard time can turn into making it your whole identity. If every new friend hears about the divorce or the bad year within an hour of meeting you, the story may be keeping you in that chapter. You can keep what it taught you and talk about other things too.",
+      question: "What ended in the last year that made room for something you want?",
       image: "/oracle/stitched-animal/13.webp",
       media: {
         book: "When Things Fall Apart by Pema Chödrön",
-        film: "Batman Begins",
-        song: "Rebirth by One Less Lonely Girl"
-      }
+        film: "Batman Begins (2005)",
+        song: "I Will Survive by Gloria Gaynor",
+        try: "Clear out one thing that belongs to the old chapter, like a drawer, a folder or an app you no longer use.",
+      },
     },
     {
       id: "sa-14",
       number: 14,
       animal: "Snake",
       keyword: "Shedding",
-      meaning: "You are ready to release something that no longer fits. The snake sheds its skin completely, making room for new growth. What you are letting go of may have served you once, but its time has passed. This process may feel vulnerable—like you are exposing something tender beneath. Trust this shedding. What remains is more aligned with who you are becoming. The old form is no longer needed.",
+      onCard: "A spotted tan snake lies in loose coils with its head raised and its tongue out. Snakes shed their whole skin several times a year as they grow, and they often leave it behind in one piece.",
+      meaning: "Something that used to fit you doesn't anymore. It might be a job title, a friend group, a habit or an idea of yourself you have carried since college. Letting it go can feel exposing, the way a snake is soft right after it sheds. You can be grateful for what it did for you and still leave it behind.",
+      shadow: "Shedding goes too far when you throw out things that still fit. If you are tempted to quit the job, end the friendship and sell the house in the same month, you may be clearing out more than needs to go. Let go of one thing at a time and see how it feels before you let go of the next.",
+      question: "What are you holding on to only because you have always had it?",
       image: "/oracle/stitched-animal/14.webp",
       media: {
-        book: "Letting Go by David R. Hawkins",
-        film: "The Jungle Book",
-        song: "Shed Your Skin by Metric"
-      }
+        book: "The Life-Changing Magic of Tidying Up by Marie Kondo",
+        film: "Wild (2014)",
+        song: "Shake It Out by Florence + The Machine",
+        try: "Get rid of one object, subscription or commitment that belongs to an older version of you.",
+      },
     },
     {
       id: "sa-15",
       number: 15,
       animal: "Hawk",
       keyword: "Awareness",
-      meaning: "There is clarity available if you step back and look at the bigger picture. The hawk represents perspective and sharp awareness. You may be too close to something to see it clearly. This card invites you to widen your view. What you are looking for may already be visible—you just need distance to recognize it.",
+      onCard: "A brown and cream hawk perches sideways with its hooked beak turned toward you. Hawks can spot a mouse from high in the air because their eyesight is several times sharper than ours.",
+      meaning: "Being this close to something makes it hard to see clearly. It might be a project you have worked on for months, a fight with your partner or a budget you keep rereading. Step back and look at the whole thing the way someone new to it would. The answer is often in the part you stopped looking at.",
+      shadow: "Sometimes stepping back becomes a way of never stepping in. If you have looked at the problem from every angle for weeks and still haven't sent the email or had the talk, the distance is probably keeping you from acting. At some point you have to come back down and do something.",
+      question: "If a stranger looked at this situation, what would they notice first?",
       image: "/oracle/stitched-animal/15.webp",
       media: {
-        book: "The Gifts of Imperfect Parenting by Brené Brown",
-        film: "Top Gun",
-        song: "Perspective by Ethan Bortnick"
-      }
+        book: "Thinking, Fast and Slow by Daniel Kahneman",
+        film: "Rear Window (1954)",
+        song: "Both Sides Now by Joni Mitchell",
+        try: "Explain the problem out loud to someone who knows nothing about it.",
+      },
     },
     {
       id: "sa-16",
       number: 16,
       animal: "Lamb",
       keyword: "Innocence",
-      meaning: "There is a part of you that remains untouched and pure, regardless of what you have been through. The lamb represents innocence—not naïveté, but the capacity to see with wonder and openness. This card invites you to reconnect with that part of yourself. You may need to soften your defenses and trust again. Innocence is not weakness; it is a form of strength that allows you to remain open to beauty.",
+      onCard: "A curly white lamb with pink ears lies among the flowers with a small smile. Lambs start running and jumping around the field within days of being born.",
+      meaning: "Some part of you still trusts people and gets excited about small things, even after everything you have been through. Let that part out this week. Say yes to the silly plan, compliment a stranger or get excited about something without hedging. You can stay open and still use good judgment about people.",
+      shadow: "Trusting people easily can mean ignoring signs you have already seen. If a new friend has borrowed money twice without paying it back, or a date keeps canceling at the last minute, another chance may not be the kind thing to do for yourself. Keep your openness, and pay attention to what people actually do.",
+      question: "When did you last get excited about something without worrying how it would look?",
       image: "/oracle/stitched-animal/16.webp",
       media: {
         book: "The Lion, the Witch and the Wardrobe by C.S. Lewis",
-        film: "Bambi",
-        song: "Innocent Man by Billy Joel"
-      }
+        film: "Paddington 2 (2017)",
+        song: "What a Wonderful World by Louis Armstrong",
+        try: "Do one thing this week that you loved doing as a kid.",
+      },
     },
     {
       id: "sa-17",
       number: 17,
       animal: "Cow",
       keyword: "Nourishment",
-      meaning: "You are being asked to nourish yourself and others. The cow represents abundance, generosity, and the capacity to give freely. You may have more than you realize—time, energy, love, or resources. This card invites you to share what you have and to receive nourishment in return. Taking care of yourself is not selfish; it allows you to continue giving to the world. Feed what matters.",
+      onCard: "A brown and white cow with a pink nose looks out at you from the card. A dairy cow can make several gallons of milk a day, which is why cows have long stood for having enough to share.",
+      meaning: "This card is about feeding yourself well and feeding the people around you. That can mean real food, like cooking a proper dinner instead of eating crackers over the sink, and it can also mean rest, time with friends or money set aside. You may have more to give than you think, and you also need to take some in. Let someone cook for you or help you this week.",
+      shadow: "When you feed everyone else, your own plate can end up empty. If you cooked for the whole family on Sunday and ate standing up in the kitchen, or you keep lending money you need for your own bills, your giving has outrun what you have. Put yourself on the list of people you take care of.",
+      question: "What would a properly nourishing week look like for you?",
       image: "/oracle/stitched-animal/17.webp",
       media: {
-        book: "The Art of Nourishing by Anita Moorjani",
-        film: "Home on the Range",
-        song: "Nourish by Sylvia Plath"
-      }
+        book: "Salt, Fat, Acid, Heat by Samin Nosrat",
+        film: "Babette's Feast (1987)",
+        song: "Put Your Records On by Corinne Bailey Rae",
+        try: "Cook one real meal this week and share it with someone.",
+      },
     },
     {
       id: "sa-18",
       number: 18,
       animal: "Hen",
       keyword: "Protection",
-      meaning: "Your protective instinct is strong, and it comes from love. The hen gathers her chicks beneath her wings, creating a safe space for what is precious. This is maternal protection—the kind that keeps what you love close and safe. You may be called to protect something or someone right now, or to allow yourself to be protected. This protection comes from care, not fear. Keep close what matters most.",
+      onCard: "A plump red-brown hen with a bright red comb stands among white flowers with her feathers puffed out. A mother hen spreads her wings over her chicks to keep them warm and hidden from hawks.",
+      meaning: "Someone or something you care about needs you to stand guard for a while. It could be a child, an aging parent, a friend going through a breakup or a new project that people keep picking apart. Protecting it might mean saying no on its behalf, setting a rule at home or keeping a plan quiet until it is ready. Do it out of care, and ease off once the danger has passed.",
+      shadow: "Protecting someone can tip into controlling them. If you are checking a teenager's location every hour, answering for your partner in conversations or keeping a project so private that nobody can help with it, the guarding may be doing more harm than the danger would. Ask what the person or project actually needs from you now.",
+      question: "What in your life needs protecting right now, and from what?",
       image: "/oracle/stitched-animal/18.webp",
       media: {
-        book: "Daring Greatly by Brené Brown",
-        film: "Charlotte's Web",
-        song: "Protective by Jessie J"
-      }
+        book: "To Kill a Mockingbird by Harper Lee",
+        film: "Finding Nemo (2003)",
+        song: "Bridge Over Troubled Water by Simon & Garfunkel",
+        try: "Set one clear limit this week that keeps the person or project you care about safe.",
+      },
     },
     {
       id: "sa-19",
       number: 19,
       animal: "Hen",
       keyword: "Protection",
-      meaning: "Your protective instinct is strong, and it comes from love. The hen gathers her chicks beneath her wings, creating a safe space for what is precious. This is maternal protection—the kind that keeps what you love close and safe. You may be called to protect something or someone right now, or to allow yourself to be protected. This protection comes from care, not fear. Keep close what matters most.",
+      onCard: "A red-brown hen with a red comb and a fluffy cream chest stands in a patch of white flowers. A hen sits on her eggs for about three weeks and leaves the nest only for short trips to eat and drink.",
+      meaning: "Something you are building needs a quiet stretch with no interruptions. It might be a pregnancy, a book draft, a new business or your own recovery after a hard year. Keep it close for now, and don't open it up to every opinion yet. You can also let other people look after you while you look after it.",
+      shadow: "A quiet stretch can turn into shutting everyone out. If the book draft has been a secret for three years, or you haven't seen friends since you started recovering, the nest may have become a place to hide. Let one trusted person in to see what you are working on.",
+      question: "Who could you let help you right now, and what would you ask them for?",
       image: "/oracle/stitched-animal/19.webp",
       media: {
-        book: "Daring Greatly by Brené Brown",
-        film: "Charlotte's Web",
-        song: "Protective by Jessie J"
-      }
+        book: "Wintering by Katherine May",
+        film: "Chicken Run (2000)",
+        song: "Shelter from the Storm by Bob Dylan",
+        try: "Block off one evening this week that nobody else gets to schedule.",
+      },
     },
     {
       id: "sa-20",
       number: 20,
       animal: "Seal",
       keyword: "Playfulness",
-      meaning: "There is a lightness available to you that you may be overlooking. The seal moves easily between depth and surface, reminding you that not everything needs to feel heavy or serious. You may have been holding tension—emotionally or mentally—and this card invites you to soften your grip. Play is not a distraction; it is a way of reconnecting with yourself. Let yourself experience moments of ease without questioning their value.",
+      onCard: "A fluffy white seal pup lies on its belly and looks up with round black eyes and long whiskers. Young seals spend a lot of their time rolling, chasing and playing in the water.",
+      meaning: "Everything has felt serious for a while, and it is wearing on you. Plan something with no purpose except fun, like a game night, a swim, a silly class or a long drive with the windows down. Play is one of the ways people recover from stress, and you usually think more clearly afterward. Nobody needs to be impressed by it.",
+      shadow: "Fun can become a way of dodging what needs doing. If every weekend is booked with plans while the taxes, the doctor's appointment and the hard conversation keep sliding, the play has stopped being rest. The game night will still be there after you file the extension.",
+      question: "When did you last do something just because it was fun?",
       image: "/oracle/stitched-animal/20.webp",
       media: {
         book: "The Artist's Way by Julia Cameron",
-        film: "Seal Team",
-        song: "Playful by Pharrell Williams"
-      }
+        film: "Ferris Bueller's Day Off (1986)",
+        song: "Happy by Pharrell Williams",
+        try: "Put one purely fun plan on your calendar this week and keep it.",
+      },
     },
     {
       id: "sa-21",
       number: 21,
       animal: "Turtle",
       keyword: "Patience",
-      meaning: "Things are moving, even if you cannot see it yet. The turtle reminds you that progress does not need to be fast to be meaningful. You may feel frustration around timing, especially if you are comparing your pace to others. This card invites you to trust your own rhythm. What is unfolding in your life is doing so with intention, even if it feels slow.",
+      onCard: "A green turtle with a patterned shell walks slowly across the card with its head stretched out. Tortoises are some of the longest-lived animals on earth, and some live well past a hundred years.",
+      meaning: "The thing you want is coming along, just more slowly than you would like. It could be healing from an injury, paying off a debt, growing a following or waiting to hear back about a job. Comparing your timeline to someone else's will only make it feel slower. Keep taking the small steps, and measure your progress over months instead of days.",
+      shadow: "Patience runs out of usefulness at the point where you stop moving at all. If you have waited two years to hear back about something, or keep telling yourself the debt will get paid down eventually without a plan, slow may have turned into stuck. Check that you are still taking the small steps.",
+      question: "What progress would you see if you compared today to six months ago instead of to last week?",
       image: "/oracle/stitched-animal/21.webp",
       media: {
-        book: "Slow: Living the Slow Life by Carl Honoré",
-        film: "Finding Nemo",
-        song: "Slow It Down by The Lumineers"
-      }
+        book: "The Tortoise and the Hare by Aesop",
+        film: "The Shawshank Redemption (1994)",
+        song: "Patience by Guns N' Roses",
+        try: "Write down where this goal stood six months ago and where it stands now.",
+      },
     },
     {
       id: "sa-22",
       number: 22,
       animal: "Bear",
       keyword: "Strength",
-      meaning: "You are stronger than you may feel right now, but this strength does not require constant action. The bear represents grounded, internal power—the kind that exists even in stillness. This card may be asking you to pause, to rest, or to conserve your energy rather than pushing forward. Strength is not always visible; sometimes it is the quiet decision to endure, to wait, or to take care of yourself.",
+      onCard: "A big brown bear sits upright with its front paws together and looks at you with a calm face. Bears sleep through much of the winter on what they stored up in the fall and come out in spring ready to go.",
+      meaning: "You are stronger than you feel, and right now that strength looks like rest. It might mean taking the sick day, turning down an extra project or going to bed early for a week instead of pushing through. Bears get through the hardest season by slowing down, and you can do the same. You will have more to work with once you have rested.",
+      shadow: "Rest goes wrong when it turns into sleeping through things that need you awake. If you have been sleeping twelve hours, skipping plans and calling it recovery for months, it is worth checking whether you are worn out or depressed. A doctor or a trusted friend can help you tell the difference.",
+      question: "What would you stop doing this week if you believed rest was part of getting through it?",
       image: "/oracle/stitched-animal/22.webp",
       media: {
         book: "Rising Strong by Brené Brown",
-        film: "The Bear",
-        song: "Strength by Kendrick Lamar"
-      }
+        film: "Brave (2012)",
+        song: "Stronger (What Doesn't Kill You) by Kelly Clarkson",
+        try: "Cancel or move one thing this week and use the time to rest.",
+      },
     },
     {
       id: "sa-23",
       number: 23,
       animal: "Otter",
       keyword: "Delight",
-      meaning: "Joy exists in small, shared moments. The otter represents connection through ease—laughter, closeness, and simple presence. You may be searching for something bigger when what you need is already available in subtle ways. This card encourages you to notice what feels warm, what feels light, and what brings you back into your body. Delight is not something you earn—it is something you allow.",
+      onCard: "A brown otter with a cream chest stands up on its back legs with its paws held together and looks pleased. Otters slide down muddy banks and juggle small stones, and as far as anyone can tell they do it for fun.",
+      meaning: "The good parts of your life are small and already here. It might be coffee on the porch, a joke with your partner or the dog being glad you got home. You don't have to wait for a vacation or a big win to enjoy your days. Pay attention to the small good things and share them with the people you love.",
+      shadow: "Enjoying small things can slide into ignoring what isn't working. If you keep focusing on the good coffee and the sweet dog so you don't have to look at a job you hate or a relationship that is struggling, the small joys are covering for a bigger problem. You can enjoy the good parts and still deal with the hard ones.",
+      question: "What small thing made you happy this week that you almost didn't notice?",
       image: "/oracle/stitched-animal/23.webp",
       media: {
-        book: "The Book of Joy by Dalai Lama and Desmond Tutu",
-        film: "Ring of Bright Water",
-        song: "Walking on Sunshine by Katrina and The Waves"
-      }
+        book: "The Book of Joy by the Dalai Lama and Desmond Tutu",
+        film: "Amélie (2001)",
+        song: "Walking on Sunshine by Katrina and the Waves",
+        try: "Each night this week, write down one small good thing from the day.",
+      },
     },
     {
       id: "sa-24",
       number: 24,
       animal: "Horse",
       keyword: "Freedom",
-      meaning: "There is a pull toward movement—toward something that offers more space, more possibility, or more truth. The horse represents expansion and independence. You may be feeling restricted or held in place by something that no longer fits. This card encourages you to listen to that internal urge to move forward. You are allowed to choose freedom, even if it requires change.",
+      onCard: "A chestnut horse with a white blaze and a pale, windblown mane looks out from the card. Wild horses can travel many miles a day across open land, and they have long been a picture of freedom in the American West.",
+      meaning: "Some part of your life feels too small for you right now. It might be a job with no room to grow, a town you have outgrown or a schedule packed so tight you can't breathe. Figure out what you want more room for, and look for one real change that would give it to you. Freedom can be a big move, and it can also be one free Saturday a month.",
+      shadow: "If freedom is what you want most, notice whether you are running from every commitment. Leaving each job at the one-year mark or pulling back from people as soon as they want plans on the calendar can feel like freedom while it leaves you alone. Some commitments give you more room, like a job that pays the bills or a friend who will help you move.",
+      question: "Where in your life do you feel boxed in, and what would give you more room?",
       image: "/oracle/stitched-animal/24.webp",
       media: {
-        book: "The Anatomy of Peace by The Arbinger Institute",
-        film: "Spirit: Stallion of the Cimarron",
-        song: "I'm Free by The Who"
-      }
+        book: "On the Road by Jack Kerouac",
+        film: "Spirit: Stallion of the Cimarron (2002)",
+        song: "I'm Free by The Who",
+        try: "Look up one option this week that would give you more freedom, like a job listing, a rental or a class.",
+      },
     },
     {
       id: "sa-25",
       number: 25,
       animal: "Elephant",
       keyword: "Memory",
-      meaning: "There is something from the past asking to be understood more deeply. The elephant represents memory, emotional depth, and the weight of experience. You may be revisiting something—not to stay in it, but to learn from it. This card encourages reflection with compassion. What you have lived through holds meaning, but it does not need to define your future.",
+      onCard: "A gray elephant with small white tusks and big ears faces you head-on. Elephants remember water holes and other elephants for decades, and the oldest females lead the herd using what they remember.",
+      meaning: "Your past has something in it worth looking at again. It might be how your family handled money, an old friendship or a hard year you never really talked about. Looking back can show you why you react the way you do now. Keep what is useful from it, and leave the rest where it is.",
+      shadow: "Remembering can turn into replaying. If you still bring up something your sister said in 2015, or you let an old failure decide what you will try now, the past has more say than it should. Use what you remember to understand yourself, and then put it down.",
+      question: "What from your past keeps showing up in how you handle things today?",
       image: "/oracle/stitched-animal/25.webp",
       media: {
         book: "Educated by Tara Westover",
-        film: "Dumbo",
-        song: "The Memory Remains by Metallica"
-      }
+        film: "Eternal Sunshine of the Spotless Mind (2004)",
+        song: "In My Life by The Beatles",
+        try: "Call or write to someone who remembers a part of your past and ask them about it.",
+      },
     },
     {
       id: "sa-26",
       number: 26,
       animal: "Dove",
       keyword: "Peace",
-      meaning: "There is an opportunity for calm, even if things have felt unsettled. The dove represents resolution, softness, and emotional clarity. You may be ready to release tension, forgive, or step away from something that no longer serves you. Peace is not something you have to wait for—it is something you can choose.",
+      onCard: "A white dove with an orange beak and orange feet stands among small white flowers. Doves have stood for peace for thousands of years, and a dove carrying an olive branch is still a common peace symbol today.",
+      meaning: "You can put an end to a conflict that has gone on too long. It might be a cold war with a sibling, a grudge against an old friend or an argument with yourself about a past mistake. Peace might come from an apology, from forgiving someone or from deciding to stop arguing about it. Pick the one conflict that takes the most out of you and work out what it would take to settle it.",
+      shadow: "Keeping the peace can mean swallowing things that need to be said. If you agree at every family dinner just to avoid a fight, or you apologize first even when you weren't wrong, the calm is costing you. A fair talk now usually costs less than years of quiet resentment.",
+      question: "What conflict are you ready to let go of?",
       image: "/oracle/stitched-animal/26.webp",
       media: {
-        book: "The Book of Awakening by Mark Nepo",
-        film: "Cinderella",
-        song: "Imagine by John Lennon"
-      }
+        book: "Peace Is Every Step by Thich Nhat Hanh",
+        film: "The Straight Story (1999)",
+        song: "Imagine by John Lennon",
+        try: "Send one message that could start to mend a conflict, even if it only says hello.",
+      },
     },
     {
       id: "sa-27",
       number: 27,
       animal: "Ant",
       keyword: "Discipline",
-      meaning: "The ant reminds you that small actions accumulate. You may be focused on the end result, overlooking the importance of consistent effort. This card invites you to return to structure—habits, routines, or small steps that support long-term growth. You do not need to do everything at once. What matters is that you continue.",
+      onCard: "A reddish-brown ant with long antennae walks across a strip of stitched dirt. Ants can carry many times their own body weight, and a colony gets its huge jobs done one small trip at a time.",
+      meaning: "Big goals get done through small, boring steps that you repeat. That could be writing a page a day, moving a set amount into savings every payday or walking every morning. You do not need a new planner to start, though that is usually the first thing people buy. Choose the smallest step you will actually do and repeat it until it feels normal.",
+      shadow: "Small steady steps can turn into busywork that never adds up. If you check off twenty tasks a day and the one big thing you care about still hasn't moved, you may be staying busy to avoid it. Make sure at least one of your daily steps points at the goal itself.",
+      question: "What small step, done every day, would change the most in a year?",
       image: "/oracle/stitched-animal/27.webp",
       media: {
         book: "Atomic Habits by James Clear",
-        film: "Antz",
-        song: "Work It Out by A Tribe Called Quest"
-      }
+        film: "Julie & Julia (2009)",
+        song: "Eye of the Tiger by Survivor",
+        try: "Pick one five-minute task and do it every day this week.",
+      },
     },
     {
       id: "sa-28",
       number: 28,
       animal: "Peacock",
       keyword: "Expression",
-      meaning: "There is something within you that wants to be seen. The peacock represents authenticity and self-expression—not for approval, but for alignment. You may be holding back or minimizing yourself. This card encourages you to step into visibility in a way that feels true to you. You do not need to become anything new—you only need to allow yourself to be seen.",
+      onCard: "A blue peacock with a green and gold back stands in front of its fanned tail, which is covered in eyespots. Only male peafowl grow the long tail, and they raise it and shake it so they will be noticed.",
+      meaning: "You have been keeping a side of yourself out of sight, and this is a good time to show it. It might be your art, your opinions in meetings, your real style or the business idea you only tell close friends about. You don't need to become louder or different to do this. Share one thing you have been holding back and see who responds.",
+      shadow: "Showing yourself can tip into needing everyone to watch. If you check how a post is doing every ten minutes, or feel let down when nobody mentions the new haircut, the attention has started to matter more than the thing you shared. Share it because you like it, and let people respond however they respond.",
+      question: "What part of you would people be surprised to see?",
       image: "/oracle/stitched-animal/28.webp",
       media: {
-        book: "The Gifts of Imperfect Parenting by Brené Brown",
-        film: "The Nutcracker and the Four Realms",
-        song: "Born This Way by Lady Gaga"
-      }
+        book: "Big Magic by Elizabeth Gilbert",
+        film: "The Greatest Showman (2017)",
+        song: "Brave by Sara Bareilles",
+        try: "Post, wear or say one thing this week that you have been saving for later.",
+      },
     },
     {
       id: "sa-29",
       number: 29,
       animal: "Jellyfish",
       keyword: "Boundaries",
-      meaning: "Boundaries are not walls—they are permeable and protective. The jellyfish has a clear edge that allows it to sense the water while remaining itself. You may need to define what belongs to you and what does not. This card invites you to establish healthy limits without closing yourself off completely. Know where you end and others begin. Boundaries allow connection to be real and sustainable.",
+      onCard: "A pink jellyfish floats with its round bell on top and long ruffled tentacles hanging below. A jellyfish has no bones and no brain, and its stinging tentacles still keep most other animals at a distance.",
+      meaning: "Someone or something in your life needs a clearer limit from you. It might be a coworker who messages you at night, a relative who drops by without warning or your own habit of saying yes too fast. A limit can be gentle and still be clear. Decide what you will and won't do, and say it once, simply.",
+      shadow: "Be careful that your limits don't harden into walls that keep out people you need. If you have stopped answering anyone who has ever let you down, or you say no before you hear the whole request, your boundaries may be stinging people who meant well. A good limit keeps out what hurts you and still lets people reach you.",
+      question: "Where do you keep saying yes when you mean no?",
       image: "/oracle/stitched-animal/29.webp",
       media: {
         book: "Set Boundaries, Find Peace by Nedra Glover Tawwab",
-        film: "Finding Nemo",
-        song: "No More Mr. Nice Guy by Alice Cooper"
-      }
+        film: "The Devil Wears Prada (2006)",
+        song: "No by Meghan Trainor",
+        try: "Write down one limit and say it to the person it concerns this week.",
+      },
     },
     {
       id: "sa-30",
       number: 30,
       animal: "Lovebirds",
       keyword: "Devotion",
-      meaning: "Connection is being emphasized in your life right now. This may be a relationship, or it may be your relationship with yourself. Lovebirds represent closeness, presence, and emotional attention. This card invites you to nurture connection through small, consistent acts rather than waiting for something dramatic.",
+      onCard: "Two green lovebirds with yellow and orange heads sit pressed together on a branch. Lovebirds pair up with one mate, often for life, and spend much of the day sitting close and grooming each other.",
+      meaning: "This card is about steady, everyday care in a close relationship. It could be your partner, a best friend, a sibling or your relationship with yourself. Small things done often matter more here than big gestures, like coffee made the way they like it or a check-in text in the middle of the day. Give some of your best attention to the people closest to you this week.",
+      shadow: "Closeness can turn into needing one person for everything. If your partner is your only friend, your only plan and the only person you talk to about your day, the relationship is carrying more weight than one person can. Keep a few other people and interests in your life so the two of you have things to bring back to each other.",
+      question: "What small thing makes the person closest to you feel cared for?",
       image: "/oracle/stitched-animal/30.webp",
       media: {
-        book: "The Language of Letting Go by Melody Beattie",
-        film: "The Lovebirds",
-        song: "Devoted to You by Everly Brothers"
-      }
+        book: "The Five Love Languages by Gary Chapman",
+        film: "The Notebook (2004)",
+        song: "Devoted to You by The Everly Brothers",
+        try: "Do one small thing each day this week for someone you love, without being asked.",
+      },
     },
     {
       id: "sa-31",
       number: 31,
       animal: "Firefly",
       keyword: "Hope",
-      meaning: "Even a small light can guide you forward. The firefly represents quiet hope—something subtle but steady. You may not have all the answers, but there is enough here to keep moving. This card encourages you to pay attention to what gently pulls you forward rather than waiting for certainty.",
+      onCard: "A firefly spreads its wings, and the end of its body glows yellow-green. Fireflies make their own light, and even one of them is easy to spot on a dark summer night.",
+      meaning: "Things may not be fixed yet, and there is still enough good news to keep you going. It might be one encouraging email in a slow job search, a good day in a long illness or a small sign that a friendship is mending. Keep track of those small signs. You don't need to see the whole way through to take the next step.",
+      shadow: "Hope can keep you waiting on an answer that already came. If you are still checking for a reply from a job that went quiet three months ago, or reading every friendly text from an ex as a sign, those small signs may be keeping you in place. Let the good news encourage you without letting it make the decision.",
+      question: "What small sign of progress have you overlooked because it wasn't big enough?",
       image: "/oracle/stitched-animal/31.webp",
       media: {
         book: "Man's Search for Meaning by Viktor Frankl",
-        film: "Fireflies in the Garden",
-        song: "Don't Give Up by Peter Gabriel & Kate Bush"
-      }
+        film: "The Pursuit of Happyness (2006)",
+        song: "Don't Give Up by Peter Gabriel and Kate Bush",
+        try: "Write down three small good signs from the past month and keep the list where you can see it.",
+      },
     },
     {
       id: "sa-32",
       number: 32,
       animal: "Crab",
       keyword: "Protection",
-      meaning: "You may need to protect your energy right now. The crab represents boundaries and emotional safety. You may be feeling sensitive or exposed, and this card encourages you to create space where needed. Protection is not avoidance—it is care. Just be mindful not to close yourself off completely.",
+      onCard: "An orange crab faces you with its claws raised and its round shell held low. A crab's hard shell protects its soft body, and when it outgrows the shell it hides until the new one hardens.",
+      meaning: "When you feel worn down or exposed, it is fine to protect yourself for a while. That could mean muting a group chat, taking a break from a draining friend or keeping news to yourself until you are ready to share it. Give yourself somewhere safe to recover. When you feel steady again, come back out and let people in.",
+      shadow: "Protecting yourself can last long after the danger has passed. If you are still keeping friends at arm's length a year after one of them hurt you, or turning down every invitation out of habit, your shell may be keeping out good things too. Try one small step back out, like saying yes to an easy coffee.",
+      question: "What would make you feel safe enough to rest right now?",
       image: "/oracle/stitched-animal/32.webp",
       media: {
-        book: "The Courage to Be Disliked by Ichiro Kishimi",
-        film: "The Little Mermaid",
-        song: "Fortress by Claudio Sanchez"
-      }
+        book: "Quiet by Susan Cain",
+        film: "Home Alone (1990)",
+        song: "I Am a Rock by Simon & Garfunkel",
+        try: "Turn off notifications for one draining app or chat for the rest of the week.",
+      },
     },
     {
       id: "sa-33",
       number: 33,
       animal: "Whale",
       keyword: "Depth",
-      meaning: "There is something beneath the surface asking for your attention. The whale represents emotional depth and intuition. You may be avoiding something that feels too large or too complex. This card invites you to go deeper—not to overwhelm yourself, but to understand more fully. There is meaning in what you feel.",
+      onCard: "A blue whale curves up out of stitched waves with its tail lifted, about to dive. Some whales dive thousands of feet below the surface and can stay down for more than an hour.",
+      meaning: "Whatever you have been skimming past lately deserves a closer look. It might be a feeling you keep brushing off, a pattern in your relationships or a question about what you want from your work. Give it real time instead of a quick thought before bed. Go one layer deeper than you usually would, and stop when you need air.",
+      shadow: "Whales come up to breathe, and deep thinking needs the same break. If you have spent weeks journaling about one feeling or rereading old messages from a past relationship, you may be going in circles. Set a stopping point, and do something with what you have found.",
+      question: "What feeling have you been brushing off instead of looking at?",
       image: "/oracle/stitched-animal/33.webp",
       media: {
-        book: "The Deep by Rivers Solomon",
-        film: "Moby Dick",
-        song: "Depth Over Distance by We Are the Fallen"
-      }
+        book: "Moby-Dick by Herman Melville",
+        film: "Whale Rider (2002)",
+        song: "Landslide by Fleetwood Mac",
+        try: "Spend twenty minutes writing about one feeling without stopping to edit.",
+      },
     },
     {
       id: "sa-34",
       number: 34,
       animal: "Koi",
       keyword: "Flow",
-      meaning: "There is resistance where there could be ease. The koi moves with the current, not against it. This card appears when you may be forcing something—an outcome, a timeline, or a decision. Flow does not mean doing nothing; it means aligning with what is already unfolding. Let things move naturally.",
+      onCard: "An orange and white koi curves through the card with long, flowing fins and tail. Koi glide through a pond with slow, easy movements and rarely seem to be in a hurry.",
+      meaning: "Some things go better when you ease off, and this may be one of them. It could be a timeline you set for a relationship, a deal you keep chasing or a decision you are trying to force before you have the facts. Look at what is already moving on its own and work with it. The next step often shows up once you stop pushing.",
+      shadow: "Going with the flow can become a way to avoid choosing. If you let a lease renew, a relationship drift or a job offer expire because you never decided, you still made a choice, only without meaning to. Easing off works best when you know what you want and are waiting for the right moment.",
+      question: "Where are you forcing a result that might come more easily if you waited?",
       image: "/oracle/stitched-animal/34.webp",
       media: {
-        book: "Flow by Mihaly Csikszentmihalyi",
-        film: "Spirited Away",
-        song: "Go with the Flow by The Queens of the Stone Age"
-      }
+        book: "Tao Te Ching by Lao Tzu",
+        film: "Spirited Away (2001)",
+        song: "Go with the Flow by Queens of the Stone Age",
+        try: "Pick one thing you have been pushing on and leave it alone for three days.",
+      },
     },
     {
       id: "sa-35",
       number: 35,
       animal: "Starling",
       keyword: "Alignment",
-      meaning: "Things may begin to feel more synchronized. The starling represents harmony—within yourself or with others. You may find that what once felt forced now feels more natural. This card can also point to connection and community. You are not meant to do everything alone.",
+      onCard: "A dark starling with green and purple shine on its speckled feathers stands on a patch of grass. Starlings fly in huge flocks called murmurations, where thousands of birds turn together without crashing into each other.",
+      meaning: "Things are starting to fit together. Your plans, your people and your days may finally be pointing the same way, like a team that has found its rhythm. Notice what changed to make that happen so you can keep it going. This is also a good time to work with other people instead of carrying everything yourself.",
+      shadow: "Fitting in with the group can cost you your own direction. If you keep going along with what your friends or your team want because things finally feel smooth, you may be giving up what you need to keep it that way. Speak up about one thing, even if it makes things a little bumpy for a day.",
+      question: "What changed recently that made things start working together?",
       image: "/oracle/stitched-animal/35.webp",
       media: {
-        book: "The Astonishing Power of Emotions by Esther Hicks",
-        film: "Murmuration",
-        song: "Alignment by The Japanese House"
-      }
+        book: "Together by Vivek H. Murthy",
+        film: "Remember the Titans (2000)",
+        song: "Come Together by The Beatles",
+        try: "Invite someone to work on something with you this week instead of doing it alone.",
+      },
     },
     {
       id: "sa-36",
       number: 36,
       animal: "Spider",
       keyword: "Weaving",
-      meaning: "You are creating something through your actions, whether you realize it or not. The spider represents intention and design—the patterns that form through repeated choices. This card invites you to become aware of what you are building. Your life is being shaped in small, consistent ways.",
+      onCard: "An orange and brown spider stands on eight long striped legs in the middle of the card. Spiders build their webs one thread at a time, and many kinds tear down and rebuild them every day.",
+      meaning: "Your daily choices are adding up to a life, whether you are paying attention or not. The friends you text, the hours you spend on your phone and the habits you keep are all threads in the same web. Take an honest look at what you are building with them. If you don't like the pattern, change one thread at a time.",
+      shadow: "Watch that paying attention to every thread doesn't become trying to control the whole web. If you are tracking every habit, planning every hour and getting upset when one day goes off plan, the system has started running you. Leave some room in your week that has no plan at all.",
+      question: "If you kept your current habits for five more years, what would your life look like?",
       image: "/oracle/stitched-animal/36.webp",
       media: {
-        book: "The Subtle Art of Not Giving a F*ck by Mark Manson",
-        film: "Charlotte's Web",
-        song: "Web of Life by Adrian McNally"
-      }
+        book: "Charlotte's Web by E.B. White",
+        film: "Groundhog Day (1993)",
+        song: "Cat's in the Cradle by Harry Chapin",
+        try: "Write down how you spent yesterday, hour by hour, and circle one thing you would like to change.",
+      },
     }
   ]
 };

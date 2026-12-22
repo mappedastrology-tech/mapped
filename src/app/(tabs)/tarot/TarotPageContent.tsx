@@ -616,13 +616,36 @@ export default function TarotTab() {
           {oCard.suit && <p className="text-muted text-xs mt-1.5">{oCard.suit}</p>}
         </div>
 
+        {/* What the picture shows */}
+        {oCard.onCard && (
+          <div className="mb-4">
+            <p className="text-muted text-[9px] uppercase tracking-widest mb-1">On the card</p>
+            <p className="text-muted text-sm leading-relaxed italic">{oCard.onCard}</p>
+          </div>
+        )}
+
         {/* Meaning */}
         <div className="mb-5">
           {oReversed
             ? <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed meaning</p>
             : oCard.shadow && <p className="text-muted text-[9px] uppercase tracking-widest mb-1">What it means</p>}
           <p className="text-secondary text-sm leading-relaxed">{oMeaning}</p>
+          {oCard.question && (
+            <p className="text-terracotta/90 text-sm leading-relaxed mt-3">
+              <span className="text-[9px] uppercase tracking-widest font-semibold mr-2">Ask yourself</span>
+              {oCard.question}
+            </p>
+          )}
         </div>
+
+        {/* Decks that read reversals: show the reversed meaning under an upright card */}
+        {!oCard.shadow && !oReversed && oCard.reversed && (
+          <div className="mb-5">
+            <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed</p>
+            <p className="text-muted text-xs mb-1">What it means if it comes up upside down:</p>
+            <p className="text-secondary text-sm leading-relaxed">{oCard.reversed}</p>
+          </div>
+        )}
 
         {/* Shadow: the same behaviour taken one step too far */}
         {oCard.shadow && (
@@ -1470,7 +1493,7 @@ export default function TarotTab() {
                           <div className="rounded-lg bg-sage/8 px-3 py-2.5">
                             <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reflection</p>
                             <p className="text-secondary text-[12px] leading-relaxed">
-                              What part of your life is asking for {oc.card.keyword.toLowerCase()} right now?
+                              {oc.card.question ?? `What part of your life is asking for ${oc.card.keyword.toLowerCase()} right now?`}
                             </p>
                           </div>
                         </div>
