@@ -9,7 +9,7 @@
  */
 
 /** Pages a signed-out visitor can open as they are. */
-const PUBLIC_PREFIXES = ["/library", "/privacy", "/terms", "/delete-account", "/welcome", "/onboarding", "/auth"];
+const PUBLIC_PREFIXES = ["/library", "/privacy", "/terms", "/delete-account", "/welcome", "/onboarding", "/auth", "/blog", "/glossary", "/holidays", "/astrology", "/newsletter", "/tarot-pull"];
 
 /**
  * A `next` value that is safe to navigate to: a path on this site only.

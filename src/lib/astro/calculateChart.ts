@@ -176,11 +176,23 @@ export function calculateChart(data: ChartInput) {
   // --- Descendant and IC --- Always exactly opposite the Ascendant and the
   // Midheaven. Emitted as their own fields so every screen shows the same
   // degree rather than each one working it out.
+  // Each gets the house it falls in. In quadrant systems (Placidus) they are
+  // the cusps of the 7th and 4th, so a hair past the point is used: the cusp
+  // itself belongs to the house it starts, not the one before.
   const opposite = (pt: { absPosition: number } | null) => {
     if (!pt) return null;
     const info = posToSign((pt.absPosition + 180) % 360);
-    return { sign: info.sign, signNum: info.signNum, position: info.position, absPosition: info.absPosition };
+    const probe = (info.absPosition + 0.02) % 360;
+    const house = houseSystem === "whole_sign" ? wholeSignHouse(info.absPosition, ascLon) : assignHouseFromCusps(probe, houses);
+    return { sign: info.sign, signNum: info.signNum, position: info.position, absPosition: info.absPosition, house };
   };
+  // The Midheaven's house: the 10th in Placidus; with whole-sign houses it can
+  // fall in the 9th, 10th or 11th.
+  if (midheaven) {
+    (midheaven as typeof midheaven & { house?: number }).house = houseSystem === "whole_sign"
+      ? wholeSignHouse(midheaven.absPosition, ascLon)
+      : assignHouseFromCusps((midheaven.absPosition + 0.02) % 360, houses);
+  }
   const descendant = opposite(ascendant);
   const ic = opposite(midheaven);
 

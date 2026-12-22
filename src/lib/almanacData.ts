@@ -490,6 +490,15 @@ export function getVoidOfCourseMoon(date: Date, timeZone?: string | null): VoidO
   };
 }
 
+/**
+ * The quiet-Moon window, but only while it is still running or still ahead at
+ * `now`. getVoidOfCourseMoon covers the whole local day, so without this the
+ * Almanac kept saying "the Moon goes quiet until 8:34 AM" all afternoon.
+ */
+export function vocStillAhead(voc: VoidOfCourseMoonWindow | null, now: Date): VoidOfCourseMoonWindow | null {
+  return voc && voc.endAt.getTime() > now.getTime() ? voc : null;
+}
+
 export interface MercuryStatus {
   state: "retrograde" | "pre-shadow" | "post-shadow" | "direct";
   label: string;
@@ -735,7 +744,7 @@ const MOON_SIGN_SKIP: Record<string, GoodForItem[]> = {
  * Always returns items. Adds VOC-specific cautions when applicable.
  */
 export function getHoldOffToday(date: Date): HoldOffResult {
-  const voc = getVoidOfCourseMoon(date);
+  const voc = vocStillAhead(getVoidOfCourseMoon(date), date);
   const moonSign = getMoonSign(date);
   const moonPhase = getMoonPhase(date);
   const seed = dayOfYear(date) * 13 + date.getFullYear();
@@ -1465,7 +1474,7 @@ export { getCategoryDefinitions, isUnscoredTopic, readCategoryForDay, overallDay
 export function scoreCategoryForDate(categoryId: string, date: Date, _sky?: TodaySky, timeZone?: string | null): CategoryScore {
   const r = readCategoryForDay(categoryId, date, { timeZone });
   if (!r.scored) return { score: 5, topFactor: "Not scored by the sky" };
-  return { score: r.score, topFactor: r.reasons[0]?.label ?? "" };
+  return { score: r.score, topFactor: r.headline?.label ?? "" };
 }
 
 

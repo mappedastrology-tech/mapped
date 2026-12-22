@@ -18,6 +18,9 @@ import { supabase } from "@/lib/supabase";
 import { getTarotHistoryKey } from "@/lib/completionSync";
 import { ORACLE_DECKS } from "@/lib/oracleDecks";
 import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE, TAROT_REFLECTION_NOTE } from "@/lib/tarot";
+import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
+import ReadingRow from "./ReadingRow";
+import { TAROT_EXTRAS } from "@/lib/tarotExtras";
 
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 const past = ["Where you've been", "Where you are", "Where you're headed"];
@@ -29,17 +32,39 @@ function months(start: Date) {
 
 // Unified card model so the classic tarot deck and the oracle decks share one
 // draw/render path.
-type UCard = { name: string; keyword: string; meaning: string; image: string };
+type UCard = {
+  name: string; keyword: string; meaning: string; image: string;
+  shadow?: string; suit?: string;
+  onCard?: string; question?: string; shadowLabel?: string; shadowNote?: string;
+  extras?: { label: string; value: string }[];
+};
 type WebDeck = { id: string; label: string; back: string; cards: UCard[] };
 // The full 78-card deck the mobile page draws from — majors and all four suits.
-const CLASSIC_CARDS: UCard[] = ALL_CARDS.map((c) => ({ name: c.name, keyword: c.uprightKeywords[0], meaning: c.uprightMeaning, image: getCardImagePath(c.id) ?? CARD_BACK_IMAGE }));
+const REVERSED_LABEL = { shadowLabel: "Reversed", shadowNote: "What it means if it comes up upside down:" };
+const CLASSIC_CARDS: UCard[] = ALL_CARDS.map((c) => {
+  const x = TAROT_EXTRAS[c.id];
+  return {
+    name: c.name, keyword: c.uprightKeywords[0], meaning: c.uprightMeaning, image: getCardImagePath(c.id) ?? CARD_BACK_IMAGE,
+    shadow: c.reversedMeaning, ...REVERSED_LABEL,
+    extras: x ? [{ label: "Read", value: x.book }, { label: "Watch", value: x.film }, { label: "Listen", value: x.song }, { label: "Try", value: x.try }] : undefined,
+  };
+});
 const WEB_DECKS: WebDeck[] = [
   { id: "classic", label: "Classic Tarot", back: CARD_BACK_IMAGE, cards: CLASSIC_CARDS },
   ...ORACLE_DECKS.map((d) => ({
     id: d.id,
     label: d.name,
     back: d.backImage,
-    cards: d.cards.map((c) => ({ name: c.animal, keyword: c.keyword, meaning: c.meaning, image: c.image })),
+    cards: d.cards.map((c) => ({
+      name: c.animal, keyword: c.keyword, meaning: c.meaning, image: c.image,
+      shadow: c.shadow ?? c.reversed, suit: c.suit, onCard: c.onCard, question: c.question,
+      ...(!c.shadow && c.reversed ? REVERSED_LABEL : {}),
+      extras: c.media
+        ? ([["Read", c.media.book], ["Watch", c.media.film], ["Listen", c.media.song], ["Try", c.media.try]] as const)
+            .filter(([, v]) => !!v)
+            .map(([label, value]) => ({ label, value: value as string }))
+        : undefined,
+    })),
   })),
 ];
 
@@ -328,6 +353,11 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
           <p style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>{SPREADS[spread].desc}</p>
         </div>
 
+        {/* The free-deck pick, moved here from onboarding. Shows once. */}
+        <div style={{ maxWidth: 760, margin: "0 auto" }}>
+          <FreeDeckPrompt />
+        </div>
+
         {/* deck selector — classic tarot + oracle decks */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", margin: "0 auto 30px" }}>
           {WEB_DECKS.map((d) => {
@@ -423,18 +453,10 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
 
         {/* reading */}
         {reading.length > 0 && (
-          <div className="mp-reveal" style={{ marginTop: 22, borderRadius: 20, padding: "28px 30px 30px", background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 6px 22px var(--shadow)" }}>
-            <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 16px" }}>Your reading</p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {reading.map((r) => (
-                <div key={r.label} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
-                  <span style={{ flex: "0 0 auto", width: 80, fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 14, color: "var(--brass)", paddingTop: 2 }}>{r.label}</span>
-                  <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 15, fontWeight: 700, color: "var(--fg)", margin: "0 0 4px" }}>{r.card.name} · <span style={{ fontWeight: 500, color: "var(--muted)" }}>{r.card.keyword}</span></p>
-                    <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--fg2)", margin: 0, textWrap: "pretty" }}>{r.card.meaning}</p>
-                  </div>
-                </div>
-              ))}
+          <div className="mp-reveal" style={{ marginTop: 22 }}>
+            <p style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700, color: "var(--brass)", margin: "0 0 14px" }}>Your reading</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {reading.map((r, i) => <ReadingRow key={r.label} card={r.card} label={r.label} index={i} />)}
             </div>
             <p style={{ fontSize: 13, lineHeight: 1.5, color: "var(--muted)", margin: "20px 0 0", textAlign: "center" }}>{TAROT_REFLECTION_NOTE}</p>
           </div>

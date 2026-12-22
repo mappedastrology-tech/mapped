@@ -11,7 +11,7 @@
   Mapped — Design System Color Palette
 
   NIGHT MODE (default): Near-black canvas (#14110E), cream content, plum/forest/oxblood accents.
-  DAY MODE: Cream canvas (#f5f0e1), dark content, plum/forest accent cards.
+  DAY MODE: Cream canvas (#EDE6D6), dark content, plum/forest accent cards.
 
   Color encodes meaning:
     Brass    = primary action, current/active state, brand voice
@@ -478,7 +478,7 @@
   --foreground: #1a1815;
   --foreground-secondary: #3a3528;
   --foreground-muted: #655e4e;
-  --foreground-faint: #6f6857;
+  --foreground-faint: #6d6655; /* 4.6:1 on the #EDE6D6 cream (was #6f6857, 4.45:1) */
   --foreground-ghost: #b0a898;
 
   /* Text on card backgrounds — same as foreground in light mode */
@@ -486,7 +486,7 @@
   --foreground-on-card-muted: #655e4e;
   --foreground-on-card-faint: #8a8270;
 
-  --brass: #7e6526;
+  --brass: #7c6325; /* 4.6:1 on the #EDE6D6 cream (was #7e6526, 4.47:1) */
   --brass-light: #c9a961;
   --brass-dark: #8a7030;
   --plum: #2C2216;
@@ -542,7 +542,7 @@
   --border-accent: var(--brass);
 
   --tag-bg: #faf0e0;
-  --tag-text: var(--brass-dark);
+  --tag-text: var(--brass); /* 5.1:1 on --tag-bg; --brass-dark (#8a7030) was 4.2:1 */
   --tag-green-bg: #eef5e8;
   --tag-green-text: var(--sage);
 
@@ -1599,6 +1599,153 @@ input, select, textarea {
 .mp-web .lib-felt .max-w-lg { max-width: 40rem; }
 
 
+/* ─── Laptop Today: "Midnight and rose" (Taylor's pick, Dec 16 2026) ───
+   Only at lg and up, only inside Today's <main class="desk-today">. The phone
+   keeps the app's own colors. Navy carries the reading, deep rose the card
+   pull, oxblood the "Avoid" box, and rose the labels and accents; no brown
+   cards. Dark mode cards are navy-black so they sit on the starry sky. */
+@media (min-width: 1024px) {
+  .desk-today {
+    --brass: #e3a9bd;
+    --background-card: rgba(16, 20, 36, 0.9);
+    --background-card-hover: rgba(30, 39, 64, 0.92);
+    --border-card: rgba(255, 255, 255, 0.12);
+    --foreground-on-card: #eef0f5;
+    --foreground-on-card-muted: #c3c9d8;
+  }
+  [data-theme="light"] .desk-today {
+    --brass: #8a3d5a;
+    --background-card: #fbf8f1;
+    --background-card-hover: #f3eee4;
+    --border-card: rgba(30, 39, 64, 0.16);
+    --foreground-on-card: #15171f;
+    --foreground-on-card-muted: #3b4152;
+  }
+  .desk-today .desk-strip { background: rgba(12, 15, 27, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); }
+  [data-theme="light"] .desk-today .desk-strip { background: rgba(251, 248, 241, 0.95); border-color: rgba(30, 39, 64, 0.16); }
+
+  /* The reading and its Lean in / Avoid boxes read as one navy card. */
+  .desk-today .desk-reading { background-color: #1E2740 !important; border-radius: 22px 22px 0 0; padding-bottom: 12px; }
+  .desk-today .desk-dodont { background: #1E2740; border-radius: 0 0 22px 22px; padding: 4px 36px 28px; margin-top: -20px; }
+  .desk-today .desk-lean { background-color: rgba(255, 255, 255, 0.09) !important; }
+  .desk-today .desk-avoid { background-color: #7A3028 !important; }
+  .desk-today .desk-pull { background: linear-gradient(165deg, #6e3149, #4a1f31) !important; border-color: rgba(227, 169, 189, 0.25) !important; }
+
+  /* Today's two actions in the greeting bar. */
+  .desk-today .desk-cta { background: #e3a9bd; color: #14182a; }
+  .desk-today .desk-cta-2 { background: rgba(14, 17, 30, 0.6); color: #eef0f5; border: 1.5px solid #e3a9bd; }
+  [data-theme="light"] .desk-today .desk-cta { background: #1E2740; color: #f7f3ea; }
+  [data-theme="light"] .desk-today .desk-cta-2 { background: #fbf8f1; color: #15171f; border-color: #1E2740; }
+
+  /* Personal day number: a night-violet card, its own color next to the navy
+     reading, with the number large in rose and the day's first sentence as
+     the headline. Same in light and dark. */
+  .desk-today .desk-number {
+    background:
+      radial-gradient(1.5px 1.5px at 12% 22%, rgba(255,255,255,0.7), transparent 60%),
+      radial-gradient(1px 1px at 28% 78%, rgba(255,255,255,0.55), transparent 60%),
+      radial-gradient(1.5px 1.5px at 46% 14%, rgba(255,255,255,0.5), transparent 60%),
+      radial-gradient(1px 1px at 63% 64%, rgba(255,255,255,0.6), transparent 60%),
+      radial-gradient(1.5px 1.5px at 81% 30%, rgba(255,255,255,0.65), transparent 60%),
+      radial-gradient(1px 1px at 92% 82%, rgba(255,255,255,0.5), transparent 60%),
+      radial-gradient(120% 140% at 0% 0%, #3a2c63 0%, #231c45 45%, #161230 100%);
+    border: 1px solid rgba(227, 169, 189, 0.22);
+    color: #f4eef6;
+  }
+  .desk-today .desk-number-numeral {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 150px; line-height: 0.8; color: #e3a9bd;
+    min-width: 110px; text-align: center;
+    text-shadow: 0 0 40px rgba(227, 169, 189, 0.35);
+  }
+  .desk-today .desk-number-eyebrow { font-family: var(--font-ui); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: #e3a9bd; margin-bottom: 6px; }
+  .desk-today .desk-number-lead { font-family: 'Instrument Serif', Georgia, serif; font-size: 34px; line-height: 1.1; color: #fbf8f0; margin-bottom: 10px; }
+  .desk-today .desk-number-body { font-family: var(--font-ui); font-size: 16px; line-height: 1.6; color: rgba(244, 238, 246, 0.86); }
+  .desk-today .desk-number-foot { font-family: var(--font-ui); font-size: 13.5px; color: rgba(244, 238, 246, 0.62); margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+  .desk-today .desk-number-link { color: #e3a9bd; font-weight: 600; text-decoration: none; }
+  .desk-today .desk-number-link:hover { text-decoration: underline; }
+
+  /* The retrograde banner: a slim lavender bar on one line, so it reads as a
+     sky note and not as a second reading card (Taylor, Dec 16 2026). */
+  .desk-today .desk-sky {
+    display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "head body cta" "head others cta";
+    column-gap: 32px; align-items: center; padding: 18px 70px 18px 28px; border-radius: 18px; margin-bottom: 24px;
+    background: rgba(180, 189, 216, 0.12) !important; border: 1px solid rgba(180, 189, 216, 0.35) !important;
+  }
+  .desk-today .desk-sky-head { grid-area: head; margin: 0; }
+  .desk-today .desk-sky-body { grid-area: body; margin: 0; font-size: 15.5px !important; color: #e4e7f1 !important; }
+  .desk-today .desk-sky-others { grid-area: others; margin: 4px 0 0; font-size: 13px !important; color: rgba(228, 231, 241, 0.6) !important; }
+  .desk-today .desk-sky-cta { grid-area: cta; font-family: var(--font-ui) !important; font-size: 14px !important; font-weight: 600; letter-spacing: 0 !important; padding: 12px 20px; white-space: nowrap; }
+  .desk-today .desk-sky-eyebrow { color: rgba(228, 231, 241, 0.6) !important; }
+  .desk-today .desk-sky-title { color: #f4f5fa !important; }
+  [data-theme="light"] .desk-today .desk-sky { background: #e9e7f4 !important; border-color: rgba(30, 39, 64, 0.14) !important; }
+  [data-theme="light"] .desk-today .desk-sky-glyph { color: #4b5585 !important; }
+  [data-theme="light"] .desk-today .desk-sky-eyebrow { color: #5a6283 !important; }
+  [data-theme="light"] .desk-today .desk-sky-title { color: #1E2740 !important; }
+  [data-theme="light"] .desk-today .desk-sky-body { color: #262d45 !important; }
+  [data-theme="light"] .desk-today .desk-sky-others { color: #5a6283 !important; }
+  [data-theme="light"] .desk-today .desk-sky-cta { background: #1E2740 !important; color: #f7f3ea !important; border-color: #1E2740 !important; }
+  [data-theme="light"] .desk-today .desk-sky button[aria-label="Dismiss retrograde banner"] { background: rgba(30, 39, 64, 0.08) !important; }
+  [data-theme="light"] .desk-today .desk-sky button[aria-label="Dismiss retrograde banner"] svg { stroke: #1E2740; }
+
+  /* Month calendar under the quote. */
+  .desk-today .desk-cal { background: var(--background-card); border: 1px solid var(--border-card); color: var(--foreground-on-card); }
+  .desk-today .desk-cal-eyebrow { font-family: var(--font-ui); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--brass); }
+  .desk-today .desk-cal-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 32px; line-height: 1.1; margin-top: 2px; }
+  .desk-today .desk-cal-arrow { width: 40px; height: 40px; border-radius: 9999px; border: 1px solid var(--border-card); background: var(--background-card-hover); font-size: 16px; }
+  .desk-today .desk-cal-weekday { text-align: center; font-family: var(--font-ui); font-size: 12px; font-weight: 600; color: var(--foreground-on-card-muted); padding: 4px 0; }
+  .desk-today .desk-cal-day { position: relative; height: 46px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-ui); font-size: 15px; }
+  .desk-today .desk-cal-day.has-event { font-weight: 700; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .desk-today .desk-cal-day.has-event:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
+  .desk-today .desk-cal-day.has-event:focus-visible { outline: 2px solid #e3a9bd; outline-offset: 2px; }
+  .desk-today .desk-cal-day.is-selected { outline: 2px solid var(--brass); outline-offset: 2px; }
+  .desk-today .desk-cal-day.tint-full { background: #efe4c6; color: #1E2740; }
+  .desk-today .desk-cal-day.tint-new { background: #1E2740; color: #f4f5fa; }
+  .desk-today .desk-cal-day.tint-sun { background: #e9b94e; color: #2a1d05; }
+  .desk-today .desk-cal-day.tint-fest { background: #b9577a; color: #fff6f9; }
+  .desk-today .desk-cal-day.is-today { background: #e3a9bd; color: #14182a; font-weight: 700; }
+  [data-theme="light"] .desk-today .desk-cal-day.is-today { background: #8a3d5a; color: #fbf8f1; }
+  .desk-today .desk-cal-marks { display: flex; gap: 3px; margin-top: 3px; }
+  .desk-today .desk-cal-mark, .desk-pop .desk-cal-mark { display: inline-block; width: 7px; height: 7px; border-radius: 9999px; flex-shrink: 0; }
+  .desk-today .desk-cal-mark.m-full, .desk-pop .desk-cal-mark.m-full { background: #f1ead6; box-shadow: 0 0 0 1px rgba(30, 39, 64, 0.35); }
+  .desk-today .desk-cal-mark.m-new, .desk-pop .desk-cal-mark.m-new { background: #1E2740; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45); }
+  .desk-today .desk-cal-mark.m-sun, .desk-pop .desk-cal-mark.m-sun { background: #d9a93b; }
+  .desk-today .desk-cal-mark.m-fest, .desk-pop .desk-cal-mark.m-fest { background: #c96b8d; }
+  .desk-today .desk-cal-list { display: flex; flex-direction: column; gap: 10px; font-family: var(--font-ui); font-size: 14.5px; padding-top: 6px; }
+  .desk-today .desk-cal-list li { display: grid; grid-template-columns: 12px 56px 1fr; align-items: center; column-gap: 8px; }
+  .desk-today .desk-cal-date { font-weight: 600; color: var(--foreground-on-card-muted); }
+  .desk-today .desk-cal-empty { color: var(--foreground-on-card-muted); display: block !important; }
+
+  /* The pulled card's meaning, under the card. */
+  .desk-today .desk-pull-meaning { border-top: 1px solid rgba(227, 169, 189, 0.25); padding-top: 18px; }
+}
+
+/* Laptop headlines: the app's Le Jour Serif is thin all-capitals, which was
+   hard to read at laptop size (Taylor, Dec 16 2026). On the website every
+   headline set in --font-heading uses Instrument Serif in normal case
+   instead, a little larger. The phone app keeps Le Jour Serif. */
+@media (min-width: 1024px) {
+  .mp-web, .desk-pop { --font-heading: 'Instrument Serif', Georgia, serif; }
+  .mp-web [style*="font-heading"], .desk-pop [style*="font-heading"] { letter-spacing: 0 !important; font-weight: 400 !important; }
+  .mp-web .text-\[15px\][style*="font-heading"], .mp-web .text-\[16px\][style*="font-heading"] { font-size: 22px; line-height: 1.2; }
+  .mp-web .text-\[18px\][style*="font-heading"] { font-size: 25px; line-height: 1.2; }
+  .mp-web .desk-pull [style*="font-heading"] { font-size: 28px !important; margin-top: 16px; }
+
+  /* A Today card's details open in a window over the page (FolderPop). */
+  .desk-pop-backdrop { position: fixed; inset: 0; z-index: 120; background: rgba(8, 10, 20, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 40px; }
+  .desk-pop { width: min(620px, 92vw); max-height: 84vh; overflow-y: auto; border-radius: 24px; background: var(--background-card); color: var(--foreground-on-card); border: 1px solid var(--border-card); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); padding: 26px 26px 14px; }
+  .desk-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 0 16px 6px; }
+  .desk-pop-eyebrow { font-family: var(--font-ui, "DM Sans", sans-serif); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--foreground-on-card-muted); }
+  .desk-pop-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 34px; line-height: 1.1; margin-top: 4px; }
+  .desk-pop-close { width: 40px; height: 40px; flex-shrink: 0; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: var(--background-card-hover); color: var(--foreground-on-card); }
+  .desk-pop-body { font-size: 15px; }
+  .desk-pop-body .text-\[13px\] { font-size: 15.5px; }
+  .desk-pop-body .text-\[12px\] { font-size: 14px; }
+  .desk-pop-body .text-\[11px\] { font-size: 13px; }
+  .desk-pop-body .text-\[9px\] { font-size: 11.5px; }
+  .desk-pop-body > .rounded-2xl { background: transparent !important; border: 0 !important; margin-bottom: 0; padding: 4px 16px; }
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    DESKTOP READING FLOOR (Dec 2026 accessibility pass)
    The "fill-in" desktop pages (Your chart, Numerology, Human Design,
@@ -1616,3 +1763,148 @@ input, select, textarea {
 .mp-web .text-\[12px\], .mp-web .text-\[12\.5px\] { font-size: 13.5px; }
 .mp-web .text-\[13px\], .mp-web .text-\[13\.5px\] { font-size: 14.5px; }
 .mp-web .text-sm { font-size: 15px; }
+
+/* ─── Ritual recipe card (components/rituals/RitualRecipe.tsx) ───
+   Taylor's pick, Dec 2026: "Layout 2", colours A (night and brass) in dark
+   mode and B (parchment and navy) in light mode. Every part is its own
+   panel, the jump row stays pinned, and nothing at the top is see-through. */
+.rr {
+  --rr-line: #c9a961;
+  --rr-bar: #221C16;
+  --rr-tab-bg: #EDE6D6; --rr-tab-ink: #14110E; --rr-tab-sub: #5a4a2a;
+  --rr-hero: #4A3B2A; --rr-hero-ink: #EDE6D6;
+  --rr-gather: #EDE6D6; --rr-g-ink: #1a1815; --rr-g-acc: #7c6325;
+  --rr-steps: #1E2740; --rr-s-ink: #EDE6D6; --rr-s-acc: #c9a961;
+  --rr-fin: #4a1a18; --rr-f-ink: #EDE6D6; --rr-f-acc: #c9a961;
+  container-type: inline-size;
+  font-family: var(--font-ui, 'DM Sans', system-ui, sans-serif);
+}
+[data-theme="light"] .rr {
+  --rr-bar: #1E2740;
+  --rr-tab-bg: #faf0e0; --rr-tab-ink: #1a1815;
+  --rr-hero: #1A2548;
+  --rr-gather: #faf0e0;
+  --rr-fin: #EDE6D6; --rr-f-ink: #1a1815; --rr-f-acc: #7c6325;
+}
+/* Light cards are white, so the light panels get a brass edge to stay apart. */
+[data-theme="light"] .rr-gather,
+[data-theme="light"] .rr-finish { border: 1px solid color-mix(in srgb, #7c6325 35%, transparent); }
+.rr * { box-sizing: border-box; }
+.rr button { font-family: inherit; }
+.rr-tabs {
+  position: sticky; top: 0; z-index: 5;
+  display: grid; gap: 6px; padding: 8px;
+  background: var(--rr-bar);
+  border-bottom: 2px solid var(--rr-line);
+  border-radius: 14px 14px 0 0;
+}
+.rr-tab {
+  height: 44px; border-radius: 11px; cursor: pointer;
+  border: 1px solid var(--rr-line);
+  background: var(--rr-tab-bg); color: var(--rr-tab-ink);
+  font-size: 13px; font-weight: 500; line-height: 1.15;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.rr-tab small { display: block; font-size: 10.5px; font-weight: 400; margin-top: 2px; color: var(--rr-tab-sub); }
+.rr-body { display: grid; gap: 12px; padding-top: 12px; }
+.rr-pnl { border-radius: 16px; padding: 16px; display: flex; flex-direction: column; scroll-margin-top: 72px; }
+.rr-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 20px; margin-bottom: 10px; }
+.rr-hd-hero { height: 36px; margin-bottom: 4px; }
+.rr-cap { font-family: var(--font-editorial); font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; line-height: 1; }
+.rr-meta { font-size: 11.5px; opacity: .8; white-space: nowrap; }
+.rr-struck { text-decoration: line-through; opacity: .55; }
+
+.rr-hero { background: var(--rr-hero); color: var(--rr-hero-ink); border: 1px solid color-mix(in srgb, var(--rr-line) 40%, transparent); }
+.rr-hero .rr-cap, .rr-about { color: var(--rr-line); }
+.rr-art { width: 120px; height: 110px; margin: 0 auto; order: 2; }
+.rr-hero-text { display: contents; }
+.rr-hd-hero { order: 1; }
+.rr-title { order: 3; font-family: var(--font-serif); font-weight: 400; font-size: 32px; line-height: 1.05; text-align: center; margin: 6px 0 14px; }
+.rr-facts { order: 4; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid color-mix(in srgb, var(--rr-line) 35%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--rr-line) 35%, transparent); }
+.rr-facts > div { padding: 8px 4px; text-align: center; min-width: 0; }
+.rr-facts > div + div { border-left: 1px solid color-mix(in srgb, var(--rr-line) 35%, transparent); }
+.rr-facts b { display: block; font-family: var(--font-editorial); font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; font-weight: 400; margin-bottom: 4px; color: var(--rr-line); }
+.rr-facts span { font-size: 13px; }
+.rr-heart {
+  width: 36px; height: 36px; border-radius: 50%; padding: 0; flex: none; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--rr-line) 60%, transparent); background: transparent; color: var(--rr-line);
+  display: flex; align-items: center; justify-content: center;
+}
+.rr-about { order: 5; background: none; border: 0; cursor: pointer; font-size: 13px; padding: 10px 0 0; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; }
+.rr-story { order: 6; font-family: var(--font-serif); font-style: italic; font-size: 15px; line-height: 1.45; margin: 6px 0 0; }
+
+.rr-gather { background: var(--rr-gather); color: var(--rr-g-ink); }
+.rr-gather .rr-cap { color: var(--rr-g-acc); }
+.rr-tool { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-top: 1px dashed color-mix(in srgb, var(--rr-g-acc) 45%, transparent); padding: 11px 0; cursor: pointer; font-size: 14px; line-height: 1.4; color: var(--rr-g-ink); min-height: 44px; }
+.rr-box { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--rr-g-acc); flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--rr-gather); }
+.rr-box[data-on] { background: var(--rr-g-acc); }
+.rr-btn { border: 0; border-radius: 12px; height: 44px; padding: 0 16px; font-size: 14px; font-weight: 500; cursor: pointer; width: 100%; }
+.rr-btn-ink { background: var(--rr-g-ink); color: var(--rr-gather); margin-top: 8px; }
+.rr-btn-fin { background: var(--rr-f-acc); color: var(--rr-fin); margin-top: auto; }
+.rr-btn-ghost { background: transparent; color: var(--rr-f-ink); border: 1px solid color-mix(in srgb, var(--rr-f-ink) 40%, transparent); font-weight: 400; margin-top: auto; }
+
+.rr-row { display: grid; gap: 12px; }
+.rr-method { background: var(--rr-steps); color: var(--rr-s-ink); }
+.rr-method .rr-cap { color: var(--rr-s-acc); }
+.rr-steps { list-style: none; margin: 0; padding: 0; }
+.rr-step { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid color-mix(in srgb, var(--rr-s-ink) 14%, transparent); padding: 12px 0; cursor: pointer; font-size: 14px; line-height: 1.45; color: var(--rr-s-ink); }
+.rr-num { flex: none; width: 28px; height: 28px; margin-top: -4px; border-radius: 50%; border: 1px solid var(--rr-s-acc); color: var(--rr-s-acc); display: flex; align-items: center; justify-content: center; font-family: var(--font-serif); font-size: 15px; }
+.rr-num[data-on] { background: var(--rr-s-acc); color: var(--rr-steps); }
+.rr-timing { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--rr-s-ink) 14%, transparent); font-size: 12.5px; line-height: 1.5; }
+
+.rr-finish { background: var(--rr-fin); color: var(--rr-f-ink); }
+.rr-finish .rr-cap { color: var(--rr-f-acc); }
+.rr-carry { text-align: center; }
+.rr-script { font-family: var(--font-script); font-size: 26px; line-height: 1; color: var(--rr-f-acc); margin: 0; }
+.rr-aff { font-family: var(--font-serif); font-size: 19px; line-height: 1.35; margin: 8px 0 0; }
+.rr-after { font-size: 13px; line-height: 1.5; margin: 14px 0; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--rr-f-acc) 35%, transparent); }
+
+@container (min-width: 600px) {
+  .rr-hero { display: grid; grid-template-columns: 120px 1fr; gap: 20px; align-items: start; padding: 18px 20px; }
+  .rr-art { order: 0; height: 120px; border-radius: 50%; background: rgba(20, 17, 14, .35); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rr-line) 30%, transparent); }
+  .rr-hero-text { display: block; min-width: 0; }
+  .rr-title { font-size: 36px; text-align: left; margin: 0 0 12px; line-height: 1; }
+  .rr-about { justify-content: flex-start; width: auto; }
+  .rr-tools { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .rr-ready { width: auto; align-self: flex-end; padding: 0 22px; }
+  .rr-row { grid-template-columns: 1.7fr 1fr; align-items: stretch; }
+}
+
+/* ═══ PERSON PAGE (Connections) — night-sky navy instead of the felt ═══
+   Only in the dark theme: the light theme keeps its own surfaces. The
+   variables are re-pointed so every card and panel inside the page turns
+   navy with it. */
+html:not([data-theme="light"]) .person-night {
+  --background: #0b0e1a;
+  --background-elevated: #141a2e;
+  --card: #141a2e;
+  --background-card: rgba(22, 28, 50, 0.92);
+  --background-card-hover: rgba(30, 37, 64, 0.95);
+  background:
+    linear-gradient(180deg, rgba(9, 11, 22, 0.55), rgba(9, 11, 22, 0.92) 420px),
+    url('/night-sky.webp') center top / 100% auto no-repeat,
+    #0b0e1a;
+}
+@media (min-width: 1024px) {
+  html:not([data-theme="light"]) .person-night { border: 1px solid rgba(226, 199, 133, 0.22); }
+}
+
+/* "On the horizon" cards: a soft wash of each kind's color with a matching edge. */
+.hz-card { border: 1px solid var(--border-card); border-left-width: 5px; }
+.hz-full { background: rgba(185, 87, 122, 0.2); border-left-color: #b9577a; }
+.hz-new { background: rgba(110, 125, 180, 0.2); border-left-color: #8a96c8; }
+.hz-eclipse { background: rgba(140, 90, 150, 0.22); border-left-color: #a77ab0; }
+.hz-sun { background: rgba(233, 185, 78, 0.16); border-left-color: #e9b94e; }
+[data-theme="light"] .hz-full { background: #f4dde6; border-left-color: #b9577a; }
+[data-theme="light"] .hz-new { background: #dde1ee; border-left-color: #1E2740; }
+[data-theme="light"] .hz-eclipse { background: #e8dce8; border-left-color: #6b3a6a; }
+[data-theme="light"] .hz-sun { background: #f7e7bd; border-left-color: #d4a23a; }
+
+/* "In the sky" day panel on laptop Today: navy card, rose Get ready, deep plum rituals.
+   The text colors are set here so the ritual steps inside stay readable in both themes. */
+.day-panel-card {
+  background: #1E2740;
+  --foreground-on-card: #f4f5fa;
+  --foreground-on-card-muted: #c4cae0;
+  --border-card: rgba(244, 245, 250, 0.28);
+}

@@ -8,13 +8,17 @@
 import { STITCHED_ANIMAL_ORACLE, type OracleDeckInfo, type OracleCard } from "./stitchedAnimalOracle";
 import { BIRD_ORACLE, type BirdOracleCard } from "./birdOracle";
 import { ORDINARY_DOGS_ORACLE } from "./ordinaryDogsOracle";
+import { CITY_ORACLE } from "./cityOracle";
+import { AESTHETICS_ORACLE } from "./aestheticsOracle";
 
 export type { OracleDeckInfo, OracleCard, BirdOracleCard };
 
 /** All available oracle decks in display order */
 export const ORACLE_DECKS: OracleDeckInfo[] = [
   STITCHED_ANIMAL_ORACLE,
-  // Bird oracle has extra fields (reversed, suit) but base shape is compatible
+  // Bird oracle has extra fields (suit, keywords). Its reversed meanings are
+  // carried through: the deck promises "both upright and reversed meanings",
+  // and dropping `reversed` here meant oracle draws could never reverse.
   {
     id: BIRD_ORACLE.id,
     name: BIRD_ORACLE.name,
@@ -22,18 +26,24 @@ export const ORACLE_DECKS: OracleDeckInfo[] = [
     cardCount: BIRD_ORACLE.cardCount,
     coverImage: BIRD_ORACLE.coverImage,
     backImage: BIRD_ORACLE.backImage,
+    hasReversals: true,
     cards: BIRD_ORACLE.cards.map(c => ({
       id: c.id,
       number: c.number,
       animal: c.animal,
       keyword: c.keyword,
+      onCard: c.onCard,
       meaning: c.meaning,
+      reversed: c.reversed,
+      question: c.question,
+      suit: c.suit,
       image: c.image,
       media: c.media,
     })),
   },
-  // Fifty Ordinary Dogs: the shadow reading follows the upright one, since
-  // the deck's base card shape has a single meaning field.
+  // Fifty Ordinary Dogs: the shadow and suit get their own fields, so the card
+  // screen can show the shadow as its own section rather than tacked onto the
+  // meaning.
   {
     id: ORDINARY_DOGS_ORACLE.id,
     name: ORDINARY_DOGS_ORACLE.name,
@@ -46,10 +56,17 @@ export const ORACLE_DECKS: OracleDeckInfo[] = [
       number: c.number,
       animal: c.animal,
       keyword: c.keyword,
-      meaning: `${c.meaning} Shadow: ${c.shadow}`,
+      onCard: c.onCard,
+      meaning: c.meaning,
+      shadow: c.shadow,
+      question: c.question,
+      suit: c.suit,
       image: c.image,
+      media: c.media,
     })),
   },
+  CITY_ORACLE,
+  AESTHETICS_ORACLE,
 ];
 
 /** Get a deck by ID */
@@ -63,6 +80,13 @@ export function getDailyOracleCard(deckId: string, seed: number): OracleCard | n
   if (!deck) return null;
   const idx = ((seed * 7 + 13) % deck.cards.length + deck.cards.length) % deck.cards.length;
   return deck.cards[idx];
+}
+
+/** Whether a deck (tarot or oracle, by id) can be read reversed. */
+export function deckHasReversals(deckId: string): boolean {
+  const oracle = getOracleDeck(deckId);
+  if (!oracle) return true; // classic tarot
+  return !!oracle.hasReversals && oracle.cards.every((c) => !!c.reversed);
 }
 
 /** Default deck ID */

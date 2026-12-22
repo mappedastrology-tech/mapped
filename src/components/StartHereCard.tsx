@@ -2,18 +2,27 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { supabase } from "@/lib/supabase";
+import { fetchSetting, saveSetting } from "@/lib/syncedSettings";
 
 const DISMISS_KEY = "mapped:start-here-dismissed";
+/** The same flag on the account, so it is shown once per person, not once per browser. */
+const ACCOUNT_KEY = "start-here-dismissed";
 
 /**
  * One-time orientation card for brand-new users. The app is broad — this answers
  * "where do I start?" with four concrete first taps. It shows only to someone
  * with no prior activity, and never returns once dismissed.
+ *
+ * It also stands in for onboarding's old last screen ("Here is where
+ * everything lives"), which Taylor moved out of signup: the one line under the
+ * heading says where the tabs and the menu are, and onboarding now finishes
+ * on Home so this is the first thing a new person sees.
  */
 const STEPS = [
   { href: "/you", glyph: "☉", title: "Meet your chart", desc: "Your Sun, Moon, Rising and the whole wheel" },
   { href: "/dolly", glyph: "✦", title: "Ask Dolly anything", desc: "Your AI guide — love, career, or your patterns" },
-  { href: "/maps", glyph: "✧", title: "Map your people", desc: "See the people in your orbit as a constellation" },
+  { href: "/maps", glyph: "✧", title: "Add your people", desc: "Connections shows how your chart meets theirs" },
   { href: "/library/reference", glyph: "✷", title: "Look something up", desc: "Signs, crystals, herbs, tarot — the whole Library" },
 ] as const;
 
@@ -21,19 +30,40 @@ export default function StartHereCard() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem(DISMISS_KEY) === "1") return;
-      // Hide for anyone who has already used the app (any daily pull recorded).
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (k.startsWith("mapped:tarot-revealed-") || k.startsWith("mapped:oracle-revealed-"))) {
-          return;
+    // It used to remember only in this browser's storage, which signing out
+    // clears and which a second device never had, so it came back on every
+    // laptop sign-in (Dec 17). The account now remembers it too, and it is
+    // marked seen the first time it shows: once per person, ever.
+    let cancelled = false;
+    const markSeen = (userId?: string) => {
+      try { localStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ }
+      if (userId) void saveSetting(userId, ACCOUNT_KEY, "1");
+    };
+    (async () => {
+      try {
+        if (localStorage.getItem(DISMISS_KEY) === "1") return;
+        // Hide for anyone who has already used the app (any daily pull recorded).
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith("mapped:tarot-revealed-") || k.startsWith("mapped:oracle-revealed-"))) {
+            markSeen();
+            return;
+          }
         }
+      } catch {
+        return; /* localStorage unavailable — just don't show */
       }
+      const { data: { session } } = await supabase.auth.getSession();
+      const userId = session?.user?.id;
+      if (userId && (await fetchSetting(userId, ACCOUNT_KEY)) === "1") {
+        markSeen();
+        return;
+      }
+      if (cancelled) return;
       setShow(true);
-    } catch {
-      /* localStorage unavailable — just don't show */
-    }
+      markSeen(userId);
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   function dismiss() {
@@ -55,6 +85,10 @@ export default function StartHereCard() {
           </p>
           <p className="text-[18px] mt-1" style={{ fontFamily: "var(--font-heading)", color: "#f0e6d2" }}>
             Start with these
+          </p>
+          <p className="text-[11.5px] leading-relaxed mt-1.5" style={{ color: "rgba(240,230,210,0.72)" }}>
+            Your chart, Tarot, Connections and Dolly are in the tabs. Rituals, courses and the
+            Library are in the menu.
           </p>
         </div>
         <button

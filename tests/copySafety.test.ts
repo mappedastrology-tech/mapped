@@ -25,11 +25,14 @@ const FILES = [
   "src/lib/solar-return-interpretations.ts",
   "src/lib/astro/fatedMarks.ts",
   "src/lib/notifications/copy.ts",
+  "src/lib/birthdayReading.ts",
   "src/lib/transitIntensity.ts",
   "src/lib/chartRuler.ts",
   "src/lib/rulers.ts",
   "src/lib/sabianSymbols.ts",
   "src/lib/astro/extraPointText.ts",
+  "src/lib/emptyHouses.ts",
+  "src/lib/widgets/widgetData.ts",
   "supabase/seed_life_markers.sql",
 ];
 

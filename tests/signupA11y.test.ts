@@ -107,6 +107,10 @@ test("the password rule exists whenever it is referenced", () => {
   // hint only rendered while the password was short — so on an empty field it
   // pointed at nothing, which is exactly when the rule is needed.
   const src = read("src/app/onboarding/page.tsx");
-  assert.match(src, /\{password\.length < 6 && \(/);
+  // Signing in to an existing account has no length rule to state, so the
+  // hint and the reference to it are both limited to new accounts. They must
+  // use the same condition, or the reference points at nothing again.
+  assert.match(src, /\{!hasAccount && password\.length < 6 && \(/);
+  assert.match(src, /aria-describedby=\{!hasAccount && password\.length < 6 \? "password-hint" : undefined\}/);
   assert.doesNotMatch(src, /password\.length > 0 && password\.length < 6/);
 });

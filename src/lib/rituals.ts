@@ -22,6 +22,7 @@ import {
   getDailyEnergy,
   getCurrentNakshatra,
 } from "./celestialCalendar";
+import { ritualsForEvent } from "./ritualCatalog";
 
 // ─── DATE-SEEDED ROTATION HELPERS ────────────────────────────────────────────
 // Same deterministic pattern used in almanacData.ts — keeps daily picks stable
@@ -675,10 +676,29 @@ export function getDailyRituals(date: Date, chart?: ChartInfo, modalities?: Moda
     featured = moonRitual; // full/new moon always takes priority
   } else if (energy.currentEvents.length > 0) {
     // Build a ritual from a current event — rotate if several overlap
-    const event = energy.currentEvents[
-      Math.floor(seededRandom(rotationSeed) * energy.currentEvents.length)
+    // An event with full rituals written for it (Saturnalia, the rough
+    // nights, the solstice) gets one of those, rotating day to day, instead
+    // of the one-line hint.
+    const withRituals = energy.currentEvents.filter((e) => ritualsForEvent(e.ritualEvent).length > 0);
+    const pickFrom = withRituals.length > 0 ? withRituals : energy.currentEvents;
+    const event = pickFrom[
+      Math.floor(seededRandom(rotationSeed) * pickFrom.length)
     ];
-    featured = {
+    const written = ritualsForEvent(event.ritualEvent);
+    const tradition = `${event.tradition.charAt(0).toUpperCase() + event.tradition.slice(1)} tradition`;
+    if (written.length > 0) {
+      const r = written[Math.floor(seededRandom(rotationSeed + 7) * written.length)];
+      featured = {
+        id: r.id,
+        title: r.title,
+        duration: r.duration,
+        description: r.description,
+        steps: r.steps,
+        mood: r.mood,
+        element: r.element,
+        source: `${event.name} · ${tradition}`,
+      };
+    } else featured = {
       id: `event-${event.id}`,
       title: event.name,
       duration: "15 min",
@@ -686,7 +706,7 @@ export function getDailyRituals(date: Date, chart?: ChartInfo, modalities?: Moda
       steps: [event.ritualHint, "Take a moment to honor this day's significance across cultures.", "Journal: how does this energy resonate with where you are in life right now?"],
       mood: "reflective",
       element: event.element || energy.zodiacSeason.element,
-      source: `${event.tradition.charAt(0).toUpperCase() + event.tradition.slice(1)} tradition`,
+      source: tradition,
     };
   } else {
     // Rotate through today's eligible pool (moon phase + weekday + season

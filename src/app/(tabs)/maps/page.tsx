@@ -39,8 +39,10 @@ import ExportButton from "@/components/ExportButton";
 import { WORLD_COUNTRY_PATHS } from "@/lib/worldPaths";
 import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
 import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
-import NightSky from "./NightSky";
+import ConnectionsLanding from "./ConnectionsLanding";
+import PersonOverview from "./PersonOverview";
 import { chartCalcParams, chartSystemFromChart, chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
+import { degreeInSign } from "@/lib/astro/degrees";
 
 /* ═══════════════════════════════════════════
    Error Boundary — catches rendering crashes
@@ -2364,7 +2366,7 @@ export default function MapsTab() {
 
   // Navigation
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [personTab, setPersonTab] = useState<"synastry" | "chart" | "transits" | "solar" | "composite">("synastry");
+  const [personTab, setPersonTab] = useState<"overview" | "synastry" | "chart" | "transits" | "solar" | "composite">("overview");
   const [openPlacement, setOpenPlacement] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [addCategory, setAddCategory] = useState<string | null>(null);
@@ -2516,6 +2518,19 @@ export default function MapsTab() {
   // Self view (transit overlap)
   const [showSelfView, setShowSelfView] = useState(false);
   const [selfTab, setSelfTab] = useState<"transits" | "synastry" | "solar">("transits");
+  // Opening a person (or your own chart) swaps the whole page, but the window
+  // kept the landing's scroll, so on a laptop the card opened below the fold.
+  // The tab layout scrolls an inner box, not the window, so reset whichever
+  // box above the page is scrolled.
+  useEffect(() => {
+    if (!selectedId && !showSelfView) return;
+    window.scrollTo({ top: 0 });
+    let el: HTMLElement | null = document.querySelector("main");
+    while (el) {
+      if (el.scrollTop > 0) el.scrollTop = 0;
+      el = el.parentElement;
+    }
+  }, [selectedId, showSelfView]);
 
   // Maps is an immersive night-sky experience — force dark while this tab is
   // mounted (no light mode here), and put back whatever was there on leave.
@@ -2944,7 +2959,7 @@ export default function MapsTab() {
     if (!userId) saveLocalConnections(updated);
     setSelectedId(null);
     setOpenAspect(null);
-    setPersonTab("synastry");
+    setPersonTab("overview");
     setOpenPlacement(null);
     setShowDetailedAspects(false);
   }, [userId, connections]);
@@ -3096,7 +3111,7 @@ export default function MapsTab() {
       // the detail view re-mounts cleanly when the user taps again.
       if (birthChanged) {
         setSelectedId(null);
-        setPersonTab("synastry");
+        setPersonTab("overview");
         setShowDetailedAspects(false);
       }
     } catch (err) {
@@ -4366,7 +4381,7 @@ export default function MapsTab() {
                         {(selfSolarReturn.houses || []).map((house: any) => (
                           <div key={house.number} className="text-center py-2 rounded-lg border border-foreground/15 bg-card/30">
                             <p className="text-muted text-[9px] uppercase tracking-widest">House {house.number}</p>
-                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position?.toFixed(0)}&deg;</p>
+                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
                           </div>
                         ))}
                       </div>
@@ -4579,7 +4594,7 @@ export default function MapsTab() {
           <p className="text-muted text-xs mb-4 max-w-sm break-words">{errMsg}</p>
           <pre className="text-muted text-[8px] leading-tight mb-4 max-w-sm overflow-auto max-h-48 text-left whitespace-pre-wrap break-all bg-foreground/5 p-2 rounded">{errStack}</pre>
           <button
-            onClick={() => { setSelectedId(null); setPersonTab("synastry"); }}
+            onClick={() => { setSelectedId(null); setPersonTab("overview"); }}
             className="px-5 py-2 rounded-full bg-terracotta text-cream text-sm font-medium"
           >
             Back to your map
@@ -4592,10 +4607,10 @@ export default function MapsTab() {
     const firstName = String(selected.name || "").split(" ")[0] || "them";
 
     return (
-      <DetailErrorBoundary onReset={() => { setSelectedId(null); setPersonTab("synastry"); }}>
-      <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
+      <DetailErrorBoundary onReset={() => { setSelectedId(null); setPersonTab("overview"); }}>
+      <main className="person-night flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto lg:my-4 lg:rounded-3xl">
         <button
-          onClick={() => { setSelectedId(null); setOpenAspect(null); setPersonTab("synastry"); setOpenPlacement(null); setShowDetailedAspects(false); }}
+          onClick={() => { setSelectedId(null); setOpenAspect(null); setPersonTab("overview"); setOpenPlacement(null); setShowDetailedAspects(false); }}
           className="flex items-center gap-2 text-muted text-sm mb-4 active:text-secondary"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -4649,13 +4664,23 @@ export default function MapsTab() {
           </div>
         </div>
 
-        {/* ═══ Tab Bar (5 tabs) ═══ */}
-        <div className="flex rounded-xl bg-card/45 border border-foreground/15 p-1 mb-6">
+        {/* ═══ Tab Bar (6 tabs) ═══ */}
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-card/60 border border-brass/20 p-1 mb-6">
+            <button
+              onClick={() => { setPersonTab("overview"); setOpenAspect(null); setOpenPlacement(null); setShowDetailedAspects(false); }}
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
+                personTab === "overview"
+                  ? "bg-brass/15 text-brass border border-brass/30"
+                  : "text-muted border border-transparent"
+              }`}
+            >
+              Overview
+            </button>
             <button
               onClick={() => { setPersonTab("synastry"); setOpenPlacement(null); setShowDetailedAspects(false); }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "synastry"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
@@ -4663,9 +4688,9 @@ export default function MapsTab() {
             </button>
             <button
               onClick={() => { setPersonTab("chart"); setOpenAspect(null); setShowDetailedAspects(false); }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "chart"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
@@ -4680,13 +4705,13 @@ export default function MapsTab() {
                   fetchComposite(selected);
                 }
               }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "composite"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
-              Comp.
+              Composite
             </button>
             <button
               onClick={() => {
@@ -4697,9 +4722,9 @@ export default function MapsTab() {
                   fetchTransits(selected);
                 }
               }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "transits"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
@@ -4714,15 +4739,30 @@ export default function MapsTab() {
                   fetchSolarReturn(selected);
                 }
               }}
-              className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
                 personTab === "solar"
-                  ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
+                  ? "bg-brass/15 text-brass border border-brass/30"
                   : "text-muted border border-transparent"
               }`}
             >
               Solar
             </button>
         </div>
+
+        {/* ═══ OVERVIEW TAB — astrology, numerology and Human Design at a glance ═══ */}
+        {personTab === "overview" && (
+          <PersonOverview
+            name={selected.name}
+            birthDate={selected.birth_date}
+            birthTime={selected.birth_time}
+            unknownTime={selected.unknown_time}
+            latitude={selected.latitude}
+            longitude={selected.longitude}
+            timezone={selected.timezone}
+            bigThree={bt}
+            onEdit={() => openEditForm(selected)}
+          />
+        )}
 
         {/* ═══ SYNASTRY / COMPATIBILITY TAB ═══ */}
         {personTab === "synastry" && (
@@ -5241,7 +5281,7 @@ export default function MapsTab() {
             {personPlanets.length > 0 && (
                   <div className="mb-6 relative">
                     <div className="absolute inset-0 bg-terracotta/5 rounded-full blur-2xl" />
-                    <ChartWheel planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} />
+                    <ChartWheel planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} midheaven={selected.unknown_time ? null : (selected.midheaven as { absPosition?: number } | null)?.absPosition} />
                   </div>
                 )}
 
@@ -5345,7 +5385,7 @@ export default function MapsTab() {
                         <span className={`text-sm font-medium ${risingColor}`}>
                           {risingSign}
                           <span className="text-muted text-xs ml-2">
-                            {ascPt ? `${ascPt.position.toFixed(0)}°` : ""} · 1st House
+                            {ascPt ? `${degreeInSign(ascPt.position)}°` : ""} · 1st House
                           </span>
                         </span>
                       </div>
@@ -5918,7 +5958,7 @@ export default function MapsTab() {
                         {(compositeData.houses || []).map((house: any) => (
                           <div key={house.number} className="text-center py-2 rounded-lg border border-foreground/15 bg-card/30">
                             <p className="text-muted text-[9px] uppercase tracking-widest">House {house.number}</p>
-                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position?.toFixed(0)}&deg;</p>
+                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
                           </div>
                         ))}
                       </div>
@@ -6113,7 +6153,7 @@ export default function MapsTab() {
                         {(solarReturnData.houses || []).map((house: any) => (
                           <div key={house.number} className="text-center py-2 rounded-lg border border-foreground/15 bg-card/30">
                             <p className="text-muted text-[9px] uppercase tracking-widest">House {house.number}</p>
-                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position?.toFixed(0)}&deg;</p>
+                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
                           </div>
                         ))}
                       </div>
@@ -7512,42 +7552,53 @@ export default function MapsTab() {
   }
 
   // ─── Main map view ───
-  return (
-    <main className="w-full overflow-hidden" style={{ marginBottom: -16 }}>
-      {/* ═══ NIGHT SKY — Your Constellation ═══ */}
-      <NightSky
-        people={connections.map((c) => ({
-          id: c.id,
-          name: c.name,
-          sun: c.big_three?.sun ?? null,
-          group: c.category === "friend"
-            ? "friend"
-            : (c.category === "partner" || CIRCLE_RELATIONSHIPS.includes(c.relationship))
-              ? "circle"
-              : "origin",
-        }))}
-        userSun={userChart ? SIGN_FULL[userChart.bigThree.sun] : null}
-        hasChart={!!userChart}
-        onSelectPerson={(id) => { setSelectedId(id); setShowSelfView(false); }}
-        onSelectSelf={() => { setShowSelfView(true); setSelectedId(null); setSelfTab("transits"); if (!selfTransitData) fetchSelfTransits(); }}
-        onSelectGroup={(g) => { if (g === "origin") setShowFamilyPanel(true); }}
-        onAdd={(category) => openAddForm(category)}
-        onOpenPlaces={() => {
-          if (!shouldRenderTimeFeature("astrocartography")) { setShowBirthTimePlaceholder(true); return; }
-          if (gate("astrocartography")) return;
-          if (userChart && !userChart.birthDate) {
-            try {
-              const raw = sessionStorage.getItem("chartResult");
-              if (raw) {
-                const parsed = JSON.parse(raw);
-                if (parsed.birthDate) {
-                  setUserChart((prev) => prev ? { ...prev, birthDate: parsed.birthDate, birthTime: parsed.birthTime, latitude: parsed.latitude, longitude: parsed.longitude, timezone: parsed.timezone } : prev);
-                }
-              }
-            } catch { /* ignore */ }
+  const skyPeople = connections.map((c) => ({
+    id: c.id,
+    name: c.name,
+    sun: c.big_three?.sun ?? null,
+    group: c.category === "friend"
+      ? "friend"
+      : (c.category === "partner" || CIRCLE_RELATIONSHIPS.includes(c.relationship))
+        ? "circle"
+        : "origin",
+    // Who they are to you, under every name: the only way to tell apart two
+    // people with the same name, such as a father and a son.
+    relation: RELATIONSHIP_OPTIONS.find((r) => r.value === c.relationship)?.label
+      ?? (c.relationship ? c.relationship.charAt(0).toUpperCase() + c.relationship.slice(1) : "Friend"),
+  }));
+  const openPerson = (id: string) => { setSelectedId(id); setPersonTab("overview"); setShowSelfView(false); };
+  const openSelf = () => { setShowSelfView(true); setSelectedId(null); setSelfTab("transits"); if (!selfTransitData) fetchSelfTransits(); };
+  const openGroup = (g: string) => { if (g === "origin") setShowFamilyPanel(true); };
+  const addPerson = (category: string) => openAddForm(category);
+  const openPlaces = () => {
+    if (!shouldRenderTimeFeature("astrocartography")) { setShowBirthTimePlaceholder(true); return; }
+    if (gate("astrocartography")) return;
+    if (userChart && !userChart.birthDate) {
+      try {
+        const raw = sessionStorage.getItem("chartResult");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.birthDate) {
+            setUserChart((prev) => prev ? { ...prev, birthDate: parsed.birthDate, birthTime: parsed.birthTime, latitude: parsed.latitude, longitude: parsed.longitude, timezone: parsed.timezone } : prev);
           }
-          setShowAstroMap(true);
-        }}
+        }
+      } catch { /* ignore */ }
+    }
+    setShowAstroMap(true);
+  };
+  const userSunName = userChart ? SIGN_FULL[userChart.bigThree.sun] ?? null : null;
+
+  return (
+    <main className="w-full">
+      {/* ═══ CONNECTIONS — a family tree, then a card per group ═══ */}
+      <ConnectionsLanding
+        people={skyPeople}
+        userSun={userSunName}
+        onSelectPerson={openPerson}
+        onSelectSelf={openSelf}
+        onSelectGroup={openGroup}
+        onAdd={addPerson}
+        onOpenPlaces={openPlaces}
       />
 
       {/* ═══ ORIGIN FAMILY PANEL — members + generate/view/regenerate ═══ */}

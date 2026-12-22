@@ -3,6 +3,14 @@
 /**
  * Send anyone who lands on a stale host to the real one, carrying the URL.
  *
+ * Dec 2026: the real one is now mappedastrology.com. The Netlify address
+ * (mapped-astrology.netlify.app) still serves the same site, but Google's own
+ * sign-in button (GoogleSignInButton) only runs on mappedastrology.com, so
+ * anyone on the old address got the old Google screen naming the Supabase
+ * address. Old bookmarks and home-screen icons all point there, so it is
+ * treated as stale too. Only pages move: the phone apps still call the API on
+ * the Netlify address (NEXT_PUBLIC_API_BASE), and API calls never run this.
+ *
  * The repo was connected to Vercel as well as Netlify (see PLATFORMS.md), so
  * for months every push built a second, identical-looking copy of Mapped at a
  * vercel.app address. Netlify is the one true deployment: it is what
@@ -27,7 +35,8 @@
  * depend on anyone remembering the braces.
  *
  * Deliberately narrow:
- *   - Only `*.vercel.app`. Netlify deploy previews, localhost and the
+ *   - Only `*.vercel.app` and the exact Netlify address. Netlify deploy
+ *     previews (deploy-preview-N--…), localhost and the
  *     Capacitor shells (which serve from capacitor://localhost or
  *     http://localhost) are all left alone — redirecting the app to a website
  *     would be a far worse bug than the one being fixed.
@@ -37,11 +46,15 @@
 
 import { useEffect } from "react";
 
-/** The one deployment. See PLATFORMS.md — "One host, on purpose". */
-export const CANONICAL_ORIGIN = "https://mapped-astrology.netlify.app";
+/** Where visitors belong: the site's own domain. */
+export const CANONICAL_ORIGIN = "https://mappedastrology.com";
+
+/** The Netlify address. Still the API host for the phone apps; pages move off it. */
+export const NETLIFY_HOST = "mapped-astrology.netlify.app";
 
 /** Hosts known to serve a stale copy of this app. */
 export function isStaleHost(hostname: string): boolean {
+  if (hostname === NETLIFY_HOST) return true;
   return hostname === "vercel.app" || hostname.endsWith(".vercel.app");
 }
 

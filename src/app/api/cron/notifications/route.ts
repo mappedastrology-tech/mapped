@@ -20,10 +20,11 @@ import { createClient } from "@supabase/supabase-js";
 import { getTodaysMoonEvent } from "@/lib/celestialCalendar";
 import { computeStreak } from "@/lib/learn/stats";
 import {
-  DEFAULT_PREFERENCES,
+  effectivePreferences,
   getPriority,
   isPaused,
   isQuietHour,
+  isDailyDay,
   exceedsCaps,
   dailyReadingBlocked,
   type NotificationPreferences,
@@ -41,6 +42,8 @@ import {
   stationsOn, ingressesOn, eclipseOn, eclipseSeasonOpensOn, solarReturnOn,
 } from "@/lib/notifications/skyEvents";
 import { apparentLongitude, clockIn, hourIn, ymdIn } from "@/lib/astro/skyCalendar";
+import { dailyHoroscopePush } from "@/lib/notifications/dailyHoroscope";
+import { witchyHolidayOn } from "@/lib/notifications/witchyHolidays";
 
 import { sendPush } from "@/lib/push/send";
 /* ─── Types ─── */
@@ -84,11 +87,11 @@ export interface Candidate {
 export function localNow(
   now: Date,
   timezone: string | null,
-): { date: Date; hour: number; ymd: string; timeZone: string } {
+): { date: Date; hour: number; minute: number; weekday: number; dayIndex: number; ymd: string; timeZone: string } {
   const read = (tz: string) =>
     new Intl.DateTimeFormat("en-CA", {
       timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
-      hour: "2-digit", hour12: false,
+      hour: "2-digit", minute: "2-digit", hour12: false,
     }).formatToParts(now);
 
   let parts: Intl.DateTimeFormatPart[];
@@ -102,19 +105,24 @@ export function localNow(
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "0";
   const y = Number(get("year")), m = Number(get("month")), d = Number(get("day"));
   const hour = Number(get("hour")) % 24;
+  const minute = Number(get("minute")) || 0;
+  const dayIndex = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
   return {
     // Their calendar date, carried in the Date's local fields. It is a LABEL,
     // not an instant: on its own it says nothing about where their midnight
     // falls, so it always travels with `timeZone` into the sky helpers.
     date: new Date(y, m - 1, d, 12),
     hour,
+    minute,
+    weekday: new Date(Date.UTC(y, m - 1, d)).getUTCDay(),
+    dayIndex,
     ymd: `${get("year")}-${get("month")}-${get("day")}`,
     timeZone,
   };
 }
 
 function getPrefs(profile: ProfileRow | undefined): NotificationPreferences {
-  return { ...DEFAULT_PREFERENCES, ...(profile?.notification_preferences ?? {}) };
+  return effectivePreferences(profile?.notification_preferences);
 }
 
 /* ─── What is true for this person today ─── */
@@ -147,9 +155,15 @@ export function candidatesFor(
       const slots: Record<string, string> = { sign: moon.zodiacSign };
       if (moon.moonName) slots.name = moon.moonName.replace(/ Moon$/, "");
       const variant = moon.moonName ? "named" : "default";
-      push({ category: "full_moon", ...renderCopy(copyFor("full_moon", variant), slots) });
+      push({
+        category: "full_moon", ...renderCopy(copyFor("full_moon", variant), slots),
+        atHour: moon.at ? hourIn(moon.at, timeZone) : undefined,
+      });
     } else {
-      push({ category: "new_moon", ...renderCopy(copyFor("new_moon", "default"), { sign: moon.zodiacSign }) });
+      push({
+        category: "new_moon", ...renderCopy(copyFor("new_moon", "default"), { sign: moon.zodiacSign }),
+        atHour: moon.at ? hourIn(moon.at, timeZone) : undefined,
+      });
     }
   }
 
@@ -158,6 +172,7 @@ export function candidatesFor(
     push({
       category: "eclipses",
       ...renderCopy(copyFor("eclipses", eclipse.kind), { sign: moon?.zodiacSign ?? "the sky" }),
+      atHour: hourIn(eclipse.at, timeZone),
     });
   }
 
@@ -184,6 +199,7 @@ export function candidatesFor(
     push({
       category: "retrograde_stations",
       ...renderCopy(copyFor("retrograde_stations", variant), slots),
+      atHour: hourIn(st.at, timeZone),
     });
   }
 
@@ -196,6 +212,9 @@ export function candidatesFor(
       }),
     });
   }
+
+  const holiday = witchyHolidayOn(ymd, timeZone);
+  if (holiday) push({ category: "witchy_holidays", title: holiday.title, body: holiday.body });
 
   /* Job 02 — your chart did something */
 
@@ -236,12 +255,9 @@ export function candidatesFor(
     });
   }
 
-  /* Job 04 — nothing is happening */
-
-  // Only reached when nothing above was true, which is the whole point of it.
-  if (prefs.daily_content && out.length === 0) {
-    push({ category: "daily_content", ...renderCopy(copyFor("daily_content", "quiet")) });
-  }
+  // The daily horoscope is not an alert and is not chosen here: it has its
+  // own time and goes out every day it is on, whatever else is happening.
+  // See dueNotification.
 
   out.sort((a, b) => getPriority(a.category) - getPriority(b.category));
   return out;
@@ -292,6 +308,70 @@ function eclipseAxis(at: Date): string {
 function monthName(d: Date, timeZone?: string | null): string {
   const { y, m } = ymdIn(d, timeZone);
   return new Date(y, m, 15).toLocaleDateString("en-US", { month: "long" });
+}
+
+/* ─── What to send on this run ─── */
+
+/** Half-hour slots: 7:00 PM is 38, 7:30 PM is 39. The sender runs every half hour. */
+function slotOf(hour: number, minute: number): number {
+  return hour * 2 + (minute >= 30 ? 1 : 0);
+}
+
+/**
+ * A notification is due from its slot until three hours later, on the same
+ * local day. The window covers a run that starts late or fails, without
+ * sending anything hours after the fact.
+ */
+const CATCH_UP_SLOTS = 6;
+
+function inWindow(slot: number, target: number): boolean {
+  return slot >= target && slot < target + CATCH_UP_SLOTS;
+}
+
+export type LocalClock = ReturnType<typeof localNow>;
+
+/**
+ * The one notification to send this person on this run, or null.
+ *
+ *  - The daily horoscope goes at the time they picked, on the days they
+ *    picked. It ignores quiet hours (they chose the time) and alerts never
+ *    block it, so it comes every day it is on.
+ *  - An alert with a moment of its own (a full moon, an eclipse, a planet
+ *    turning) goes at that moment, or when quiet hours end if it fell inside
+ *    them. Other alerts go half an hour after the horoscope, so the two never
+ *    arrive at once.
+ *  - At most one alert a day, and no more a week or a month than the amount
+ *    they picked allows.
+ */
+export function dueNotification(
+  now: Date,
+  local: LocalClock,
+  prefs: NotificationPreferences,
+  candidates: Candidate[],
+  log: SentNotification[],
+  chart: ChartRow | undefined,
+): Candidate | null {
+  const slot = slotOf(local.hour, local.minute);
+  const readingSlot = slotOf(prefs.preferred_hour, prefs.preferred_minute);
+  const quiet = (h: number) => prefs.quiet_hours && isQuietHour(h, prefs.quiet_start, prefs.quiet_end);
+
+  const readingToday = !!prefs.daily_content && isDailyDay(prefs.daily_days, local.weekday);
+  if (readingToday && inWindow(slot, readingSlot) && !dailyReadingBlocked(log, now, local.timeZone)) {
+    return { category: "daily_content", ...dailyHoroscopePush(chart, now, local.weekday, local.dayIndex) };
+  }
+
+  if (quiet(local.hour)) return null;
+  if (exceedsCaps(log, now, prefs.alert_amount, local.timeZone)) return null;
+
+  const untimedSlot = readingToday ? readingSlot + 1 : readingSlot;
+  for (const c of candidates) {
+    let target: number;
+    if (c.atHour === undefined) target = untimedSlot;
+    else if (quiet(c.atHour)) target = slotOf(prefs.quiet_end, 0);
+    else target = slotOf(c.atHour, 0);
+    if (inWindow(slot, target)) return c;
+  }
+  return null;
 }
 
 /* ─── Handler ─── */
@@ -384,21 +464,9 @@ export async function GET(request: Request) {
 
     const { streak, atRisk } = computeStreak(activeByUser.get(userId) ?? new Set<string>(), now);
     const candidates = candidatesFor(local.date, prefs, chartMap.get(userId), { streak, atRisk }, local.timeZone);
-    if (candidates.length === 0) { skipped++; continue; }
 
-    // Is it their hour? An event with a moment of its own keeps it; everything
-    // else waits for the hour they chose.
-    const notif = candidates.find((c) => (c.atHour ?? prefs.preferred_hour) === local.hour);
+    const notif = dueNotification(now, local, prefs, candidates, log, chartMap.get(userId));
     if (!notif) { skipped++; continue; }
-
-    // Quiet hours, unless the event has its own moment — a solar return
-    // announced nine hours late is worse than one that arrives at 3am.
-    if (prefs.quiet_hours && isQuietHour(local.hour) && notif.atHour === undefined) { skipped++; continue; }
-
-    const overBudget = notif.category === "daily_content"
-      ? dailyReadingBlocked(log, now)
-      : exceedsCaps(log, now);
-    if (overBudget) { skipped++; continue; }
 
     const payload = JSON.stringify({
       title: notif.title, body: notif.body, url: "/home", tag: notif.category,

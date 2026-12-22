@@ -53,6 +53,14 @@ interface DollyRequest {
   journalContext?: string;
   /** The user's most recent tarot/oracle pull, summarized client-side. */
   tarotContext?: string;
+  /** The device's IANA time zone, e.g. "America/Chicago". */
+  timeZone?: string;
+}
+
+/** A time zone the runtime knows, or undefined. */
+function safeTimeZone(tz: unknown): string | undefined {
+  if (typeof tz !== "string" || !tz || tz.length > 64) return undefined;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return tz; } catch { return undefined; }
 }
 
 function ordinalHouse(h: string | number): string {
@@ -201,7 +209,7 @@ Work out your answer BEFORE you write the JSON line, because the line comes firs
 
 - "tags": 0–3 short chips naming the ACTUAL placements, transits or cards this reply rests on — same rule as the rest of this prompt, only what is really in their data. kind is "chart" (a natal placement), "sky" (a transit or moon phase) or "card" (tarot). Omit the key when the reply doesn't rest on anything specific — small talk needs no chips.
 - "lead": one short line, under 60 characters, that is the headline of your answer — a claim the prose below makes, never a new one — the thing you'd say first if you only got one sentence. Omit the key when the reply has no single headline. Do NOT repeat it as the first line of your prose.
-- "action": at most ONE link into the app, when it genuinely helps. "href" MUST be exactly one of: /you, /almanac, /tarot, /journal, /maps, /numerology, /human-design, /palmistry, /learn (the Rituals page), /library (Learn courses), /library/reference (the Library), /profile, /account. Any other value is dropped. Omit the key when none fits — most replies don't need one.
+- "action": at most ONE link into the app, when it genuinely helps. "href" MUST be exactly one of: /you, /almanac, /tarot, /journal, /maps, /numerology, /human-design, /palmistry, /learn (the Rituals page), /library (Learn courses), /library/reference (the Library), /profile, /account. Any other value is dropped. Omit the key when none fits — most replies don't need one. In the label, name pages the way the app does: /maps is "Connections" (never "Maps").
 - "follow": 0–2 follow-up questions the user might tap next, written in THEIR voice, first person, under 40 characters each. Omit when the conversation has run its course.
 
 Every key is optional; "{}" is a valid line. Never mention this line, never explain it, never apologise for it. Everything the user should read goes in the prose after it.
@@ -256,6 +264,7 @@ async function handlePOST(request: NextRequest) {
     });
   }
   const { message, history, chart, transits, connections, userName, journalContext, tarotContext } = body;
+  const timeZone = safeTimeZone(body.timeZone);
 
   const { detectCrisis } = await import("@/lib/crisis");
   const isCrisis = detectCrisis(message);
@@ -319,7 +328,7 @@ async function handlePOST(request: NextRequest) {
     try {
       const { loadDollyUserData, buildDollyUserData } = await import("@/lib/dollyUserData");
       const rows = await loadDollyUserData(supabase, uid, { needJournal: !clientSentJournal });
-      return await buildDollyUserData(rows, { includeServerJournal: !clientSentJournal });
+      return await buildDollyUserData(rows, { includeServerJournal: !clientSentJournal, timeZone });
     } catch {
       return null; // non-fatal: she still has the chart and everything the client sent
     }

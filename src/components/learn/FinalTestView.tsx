@@ -75,7 +75,7 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
       <LibraryHeader
         title="Final test"
         fallback={`/library/${courseId}`}
-        crumbs={[{ label: "Library", href: "/library" }, { label: course.title, href: `/library/${courseId}` }]}
+        crumbs={[{ label: "Learn", href: "/library" }, { label: course.title, href: `/library/${courseId}` }]}
         accent={domainAccent(course.domain)}
       />
       <div className="max-w-lg mx-auto px-5 py-6 pb-28">

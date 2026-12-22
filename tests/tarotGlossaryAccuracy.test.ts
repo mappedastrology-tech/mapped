@@ -84,7 +84,10 @@ test("Golden Dawn attributions on the majors", () => {
 
 test("every finished reading carries the reflection note, mobile and desktop", () => {
   assert.match(TAROT_REFLECTION_NOTE, /reflection/);
-  assert.match(read("src/app/(tabs)/tarot/TarotPageContent.tsx"), /\{TAROT_REFLECTION_NOTE\}/);
+  // Twice: the tarot reading and the oracle-deck reading (Bird, Stitched Animal).
+  const notes = read("src/app/(tabs)/tarot/TarotPageContent.tsx").match(/\{TAROT_REFLECTION_NOTE\}/g) ?? [];
+  assert.equal(notes.length, 2, "both the tarot and the oracle reading end with the reflection note");
+  // Desktop tarot is its own screen (#68, #69) and prints the note itself.
   assert.match(read("src/components/web/WebTarot.tsx"), /\{TAROT_REFLECTION_NOTE\}/);
 });
 

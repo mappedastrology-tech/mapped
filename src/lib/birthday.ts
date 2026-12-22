@@ -31,6 +31,24 @@ function localParts(date: Date, timeZone?: string): { y: number; m: number; d: n
   return { y, m, d };
 }
 
+/**
+ * Whole days since the most recent birthday on the local calendar (0 on the
+ * day itself), or null for no birthday yet. Feb 29 counts on Feb 28 in other
+ * years, as isBirthdayToday does.
+ */
+export function daysSinceBirthday(birthDate: string | null | undefined, now: Date = new Date(), timeZone?: string): number | null {
+  if (!birthDate) return null;
+  const [by, bm, bd] = birthDate.split("-").map(Number);
+  if (!by || !bm || !bd) return null;
+  const t = localParts(now, timeZone);
+  const on = (y: number) => Date.UTC(y, bm - 1, bm === 2 && bd === 29 && !isLeapYear(y) ? 28 : bd);
+  const today = Date.UTC(t.y, t.m - 1, t.d);
+  let y = t.y;
+  if (on(y) > today) y -= 1;
+  if (y <= by) return null;
+  return Math.round((today - on(y)) / 86400000);
+}
+
 /** True when `birthDate` ("YYYY-MM-DD") falls on today's local calendar date. */
 export function isBirthdayToday(birthDate: string | null | undefined, now: Date = new Date(), timeZone?: string): boolean {
   if (!birthDate) return false;

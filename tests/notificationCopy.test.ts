@@ -10,14 +10,14 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { COPY, renderCopy, copyFor, variantsFor, MAX_TITLE, MAX_BODY, shortPoint } from "../src/lib/notifications/copy";
+import { COPY, renderCopy, copyFor, variantsFor, ALERT_MAX_TITLE as MAX_TITLE, ALERT_MAX_BODY as MAX_BODY, shortPoint } from "../src/lib/notifications/copy";
 
 /** The longest value each slot can actually take in this app. */
 const WORST: Record<string, string> = {
   sign: "Sagittarius",
   name: "Strawberry",          // longest traditional full-moon name
-  planet: "Mercury",           // ties Jupiter and Neptune at 7
-  natal: "Mercury",
+  planet: "Neptune",           // ties Mercury and Jupiter at 7; longest meanings
+  natal: "partner point",
   house: "12th",
   axis: "Gemini/Sagittarius",
   month: "September",
@@ -28,7 +28,7 @@ const WORST: Record<string, string> = {
   n: "365",
   occasion: "full moons",
   prompt: "What did you build that you are now being asked to defend?",
-  title: "Mercury opposes your MC",   // the longest transit title, reused by the journal check-in
+  title: "Mercury is putting pressure on your partner point",
   count: "three",
   flavour: "Conversations land differently today. Worth saying the thing.",
 };
@@ -101,9 +101,9 @@ test("variants are addressable by name, so nothing is chosen at random", () => {
   assert.throws(() => copyFor("eclipses", "nonsense"), /no notification copy/);
 });
 
-test("the angles are written the way an astrologer says them", () => {
-  assert.equal(shortPoint("Midheaven"), "MC");
-  assert.equal(shortPoint("Ascendant"), "Rising");
+test("the angles are named in plain words a beginner follows", () => {
+  assert.equal(shortPoint("Midheaven"), "career point");
+  assert.equal(shortPoint("Ascendant"), "rising sign");
   assert.equal(shortPoint("Saturn"), "Saturn");
   // and the short form is what keeps the longest transit title inside the cap
   const { title } = renderCopy(copyFor("major_transits", "opposition"),

@@ -12,7 +12,7 @@
  *  6. (removed — was Scattered freestyle mode)
  */
 
-import { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { Fragment, useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getTarotHistoryKey } from "@/lib/completionSync";
@@ -23,12 +23,16 @@ import {
 } from "@/lib/tarot";
 import { tarotMeanings } from "@/lib/tarotMeanings";
 import { type OracleCard, type OracleDeckInfo } from "@/lib/stitchedAnimalOracle";
-import { ORACLE_DECKS as ORACLE_DECK_REGISTRY, getOracleDeck } from "@/lib/oracleDecks";
+import { ORACLE_DECKS as ORACLE_DECK_REGISTRY, getOracleDeck, deckHasReversals } from "@/lib/oracleDecks";
+import { drawReversed, spreadAvailableForDeck, yesNoVerdict } from "@/lib/tarotDraw";
+import { layoutSpread } from "@/lib/spreadLayout";
+import { useInPageBack } from "@/lib/useInPageBack";
 import DeckStore from "@/components/tarot/DeckStore";
 import { fetchDeckEntitlements, NO_ENTITLEMENTS } from "@/lib/freeDeck";
 import { shareReadingAsImage } from "@/lib/shareCard";
 import Image from "next/image";
 import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
+import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
 
 /* ─── Types ─── */
 type View = "decks" | "spreads" | "intention" | "picking" | "spread-view" | "card-detail" | "freestyle-fan";
@@ -105,8 +109,13 @@ export default function TarotTab() {
   const isOracleDeck = ORACLE_DECK_REGISTRY.some(d => d.id === selectedDeck);
   const activeOracleDeck: OracleDeckInfo | null = isOracleDeck ? (getOracleDeck(selectedDeck) ?? null) : null;
   const [shuffledOracleCards, setShuffledOracleCards] = useState<OracleCard[]>([]);
-  const [pickedOracleCards, setPickedOracleCards] = useState<{ card: OracleCard; revealed: boolean; positionIndex: number }[]>([]);
-  const [detailOracleCard, setDetailOracleCard] = useState<OracleCard | null>(null);
+  const [pickedOracleCards, setPickedOracleCards] = useState<{ card: OracleCard; revealed: boolean; positionIndex: number; reversed: boolean }[]>([]);
+  const [detailOracleCard, setDetailOracleCard] = useState<{ card: OracleCard; reversed: boolean } | null>(null);
+  /**
+   * Whether this deck reads reversed. Classic tarot does; an oracle deck only
+   * when it has reversed meanings (Bird Oracle yes, Stitched Animal no).
+   */
+  const canReverse = deckHasReversals(selectedDeck);
 
   /* ─── Spread picking state ─── */
   const [pickedCards, setPickedCards] = useState<DrawnCard[]>([]); // cards placed in spread
@@ -162,6 +171,8 @@ export default function TarotTab() {
     deck: string;
     spreadName: string;
     cards: { name: string; keywords: string[]; reversed: boolean; position?: string }[];
+    /** The question typed before the draw, if any (kept on this device). */
+    question?: string;
   }
 
   const [readingHistory, setReadingHistory] = useState<SavedReading[]>([]);
@@ -181,13 +192,14 @@ export default function TarotTab() {
       deck: selectedDeck,
       spreadName: selectedSpread?.name || "Freestyle",
       cards: [],
+      ...(question.trim() ? { question: question.trim() } : {}),
     };
 
     if (isOracleDeck && pickedOracleCards.length > 0) {
       reading.cards = pickedOracleCards.map((p, i) => ({
         name: p.card.animal,
         keywords: [p.card.keyword],
-        reversed: false,
+        reversed: p.reversed,
         position: selectedSpread?.positions[i]?.name,
       }));
     } else if (pickedCards.length > 0) {
@@ -214,7 +226,7 @@ export default function TarotTab() {
       import("@/lib/completionSync").then((m) => m.pushReadingToSupabase(reading)).catch(() => {});
       return updated;
     });
-  }, [selectedDeck, selectedSpread, isOracleDeck, pickedOracleCards, pickedCards, freestylePicks, currentUserId]);
+  }, [selectedDeck, selectedSpread, isOracleDeck, pickedOracleCards, pickedCards, freestylePicks, currentUserId, question]);
 
   /* ─── Manual save (opt-in) ─── */
   const [showSavedBanner, setShowSavedBanner] = useState(false);
@@ -286,7 +298,7 @@ export default function TarotTab() {
     if (isOracleDeck) {
       const oCard = shuffledOracleCards[deckIndex];
       if (!oCard || pickedOracleCards.some(p => p.card.id === oCard.id)) return;
-      const newPicked = [...pickedOracleCards, { card: oCard, revealed: false, positionIndex: currentPickPos }];
+      const newPicked = [...pickedOracleCards, { card: oCard, revealed: false, positionIndex: currentPickPos, reversed: drawReversed(selectedSpread.id, canReverse) }];
       setPickedOracleCards(newPicked);
       if (currentPickPos + 1 < selectedSpread.cardCount) {
         setCurrentPickPos(currentPickPos + 1);
@@ -303,7 +315,7 @@ export default function TarotTab() {
 
     const drawn: DrawnCard = {
       card,
-      reversed: Math.random() < 0.35,
+      reversed: drawReversed(selectedSpread.id, true),
       revealed: false,
       positionIndex: currentPickPos,
     };
@@ -317,7 +329,7 @@ export default function TarotTab() {
     } else {
       setView("spread-view");
     }
-  }, [shuffledDeck, pickedCards, currentPickPos, selectedSpread, isOracleDeck, shuffledOracleCards, pickedOracleCards]);
+  }, [shuffledDeck, pickedCards, currentPickPos, selectedSpread, isOracleDeck, shuffledOracleCards, pickedOracleCards, canReverse]);
 
   /* ─── Reveal a placed card ─── */
   const revealCard = useCallback((index: number) => {
@@ -333,6 +345,9 @@ export default function TarotTab() {
     }
     const deck = shuffleDeck(ALL_CARDS);
     setShuffledDeck(deck);
+    // Not a spread: clear the last one, or a card opened from the fan would
+    // "go back" to that old spread.
+    setSelectedSpread(null);
     setFreestylePicks([]);
     setFanRotation(0);
     setView("freestyle-fan");
@@ -353,7 +368,7 @@ export default function TarotTab() {
     const card = shuffledDeck[deckIndex];
     if (!card || freestylePicks.some(p => p.card.id === card.id)) return;
     setFreestylePicks(prev => [...prev, {
-      card, reversed: Math.random() < 0.35, revealed: false, positionIndex: prev.length,
+      card, reversed: drawReversed(null, true), revealed: false, positionIndex: prev.length,
     }]);
   }, [shuffledDeck, freestylePicks]);
 
@@ -363,6 +378,28 @@ export default function TarotTab() {
 
   /* ─── Active deck length (for fan rotation limits) ─── */
   const activeDeckLength = isOracleDeck ? shuffledOracleCards.length : shuffledDeck.length;
+
+  /* ─── Fan by click / keyboard ───
+     The fan was drag-only (touch or mouse), so on desktop without a
+     trackpad gesture, or from a keyboard, there was no way to draw. These
+     turn it a step either way and draw the card nearest the middle. */
+  const FAN_SPREAD = 140;
+  const turnFan = useCallback((dir: 1 | -1) => {
+    const maxRot = Math.max(0, (activeDeckLength - 15) * 3);
+    setFanRotation((r) => Math.max(-maxRot, Math.min(maxRot, r + dir * 12)));
+  }, [activeDeckLength]);
+  const centreCardIndex = useCallback((ids: string[], pickedIds: string[]): number => {
+    const n = Math.min(ids.length, 78);
+    const ideal = n / 2 - (fanRotation * n) / FAN_SPREAD;
+    let best = -1;
+    let bestD = Infinity;
+    for (let i = 0; i < n; i++) {
+      if (pickedIds.includes(ids[i])) continue;
+      const d = Math.abs(i - ideal);
+      if (d < bestD) { best = i; bestD = d; }
+    }
+    return best;
+  }, [fanRotation]);
 
   /* ─── Fan touch handlers ─── */
   const onFanTouchStart = useCallback((e: React.TouchEvent) => {
@@ -444,6 +481,10 @@ export default function TarotTab() {
   /* ─── Navigate to Dolly with reading context ─── */
   const navigateDolly = useCallback((card?: DrawnCard) => {
     let context = "";
+    // The question typed before the draw goes to Dolly with the cards, so
+    // she reads them against it rather than in the abstract.
+    const asked = question.trim();
+    const questionLine = asked ? `My question going in was: "${asked}"\n\n` : "";
 
     if (card) {
       // Single card context
@@ -456,9 +497,10 @@ export default function TarotTab() {
       // Oracle spread context
       const cardDescriptions = pickedOracleCards.map((p, i) => {
         const pos = selectedSpread?.positions[i];
-        return `${pos ? pos.name + ": " : ""}${p.card.animal} (${p.card.keyword}) — "${p.card.meaning.slice(0, 120)}..."`;
+        const text = p.reversed && p.card.reversed ? p.card.reversed : p.card.meaning;
+        return `${pos ? pos.name + ": " : ""}${p.card.animal}${p.reversed ? " (reversed)" : ""} (${p.card.keyword}) — "${text.slice(0, 120)}..."`;
       }).join("\n");
-      context = `I just did a ${selectedSpread?.name || "freestyle"} oracle card reading with the Stitched Animal Oracle. Here are my cards:\n\n${cardDescriptions}\n\nHelp me understand the story these cards are telling together and what they mean for my life right now.`;
+      context = `I just did a ${selectedSpread?.name || "freestyle"} oracle card reading with the ${activeOracleDeck?.name || "oracle deck"}. Here are my cards:\n\n${cardDescriptions}\n\nHelp me understand the story these cards are telling together and what they mean for my life right now.`;
     } else if (pickedCards.length > 0) {
       // Tarot spread context
       const cardDescriptions = pickedCards.map((dc, i) => {
@@ -478,10 +520,10 @@ export default function TarotTab() {
     }
 
     if (context) {
-      sessionStorage.setItem("dolly-context", context);
+      sessionStorage.setItem("dolly-context", questionLine + context);
     }
     router.push("/dolly");
-  }, [router, isOracleDeck, pickedOracleCards, pickedCards, freestylePicks, selectedSpread]);
+  }, [router, isOracleDeck, pickedOracleCards, pickedCards, freestylePicks, selectedSpread, question, activeOracleDeck]);
 
   // Prompt to save the reading before handing it off to Dolly (the save is opt-in,
   // so without this the reading would be lost when you leave for Dolly).
@@ -505,15 +547,44 @@ export default function TarotTab() {
     </div>
   ) : null;
 
+  /* ─── Phone Back steps back inside tarot ───
+     Back (Android's button, the browser's) used to leave tarot entirely
+     from an open card or reading, and the unsaved reading went with it.
+     Now it does what the in-page "‹ Back" does at each step. */
+  const goBackInTarot = useCallback(() => {
+    switch (view) {
+      case "card-detail":
+        setDetailOracleCard(null);
+        setView(selectedSpread ? "spread-view" : (freestylePicks.length > 0 || pickedOracleCards.length > 0) ? "freestyle-fan" : "decks");
+        break;
+      case "spread-view":
+      case "picking":
+        setView("spreads"); setPickedCards([]); setPickedOracleCards([]);
+        break;
+      case "freestyle-fan":
+        setView("spreads"); setFreestylePicks([]); setPickedOracleCards([]);
+        break;
+      case "intention":
+        setView("spreads");
+        break;
+      case "spreads":
+        setView("decks");
+        break;
+    }
+  }, [view, selectedSpread, freestylePicks.length, pickedOracleCards.length]);
+  useInPageBack(view !== "decks", view, goBackInTarot);
+
   /* ═══════════════════════════════════════════
      RENDER: Oracle Card Detail View
      ═══════════════════════════════════════════ */
   if (view === "card-detail" && isOracleDeck && detailOracleCard) {
-    const oCard = detailOracleCard;
+    const oCard = detailOracleCard.card;
+    const oReversed = detailOracleCard.reversed && !!oCard.reversed;
+    const oMeaning = oReversed ? oCard.reversed! : oCard.meaning;
     return (
       <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
         <button
-          onClick={() => { setDetailOracleCard(null); setView(selectedSpread ? "spread-view" : pickedOracleCards.length > 0 ? "freestyle-fan" : "decks"); }}
+          onClick={goBackInTarot}
           className="flex items-center gap-2 text-muted text-sm mb-4 active:text-secondary"
         >
           <span className="text-lg">‹</span> Back
@@ -529,7 +600,7 @@ export default function TarotTab() {
 
         {/* Card image */}
         <div className="flex justify-center mb-5">
-          <div className="w-40 rounded-xl overflow-hidden border border-foreground/18 shadow-lg">
+          <div className="w-40 rounded-xl overflow-hidden border border-foreground/18 shadow-lg" style={{ transform: oReversed ? "rotate(180deg)" : "none" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={oCard.image} alt={`${oCard.animal} — ${oCard.keyword}`} className="w-full h-auto" />
           </div>
@@ -539,38 +610,68 @@ export default function TarotTab() {
         <div className="text-center mb-4">
           <h1 className="text-xl text-foreground mb-1" style={{ fontFamily: "var(--font-heading)" }}>
             {oCard.animal}
+            {oReversed && <span className="text-muted text-sm ml-2">(Reversed)</span>}
           </h1>
           <span className="text-xs tracking-widest uppercase text-terracotta/70">{oCard.keyword}</span>
+          {oCard.suit && <p className="text-muted text-xs mt-1.5">{oCard.suit}</p>}
         </div>
+
+        {/* What the picture shows */}
+        {oCard.onCard && (
+          <div className="mb-4">
+            <p className="text-muted text-[9px] uppercase tracking-widest mb-1">On the card</p>
+            <p className="text-muted text-sm leading-relaxed italic">{oCard.onCard}</p>
+          </div>
+        )}
 
         {/* Meaning */}
         <div className="mb-5">
-          <p className="text-secondary text-sm leading-relaxed">{oCard.meaning}</p>
+          {oReversed
+            ? <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed meaning</p>
+            : oCard.shadow && <p className="text-muted text-[9px] uppercase tracking-widest mb-1">What it means</p>}
+          <p className="text-secondary text-sm leading-relaxed">{oMeaning}</p>
+          {oCard.question && (
+            <p className="text-terracotta/90 text-sm leading-relaxed mt-3">
+              <span className="text-[9px] uppercase tracking-widest font-semibold mr-2">Ask yourself</span>
+              {oCard.question}
+            </p>
+          )}
         </div>
+
+        {/* Decks that read reversals: show the reversed meaning under an upright card */}
+        {!oCard.shadow && !oReversed && oCard.reversed && (
+          <div className="mb-5">
+            <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed</p>
+            <p className="text-muted text-xs mb-1">What it means if it comes up upside down:</p>
+            <p className="text-secondary text-sm leading-relaxed">{oCard.reversed}</p>
+          </div>
+        )}
+
+        {/* Shadow: the same behaviour taken one step too far */}
+        {oCard.shadow && (
+          <div className="mb-5">
+            <p className="text-muted text-[9px] uppercase tracking-widest mb-1">The shadow</p>
+            <p className="text-muted text-xs mb-1">The same habit taken one step too far:</p>
+            <p className="text-secondary text-sm leading-relaxed">{oCard.shadow}</p>
+          </div>
+        )}
 
         {/* Media recommendations */}
         {oCard.media && (
           <div className="rounded-lg bg-foreground/3 border border-foreground/15 p-4 mb-5">
-            <span className="text-[9px] tracking-widest uppercase text-muted block mb-2.5">Recommended</span>
+            <span className="text-[9px] tracking-widest uppercase text-muted block mb-2.5">For this card</span>
             <div className="space-y-2">
-              {oCard.media.book && (
-                <div className="flex items-start gap-2">
-                  <span className="text-muted text-[10px] mt-0.5">📖</span>
-                  <p className="text-muted text-xs leading-relaxed">{oCard.media.book}</p>
+              {([
+                ["Read", oCard.media.book],
+                ["Watch", oCard.media.film],
+                ["Listen", oCard.media.song],
+                ["Try", oCard.media.try],
+              ] as const).filter(([, v]) => !!v).map(([label, value]) => (
+                <div key={label} className="flex items-start gap-3">
+                  <span className="text-terracotta/80 text-xs font-semibold w-12 shrink-0">{label}</span>
+                  <p className="text-muted text-xs leading-relaxed">{value}</p>
                 </div>
-              )}
-              {oCard.media.film && (
-                <div className="flex items-start gap-2">
-                  <span className="text-muted text-[10px] mt-0.5">🎬</span>
-                  <p className="text-muted text-xs leading-relaxed">{oCard.media.film}</p>
-                </div>
-              )}
-              {oCard.media.song && (
-                <div className="flex items-start gap-2">
-                  <span className="text-muted text-[10px] mt-0.5">🎵</span>
-                  <p className="text-muted text-xs leading-relaxed">{oCard.media.song}</p>
-                </div>
-              )}
+              ))}
             </div>
           </div>
         )}
@@ -590,10 +691,10 @@ export default function TarotTab() {
         {/* Share */}
         <button
           onClick={async () => {
-            const fallback = `I pulled the ${oCard.animal} oracle card.\n\n${oCard.keyword}\n\n${oCard.meaning}\n\n— Mapped Astrology`;
+            const fallback = `I pulled the ${oCard.animal} oracle card${oReversed ? " (reversed)" : ""}.\n\n${oCard.keyword}\n\n${oMeaning}\n\n— Mapped Astrology`;
             setCopiedShare("oracle-detail");
             await shareReadingAsImage(
-              { spreadName: "Oracle Pull", date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" }), cards: [{ name: oCard.animal, keywords: [oCard.keyword] }] },
+              { spreadName: "Oracle Pull", date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" }), cards: [{ name: oCard.animal, reversed: oReversed, keywords: [oCard.keyword] }] },
               fallback
             );
             setTimeout(() => setCopiedShare(null), 2000);
@@ -622,7 +723,7 @@ export default function TarotTab() {
     return (
       <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
         <button
-          onClick={() => setView(selectedSpread ? "spread-view" : freestylePicks.length > 0 ? "freestyle-fan" : "decks")}
+          onClick={goBackInTarot}
           className="flex items-center gap-2 text-muted text-sm mb-4 active:text-secondary"
         >
           <span className="text-lg">‹</span> Back
@@ -779,14 +880,24 @@ export default function TarotTab() {
               // minHeight 40 inside a 1px-padded pill clears the touch target;
               // it was py-1.5 (30px), small for the control that swaps between
               // the whole deck list and the whole store.
+              // Text on brass is --on-brass. --btn-ink is only defined in the
+              // desktop shell, so on phones it fell back to near-black on brass
+              // (3.1:1 in light mode).
               style={deckTab === tab
-                ? { fontFamily: "var(--font-ui)", minHeight: 40, backgroundColor: "var(--brass)", color: "var(--btn-ink)" }
+                ? { fontFamily: "var(--font-ui)", minHeight: 40, backgroundColor: "var(--brass)", color: "var(--on-brass)" }
                 : { fontFamily: "var(--font-ui)", minHeight: 40, color: "var(--foreground-muted)" }}
             >
               {tab === "my-decks" ? "My Decks" : "Deck Store"}
             </button>
           ))}
         </div>
+
+        {/* The free-deck pick, moved here from onboarding. Shows once. */}
+        {deckTab === "my-decks" && (
+          <div className="mt-6">
+            <FreeDeckPrompt />
+          </div>
+        )}
 
         {deckTab === "store" && (
           <div className="mt-6">
@@ -905,6 +1016,9 @@ export default function TarotTab() {
                       {/* Expanded detail */}
                       {isExpanded && (
                         <div className="px-3.5 pb-3.5 border-t border-foreground/[0.06]">
+                          {reading.question && (
+                            <p className="pt-3 text-[12px] italic" style={{ color: "var(--brass)" }}>&ldquo;{reading.question}&rdquo;</p>
+                          )}
                           {/* Card list */}
                           <div className="py-3 space-y-2">
                             {reading.cards.map((card, i) => (
@@ -936,7 +1050,7 @@ export default function TarotTab() {
                                 const cardsSummary = reading.cards.map(c =>
                                   `${c.position ? c.position + ": " : ""}${c.name}${c.reversed ? " (Reversed)" : ""}${c.keywords?.length ? " — " + c.keywords.slice(0, 3).join(", ") : ""}`
                                 ).join(". ");
-                                const dollyContext = `I did a ${reading.spreadName} reading on ${new Date(reading.date).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Cards: ${cardsSummary}. Help me revisit this reading and understand what these cards were telling me.`;
+                                const dollyContext = `${reading.question ? `My question going in was: "${reading.question}"\n\n` : ""}I did a ${reading.spreadName} reading on ${new Date(reading.date).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Cards: ${cardsSummary}. Help me revisit this reading and understand what these cards were telling me.`;
                                 sessionStorage.setItem("dolly-context", dollyContext);
                                 router.push("/dolly");
                               }}
@@ -954,7 +1068,7 @@ export default function TarotTab() {
                                 const cardLines = reading.cards.map(c =>
                                   `${c.position ? c.position + ": " : ""}${c.name}${c.reversed ? " (Reversed)" : ""}`
                                 ).join("\n");
-                                const fallback = `My ${reading.spreadName} reading (${dateStr}):\n\n${cardLines}\n\n— Mapped Astrology`;
+                                const fallback = `My ${reading.spreadName} reading (${dateStr}):\n\n${reading.question ? `"${reading.question}"\n\n` : ""}${cardLines}\n\n— Mapped Astrology`;
                                 setCopiedShare(`history-${reading.id}`);
                                 await shareReadingAsImage(
                                   { spreadName: reading.spreadName, date: dateStr, cards: reading.cards },
@@ -1022,7 +1136,9 @@ export default function TarotTab() {
 
         <p className="text-[9px] tracking-[0.25em] uppercase font-bold mt-8 mb-4" style={{ color: "var(--brass)" }}>How would you like to read?</p>
         <div className="flex flex-col gap-3 mb-3">
-          {SPREADS.map((spread) => (
+          {/* Yes or No reads the answer off reversals, so an upright-only
+              deck (Stitched Animal) can't answer it and doesn't offer it. */}
+          {SPREADS.filter((spread) => spreadAvailableForDeck(spread.id, canReverse)).map((spread) => (
             <button
               key={spread.id}
               onClick={() => { setPendingSpreadId(spread.id); setQuestion(""); setView("intention"); }}
@@ -1088,7 +1204,7 @@ export default function TarotTab() {
         </div>
 
         <div className="mt-4" style={{ padding: "13px 16px", borderRadius: 14, background: "#2C2216", border: "1px solid rgba(201,169,97,0.16)" }}>
-          <p className="text-[8px] tracking-[0.22em] uppercase font-bold" style={{ color: "var(--brass)", margin: "0 0 6px" }}>About this spread</p>
+          <p className="text-[8px] tracking-[0.22em] uppercase font-bold" style={{ color: "var(--brass-light)", margin: "0 0 6px" }}>About this spread</p>
           <p className="text-[12px]" style={{ lineHeight: 1.6, margin: 0, color: "rgba(240,230,210,0.7)" }}>{guide}</p>
         </div>
 
@@ -1111,7 +1227,7 @@ export default function TarotTab() {
         <button
           onClick={handleBeginReading}
           className="w-full flex items-center justify-center gap-2 mt-6"
-          style={{ padding: 16, borderRadius: 99, border: "none", background: "var(--brass)", color: "#1a1815", cursor: "pointer" }}
+          style={{ padding: 16, borderRadius: 99, border: "none", background: "var(--brass)", color: "var(--on-brass)", cursor: "pointer" }}
         >
           <span style={{ fontFamily: "var(--font-ui)", fontSize: 19 }}>Draw your cards</span>
           <span style={{ fontSize: 15 }}>→</span>
@@ -1149,7 +1265,7 @@ export default function TarotTab() {
           </p>
           <p className="text-muted text-[10px] mt-0.5">{pos?.description}</p>
           <p className="text-muted text-[10px] mt-1">
-            {currentPickPos + 1} of {selectedSpread.cardCount} · Swipe & tap to pick
+            {currentPickPos + 1} of {selectedSpread.cardCount} · Swipe and tap a card, or use Draw
           </p>
           {question && (
             <p className="mx-auto mt-1.5" style={{ fontFamily: "var(--font-ui)", fontSize: 16, lineHeight: 1.45, maxWidth: 280, color: "var(--brass)" }}>&ldquo;{question}&rdquo;</p>
@@ -1227,7 +1343,14 @@ export default function TarotTab() {
           </div>
         </div>
 
-        <p className="text-muted text-[10px] text-center mt-2 mb-2">← swipe to browse →</p>
+        <FanControls
+          onTurn={turnFan}
+          onDraw={() => {
+            const ids = fanDeck.map((c) => (c as { id: string }).id);
+            const idx = centreCardIndex(ids, fanPickedIds);
+            if (idx >= 0) pickCardForSpread(idx);
+          }}
+        />
       </main>
     );
   }
@@ -1267,32 +1390,23 @@ export default function TarotTab() {
             </div>
           )}
 
-          <div className="relative w-full" style={{ minHeight: selectedSpread.cardCount <= 3 ? 220 : selectedSpread.cardCount <= 5 ? 340 : 440 }}>
-            {pickedOracleCards.map((oc, i) => {
+          <SpreadBoard
+            spreadId={selectedSpread.id}
+            cards={pickedOracleCards.map((oc, i) => {
               const pos = selectedSpread.positions[i];
-              if (!pos) return null;
-
-              return (
-                <button
-                  key={i}
-                  onClick={() => {
-                    if (!oc.revealed) {
-                      setPickedOracleCards(prev => prev.map((c, j) => j === i ? { ...c, revealed: true } : c));
-                    } else {
-                      setDetailOracleCard(oc.card);
-                      setDetailPosition(pos);
-                      setView("card-detail");
-                    }
-                  }}
-                  className="absolute transition-all duration-500"
-                  style={{
-                    left: `calc(${pos.x}% - ${CARD_W / 2}px)`,
-                    top: `calc(${pos.y}% - ${CARD_H / 2}px)`,
-                    width: CARD_W,
-                    height: CARD_H,
-                    perspective: "600px",
-                  }}
-                >
+              return {
+                label: pos?.name || `Card ${i + 1}`,
+                ariaLabel: oc.revealed ? `${pos?.name}: ${oc.card.animal}${oc.reversed ? ", reversed" : ""}. Open card` : `${pos?.name}: turn card over`,
+                onTap: () => {
+                  if (!oc.revealed) {
+                    setPickedOracleCards(prev => prev.map((c, j) => j === i ? { ...c, revealed: true } : c));
+                  } else {
+                    setDetailOracleCard({ card: oc.card, reversed: oc.reversed });
+                    setDetailPosition(pos);
+                    setView("card-detail");
+                  }
+                },
+                content: (
                   <div className="relative w-full h-full transition-transform duration-400"
                     style={{ transformStyle: "preserve-3d", transform: oc.revealed ? "rotateY(180deg)" : "rotateY(0deg)" }}
                   >
@@ -1301,32 +1415,39 @@ export default function TarotTab() {
                       style={{ backfaceVisibility: "hidden" }}
                     >
                       {activeOracleDeck ? (
-                        <Image src={activeOracleDeck.backImage} alt="Card back" fill className="object-cover" draggable={false} />
+                        <Image src={activeOracleDeck.backImage} alt="" fill className="object-cover" draggable={false} />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center" style={{ background: "linear-gradient(135deg, #f0e6d2, #e8dcc4, #f0e6d2)" }}>
-                          <span className="text-[#c9a961] text-sm opacity-30">✦</span>
-                        </div>
+                        <div className="w-full h-full" style={{ background: "linear-gradient(135deg, #f0e6d2, #e8dcc4, #f0e6d2)" }} />
                       )}
                     </div>
-                    {/* Front — card art */}
+                    {/* Front — card art (upside down when reversed) */}
                     <div className="absolute inset-0 rounded-lg border border-foreground/18 overflow-hidden"
                       style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={oc.card.image} alt={oc.card.animal} className="w-full h-full object-cover" />
+                      <img src={oc.card.image} alt="" className="w-full h-full object-cover" style={{ transform: oc.reversed ? "rotate(180deg)" : "none" }} />
                     </div>
                   </div>
-                  <span className="absolute -bottom-4 left-0 right-0 text-center text-[8px] text-muted truncate">{pos.name}</span>
-                </button>
-              );
+                ),
+              };
             })}
-          </div>
+          />
+          {!allRevealed && (
+            <button
+              onClick={() => setPickedOracleCards(prev => prev.map((c) => ({ ...c, revealed: true })))}
+              className="mx-auto mt-3 px-5 py-2.5 rounded-full text-[12px] font-medium"
+              style={{ color: "var(--foreground-secondary)", border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}
+            >
+              Turn them all over
+            </button>
+          )}
 
           {allRevealed && (
             <div className="mt-8 pt-6 border-t border-foreground/10">
               <h2 className="text-foreground text-base mb-4" style={{ fontFamily: "var(--font-heading)" }}>
                 Your Reading
               </h2>
+              <ReadingHeader question={question} spreadId={selectedSpread.id} reversed={pickedOracleCards.map((c) => c.reversed)} />
               <div className="space-y-4">
                 {pickedOracleCards.map((oc, i) => {
                   const pos = selectedSpread.positions[i];
@@ -1341,14 +1462,14 @@ export default function TarotTab() {
                       <div className="flex items-start gap-3 p-4">
                         <div className="w-10 h-14 rounded-lg border border-sage/30 flex-shrink-0 overflow-hidden">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={oc.card.image} alt={oc.card.animal} className="w-full h-full object-cover" />
+                          <img src={oc.card.image} alt={oc.card.animal} className="w-full h-full object-cover" style={{ transform: oc.reversed ? "rotate(180deg)" : "none" }} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-muted text-[9px] uppercase tracking-[0.2em] font-bold mb-0.5">
                             {pos?.name || `Card ${i + 1}`}
                           </p>
                           <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
-                            {oc.card.animal}
+                            {oc.card.animal}{oc.reversed ? " (Reversed)" : ""}
                           </p>
                           <p className="text-muted text-[11px] mt-1">{oc.card.keyword}</p>
                         </div>
@@ -1366,13 +1487,13 @@ export default function TarotTab() {
                             </div>
                           )}
                           <div>
-                            <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Message</p>
-                            <p className="text-secondary text-[13px] leading-relaxed">{oc.card.meaning}</p>
+                            <p className="text-muted text-[9px] uppercase tracking-widest mb-1">{oc.reversed ? "Reversed message" : "Message"}</p>
+                            <p className="text-secondary text-[13px] leading-relaxed">{oc.reversed && oc.card.reversed ? oc.card.reversed : oc.card.meaning}</p>
                           </div>
                           <div className="rounded-lg bg-sage/8 px-3 py-2.5">
                             <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reflection</p>
                             <p className="text-secondary text-[12px] leading-relaxed">
-                              What part of your life is asking for {oc.card.keyword.toLowerCase()} right now?
+                              {oc.card.question ?? `What part of your life is asking for ${oc.card.keyword.toLowerCase()} right now?`}
                             </p>
                           </div>
                         </div>
@@ -1410,10 +1531,10 @@ export default function TarotTab() {
                     const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" });
                     const cards = pickedOracleCards.map((pc, i) => {
                       const posName = selectedSpread.positions[pc.positionIndex]?.name || `Position ${i + 1}`;
-                      return { name: pc.card.animal, position: posName, keywords: [pc.card.keyword] };
+                      return { name: pc.card.animal, reversed: pc.reversed, position: posName, keywords: [pc.card.keyword] };
                     });
-                    const cardLines = cards.map(c => `${c.position}: ${c.name} — ${c.keywords[0]}`).join("\n");
-                    const fallback = `My ${selectedSpread.name} oracle reading:\n\n${cardLines}\n\n— Mapped Astrology`;
+                    const cardLines = cards.map(c => `${c.position}: ${c.name}${c.reversed ? " (Reversed)" : ""} — ${c.keywords[0]}`).join("\n");
+                    const fallback = `My ${selectedSpread.name} oracle reading:\n\n${question.trim() ? `"${question.trim()}"\n\n` : ""}${cardLines}\n\n— Mapped Astrology`;
                     setCopiedShare("oracle-spread");
                     await shareReadingAsImage({ spreadName: selectedSpread.name, date: dateStr, cards }, fallback);
                     setTimeout(() => setCopiedShare(null), 2000);
@@ -1445,6 +1566,8 @@ export default function TarotTab() {
                   className="flex-1 py-3 rounded-full bg-foreground/5 border border-foreground/10 text-muted text-sm active:bg-foreground/10"
                 >Reshuffle</button>
               </div>
+              {/* Oracle readings carry the same reflection line as tarot ones. */}
+              <p className="text-muted text-[11px] text-center leading-relaxed">{TAROT_REFLECTION_NOTE}</p>
             </div>
           )}
         </main>
@@ -1481,33 +1604,24 @@ export default function TarotTab() {
           </div>
         )}
 
-        <div className="relative w-full" style={{ minHeight: selectedSpread.cardCount <= 3 ? 220 : selectedSpread.cardCount <= 5 ? 340 : 440 }}>
-          {pickedCards.map((dc, i) => {
+        <SpreadBoard
+          spreadId={selectedSpread.id}
+          cards={pickedCards.map((dc, i) => {
             const pos = selectedSpread.positions[i];
-            if (!pos) return null;
             const suitColor = SUIT_INFO[dc.card.suit]?.color || "#888";
-
-            return (
-              <button
-                key={i}
-                onClick={() => {
-                  if (!dc.revealed) {
-                    revealCard(i);
-                  } else {
-                    setDetailCard(dc);
-                    setDetailPosition(pos);
-                    setView("card-detail");
-                  }
-                }}
-                className="absolute transition-all duration-500"
-                style={{
-                  left: `calc(${pos.x}% - ${CARD_W / 2}px)`,
-                  top: `calc(${pos.y}% - ${CARD_H / 2}px)`,
-                  width: CARD_W,
-                  height: CARD_H,
-                  perspective: "600px",
-                }}
-              >
+            return {
+              label: pos?.name || `Card ${i + 1}`,
+              ariaLabel: dc.revealed ? `${pos?.name}: ${dc.card.name}${dc.reversed ? ", reversed" : ""}. Open card` : `${pos?.name}: turn card over`,
+              onTap: () => {
+                if (!dc.revealed) {
+                  revealCard(i);
+                } else {
+                  setDetailCard(dc);
+                  setDetailPosition(pos);
+                  setView("card-detail");
+                }
+              },
+              content: (
                 <div className="relative w-full h-full transition-transform duration-400"
                   style={{ transformStyle: "preserve-3d", transform: dc.revealed ? "rotateY(180deg)" : "rotateY(0deg)" }}
                 >
@@ -1515,7 +1629,7 @@ export default function TarotTab() {
                   <div className="absolute inset-0 rounded-lg border border-foreground/20 overflow-hidden"
                     style={{ backfaceVisibility: "hidden" }}
                   >
-                    <Image src={CARD_BACK_IMAGE} alt="Card back" fill className="object-cover" draggable={false} />
+                    <Image src={CARD_BACK_IMAGE} alt="" fill className="object-cover" draggable={false} />
                   </div>
                   {/* Card face */}
                   <div className="absolute inset-0 rounded-lg border overflow-hidden"
@@ -1526,13 +1640,11 @@ export default function TarotTab() {
                   >
                     {getCardImagePath(dc.card.id) ? (
                       <div className="relative w-full h-full" style={{ transform: dc.reversed ? "rotate(180deg)" : "none" }}>
-                        <Image src={getCardImagePath(dc.card.id)!} alt={dc.card.name} fill className="object-cover" draggable={false} />
-                        {dc.reversed && <span className="absolute top-0.5 right-1 text-[7px] text-white/60 bg-black/40 px-0.5 rounded">R</span>}
+                        <Image src={getCardImagePath(dc.card.id)!} alt="" fill className="object-cover" draggable={false} />
                       </div>
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center p-1"
                         style={{ background: `linear-gradient(145deg, ${suitColor}11, #14110E)` }}>
-                        {dc.reversed && <span className="absolute top-0.5 right-1 text-[7px] text-muted">↓R</span>}
                         <span className="text-[7px] text-muted mb-0.5">{dc.card.arcana === "major" ? romanNumeral(dc.card.number) : dc.card.suit}</span>
                         <span className="text-[9px] text-foreground text-center leading-tight px-0.5"
                           style={{ transform: dc.reversed ? "rotate(180deg)" : "none" }}
@@ -1541,17 +1653,26 @@ export default function TarotTab() {
                     )}
                   </div>
                 </div>
-                <span className="absolute -bottom-4 left-0 right-0 text-center text-[8px] text-muted truncate">{pos.name}</span>
-              </button>
-            );
+              ),
+            };
           })}
-        </div>
+        />
+        {!allRevealed && (
+          <button
+            onClick={() => setPickedCards(prev => prev.map((c) => ({ ...c, revealed: true })))}
+            className="mx-auto mt-3 px-5 py-2.5 rounded-full text-[12px] font-medium"
+            style={{ color: "var(--foreground-secondary)", border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}
+          >
+            Turn them all over
+          </button>
+        )}
 
         {allRevealed && (
           <div className="mt-8 pt-6 border-t border-foreground/10">
             <h2 className="text-foreground text-base mb-4" style={{ fontFamily: "var(--font-heading)" }}>
               Your Reading
             </h2>
+            <ReadingHeader question={question} spreadId={selectedSpread.id} reversed={pickedCards.map((c) => c.reversed)} />
             <div className="space-y-4">
               {pickedCards.map((dc, i) => {
                 const pos = selectedSpread.positions[i];
@@ -1676,7 +1797,7 @@ export default function TarotTab() {
                     keywords: (dc.reversed ? dc.card.reversedKeywords : dc.card.uprightKeywords).slice(0, 4),
                   }));
                   const cardLines = cards.map(c => `${c.position}: ${c.name}${c.reversed ? " (Reversed)" : ""}`).join("\n");
-                  const fallback = `My ${selectedSpread?.name || "tarot"} reading:\n\n${cardLines}\n\n— Mapped Astrology`;
+                  const fallback = `My ${selectedSpread?.name || "tarot"} reading:\n\n${question.trim() ? `"${question.trim()}"\n\n` : ""}${cardLines}\n\n— Mapped Astrology`;
                   setCopiedShare("tarot-spread");
                   await shareReadingAsImage({ spreadName: selectedSpread?.name || "Tarot Reading", date: dateStr, cards }, fallback);
                   setTimeout(() => setCopiedShare(null), 2000);
@@ -1729,7 +1850,7 @@ export default function TarotTab() {
       if (isOracleDeck) {
         const oCard = shuffledOracleCards[idx];
         if (!oCard || pickedOracleCards.some(p => p.card.id === oCard.id)) return;
-        setPickedOracleCards(prev => [...prev, { card: oCard, revealed: false, positionIndex: prev.length }]);
+        setPickedOracleCards(prev => [...prev, { card: oCard, revealed: false, positionIndex: prev.length, reversed: drawReversed(null, canReverse) }]);
       } else {
         pickFreestyleCard(idx);
       }
@@ -1808,7 +1929,14 @@ export default function TarotTab() {
           </div>
         </div>
 
-        <p className="text-muted text-[10px] text-center mt-1 mb-3">← swipe to browse →</p>
+        <FanControls
+          onTurn={turnFan}
+          onDraw={() => {
+            const ids = freeDeck.map((c) => (c as { id: string }).id);
+            const idx = centreCardIndex(ids, freePickedIds);
+            if (idx >= 0) handleFreeFanPick(idx);
+          }}
+        />
 
         {/* Picked cards — oracle */}
         {isOracleDeck && pickedOracleCards.length > 0 && (
@@ -1817,7 +1945,7 @@ export default function TarotTab() {
               {pickedOracleCards.map((oc, i) => (
                 <button key={i} onClick={() => {
                     if (!oc.revealed) setPickedOracleCards(prev => prev.map((c, j) => j === i ? { ...c, revealed: true } : c));
-                    else { setDetailOracleCard(oc.card); setView("card-detail"); }
+                    else { setDetailOracleCard({ card: oc.card, reversed: oc.reversed }); setDetailPosition(undefined); setView("card-detail"); }
                   }}
                   className="transition-all duration-300"
                   style={{ width: 64, height: 64 * 1.6, perspective: "600px" }}
@@ -1834,7 +1962,7 @@ export default function TarotTab() {
                       style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={oc.card.image} alt={oc.card.animal} className="w-full h-full object-cover" />
+                      <img src={oc.card.image} alt={oc.card.animal} className="w-full h-full object-cover" style={{ transform: oc.reversed ? "rotate(180deg)" : "none" }} />
                     </div>
                   </div>
                 </button>
@@ -1863,6 +1991,125 @@ export default function TarotTab() {
   }
 
   return null;
+}
+
+/* ═══════════════════════════════════════════
+   Spread board — lays cards out with lib/spreadLayout
+   ═══════════════════════════════════════════ */
+interface BoardCard {
+  label: string;
+  ariaLabel: string;
+  onTap: () => void;
+  /** Fills an upright card-sized box; the board rotates it when needed. */
+  content: React.ReactNode;
+}
+
+/**
+ * The cards of a spread, placed by layoutSpread for the width actually
+ * available, so nothing overlaps and every label sits under its own card at
+ * a phone's 390px as well as on desktop. See lib/spreadLayout.ts.
+ */
+function SpreadBoard({ spreadId, cards }: { spreadId: string; cards: BoardCard[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => setWidth(Math.floor(entries[0].contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const layout = width > 0 ? layoutSpread(spreadId, cards.length, width) : null;
+
+  return (
+    <div ref={ref} className="relative w-full" style={{ height: layout?.height ?? 240 }}>
+      {layout?.cards.map((lc) => {
+        const c = cards[lc.index];
+        if (!c) return null;
+        return (
+          <Fragment key={lc.index}>
+            <button
+              onClick={c.onTap}
+              aria-label={c.ariaLabel}
+              className="absolute"
+              style={{ left: lc.rect.x, top: lc.rect.y, width: lc.rect.w, height: lc.rect.h, zIndex: lc.rotated ? 2 : 1, perspective: "600px" }}
+            >
+              <div
+                className="absolute"
+                style={{
+                  left: (lc.rect.w - layout.cardW) / 2,
+                  top: (lc.rect.h - layout.cardH) / 2,
+                  width: layout.cardW,
+                  height: layout.cardH,
+                  transform: lc.rotated ? "rotate(90deg)" : "none",
+                  boxShadow: lc.rotated ? "0 4px 14px rgba(0,0,0,0.35)" : undefined,
+                  borderRadius: 8,
+                }}
+              >
+                {c.content}
+              </div>
+            </button>
+            <span
+              aria-hidden="true"
+              className="absolute text-center text-muted"
+              style={{
+                left: lc.label.x, top: lc.label.y, width: lc.label.w, height: lc.label.h,
+                fontSize: 10, lineHeight: "13px", overflow: "hidden", pointerEvents: "none",
+                display: "-webkit-box", WebkitLineClamp: lc.labelLines, WebkitBoxOrient: "vertical",
+              }}
+            >
+              {c.label}
+            </span>
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Top of "Your Reading": the question the person typed (it used to appear
+ * only as an echo above the cards), and for Yes or No, the answer the cards
+ * lean toward — which the spread promised and never actually said.
+ */
+function ReadingHeader({ question, spreadId, reversed }: { question: string; spreadId: string; reversed: boolean[] }) {
+  const asked = question.trim();
+  const verdict = spreadId === "yes-no" && reversed.length > 0 ? yesNoVerdict(reversed) : null;
+  if (!asked && !verdict) return null;
+  return (
+    <div className="mb-4 rounded-xl p-4" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
+      {asked && (
+        <>
+          <p className="text-muted text-[9px] uppercase tracking-widest mb-1">You asked</p>
+          <p style={{ fontFamily: "var(--font-ui)", fontSize: 15, lineHeight: 1.45, color: "var(--brass)" }}>&ldquo;{asked}&rdquo;</p>
+        </>
+      )}
+      {verdict && (
+        <div className={asked ? "mt-3" : ""}>
+          <p className="text-muted text-[9px] uppercase tracking-widest mb-1">The cards lean</p>
+          <p style={{ fontFamily: "var(--font-heading)", fontSize: 26, lineHeight: 1.1, color: "var(--foreground)" }}>{verdict.answer === "yes" ? "Yes" : "No"}</p>
+          <p className="text-muted text-[12px] mt-1 leading-relaxed">
+            {verdict.upright} of {verdict.total} upright. Upright leans yes and reversed leans no; each card below says why.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Turn the fan a step either way, or draw the card in the middle. */
+function FanControls({ onTurn, onDraw }: { onTurn: (dir: 1 | -1) => void; onDraw: () => void }) {
+  const btn = "flex items-center justify-center rounded-full text-[13px] font-medium";
+  return (
+    <div className="flex items-center justify-center gap-3 mt-2 mb-3">
+      <button onClick={() => onTurn(1)} aria-label="Show earlier cards" className={btn}
+        style={{ width: 44, height: 44, color: "var(--foreground-secondary)", border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}>‹</button>
+      <button onClick={onDraw} className={`${btn} px-6`}
+        style={{ height: 44, background: "var(--brass)", color: "var(--on-brass)" }}>Draw this card</button>
+      <button onClick={() => onTurn(-1)} aria-label="Show later cards" className={btn}
+        style={{ width: 44, height: 44, color: "var(--foreground-secondary)", border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}>›</button>
+    </div>
+  );
 }
 
 /* ═══════════════════════════════════════════
@@ -1953,14 +2200,17 @@ function DeckRow({ tag, name, sub, count, covers, gradient, onClick }: {
         )}
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block text-[8.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>{tag}</span>
+        {/* The row is always dark (#2C2216), so its small labels use the light
+            brass in both themes. Light mode's --brass is a dark brass meant for
+            the cream page, and read 2.7:1 here. */}
+        <span className="block text-[8.5px] tracking-[0.2em] uppercase font-bold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass-light)" }}>{tag}</span>
         {/* Deck names read in the UI sans, not --font-heading. Le Jour Serif is
             an all-caps titling face, so "Stitched Animal Oracle" rendered as
             "STITCHED ANIMAL ORACLE" here while the store one tab away — the
             same deck, the same name — set it in DM Sans sentence case. */}
         <span className="block mt-1.5 font-semibold" style={{ fontFamily: 'var(--font-ui)', fontSize: 19, lineHeight: 1.15, color: "#f0e6d2" }}>{name}</span>
         <span className="block text-[12.5px] italic mt-1" style={{ lineHeight: 1.45, color: "rgba(240,230,210,0.6)" }}>{sub}</span>
-        <span className="inline-flex items-center gap-1.5 mt-3 text-[9px] tracking-[0.14em] uppercase font-semibold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>{count} <span style={{ fontSize: 15 }}>→</span></span>
+        <span className="inline-flex items-center gap-1.5 mt-3 text-[9px] tracking-[0.14em] uppercase font-semibold" style={{ fontFamily: "var(--font-ui)", color: "var(--brass-light)" }}>{count} <span style={{ fontSize: 15 }}>→</span></span>
       </span>
     </button>
   );

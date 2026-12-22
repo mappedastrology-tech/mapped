@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mapped widget colours, night look (the app's dark felt and gold). -->
+<resources>
+    <color name="widget_bg">#100D0A</color>
+    <color name="widget_fg">#E8DFC4</color>
+    <color name="widget_muted">#AB9F8A</color>
+    <color name="widget_gold">#E2C785</color>
+    <color name="widget_line">#8CC9A961</color>
+    <color name="widget_hair">#3DC9A961</color>
+    <color name="widget_pill">#8C14110E</color>
+    <color name="widget_card">#DB1A1612</color>
+    <color name="widget_glow">#73C9A961</color>
+</resources>

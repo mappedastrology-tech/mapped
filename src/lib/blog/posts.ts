@@ -5,20 +5,20 @@
  * (published only) is what keeps drafts private, not this code.
  */
 
-import { createClient } from "@supabase/supabase-js";
 import { skyEventsBetween, weekStartCentral, weekWindow, weekLabel } from "@/lib/weekAhead/sky";
 import { writeWeekAhead } from "@/lib/weekAhead/write";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { postReader } from "@/lib/blog/preview";
 
 export interface BlogPost {
   id: string;
   slug: string;
-  kind: "week-ahead" | "explainer" | "article";
+  kind: "week-ahead" | "explainer" | "article" | "holiday" | "lesson";
   week_start: string | null;
   title: string;
   dek: string;
   intro: string;
-  sections: { at: string; heading: string; plainName: string; body: string }[];
+  sections: { at: string; heading: string; plainName: string; body: string; who?: string; whoSigns?: string[] }[];
   signs: Record<string, string>;
   dates_to_know: string[];
   events: { kind: string; at: string; label: string; weight: string }[];
@@ -28,23 +28,20 @@ export interface BlogPost {
   updated_at: string;
 }
 
-function anon(): SupabaseClient | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  return url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
-}
 
 export async function publishedPosts(limit = 30): Promise<BlogPost[]> {
-  const db = anon();
+  const { db, drafts } = await postReader();
   if (!db) return [];
-  const { data } = await db.from("blog_posts").select("*").eq("kind", "week-ahead").eq("status", "published")
-    .order("published_at", { ascending: false }).limit(limit);
+  const q = db.from("blog_posts").select("*").eq("kind", "week-ahead");
+  const { data } = await (drafts ? q.order("week_start", { ascending: false }) : q.eq("status", "published").order("published_at", { ascending: false })).limit(limit);
   return (data ?? []) as BlogPost[];
 }
 
 export async function publishedPost(slug: string): Promise<BlogPost | null> {
-  const db = anon();
+  const { db, drafts } = await postReader();
   if (!db) return null;
-  const { data } = await db.from("blog_posts").select("*").eq("kind", "week-ahead").eq("slug", slug).eq("status", "published").maybeSingle();
+  const q = db.from("blog_posts").select("*").eq("kind", "week-ahead").eq("slug", slug);
+  const { data } = await (drafts ? q : q.eq("status", "published")).maybeSingle();
   return (data as BlogPost) ?? null;
 }
 

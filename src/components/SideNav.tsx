@@ -21,15 +21,22 @@ const PRIMARY: Item[] = [
   { name: "Almanac", href: "/almanac", glyph: "◇" },
   { name: "Chart", href: "/you", glyph: "◉" },
   { name: "Tarot", href: "/tarot", glyph: "✸" },
-  { name: "Maps", href: "/maps", glyph: "✦" },
+  { name: "Connections", href: "/maps", glyph: "✦" },
   { name: "Dolly", href: "/dolly", glyph: "✺" },
 ];
 
+// Same grouping and labels as the phone's drawer (TopBar): courses are
+// "Learn", the look-up reference is "Library", /learn is "Rituals", and the
+// systems beyond astrology and tarot sit under "More systems".
 const MORE: Item[] = [
-  { name: "Rituals", href: "/learn", glyph: "☾" },
-  { name: "Journal", href: "/journal", glyph: "✎" },
-  { name: "Library", href: "/library/reference", glyph: "❉" },
   { name: "Learn", href: "/library", glyph: "❦" },
+  { name: "Library", href: "/library/reference", glyph: "❉" },
+  { name: "Journal", href: "/journal", glyph: "✎" },
+  { name: "Rituals", href: "/learn", glyph: "☾" },
+  { name: "Blog", href: "/blog", glyph: "✐" },
+];
+
+const MORE_SYSTEMS: Item[] = [
   { name: "Palmistry", href: "/palmistry", glyph: "✋︎" },
   { name: "Human Design", href: "/human-design", glyph: "⬡" },
   { name: "Numerology", href: "/numerology", glyph: "№" },
@@ -67,7 +74,7 @@ export default function SideNav() {
   }, []);
 
   // Most-specific match wins, so /library/reference lights "Library" not "Learn".
-  const allHrefs = [...PRIMARY, ...MORE].map((i) => i.href);
+  const allHrefs = [...PRIMARY, ...MORE, ...MORE_SYSTEMS].map((i) => i.href);
   const activeHref = allHrefs
     .filter((h) => pathname === h || pathname.startsWith(h + "/"))
     .sort((a, b) => b.length - a.length)[0] ?? "";
@@ -96,6 +103,8 @@ export default function SideNav() {
         <div className="my-3 mx-3 h-px" style={{ background: "var(--border-card)" }} />
         <p className="px-3 mb-1 text-[9px] tracking-[0.2em] uppercase font-bold" style={{ color: "var(--foreground-faint)" }}>More</p>
         {MORE.map((t) => <NavItem key={t.href} item={t} active={t.href === activeHref} />)}
+        <p className="px-3 mt-3 mb-1 text-[9px] tracking-[0.2em] uppercase font-bold" style={{ color: "var(--foreground-faint)" }}>More systems</p>
+        {MORE_SYSTEMS.map((t) => <NavItem key={t.href} item={t} active={t.href === activeHref} />)}
       </nav>
 
       <div className="px-3 py-3 flex items-center gap-1" style={{ borderTop: "1px solid var(--border-card)" }}>

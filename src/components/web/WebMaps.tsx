@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * WebMaps — the Maps tab on desktop: the real map, inside the web shell.
+ * WebMaps — the Connections tab (route /maps) on desktop: the real map,
+ * inside the web shell.
  *
  * This used to be its own screen — a pannable constellation built for the web
  * design — and it was a picture of a map rather than a map. It had no way to

@@ -32,7 +32,25 @@ import { rawStorage, rawSessionStorage, logicalKey } from "./scopedStorage";
  * personal, and the automatic theme falls back to the device's timezone
  * without them.
  */
-export const DEVICE_ONLY_KEYS: ReadonlySet<string> = new Set(["mapped:theme"]);
+export const DEVICE_ONLY_KEYS: ReadonlySet<string> = new Set(["mapped:theme", "mapped:signed-in-before"]);
+
+/**
+ * Set on any sign-in and kept through sign-out. It holds no id, only "someone
+ * has signed in on this device", so /welcome can open on "Welcome back"
+ * instead of the first-time screen with the trial offer (Dec 22: Taylor saw
+ * the first-time screen every time she signed back in).
+ */
+export const SIGNED_IN_BEFORE_KEY = "mapped:signed-in-before";
+
+/** True when someone has signed in on this device before. */
+export function signedInBefore(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return (rawStorage() ?? window.localStorage).getItem(SIGNED_IN_BEFORE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 /** Prefixes covering everything this app writes. Both spellings are in use. */
 const OWNED_PREFIXES = ["mapped:", "mapped_"];
@@ -111,6 +129,11 @@ const LAST_USER_KEY = "mapped:last-user";
  */
 export function ensureAccountIsolation(userId: string | null | undefined): boolean {
   if (typeof window === "undefined" || !userId) return false;
+  try {
+    (rawStorage() ?? window.localStorage).setItem(SIGNED_IN_BEFORE_KEY, "1");
+  } catch {
+    // ignore
+  }
   let previous: string | null = null;
   try {
     previous = (rawStorage() ?? window.localStorage).getItem(LAST_USER_KEY);

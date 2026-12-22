@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { seededShuffle } from "@/lib/learn/seededShuffle";
 
 type Pair = { cue: string; img?: string; match: string };
 
@@ -18,13 +19,11 @@ export default function MatchBlock({ prompt, instructions, pairs }: { prompt: st
     return m;
   }, [pairs]);
 
-  // Shuffle the meaning chips exactly once.
-  const [meanings] = useState<string[]>(() =>
-    pairs
-      .map((p) => ({ m: p.match, r: Math.random() }))
-      .sort((a, b) => a.r - b.r)
-      .map((x) => x.m),
-  );
+  // Mix the meaning chips once. Seeded from the prompt rather than
+  // Math.random(): this block is server-rendered, and a random order differs
+  // between server and browser, which made React discard the lesson with a
+  // hydration error (same fix as SortBlock; see lib/learn/seededShuffle).
+  const [meanings] = useState<string[]>(() => seededShuffle(pairs.map((p) => p.match), prompt));
 
   const [matched, setMatched] = useState<Record<string, true>>({}); // cue → matched
   const [sel, setSel] = useState<string | null>(null); // selected cue

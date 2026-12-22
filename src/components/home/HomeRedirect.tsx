@@ -7,7 +7,7 @@
  * read it, which means it reaches the browser before anyone knows who is
  * looking. This runs straight after:
  *
- *   signed in                       → /home (or /onboarding if unfinished)
+ *   signed in                       → /home (which sends unfinished set-ups on to /onboarding)
  *   inside the installed app        → /welcome (App Review guideline 4.2)
  *   a phone browser, after launch   → /welcome, where they can start a chart
  *
@@ -27,17 +27,23 @@ function onAPhone(): boolean {
 export default function HomeRedirect({ launched }: { launched: boolean }) {
   const router = useRouter();
   useEffect(() => {
+    // Staying here after all: let the marketing page show (see app/page.tsx).
+    const unhide = () => document.documentElement.classList.remove("mh-signed-in");
+    // The installed app never shows the marketing page, signed in or not;
+    // /welcome sends a signed-in person straight on to Today.
     if (isInstalledApp()) { router.replace("/welcome"); return; }
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        try {
-          const { data: profile, error } = await supabase.from("profiles").select("onboarding_completed").eq("id", session.user.id).single();
-          router.replace(error || profile?.onboarding_completed !== false ? "/home" : "/onboarding");
-        } catch { router.replace("/home"); }
+        // Straight to Today. The tabs layout sends anyone who hasn't finished
+        // setting up to /onboarding itself, so asking for the profile here
+        // first only added a wait while the marketing page sat on screen.
+        router.replace("/home");
       } else if (launched && onAPhone()) {
         router.replace("/welcome");
+      } else {
+        unhide();
       }
-    }).catch(() => { /* stay on the homepage */ });
+    }).catch(unhide);
   }, [router, launched]);
   return null;
 }

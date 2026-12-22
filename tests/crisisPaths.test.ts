@@ -73,17 +73,11 @@ test("every refusal in the Dolly route yields to the crisis branch", () => {
   }
 });
 
-test("desktop Dolly checks before it sends, and does not stack a limit on top", () => {
-  const src = read("src/components/web/WebDolly.tsx");
-  const check = indexOfOrFail(src, "const crisis = detectCrisis(userText)", "the crisis check");
-  const post = indexOfOrFail(src, 'authedFetch("/api/dolly"', "the request");
-  assert.ok(check < post, "the check must happen before the request");
-  // The branch that renders a refusal as a notice must bail out rather than
-  // stack a plan limit under the support card. It used to be keyed to
-  // 402/429/503; it now fires on any refusal carrying a sentence, which is
-  // strictly more occasions on which it could cover the card.
-  const at = indexOfOrFail(src, "if (serverSaid) {", "the notice branch");
-  assert.match(src.slice(at, at + 400), /if \(crisis\) return;/, "a refusal could render under the support card");
+test("desktop Dolly is the phone's Dolly page, so it runs the same crisis check", () => {
+  // The separate desktop chat had its own copy of the check, and on the free
+  // plan it still sent the message after showing the card. It now renders
+  // the phone page, which stops at the card.
+  assert.match(read("src/components/web/WebDolly.tsx"), /import\("@\/app\/\(tabs\)\/dolly\/page"\)/);
 });
 
 test("there is exactly one crisis detector in the codebase", () => {
@@ -108,7 +102,6 @@ test("no surface hardcodes a crisis phone number any more", () => {
     "src/components/RitualWizard.tsx",
     "src/app/(tabs)/journal/JournalClient.tsx",
     "src/app/(tabs)/dolly/page.tsx",
-    "src/components/web/WebDolly.tsx",
   ]) {
     assert.doesNotMatch(stripComments(read(file)), /\b988\b|\b741741\b/, `${file} hardcodes a crisis number`);
   }

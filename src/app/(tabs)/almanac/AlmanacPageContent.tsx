@@ -13,6 +13,7 @@ import {
   getTodaySky,
   getGoodForToday,
   getHoldOffToday,
+  vocStillAhead,
   getActivityDetail,
   getCategoryDefinitions,
   readCategoryForDay,
@@ -46,7 +47,7 @@ import { getOnThisDay } from "@/lib/onThisDay";
 // weatherLore removed — kept in celestialCalendar only
 import { getFishingForecast, getUniversalBiteForecast, searchWaterBodies } from "@/lib/fishingForecast";
 import { getBodyTiming } from "@/lib/bodyTiming";
-import { getDailyEnergy } from "@/lib/celestialCalendar";
+import { getDailyEnergy, eventSpanDay, eventPrepDue } from "@/lib/celestialCalendar";
 
 // ─── CONSTANTS ──────────────────────────────────────────────────────────────
 
@@ -860,6 +861,8 @@ export default function AlmanacPageContent() {
 
   // ── Data ──────────────────────────────────────────────────────────────────
   const sky = useMemo(() => getTodaySky(today, coords), [today, coords]);
+  // Only while the quiet stretch is still running or still ahead today.
+  const liveVoc = useMemo(() => vocStillAhead(sky.voidOfCourseMoon, new Date()), [sky]);
   const goodFor = useMemo(() => getGoodForToday(today), [today]);
   const holdOff = useMemo(() => getHoldOffToday(today), [today]);
   const celestial = useMemo(() => getCelestialData(today, coords.lat, coords.lng), [today, coords]);
@@ -929,9 +932,9 @@ export default function AlmanacPageContent() {
     return () => { cancelled = true; };
   }, [userId]);
   const plantingCal = useMemo(() => {
-    const vocEnd = sky.voidOfCourseMoon?.end;
+    const vocEnd = liveVoc?.end;
     return getPlantingCalendar(today, sky.moonSign, sky.moonPhase.phase, vocEnd, gardenZone, isSouthernHemisphere);
-  }, [today, sky, gardenZone, isSouthernHemisphere]);
+  }, [today, sky, liveVoc, gardenZone, isSouthernHemisphere]);
   const weekData = useMemo(() => getWeekData(today), [today]);
   const sabianSymbol = useMemo(() => getSabianSymbolForDate(today), [today]);
   const onThisDay = useMemo(() => getOnThisDay(today), [today]);
@@ -941,6 +944,15 @@ export default function AlmanacPageContent() {
   const universalBite = useMemo(() => getUniversalBiteForecast(today), [today]);
   const fishingBite = fishingForecast ?? universalBite;
   const dailyEnergy = useMemo(() => getDailyEnergy(today), [today]);
+  // "Coming up": holidays already running over several nights first, so the
+  // rough nights don't vanish the day they start, then what's ahead.
+  const comingUp = useMemo(
+    () => [
+      ...dailyEnergy.currentEvents.filter((e) => e.category !== "moon" && !!e.endDate),
+      ...dailyEnergy.upcomingEvents,
+    ],
+    [dailyEnergy],
+  );
   const [bodyTimingDate, setBodyTimingDate] = useState<Date>(() => new Date());
   const bodyTiming = useMemo(() => getBodyTiming(bodyTimingDate), [bodyTimingDate]);
 
@@ -1022,7 +1034,7 @@ export default function AlmanacPageContent() {
 
   // ── Formatted values ──────────────────────────────────────────────────────
   // "New Moon in Scorpio", not "New Moon Moon in Scorpio" (the full and new labels already end in Moon).
-  const skyLine = `${/Moon$/.test(sky.moonPhase.label) ? sky.moonPhase.label : `${sky.moonPhase.label} Moon`} in ${sky.moonSign} · ${Math.round(sky.moonPhase.illumination)}% · Sun in ${sky.sunSign}${sky.voidOfCourseMoon ? " · quiet Moon" : ""}`;
+  const skyLine = `${/Moon$/.test(sky.moonPhase.label) ? sky.moonPhase.label : `${sky.moonPhase.label} Moon`} in ${sky.moonSign} · ${Math.round(sky.moonPhase.illumination)}% · Sun in ${sky.sunSign}${liveVoc ? " · quiet Moon" : ""}`;
   const dayOfWeek = today.toLocaleDateString("en-US", { weekday: "long" }).toUpperCase();
   const dateLabel = today.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const moonPhaseLabel = sky.moonPhase.label;
@@ -1103,7 +1115,7 @@ export default function AlmanacPageContent() {
       className="flex-1 flex flex-col"
       style={{ color: "var(--foreground)" }}
     >
-      <div className="max-w-lg lg:max-w-2xl mx-auto w-full px-5 py-5 lg:pt-8 pb-4 flex flex-col gap-5">
+      <div className="max-w-lg lg:max-w-5xl mx-auto w-full px-5 py-5 lg:pt-8 pb-4 flex flex-col gap-5">
         {/* ━━━ Header ━━━ */}
         <header className="pt-1">
           <p
@@ -1852,7 +1864,7 @@ export default function AlmanacPageContent() {
         </div>
 
         {/* ━━━ V/C NOTE ━━━ */}
-        {sky.voidOfCourseMoon && (
+        {liveVoc && (
           <div
             className="flex items-center gap-[9px] px-[14px] py-[9px]"
             style={{
@@ -1868,12 +1880,16 @@ export default function AlmanacPageContent() {
               Quiet Moon
             </span>
             <span className="text-[11.5px]" style={{ lineHeight: 1.4, color: "var(--foreground-muted)" }}>
-              {sky.voidOfCourseMoon.summary.replace(/^Moon void of course/, "The Moon goes quiet")}. It&rsquo;s a quiet stretch before the Moon moves into {sky.voidOfCourseMoon.nextSign}: good for routine, and better to save fresh starts until after.
+              {liveVoc.summary.replace(/^Moon void of course/, "The Moon goes quiet")}. It&rsquo;s a quiet stretch before the Moon moves into {liveVoc.nextSign}: good for routine, and better to save fresh starts until after.
               <InfoTip text="Void-of-Course Moon: from the Moon's last exact major aspect (conjunction, sextile, square, trine or opposition to any planet, Sun through Pluto) until it enters the next sign. Tradition treats it as a pause, associated with routine more than fresh starts." />
             </span>
           </div>
         )}
 
+        {/* On a laptop the day reads in two columns; on a phone the two
+            columns stack in the same order as before. */}
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
+        <div className="flex flex-col gap-5">
         {/* ━━━ DEGREE IMAGE — today's image (written for Mapped; not the Sabian set) ━━━ */}
         <div
           className="px-[22px] py-[22px]"
@@ -1894,13 +1910,13 @@ export default function AlmanacPageContent() {
           </p>
         </div>
 
-        {/* ━━━ GOOD FOR TODAY ━━━ */}
-        <div>
-          <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground)" }}>
-            GOOD FOR TODAY
+        {/* ━━━ GOOD FOR TODAY ━━━ (on a card: on the bare background it was hard to read, Taylor, Dec 16 2026) */}
+        <div className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
+          <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground-on-card)" }}>
+            Good for today
             <InfoTip text="Activities the current Moon sign and phase support today. Tap any line for the full why, the best window, and how it hits your chart." />
           </h3>
-          <p className="text-[11.5px]" style={{ lineHeight: 1.5, color: "var(--foreground-faint)", margin: "4px 0 6px" }}>
+          <p className="text-[13px]" style={{ lineHeight: 1.5, color: "var(--foreground-on-card-muted)", margin: "4px 0 6px" }}>
             Timed to the Moon&apos;s sign and phase. Tap any line for why.
           </p>
           <div>
@@ -1912,17 +1928,17 @@ export default function AlmanacPageContent() {
                 style={{ background: "transparent", border: "none", borderBottom: "0.5px solid var(--border-card)" }}
               >
                 <span className="shrink-0 rounded-full" style={{ width: 7, height: 7, background: "var(--sage)", boxShadow: "0 0 0 4px color-mix(in srgb, var(--sage) 18%, transparent)" }} />
-                <span className="flex-1 min-w-0 text-[15px]" style={{ color: "var(--foreground)" }}>{item.activity}</span>
-                <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-faint)" }}>→</span>
+                <span className="flex-1 min-w-0 text-[16px]" style={{ color: "var(--foreground-on-card)" }}>{item.activity}</span>
+                <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-on-card-muted)" }}>→</span>
               </button>
             ))}
           </div>
         </div>
 
         {/* ━━━ HOLD OFF ON ━━━ */}
-        <div>
-          <h3 className="mb-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: "0 0 6px", color: "var(--foreground)" }}>
-            HOLD OFF ON
+        <div className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
+          <h3 className="mb-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: "0 0 6px", color: "var(--foreground-on-card)" }}>
+            Hold off on
             <InfoTip text="Activities the sky discourages today — better to wait. Tap any line to see why." />
           </h3>
           <div>
@@ -1934,18 +1950,20 @@ export default function AlmanacPageContent() {
                 style={{ background: "transparent", border: "none", borderBottom: "0.5px solid var(--border-card)" }}
               >
                 <span className="shrink-0 rounded-full" style={{ width: 7, height: 7, background: "var(--hold)", boxShadow: "0 0 0 4px color-mix(in srgb, var(--hold) 18%, transparent)" }} />
-                <span className="flex-1 min-w-0 text-[14px]" style={{ color: "var(--foreground-muted)" }}>{item.activity}</span>
-                <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-faint)" }}>→</span>
+                <span className="flex-1 min-w-0 text-[16px]" style={{ color: "var(--foreground-on-card)" }}>{item.activity}</span>
+                <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-on-card-muted)" }}>→</span>
               </button>
             ))}
           </div>
         </div>
 
+        </div>
+        <div className="flex flex-col gap-5">
         {/* ━━━ YOUR DAY — the categories this person tracks, read from the real sky ━━━ */}
-        <section aria-labelledby="your-day-heading">
+        <section aria-labelledby="your-day-heading" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
           <div className="flex items-baseline justify-between gap-3">
-            <h3 id="your-day-heading" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground)" }}>
-              YOUR DAY
+            <h3 id="your-day-heading" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground-on-card)" }}>
+              Your day
               <InfoTip text="Each score starts at 5 and adds what is really in today's sky for that kind of thing: the sign and dignity of its planet (Venus for love, Mercury for communication, Mars for the body), retrogrades, the Moon's sign and phase, the void-of-course Moon, and the exact aspects of the day. Tap a line to see the configurations behind it." />
             </h3>
             <button
@@ -1956,7 +1974,7 @@ export default function AlmanacPageContent() {
               Edit
             </button>
           </div>
-          <p className="text-[11.5px]" style={{ lineHeight: 1.5, color: "var(--foreground-faint)", margin: "4px 0 6px" }}>
+          <p className="text-[13px]" style={{ lineHeight: 1.5, color: "var(--foreground-on-card-muted)", margin: "4px 0 6px" }}>
             {SCORE_EXPLAINER}
           </p>
           {categoryReadings.length === 0 ? (
@@ -1971,7 +1989,7 @@ export default function AlmanacPageContent() {
             <div>
               {categoryReadings.map((r) => {
                 const accent = TIER_ACCENT[r.tier];
-                const top = [...r.reasons].sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))[0];
+                const top = r.headline;
                 return (
                   <button
                     key={r.id}
@@ -1982,7 +2000,7 @@ export default function AlmanacPageContent() {
                   >
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-2">
-                        <span className="text-[15px]" style={{ color: "var(--foreground)" }}>{r.name}</span>
+                        <span className="text-[16px]" style={{ color: "var(--foreground-on-card)" }}>{r.name}</span>
                         <span
                           className="text-[9.5px] font-bold uppercase px-1.5 py-[2px] rounded"
                           style={{ letterSpacing: "0.07em", color: TIER_TEXT[r.tier], background: `color-mix(in srgb, ${accent} 14%, transparent)` }}
@@ -1991,7 +2009,7 @@ export default function AlmanacPageContent() {
                         </span>
                       </span>
                       {top && (
-                        <span className="block text-[11.5px] truncate mt-[3px]" style={{ color: "var(--foreground-muted)" }}>
+                        <span className="block text-[13px] truncate mt-[3px]" style={{ color: "var(--foreground-on-card-muted)" }}>
                           {top.label}
                         </span>
                       )}
@@ -2000,11 +2018,11 @@ export default function AlmanacPageContent() {
                       <span className="block rounded-full overflow-hidden" style={{ width: 52, height: 5, background: "color-mix(in srgb, var(--foreground) 11%, transparent)" }}>
                         <span className="block h-full rounded-full" style={{ width: `${r.score * 10}%`, background: accent }} />
                       </span>
-                      <span className="text-[13px] tabular-nums text-right" style={{ width: 26, fontFamily: "var(--font-ui)", color: "var(--foreground-secondary)" }}>
+                      <span className="text-[13px] tabular-nums text-right" style={{ width: 26, fontFamily: "var(--font-ui)", color: "var(--foreground-on-card)" }}>
                         {r.score.toFixed(1)}
                       </span>
                     </span>
-                    <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-faint)" }} aria-hidden="true">→</span>
+                    <span className="text-[13px] shrink-0" style={{ color: "var(--foreground-on-card-muted)" }} aria-hidden="true">→</span>
                   </button>
                 );
               })}
@@ -2013,7 +2031,7 @@ export default function AlmanacPageContent() {
           <button
             onClick={() => setShowCategoryLibrary(true)}
             className="mt-3 text-[12.5px] font-semibold px-1"
-            style={{ color: "var(--foreground-muted)", background: "transparent", border: "none" }}
+            style={{ color: "var(--brass)", background: "transparent", border: "none" }}
           >
             + Add or remove categories
           </button>
@@ -2025,7 +2043,7 @@ export default function AlmanacPageContent() {
 
         {/* Divider */}
         <div className="flex items-center gap-3 py-1">
-          <span className="text-[9px] uppercase tracking-[0.2em] font-bold" style={{ color: "var(--foreground-faint)" }}>
+          <span className="text-[11px] uppercase tracking-[0.2em] font-bold" style={{ color: "var(--foreground-secondary)" }}>
             Explore the day
           </span>
           <div className="flex-1 h-px" style={{ background: "var(--border-card)" }} />
@@ -3030,38 +3048,50 @@ export default function AlmanacPageContent() {
         )}
 
         {/* Coming Up */}
-        {dailyEnergy.upcomingEvents.length > 0 && (
+        {comingUp.length > 0 && (
           <AlmanacDrawer
             title="Coming up"
             icon={ALMANAC_ICONS.upcoming}
-            preview={`${dailyEnergy.upcomingEvents[0]?.name} — ${dailyEnergy.upcomingEvents[0]?.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
+            preview={`${comingUp[0]?.name} — ${eventSpanDay(comingUp[0], today)?.label ?? comingUp[0]?.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
           >
             <div>
               <p className="text-[10px] leading-relaxed mb-3" style={{ color: "var(--foreground-muted)" }}>
                 Key celestial events in the days ahead — retrogrades, eclipses, sign changes, and more. Use these to plan ahead or simply stay curious.
               </p>
               <div className="flex flex-col gap-2.5">
-              {dailyEnergy.upcomingEvents.slice(0, 4).map((evt, i) => (
+              {comingUp.slice(0, 5).map((evt, i) => {
+                const span = eventSpanDay(evt, today);
+                const prep = eventPrepDue(evt, today) ? evt.prep : undefined;
+                return (
                 <div key={i} className="flex items-center gap-3">
                   <span className="text-[11px] font-bold tabular-nums shrink-0 w-10" style={{ color: "var(--brass)" }}>
-                    {evt.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {span ? "Now" : evt.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="text-[12px] font-semibold" style={{ color: "var(--foreground-on-card)" }}>
-                      {evt.name}
+                      {evt.name}{span ? ` · ${span.label}` : ""}
                     </p>
-                    <p className="text-[10px] mt-0.5 truncate" style={{ color: "var(--foreground-on-card-faint)" }}>
-                      {evt.description}
-                    </p>
+                    {prep ? (
+                      <p className="text-[10px] mt-0.5" style={{ color: "var(--foreground-on-card)" }}>
+                        <span className="font-bold" style={{ color: "var(--sage)" }}>Get ready: </span>{prep}
+                      </p>
+                    ) : (
+                      <p className="text-[10px] mt-0.5 truncate" style={{ color: "var(--foreground-on-card-faint)" }}>
+                        {evt.description}
+                      </p>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
               </div>
             </div>
           </AlmanacDrawer>
         )}
 
         </div>{/* end Explore the day card */}
+        </div>
+        </div>{/* end the two laptop columns */}
 
         {/* ━━━ The Moon's week — a bridge to the week view ━━━ */}
         <button

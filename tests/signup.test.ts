@@ -163,6 +163,18 @@ test("step 1 asks for birth details only", () => {
   assert.match(src, /"Build my chart"/, "the button still hides what it does");
 });
 
+test("step 1's \"Already have an account? Sign in\" opens the sign-in screen", () => {
+  // It ticked "I already have an account" and focused #signup-email, which is
+  // on the Keep this step, not this one, so pressing it did nothing.
+  const src = read("src/app/onboarding/page.tsx");
+  const s1 = src.slice(src.indexOf("Screen 1: Birth Data"), src.indexOf("Screen 4: Keep this"));
+  const at = s1.indexOf("Already have an account?");
+  assert.ok(at > 0, "the link is gone from step 1");
+  const button = s1.slice(s1.lastIndexOf("<button", at), at);
+  assert.match(button, /router\.push\("\/welcome\?mode=signin"\)/);
+  assert.doesNotMatch(button, /getElementById\("signup-email"\)/);
+});
+
 test("the chart is calculated with no account at all", () => {
   const src = read("src/app/onboarding/page.tsx");
   const fn = src.slice(src.indexOf("async function handleBirthSubmit"), src.indexOf("async function handleAccountSubmit"));
@@ -208,19 +220,23 @@ test("notifications default to what the screen promises", () => {
   assert.doesNotMatch(strip(src), /Max a few per week/);
 });
 
-test("the demographics screen says who reads it", () => {
-  // It asks about divorce, bereavement, pregnancy and being out of work,
-  // justified by five words, and never said the answers go to Dolly.
-  const src = read("src/app/onboarding/page.tsx");
-  assert.match(src, /Dolly reads this when she answers/);
+test("the about-you questions say plainly what happens to the answers", () => {
+  // They moved from onboarding to Profile (components/firstVisit/AboutYouCard).
+  // The onboarding screen said "Dolly reads this when she answers", but no
+  // code outside onboarding reads these columns, so the card must not claim
+  // it. It says the answers stay on the profile and can be changed there.
+  const src = read("src/components/firstVisit/AboutYouCard.tsx");
+  assert.doesNotMatch(strip(src), /Dolly reads this/);
+  assert.match(src, /change or clear/);
   assert.doesNotMatch(strip(src), /All optional\. Helps us personalize what you see\./);
-  // And the group asking about breakups now has an opt-out, like the other one.
-  // Searched forward from the label: "Professional" also appears much
-  // earlier as a state name, so a plain indexOf gives a backwards slice and
-  // an empty string, which would pass or fail for the wrong reason.
-  const from = src.indexOf("Where you are in life");
-  const lifeStage = src.slice(from, src.indexOf("Professional", from));
+  // The group asking about breakups keeps its opt-out.
+  const from = src.indexOf("const LIFE_STAGE");
+  const lifeStage = src.slice(from, src.indexOf("const FAMILY", from));
   assert.match(lifeStage, /Prefer not to say/);
+  // Same columns as the old screen, so earlier answers still show up.
+  for (const col of ["pronouns", "life_stage", "family_situation", "professional_status"]) {
+    assert.match(src, new RegExp(col));
+  }
 });
 
 /* ─── Guideline 4.8: Sign in with Apple, wherever Google is ─── */
@@ -238,10 +254,12 @@ test("Apple sign-in is offered everywhere Google is", () => {
   ]) {
     const src = read(file);
     assert.match(src, /Continue with Apple/, `${file} does not offer Apple`);
-    assert.match(src, /Continue with Google/, `${file} lost Google`);
+    // Google draws its own "Continue with Google" button (GoogleSignInButton),
+    // so the screen renders the component rather than the words.
+    assert.match(src, /<GoogleSignInButton/, `${file} lost Google`);
     // Apple first is the iOS convention, and reviewers look for it.
     assert.ok(
-      src.indexOf("Continue with Apple") < src.indexOf("Continue with Google"),
+      src.indexOf("Continue with Apple") < src.indexOf("<GoogleSignInButton"),
       `${file} puts Google above Apple`,
     );
   }
@@ -324,4 +342,15 @@ test("the delete dialog says who to cancel the subscription with", () => {
   assert.match(src, /web subscription is cancelled along with your account/, "web subscribers get no word on billing");
   assert.match(read("src/app/api/account/delete/route.ts"), /stripe\.subscriptions\.cancel/, "the dialog promises a cancellation the route does not make");
   assert.match(src, /Dolly conversations/, "the dialog does not say Dolly history goes too");
+});
+
+test("someone signed in to an unfinished account can sign out from setup", () => {
+  // Every page sends an unfinished account back to onboarding, and the
+  // "Already have an account?" link is hidden for signed-in people. Without a
+  // sign-out here, picking the wrong Google account left no way out.
+  const src = read("src/app/onboarding/page.tsx");
+  assert.match(src, /Not you\?/);
+  assert.match(src, /async function signOutHere\(\)/);
+  assert.match(src, /supabase\.auth\.signOut\(\)/);
+  assert.match(src, /clearOnSignOut\(\)/);
 });

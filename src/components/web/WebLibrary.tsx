@@ -10,7 +10,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import WebShell, { useWebTheme } from "./WebShell";
-import { DOMAINS, getCoursesByDomain } from "@/lib/learn/registry";
+import { DOMAINS, getCoursesByDomain, courseLessons } from "@/lib/learn/registry";
 import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
 import { useLearnHome } from "@/components/learn/useLearnHome";
 import { LevelGauge, StatBlock, HistoryStrip } from "@/components/learn/LibraryHome";
@@ -124,7 +124,7 @@ export default function WebLibrary() {
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "52px 32px 20px" }}>
         <div style={{ textAlign: "center", maxWidth: 660, margin: "0 auto 40px" }}>
           <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, color: "var(--brass)", margin: "0 0 4px" }}>learn it by heart</p>
-          <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 54, lineHeight: 1.05, margin: "0 0 14px", color: "var(--fg)" }}>The Library</h1>
+          <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 54, lineHeight: 1.05, margin: "0 0 14px", color: "var(--fg)" }}>Learn</h1>
           <p style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>Astrology, explained plainly — every sign, house, planet and aspect. Start with the game below: drag each sign into its element.</p>
         </div>
 
@@ -242,9 +242,13 @@ export default function WebLibrary() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 16 }}>
             {DOMAINS.map((d) => {
-              const n = getCoursesByDomain(d.id).length;
+              const courses = getCoursesByDomain(d.id);
+              const n = courses.length;
+              // A topic with one course opens that course, as it does on the
+              // phone. Its hub page would only list that one course.
+              const href = n === 1 ? `/library/${courses[0].id}` : `/library/d/${d.id}`;
               return (
-                <Link key={d.id} href={`/library/d/${d.id}`} className="mp-card-lift" style={{ display: "block", borderRadius: 16, padding: "20px 20px 22px", background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 16px var(--shadow)", color: "inherit" }}>
+                <Link key={d.id} href={href} className="mp-card-lift" style={{ display: "block", borderRadius: 16, padding: "20px 20px 22px", background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 16px var(--shadow)", color: "inherit" }}>
                   <h3 style={{ fontFamily: "var(--deco)", fontSize: 20, fontWeight: 500, margin: "0 0 6px", color: "var(--fg)" }}>{d.title}</h3>
                   <p style={{ fontSize: 14, lineHeight: 1.5, color: "var(--muted)", margin: "0 0 10px", textWrap: "pretty" }}>{d.blurb}</p>
                   <span style={{ fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 700, color: "var(--faint)" }}>{n} {n === 1 ? "course" : "courses"}</span>
@@ -272,7 +276,12 @@ export default function WebLibrary() {
  * it, so there was no resume button and no way to see what was due.
  */
 function LearnProgressBlock() {
-  const { dueCount, weakCount, eng, target, brandNew } = useLearnHome();
+  const { dueCount, weakCount, eng, target, brandNew, inProgress } = useLearnHome();
+  // "Jump back in": the other courses you've started, as on the phone.
+  const alsoInProgress = useMemo(
+    () => inProgress.filter(({ course }) => course.id !== target?.course.id).slice(0, 3),
+    [inProgress, target],
+  );
   const s = eng.stats;
   const active = useMemo(() => activeDaySet(s.activeDays), [s.activeDays]);
   const nextLabel = target
@@ -351,6 +360,26 @@ function LearnProgressBlock() {
           All your progress →
         </Link>
       </div>
+
+      {alsoInProgress.length > 0 && (
+        <div style={{ gridColumn: "1 / -1" }}>
+          <p style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, color: "var(--faint)", margin: "6px 0 12px" }}>Jump back in</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
+            {alsoInProgress.map(({ course, p }) => {
+              const total = courseLessons(course).length;
+              const done = p.completedLessonIds?.length ?? 0;
+              return (
+                <Link key={course.id} href={`/library/${course.id}`} className="mp-card-lift" style={{ display: "block", padding: "14px 16px", borderRadius: 16, background: "var(--card)", border: "1px solid var(--hair)", color: "inherit" }}>
+                  <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--fg)" }}>{course.title}</span>
+                  <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginTop: 3 }}>
+                    Lesson {Math.min(done + 1, total)} of {total} · <span style={{ color: "var(--brass)", fontWeight: 700 }}>Continue →</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

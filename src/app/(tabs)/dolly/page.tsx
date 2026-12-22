@@ -621,6 +621,7 @@ export default function DollyTab() {
           userName,
           journalContext,
           tarotContext,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         }),
         signal: controller.signal,
       });
