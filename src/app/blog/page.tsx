@@ -1,8 +1,8 @@
 /**
  * /blog — the front of the blog, in the plain paper look Taylor picked on
  * Dec 22 2026: a pinned side panel (search, find by topic, find by your sign,
- * Mapped Weekly) beside every post in date order, newest first, grouped by
- * month like an ordinary blog (her ask, Dec 22 3:20 PM).
+ * Mapped Weekly) beside every post in date order: the newest as a big
+ * highlighted card, the rest as square cards, newest first (her asks, Dec 22).
  * Website only (parked out of the app build, see scripts/build-app.mjs),
  * rendered on request so a post shows up the moment it is published.
  */
@@ -73,13 +73,6 @@ export default async function BlogIndex() {
 
   const tz = "America/Chicago";
   const dayFmt = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: tz });
-  const monthFmt = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: tz });
-  const months: { name: string; posts: typeof newest }[] = [];
-  for (const p of newest) {
-    const name = p.at ? monthFmt.format(new Date(p.at)) : "Coming soon";
-    const last = months[months.length - 1];
-    if (last && last.name === name) last.posts.push(p); else months.push({ name, posts: [p] });
-  }
 
   const search: SearchItem[] = [
     ...newest.map((p) => ({ label: p.title, href: p.href, hint: p.kind, text: p.dek })),
@@ -140,27 +133,42 @@ export default async function BlogIndex() {
           <section id="newest" className="pp-sec" aria-label="All posts, newest first">
             {newest.length === 0 ? (
               <p>The first week ahead is on its way. Sign up for Mapped Weekly and it&rsquo;ll be in your inbox on Sunday.</p>
-            ) : months.map((m) => (
-              <div key={m.name} className="pp-month">
-                <h2 className="pp-month-h">{m.name}</h2>
-                <div className="pp-feed">
-                  {m.posts.map((p) => (
-                    <Link key={p.key} href={p.href} className="pp-entry">
-                      <div className="pp-entry-art" style={{ background: p.tone }}><img src={p.art} alt="" loading="lazy" /></div>
-                      <div className="pp-entry-in">
-                        <p className="pp-entry-meta">
-                          {p.at && <time dateTime={p.at}>{dayFmt.format(new Date(p.at))}</time>}
-                          <span className="pp-entry-kind">{p.kind}</span>
-                        </p>
-                        <h3>{p.title}</h3>
-                        {p.dek && <p className="pp-entry-dek">{p.dek}</p>}
-                        <span className="pp-more">Read the post</span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ))}
+            ) : (
+              <>
+                <Link href={newest[0].href} className="pp-feature">
+                  <div className="pp-feature-art" style={{ background: newest[0].tone }}><img src={newest[0].art} alt="" /></div>
+                  <div className="pp-feature-in">
+                    <p className="pp-kick">Newest post</p>
+                    <p className="pp-entry-meta">
+                      {newest[0].at && <time dateTime={newest[0].at}>{dayFmt.format(new Date(newest[0].at))}</time>}
+                      <span className="pp-entry-kind">{newest[0].kind}</span>
+                    </p>
+                    <h2>{newest[0].title}</h2>
+                    {newest[0].dek && <p className="pp-entry-dek">{newest[0].dek}</p>}
+                    <span className="pp-feature-btn">Read the post</span>
+                  </div>
+                </Link>
+                {newest.length > 1 && (
+                  <>
+                    <h2 className="pp-month-h pp-grid-h">More posts</h2>
+                    <div className="pp-squares">
+                      {newest.slice(1).map((p) => (
+                        <Link key={p.key} href={p.href} className="pp-square">
+                          <div className="pp-square-art" style={{ background: p.tone }}><img src={p.art} alt="" loading="lazy" /></div>
+                          <div className="pp-square-in">
+                            <p className="pp-entry-meta">
+                              {p.at && <time dateTime={p.at}>{dayFmt.format(new Date(p.at))}</time>}
+                              <span className="pp-entry-kind">{p.kind}</span>
+                            </p>
+                            <h3>{p.title}</h3>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
           </section>
 
           {signTiles && <section className="pp-sec pp-phone">{signTiles}</section>}

@@ -229,3 +229,32 @@
   .pp-entry h3 { font-size: 24px; }
   .pp-month-h { font-size: 28px; }
 }
+
+/* Highlighted newest post plus square cards (Dec 22, "more like squares and a highlight"). */
+.pp-feature { display: grid; grid-template-columns: 1.1fr 1fr; border-radius: 20px; overflow: hidden; background: var(--pp-paper); border: 2px solid var(--pp-acc); box-shadow: 0 14px 34px var(--pp-shadow); color: var(--pp-ink); }
+.pp-feature-art { position: relative; min-height: 360px; }
+.pp-feature-art img { position: absolute; inset: 24px; width: calc(100% - 48px); height: calc(100% - 48px); object-fit: contain; }
+.pp-feature-in { padding: 34px 36px; display: flex; flex-direction: column; justify-content: center; }
+.pp-feature-in > .pp-kick { margin: 0 0 14px; }
+.pp-feature h2 { margin: 14px 0 0; font: 400 40px/1.1 var(--font-display); color: var(--pp-ink); }
+.pp-feature-btn { align-self: flex-start; margin-top: 18px; background: var(--pp-acc); color: var(--pp-onacc); border-radius: 999px; padding: 11px 22px; font-weight: 700; font-size: 15px; }
+.pp-grid-h { margin-top: 40px; }
+.pp-squares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.pp-square { display: flex; flex-direction: column; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: var(--pp-paper); border: 1px solid var(--pp-line); box-shadow: 0 8px 22px var(--pp-shadow); color: var(--pp-ink); transition: transform 0.15s ease; }
+.pp-square:hover, .pp-feature:hover { transform: translateY(-2px); }
+.pp-square-art { position: relative; flex: 1 1 58%; min-height: 0; }
+.pp-square-art img { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); object-fit: contain; }
+.pp-square-in { flex: 0 0 auto; padding: 14px 18px 18px; }
+.pp-square h3 { margin: 10px 0 0; font: 400 22px/1.15 var(--font-display); color: var(--pp-ink); }
+.pp-square .pp-entry-meta { font-size: 11px; gap: 8px; }
+@media (max-width: 1180px) { .pp-squares { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 899px) {
+  .pp-feature { grid-template-columns: 1fr; }
+  .pp-feature-art { min-height: 220px; }
+  .pp-feature-in { padding: 22px 20px 24px; }
+  .pp-feature h2 { font-size: 30px; }
+  .pp-squares { grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pp-square-in { padding: 10px 12px 12px; }
+  .pp-square h3 { font-size: 17px; }
+  .pp-square .pp-entry-meta { font-size: 10px; }
+}
