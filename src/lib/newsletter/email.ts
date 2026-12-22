@@ -86,7 +86,7 @@ export function weeklyEmail(sub: Subscriber, post: PostForEmail, links: { unsubs
       : `<a href="${esc(origin)}/glossary" style="font:600 14px ${SANS};color:${BRASS}">New to a term? Look it up in the glossary</a>`}
   </td></tr>
   <tr><td style="padding:16px 24px 24px;border-top:1px solid #e2dacb;font:12px/1.6 ${SANS};color:${MUTED};text-align:center">
-    You're getting this because you signed up for Mapped's week ahead.<br>
+    You're getting this because you signed up for Mapped Weekly.<br>
     <a href="${esc(links.manage)}" style="color:${MUTED}">Change my signs</a> · <a href="${esc(links.unsubscribe)}" style="color:${MUTED}">Unsubscribe</a><br>
     ${esc(postalAddress)}
   </td></tr>
@@ -118,10 +118,10 @@ export function confirmEmail(confirmUrl: string, postalAddress: string) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:${PAPER};border-radius:16px">
 <tr><td style="padding:28px 24px 8px;text-align:center"><div style="font:italic 400 26px ${SERIF};color:${INK}">mapped.</div>
 <div style="font:400 30px/1.1 ${SERIF};color:${INK};margin-top:14px">One tap and you're in.</div></td></tr>
-<tr><td style="padding:8px 28px 18px;font:15.5px/1.6 ${SANS};color:#3a3528;text-align:center">Tap the button to start getting the week ahead every Sunday morning, written for your Sun, Moon and Rising. If you didn't ask for this, you can ignore this email and you won't hear from us again.</td></tr>
+<tr><td style="padding:8px 28px 18px;font:15.5px/1.6 ${SANS};color:#3a3528;text-align:center">Tap the button to start getting Mapped Weekly every Sunday morning, written for your Sun, Moon and Rising. If you didn't ask for this, you can ignore this email and you won't hear from us again.</td></tr>
 <tr><td align="center" style="padding:0 24px 26px"><a href="${esc(confirmUrl)}" style="display:inline-block;background:${BRASS};color:#fbf6ea;font:600 16px ${SANS};text-decoration:none;padding:14px 28px;border-radius:999px">Yes, send me my week</a></td></tr>
 <tr><td style="padding:14px 24px 22px;border-top:1px solid #e2dacb;font:12px/1.6 ${SANS};color:${MUTED};text-align:center">${esc(postalAddress)}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = `Tap this link to start getting Mapped's week ahead every Sunday morning, written for your Sun, Moon and Rising:\n${confirmUrl}\n\nIf you didn't ask for this, ignore this email and you won't hear from us again.\n\n${postalAddress}`;
-  return { html, text, subject: "Confirm your week ahead from Mapped" };
+  const text = `Tap this link to start getting Mapped Weekly every Sunday morning, written for your Sun, Moon and Rising:\n${confirmUrl}\n\nIf you didn't ask for this, ignore this email and you won't hear from us again.\n\n${postalAddress}`;
+  return { html, text, subject: "Confirm your Mapped Weekly email" };
 }

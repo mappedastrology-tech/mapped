@@ -17,6 +17,7 @@
 
 import type { MoonPhaseInfo } from "./celestialCalendar";
 import { CRISIS_RESOURCES } from "./crisis";
+import { WINTER_FOLK_RITUALS } from "./ritualFolkWinter";
 
 /**
  * The crisis line a ritual shows, built from the app's one list so the numbers
@@ -57,9 +58,88 @@ export interface CatalogRitual {
   tone?: "Grounded" | "Balanced" | "Mystical";
   signSpecific?: string;
   eventType?: string;
+  /**
+   * What kind of practice this is (string, kitchen, dreams...). Set on new
+   * rituals; older ones get theirs from ritualKind(), which reads the tools
+   * and steps.
+   */
+  kind?: RitualKind;
   /** Opt-in content tags — gated categories that require user opt-in to surface algorithmically */
   contentTags?: string[];
 }
+
+/** The kind of practice a ritual is, so people can browse by what they'd do. */
+export type RitualKind =
+  | "knots" | "kitchen" | "dreams" | "home" | "outdoors" | "crafts"
+  | "words" | "water" | "fire" | "herbs" | "crystals" | "body" | "meditation";
+
+export const RITUAL_KINDS: { key: RitualKind; label: string }[] = [
+  { key: "knots", label: "Knots and cords" },
+  { key: "kitchen", label: "Kitchen" },
+  { key: "dreams", label: "Dreams and cards" },
+  { key: "home", label: "Home and doorways" },
+  { key: "outdoors", label: "Outdoors" },
+  { key: "crafts", label: "Crafts" },
+  { key: "words", label: "Words and writing" },
+  { key: "water", label: "Water and baths" },
+  { key: "fire", label: "Candle and fire" },
+  { key: "herbs", label: "Herbs and smoke" },
+  { key: "crystals", label: "Crystals" },
+  { key: "body", label: "Body and breath" },
+  { key: "meditation", label: "Meditation" },
+];
+
+/**
+ * A ritual's kind. New rituals carry it; for the older ones it is read from
+ * the title, tools and steps, first match wins, in an order that puts the
+ * thing you'd hold in your hands ahead of the journaling most rituals end on.
+ */
+export function ritualKind(r: Pick<CatalogRitual, "kind" | "type" | "title" | "toolsNeeded" | "steps">): RitualKind {
+  if (r.kind) return r.kind;
+  if (r.type === "meditation") return "meditation";
+  const title = r.title.toLowerCase();
+  const tools = (r.toolsNeeded ?? []).join(" ").toLowerCase();
+  const steps = r.steps.join(" ").toLowerCase();
+  const has = (re: RegExp, ...texts: string[]) => texts.some((t) => re.test(t));
+  if (has(/\b(string|cord|thread|knots?|ribbon|yarn)\b/, title, tools)) return "knots";
+  if (has(/\b(tarot|oracle|cards?|pendulum|runes?|dreams?)\b/, title, tools)) return "dreams";
+  if (has(/\b(bath|shower|rain|water|soak)\b/, title)) return "water";
+  if (has(/\b(tea|cook|bake|bread|soup|kitchen|recipe|honey|freezer)\b/, title, tools)) return "kitchen";
+  if (has(/\b(crystals?|quartz|amethyst|stones?|citrine|tourmaline|selenite|carnelian|lepidolite)\b/, title, tools)) return "crystals";
+  if (has(/\b(incense|sage|herbs?|rosemary|bay|lavender|smoke|cinnamon)\b/, title, tools)) return "herbs";
+  if (has(/\bbath\b|\btub\b/, tools)) return "water";
+  if (has(/\bcandles?\b/, title, tools)) return "fire";
+  if (has(/\b(walk|walking|outside|garden|tree|plant|soil|sunset|sunrise|sun)\b/, title)) return "outdoors";
+  if (has(/\b(draw|paint|collage|craft|clay|sew)\b/, title, tools)) return "crafts";
+  if (has(/\b(door|doorway|threshold|home|house|room|mirror)\b/, title)) return "home";
+  if (has(/\b(write|journal|letter|list|paper)\b/, title, tools, steps)) return "words";
+  return "body";
+}
+
+/** Readable names for each eventType, for browsing by occasion. */
+export const RITUAL_OCCASIONS: Record<string, string> = {
+  "new-moon": "New moon",
+  "full-moon": "Full moon",
+  "eclipse": "Eclipse",
+  "spring-equinox": "Spring equinox (Ostara)",
+  "summer-solstice": "Summer solstice (Litha)",
+  "autumn-equinox": "Autumn equinox (Mabon)",
+  "winter-solstice": "Winter solstice (Yule)",
+  "saturnalia": "Saturnalia",
+  "mothers-night": "Mother's Night",
+  "twelve-nights-yule": "Twelve nights of Yule",
+  "rauhnachte": "Rauhnächte (rough nights)",
+  "wassail": "Wassail and Twelfth Night",
+  "mercury-retrograde": "Mercury retrograde",
+  "venus-retrograde": "Venus retrograde",
+  "mars-retrograde": "Mars retrograde",
+  "jupiter-retrograde": "Jupiter retrograde",
+  "saturn-retrograde": "Saturn retrograde",
+  "uranus-retrograde": "Uranus retrograde",
+  "neptune-retrograde": "Neptune retrograde",
+  "pluto-retrograde": "Pluto retrograde",
+  "saturn-return": "Saturn return",
+};
 
 export type RitualCategory =
   | "love" | "career" | "health" | "wealth" | "creativity"
@@ -619,6 +699,7 @@ const TIER1_RITUALS: CatalogRitual[] = [
       "Sit with it for one more minute.",
       "Whenever you walk past it this week, touch a leaf and say hello.",
     ],
+    kind: "home",
     category: "growth",
     duration: "10 min",
     element: "earth",
@@ -1424,6 +1505,7 @@ const TIER2_RITUALS: CatalogRitual[] = [
       "Speak: 'As this candle burns, my intention grows.' Sit with the candle for at least 10 minutes. Watch the flame. Don't multitask.",
       "Put the candle out before you leave the room or go to sleep, with: 'This work continues until I light you again.' Re-light each evening until done.",
     ],
+    kind: "fire",
     category: "manifestation",
     duration: "20 min",
     element: "fire",
@@ -1886,6 +1968,7 @@ const TIME_RITUALS: CatalogRitual[] = [
       "For the dreams, write one concrete next step for each.",
       "Speak: 'I honor my imagination. I also honor what is real. I know the difference.'",
     ],
+    kind: "words",
     category: "clarity",
     duration: "25 min",
     element: "water",
@@ -3569,7 +3652,14 @@ export const ALL_RITUALS: CatalogRitual[] = [
   ...LIFE_AREA_RITUALS,
   ...MEDITATIONS,
   ...UNDERSERVED_RITUALS,
+  ...WINTER_FOLK_RITUALS,
 ];
+
+/** The browsable rituals written for one occasion (a calendar event's ritualEvent). */
+export function ritualsForEvent(eventType: string | undefined): CatalogRitual[] {
+  if (!eventType) return [];
+  return RITUAL_CATALOG.filter((r) => r.eventType === eventType);
+}
 
 /**
  * The rituals that may be SUGGESTED.

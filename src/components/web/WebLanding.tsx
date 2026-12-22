@@ -100,7 +100,7 @@ const WIDGETS: Record<WidgetKey, { glyph: string; tag: string; title: string; bo
 const STEPS = [
   { n: "i", title: "Enter your birth moment", body: "Date, time, and place. That’s all Mapped needs to draw your complete natal chart." },
   { n: "ii", title: "We read the live sky", body: "Every morning we compare today’s heavens to your chart — moon phase, transits, and timing." },
-  { n: "iii", title: "Your day, translated", body: "Almanac, tarot, ritual and guidance, arranged the way you like and written in plain language." },
+  { n: "iii", title: "Your day, translated", body: "Almanac, tarot, ritual and guidance, arranged the way you like and explained without the jargon." },
 ];
 /**
  * Empty until somebody real says something.

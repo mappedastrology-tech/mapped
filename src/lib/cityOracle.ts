@@ -15,7 +15,7 @@ export const CITY_ORACLE: OracleDeckInfo = {
   description: "A 44-card oracle with one card for each city, from New York to Melbourne. Every card pairs a local animal with the city's landmarks, and every meaning ends with one small thing to do.",
   cardCount: 44,
   coverImage: "/oracle/city/1.webp",
-  backImage: "/oracle/city/cardback.webp",
+  backImage: "/oracle/city/cardback-compass.webp",
   cards: [
     {
       id: "city-1",

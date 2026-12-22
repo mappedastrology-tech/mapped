@@ -358,6 +358,25 @@ export interface CelestialEvent {
   description: string;
   ritualHint: string;
   element?: "fire" | "water" | "earth" | "air" | "spirit";
+  /**
+   * What to get ready ahead of time, in plain words. Shown as a "Get ready"
+   * note in the days before the event, so a holiday that needs something
+   * written, bought or cooked doesn't arrive as a surprise.
+   */
+  prep?: string;
+  /** How many days ahead the "Get ready" note appears. Defaults to 7. */
+  prepDays?: number;
+  /**
+   * The eventType of the catalog rituals written for this event. The calendar
+   * shows those full rituals instead of only the one-line hint, and the
+   * featured ritual on the day uses one of them.
+   */
+  ritualEvent?: string;
+  /**
+   * For an event that runs over several days: whether to count it in nights
+   * ("Night 3 of 12") or days ("Day 3 of 7") while it is running.
+   */
+  countAs?: "night" | "day";
 }
 
 export interface ZodiacSeason {
@@ -859,10 +878,10 @@ export function getCelestialEvents(year: number): CelestialEvent[] {
   const autumnEq = calendarDayIn(seasons.autumnEquinox);
   const winterSol = calendarDayIn(seasons.winterSolstice);
   events.push(
-    { id: `spring-eq-${year}`, name: "Spring Equinox", date: springEq, tradition: "astronomical", category: "solar", description: "Day and night are equal. Light begins to overtake darkness. Celebrated as Ostara (Celtic), Nowruz (Persian), Holi (Hindu), and the astrological new year.", ritualHint: "Balance ritual — equal parts letting go and welcoming in", element: "air" },
-    { id: `summer-sol-${year}`, name: "Summer Solstice", date: summerSol, tradition: "astronomical", category: "solar", description: "The longest day. Peak of solar energy. Celebrated as Litha (Celtic), Midsommar (Nordic), and honored in countless indigenous sun ceremonies.", ritualHint: "Celebrate your fullest expression. Soak in sunlight and joy.", element: "fire" },
-    { id: `autumn-eq-${year}`, name: "Autumn Equinox", date: autumnEq, tradition: "astronomical", category: "solar", description: "Balance returns. Day equals night again before darkness grows. Celebrated as Mabon (Celtic), Chuseok (Korean harvest), and the start of many harvest festivals worldwide.", ritualHint: "Gratitude harvest — name everything that grew this year", element: "earth" },
-    { id: `winter-sol-${year}`, name: "Winter Solstice", date: winterSol, tradition: "astronomical", category: "solar", description: "The longest night. The turning point where light returns. Celebrated as Yule (Celtic/Norse), Dongzhi (Chinese), Inti Raymi (Incan), and Shab-e Yalda (Persian).", ritualHint: "Light a candle in the darkness. What inner light carries you through?", element: "water" },
+    { id: `spring-eq-${year}`, name: "Spring Equinox", date: springEq, ritualEvent: "spring-equinox", tradition: "astronomical", category: "solar", description: "Day and night are equal. Light begins to overtake darkness. Celebrated as Ostara (Celtic), Nowruz (Persian), Holi (Hindu), and the astrological new year.", ritualHint: "Balance ritual — equal parts letting go and welcoming in", element: "air" },
+    { id: `summer-sol-${year}`, name: "Summer Solstice", date: summerSol, ritualEvent: "summer-solstice", tradition: "astronomical", category: "solar", description: "The longest day. Peak of solar energy. Celebrated as Litha (Celtic), Midsommar (Nordic), and honored in countless indigenous sun ceremonies.", ritualHint: "Celebrate your fullest expression. Soak in sunlight and joy.", element: "fire" },
+    { id: `autumn-eq-${year}`, name: "Autumn Equinox", date: autumnEq, ritualEvent: "autumn-equinox", tradition: "astronomical", category: "solar", description: "Balance returns. Day equals night again before darkness grows. Celebrated as Mabon (Celtic), Chuseok (Korean harvest), and the start of many harvest festivals worldwide.", ritualHint: "Gratitude harvest — name everything that grew this year", element: "earth" },
+    { id: `winter-sol-${year}`, name: "Winter Solstice", date: winterSol, ritualEvent: "winter-solstice", tradition: "astronomical", category: "solar", description: "The longest night. The turning point where light returns. Celebrated as Yule (Celtic/Norse), Dongzhi (Chinese), Inti Raymi (Incan), and Shab-e Yalda (Persian).", ritualHint: "Light a candle in the darkness. What inner light carries you through?", element: "water" },
   );
 
   // ── CELTIC WHEEL OF THE YEAR ──
@@ -924,10 +943,10 @@ export function getCelestialEvents(year: number): CelestialEvent[] {
 
   // ── WICCAN / NEO-PAGAN SABBATS (with moon context) ──
   events.push(
-    { id: `ostara-${year}`, name: "Ostara", date: springEq, tradition: "pagan", category: "festival", description: "Wiccan name for the Spring Equinox. Balance of light and dark. The goddess returns from winter, and the god grows stronger. A time of renewal and planting.", ritualHint: "Plant seeds (literal or metaphorical). Balance two opposites. Decorate eggs as symbols of new life.", element: "air" },
-    { id: `litha-${year}`, name: "Litha (Midsummer)", date: summerSol, tradition: "pagan", category: "festival", description: "Wiccan name for the Summer Solstice. Peak solar power. The god is at full strength. Celebrate your power and fullest expression. Bonfires honor the sun's majesty.", ritualHint: "Light a candle for the sun instead of a bonfire (midsummer is burn-ban season in a lot of places). Dance outside in the long evening light. Crown yourself with flowers.", element: "fire" },
-    { id: `mabon-${year}`, name: "Mabon", date: autumnEq, tradition: "pagan", category: "festival", description: "Wiccan name for the Autumn Equinox. Second harvest festival. Gratitude for abundance. The god enters the underworld as the goddess mourns. Darkness begins to grow.", ritualHint: "Bake bread. Harvest what you've grown this year (literally or creatively). Prepare for the darker half.", element: "earth" },
-    { id: `yule-${year}`, name: "Yule (Winter Solstice)", date: winterSol, tradition: "pagan", category: "festival", description: "Wiccan name for the Winter Solstice. The rebirth of the sun god. The darkest night contains the promise of returning light. Fires are lit to encourage the sun's return.", ritualHint: "Light candles in the darkness. Sit in silence. Welcome the inner light that cannot be extinguished.", element: "water" },
+    { id: `ostara-${year}`, name: "Ostara", date: springEq, ritualEvent: "spring-equinox", tradition: "pagan", category: "festival", description: "Wiccan name for the Spring Equinox. Balance of light and dark. The goddess returns from winter, and the god grows stronger. A time of renewal and planting.", ritualHint: "Plant seeds (literal or metaphorical). Balance two opposites. Decorate eggs as symbols of new life.", element: "air" },
+    { id: `litha-${year}`, name: "Litha (Midsummer)", date: summerSol, ritualEvent: "summer-solstice", tradition: "pagan", category: "festival", description: "Wiccan name for the Summer Solstice. Peak solar power. The god is at full strength. Celebrate your power and fullest expression. Bonfires honor the sun's majesty.", ritualHint: "Light a candle for the sun instead of a bonfire (midsummer is burn-ban season in a lot of places). Dance outside in the long evening light. Crown yourself with flowers.", element: "fire" },
+    { id: `mabon-${year}`, name: "Mabon", date: autumnEq, ritualEvent: "autumn-equinox", tradition: "pagan", category: "festival", description: "Wiccan name for the Autumn Equinox. Second harvest festival. Gratitude for abundance. The god enters the underworld as the goddess mourns. Darkness begins to grow.", ritualHint: "Bake bread. Harvest what you've grown this year (literally or creatively). Prepare for the darker half.", element: "earth" },
+    { id: `yule-${year}`, name: "Yule (Winter Solstice)", date: winterSol, ritualEvent: "winter-solstice", tradition: "pagan", category: "festival", description: "Wiccan name for the Winter Solstice. The rebirth of the sun god. The darkest night contains the promise of returning light. Fires are lit to encourage the sun's return.", ritualHint: "Light candles in the darkness. Sit in silence. Welcome the inner light that cannot be extinguished.", element: "water" },
   );
 
   // ── WITCHY & ESOTERIC OBSERVANCES ──
@@ -939,6 +958,62 @@ export function getCelestialEvents(year: number): CelestialEvent[] {
     { id: `feast-hecate-${year}`, name: "Feast of Hecate", date: new Date(year, 7, 13), tradition: "pagan", category: "festival", description: "August 13 — Hecate, goddess of witchcraft, magic, and the crossroads, is celebrated. In ancient times, food was left at three-way intersections for her and wandering spirits. A powerful day for magic.", ritualHint: "Practice divination or tarot. Leave an offering at a crossroads or on your altar. Meditate on cycles and transitions.", element: "spirit" },
     { id: `festival-diana-${year}`, name: "Festival of Diana", date: new Date(year, 7, 13), tradition: "pagan", category: "festival", description: "August 13 — Diana, Roman goddess of the hunt, the moon, and independence. Sacred to witches as a protector of women and wild things. Bonfires were lit in her honor in ancient Rome.", ritualHint: "Dance or move with wild freedom. Burn candles for Diana. Claim your independence and fierce beauty.", element: "water" },
     { id: `persephone-return-${year}`, name: "Persephone's Return", date: springEq, tradition: "pagan", category: "festival", description: "Spring Equinox — Persephone returns from the underworld, and Demeter's grief becomes joy. Spring returns. Celebrated in ancient Greek Anthesteria and Thesmophoria. The goddess of rebirth and shadow integration.", ritualHint: "Meditate on returning from darkness. Plant seeds in a pot. Welcome yourself back from winter dormancy.", element: "air" },
+  );
+
+  // ── WINTER NIGHTS (Saturnalia to Old Twelfth Night) ──
+  // Sources, checked Dec 2026: Encyclopaedia Romana (U. Chicago) for
+  // Saturnalia; Bede's De temporum ratione via Wikipedia "Modranect" for
+  // Mother's Night; Stuttgarter Zeitung and Murnau tourism for the
+  // Rauhnächte; Wikipedia "Apple Wassail" for wassailing. Several of these run
+  // across New Year, so the end date sits in the next calendar year.
+  events.push(
+    {
+      id: `saturnalia-${year}`, name: "Saturnalia", date: new Date(year, 11, 17), endDate: new Date(year, 11, 23), countAs: "day",
+      tradition: "pagan", category: "festival", ritualEvent: "saturnalia",
+      description: "Saturnalia was ancient Rome's winter festival for the god Saturn. It started on December 17, and by Cicero's time people kept it for seven days, through December 23. Romans visited friends, gave each other small gifts like wax candles and little clay figures, and turned the household upside down, with masters serving dinner to the people they enslaved.",
+      ritualHint: "Give someone a small gift, and let someone else run the evening for once.",
+      prep: "Pick out a few small, cheap gifts to hand out, like sweets, a candle or something you made.",
+      element: "fire",
+    },
+    {
+      id: `mothers-night-${year}`, name: "Mother's Night (Mōdraniht)", date: new Date(year, 11, 20),
+      tradition: "pagan", category: "festival", ritualEvent: "mothers-night",
+      description: "In the 700s the monk Bede wrote that the pagan English started their year with \"the night of the mothers\" on the night before December 25. Nobody knows exactly what they did that night. Many pagans today keep it on December 20, the first of the twelve nights of Yule, to honor the mothers, grandmothers and women in their family line.",
+      ritualHint: "Cook something a mother or grandmother in your family used to make, and say their names out loud.",
+      prep: "Find a family recipe, or a photo of a mother or grandmother, to set out on the night.",
+      element: "earth",
+    },
+    {
+      id: `twelve-nights-yule-${year}`, name: "The Twelve Nights of Yule", date: new Date(year, 11, 20), endDate: new Date(year, 11, 31), countAs: "night",
+      tradition: "pagan", category: "festival", ritualEvent: "twelve-nights-yule",
+      description: "Many modern pagans keep twelve nights of Yule, from December 20 through New Year's Eve, with a small practice each night. It's a modern custom built from older winter traditions rather than an ancient calendar. It opens with Mother's Night and closes on New Year's Eve.",
+      ritualHint: "Do one small thing each night, like cooking for someone, calling family or writing down your dreams.",
+      prep: "Choose a notebook for the twelve nights and plan one small thing for each night.",
+      element: "spirit",
+    },
+    {
+      id: `rauhnachte-${year}`, name: "The Rauhnächte (Twelve Rough Nights)", date: new Date(year, 11, 25), endDate: new Date(year + 1, 0, 5), countAs: "night",
+      tradition: "pagan", category: "festival", ritualEvent: "rauhnachte", prepDays: 14,
+      description: "In Germany and the Alps, the twelve nights from Christmas night to January 5 are called the Rauhnächte, or rough nights. Folk tradition says the spirit world is close then, so people smoke-cleanse their homes, pay attention to their dreams, and treat each night as a sign of one month in the coming year. The best-known ritual today is the 13 wishes.",
+      ritualHint: "Burn one of your 13 wishes each night without reading it. The last one left is yours to make happen.",
+      prep: "Write your 13 wishes before Christmas night, and find a sink or a fire-safe bowl to burn them over.",
+      element: "spirit",
+    },
+    {
+      id: `twelfth-night-${year}`, name: "Twelfth Night", date: new Date(year, 0, 5),
+      tradition: "pagan", category: "festival", ritualEvent: "wassail",
+      description: "January 5 is Twelfth Night, the last of the twelve days of Christmas and the last of the rough nights. In the cider country of southern England it was one of the nights for wassailing the apple trees, to bless them for a good crop.",
+      ritualHint: "Wassail a tree: pour a little juice or cider on its roots and wish it a good year.",
+      element: "earth",
+    },
+    {
+      id: `old-twelfth-night-${year}`, name: "Old Twelfth Night (Orchard Wassail)", date: new Date(year, 0, 17),
+      tradition: "pagan", category: "festival", ritualEvent: "wassail",
+      description: "Before England changed calendars in 1752, Twelfth Night fell on what is now January 17, and some West Country orchards still wassail their apple trees on this night. People lay cider-soaked toast at the roots or in the branches, pour cider on the roots, sing to the trees and bang pots to scare off bad spirits.",
+      ritualHint: "Lay a piece of toast at the roots of a tree, pour a little juice or cider over it, and sing or say a wish for the year's harvest.",
+      prep: "Pick a tree to wassail, even one in a pot, and save a slice of bread and some apple juice or cider.",
+      element: "earth",
+    },
   );
 
   // ── EGYPTIAN & GODDESS FESTIVALS ──
@@ -1641,6 +1716,8 @@ export interface TodaysMoonEvent {
   isBlue: boolean;        // rare second full moon in a month
   isEclipse: boolean;     // lunar or solar eclipse
   lore?: MoonNameLore;    // rich lore data
+  /** The exact instant the moon is new or full. */
+  at?: Date;
   /**
    * True only on the calendar day holding the exact instant.
    *
@@ -1694,6 +1771,7 @@ export function getTodaysMoonEvent(date: Date, timeZone?: string | null): Todays
       eclipseLabel: eclipse?.label,
       lore: MOON_LORE[name],
       isPeak,
+      at,
     };
   }
 
@@ -1705,6 +1783,7 @@ export function getTodaysMoonEvent(date: Date, timeZone?: string | null): Todays
     eclipseLabel: eclipse?.label,
     lore: NEW_MOON_LORE,
     isPeak,
+    at,
   };
 }
 
@@ -1748,11 +1827,55 @@ export function getFullMoonsForYear(year: number): YearMoonEntry[] {
 
 // ─── DAILY ENERGY CALCULATOR ─────────────────────────────────────────────────
 
+/**
+ * The events that can matter around a date: this year's, plus last year's that
+ * are still running (the Rauhnächte end on January 5) and next year's that
+ * start within a month (so late December can see January's). Without this,
+ * every event that crosses New Year vanished from Home and the Almanac.
+ */
+export function getEventsAround(date: Date): CelestialEvent[] {
+  const y = date.getFullYear();
+  const jan1 = new Date(y, 0, 1);
+  const horizon = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 31);
+  const prev = getCelestialEvents(y - 1).filter((e) => e.endDate && e.endDate >= jan1);
+  const next = date.getMonth() === 11 ? getCelestialEvents(y + 1).filter((e) => e.date <= horizon) : [];
+  return [...prev, ...getCelestialEvents(y), ...next].sort((a, b) => a.date.getTime() - b.date.getTime());
+}
+
+function startOfDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+/**
+ * Where a multi-day event stands on a date: "Night 3 of 12". Null for a
+ * one-day event or a date outside it.
+ */
+export function eventSpanDay(e: CelestialEvent, date: Date): { n: number; total: number; label: string } | null {
+  if (!e.endDate) return null;
+  const start = startOfDay(e.date).getTime();
+  const end = startOfDay(e.endDate).getTime();
+  const today = startOfDay(date).getTime();
+  if (today < start || today > end) return null;
+  const n = Math.round((today - start) / DAY_MS) + 1;
+  const total = Math.round((end - start) / DAY_MS) + 1;
+  const unit = e.countAs === "night" ? "Night" : "Day";
+  return { n, total, label: `${unit} ${n} of ${total}` };
+}
+
+/** True in the days before an event when its "Get ready" note should show. */
+export function eventPrepDue(e: CelestialEvent, date: Date): boolean {
+  if (!e.prep) return false;
+  const start = startOfDay(e.date).getTime();
+  const today = startOfDay(date).getTime();
+  const days = Math.round((start - today) / DAY_MS);
+  return days > 0 && days <= (e.prepDays ?? 7);
+}
+
 export function getDailyEnergy(date: Date): DailyEnergy {
   const moonPhase = getMoonPhase(date);
   const zodiacSeason = getCurrentZodiacSeason(date);
   const dayOfWeek = PLANETARY_DAYS[date.getDay()];
-  const allEvents = getCelestialEvents(date.getFullYear());
+  const allEvents = getEventsAround(date);
 
   const today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const monthFromNow = new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000);

@@ -39,6 +39,9 @@
 [data-theme="light"] .mh-logo .ll{display:block}
 [data-theme="light"] .mh-logo .ld{display:none}
 .mh-nav a.lnk{text-decoration:none;color:var(--fg2);font-size:15px}
+/* Members coming back need a way in from the front page (Dec 17). Visible at every width. */
+.mh-nav a.signin{text-decoration:none;color:var(--fg2);font-size:14.5px;font-weight:600;white-space:nowrap;border:1px solid color-mix(in srgb,var(--fg2) 45%,transparent);border-radius:999px;padding:8px 16px}
+.mh-nav a.signin:hover{color:var(--acc);border-color:var(--acc)}
 .mh .btn{display:inline-block;cursor:pointer;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 24px;background:var(--acc);color:var(--onacc);font-size:16px;white-space:nowrap;text-align:center;border:0;font-family:inherit}
 .mh-nav .btn{padding:9px 18px;font-size:14px}
 
@@ -225,3 +228,10 @@
   .mh-moon{width:150px;height:150px}
 }
 @media(prefers-reduced-motion:reduce){.mh-sky span,.mh-moon,.mh-dmoon img,.mh-dmoon .float,.mh-fade,.mh-cardwrap .mh-flip,.mh-it,.mh-msg,.mh-dots i,.mh-caret{animation:none!important}.mh-ring circle.fill,.mh-map .ln,.mh-map .st,.mh-flip{transition:none}}
+
+/* Signed in (the mark is set by app/page.tsx before the first paint): keep the
+   marketing page out of sight while HomeRedirect sends them to the app. The
+   sky stays, so the screen isn't blank white. Shown anyway after 4s, in case
+   scripts never run. */
+html.mh-signed-in .mh-page{visibility:hidden;animation:mh-reveal 0s 4s forwards}
+@keyframes mh-reveal{to{visibility:visible}}

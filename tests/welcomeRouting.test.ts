@@ -44,11 +44,16 @@ test("iOS's own standalone flag counts too", () => {
   withBrowser({ iosStandalone: true }, () => assert.equal(isInstalledApp(), true));
 });
 
-test("signing out goes to the sign-in screen, not the website", () => {
+// Dec 17 2026: the app (installed, or a phone) still signs out to its sign-in
+// screen; a laptop browser now signs out to the website's front page, because
+// /welcome is a phone screen and Taylor found it out of place on a laptop.
+test("signing out: the app goes to the sign-in screen, a laptop browser to the front page", () => {
   const src = readFileSync("src/app/account/page.tsx", "utf8");
   const signOut = src.slice(src.indexOf("async function handleSignOut"), src.indexOf("const inputClass"));
-  assert.match(signOut, /router\.replace\("\/welcome"\)/);
+  assert.match(signOut, /router\.replace\(signedOutLanding\(\)\)/);
   assert.doesNotMatch(signOut, /router\.(push|replace)\("\/"\)/);
+  const landing = readFileSync("src/lib/signedOutLanding.ts", "utf8");
+  assert.match(landing, /isInstalledApp\(\)\) return "\/welcome"/);
 });
 
 test("the app's signed-out routes never send people to the marketing page", () => {

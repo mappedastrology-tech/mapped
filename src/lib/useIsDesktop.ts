@@ -58,3 +58,16 @@ export function useIsDesktop(): boolean {
   }, []);
   return isDesktop;
 }
+
+/**
+ * Whether this tab has finished its first page and so knows its layout.
+ * False only during the first render of the first page of a visit, when the
+ * answer from useIsDesktop is a placeholder matching the server's drawing.
+ * Lets a page keep the phone view hidden on a laptop until the answer is in,
+ * instead of showing it for a moment (see components/web/DesktopWebRoute).
+ */
+export function useLayoutKnown(): boolean {
+  const [known, setKnown] = useState(() => pageLoaded);
+  useEffect(() => { setKnown(true); }, []);
+  return known;
+}

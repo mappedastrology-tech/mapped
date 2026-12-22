@@ -13,6 +13,7 @@ import {
   getTodaySky,
   getGoodForToday,
   getHoldOffToday,
+  vocStillAhead,
   getActivityDetail,
   getCategoryDefinitions,
   readCategoryForDay,
@@ -46,7 +47,7 @@ import { getOnThisDay } from "@/lib/onThisDay";
 // weatherLore removed — kept in celestialCalendar only
 import { getFishingForecast, getUniversalBiteForecast, searchWaterBodies } from "@/lib/fishingForecast";
 import { getBodyTiming } from "@/lib/bodyTiming";
-import { getDailyEnergy } from "@/lib/celestialCalendar";
+import { getDailyEnergy, eventSpanDay, eventPrepDue } from "@/lib/celestialCalendar";
 
 // ─── CONSTANTS ──────────────────────────────────────────────────────────────
 
@@ -860,6 +861,8 @@ export default function AlmanacPageContent() {
 
   // ── Data ──────────────────────────────────────────────────────────────────
   const sky = useMemo(() => getTodaySky(today, coords), [today, coords]);
+  // Only while the quiet stretch is still running or still ahead today.
+  const liveVoc = useMemo(() => vocStillAhead(sky.voidOfCourseMoon, new Date()), [sky]);
   const goodFor = useMemo(() => getGoodForToday(today), [today]);
   const holdOff = useMemo(() => getHoldOffToday(today), [today]);
   const celestial = useMemo(() => getCelestialData(today, coords.lat, coords.lng), [today, coords]);
@@ -929,9 +932,9 @@ export default function AlmanacPageContent() {
     return () => { cancelled = true; };
   }, [userId]);
   const plantingCal = useMemo(() => {
-    const vocEnd = sky.voidOfCourseMoon?.end;
+    const vocEnd = liveVoc?.end;
     return getPlantingCalendar(today, sky.moonSign, sky.moonPhase.phase, vocEnd, gardenZone, isSouthernHemisphere);
-  }, [today, sky, gardenZone, isSouthernHemisphere]);
+  }, [today, sky, liveVoc, gardenZone, isSouthernHemisphere]);
   const weekData = useMemo(() => getWeekData(today), [today]);
   const sabianSymbol = useMemo(() => getSabianSymbolForDate(today), [today]);
   const onThisDay = useMemo(() => getOnThisDay(today), [today]);
@@ -941,6 +944,15 @@ export default function AlmanacPageContent() {
   const universalBite = useMemo(() => getUniversalBiteForecast(today), [today]);
   const fishingBite = fishingForecast ?? universalBite;
   const dailyEnergy = useMemo(() => getDailyEnergy(today), [today]);
+  // "Coming up": holidays already running over several nights first, so the
+  // rough nights don't vanish the day they start, then what's ahead.
+  const comingUp = useMemo(
+    () => [
+      ...dailyEnergy.currentEvents.filter((e) => e.category !== "moon" && !!e.endDate),
+      ...dailyEnergy.upcomingEvents,
+    ],
+    [dailyEnergy],
+  );
   const [bodyTimingDate, setBodyTimingDate] = useState<Date>(() => new Date());
   const bodyTiming = useMemo(() => getBodyTiming(bodyTimingDate), [bodyTimingDate]);
 
@@ -1022,7 +1034,7 @@ export default function AlmanacPageContent() {
 
   // ── Formatted values ──────────────────────────────────────────────────────
   // "New Moon in Scorpio", not "New Moon Moon in Scorpio" (the full and new labels already end in Moon).
-  const skyLine = `${/Moon$/.test(sky.moonPhase.label) ? sky.moonPhase.label : `${sky.moonPhase.label} Moon`} in ${sky.moonSign} · ${Math.round(sky.moonPhase.illumination)}% · Sun in ${sky.sunSign}${sky.voidOfCourseMoon ? " · quiet Moon" : ""}`;
+  const skyLine = `${/Moon$/.test(sky.moonPhase.label) ? sky.moonPhase.label : `${sky.moonPhase.label} Moon`} in ${sky.moonSign} · ${Math.round(sky.moonPhase.illumination)}% · Sun in ${sky.sunSign}${liveVoc ? " · quiet Moon" : ""}`;
   const dayOfWeek = today.toLocaleDateString("en-US", { weekday: "long" }).toUpperCase();
   const dateLabel = today.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const moonPhaseLabel = sky.moonPhase.label;
@@ -1852,7 +1864,7 @@ export default function AlmanacPageContent() {
         </div>
 
         {/* ━━━ V/C NOTE ━━━ */}
-        {sky.voidOfCourseMoon && (
+        {liveVoc && (
           <div
             className="flex items-center gap-[9px] px-[14px] py-[9px]"
             style={{
@@ -1868,7 +1880,7 @@ export default function AlmanacPageContent() {
               Quiet Moon
             </span>
             <span className="text-[11.5px]" style={{ lineHeight: 1.4, color: "var(--foreground-muted)" }}>
-              {sky.voidOfCourseMoon.summary.replace(/^Moon void of course/, "The Moon goes quiet")}. It&rsquo;s a quiet stretch before the Moon moves into {sky.voidOfCourseMoon.nextSign}: good for routine, and better to save fresh starts until after.
+              {liveVoc.summary.replace(/^Moon void of course/, "The Moon goes quiet")}. It&rsquo;s a quiet stretch before the Moon moves into {liveVoc.nextSign}: good for routine, and better to save fresh starts until after.
               <InfoTip text="Void-of-Course Moon: from the Moon's last exact major aspect (conjunction, sextile, square, trine or opposition to any planet, Sun through Pluto) until it enters the next sign. Tradition treats it as a pause, associated with routine more than fresh starts." />
             </span>
           </div>
@@ -3030,32 +3042,42 @@ export default function AlmanacPageContent() {
         )}
 
         {/* Coming Up */}
-        {dailyEnergy.upcomingEvents.length > 0 && (
+        {comingUp.length > 0 && (
           <AlmanacDrawer
             title="Coming up"
             icon={ALMANAC_ICONS.upcoming}
-            preview={`${dailyEnergy.upcomingEvents[0]?.name} — ${dailyEnergy.upcomingEvents[0]?.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
+            preview={`${comingUp[0]?.name} — ${eventSpanDay(comingUp[0], today)?.label ?? comingUp[0]?.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
           >
             <div>
               <p className="text-[10px] leading-relaxed mb-3" style={{ color: "var(--foreground-muted)" }}>
                 Key celestial events in the days ahead — retrogrades, eclipses, sign changes, and more. Use these to plan ahead or simply stay curious.
               </p>
               <div className="flex flex-col gap-2.5">
-              {dailyEnergy.upcomingEvents.slice(0, 4).map((evt, i) => (
+              {comingUp.slice(0, 5).map((evt, i) => {
+                const span = eventSpanDay(evt, today);
+                const prep = eventPrepDue(evt, today) ? evt.prep : undefined;
+                return (
                 <div key={i} className="flex items-center gap-3">
                   <span className="text-[11px] font-bold tabular-nums shrink-0 w-10" style={{ color: "var(--brass)" }}>
-                    {evt.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {span ? "Now" : evt.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="text-[12px] font-semibold" style={{ color: "var(--foreground-on-card)" }}>
-                      {evt.name}
+                      {evt.name}{span ? ` · ${span.label}` : ""}
                     </p>
-                    <p className="text-[10px] mt-0.5 truncate" style={{ color: "var(--foreground-on-card-faint)" }}>
-                      {evt.description}
-                    </p>
+                    {prep ? (
+                      <p className="text-[10px] mt-0.5" style={{ color: "var(--foreground-on-card)" }}>
+                        <span className="font-bold" style={{ color: "var(--sage)" }}>Get ready: </span>{prep}
+                      </p>
+                    ) : (
+                      <p className="text-[10px] mt-0.5 truncate" style={{ color: "var(--foreground-on-card-faint)" }}>
+                        {evt.description}
+                      </p>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
               </div>
             </div>
           </AlmanacDrawer>

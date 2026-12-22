@@ -20,7 +20,7 @@ import HomeLink from "@/components/HomeLink";
 import { useTonightMoon } from "./useTonightMoon";
 
 export type WebNavKey =
-  | "home" | "today" | "almanac" | "chart" | "maps" | "library" | "journal" | "tarot" | "dolly";
+  | "home" | "today" | "almanac" | "chart" | "maps" | "library" | "journal" | "tarot" | "dolly" | "blog";
 
 const NAV: { label: string; href: string; key: WebNavKey }[] = [
   { label: "Today", href: "/home", key: "today" },
@@ -34,6 +34,9 @@ const NAV: { label: string; href: string; key: WebNavKey }[] = [
   { label: "Journal", href: "/journal", key: "journal" },
   { label: "Tarot", href: "/tarot", key: "tarot" },
   { label: "Ask Dolly", href: "/dolly", key: "dolly" },
+  // The public blog (weekly outlook, holidays, lessons, glossary). Taylor asked
+  // for it to be reachable once signed in on a laptop (Dec 17 2026).
+  { label: "Blog", href: "/blog", key: "blog" },
 ];
 
 

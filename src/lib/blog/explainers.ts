@@ -12,10 +12,10 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@supabase/supabase-js";
 import { createMessageResilient } from "@/lib/aiModel";
 import { GLOSSARY } from "@/lib/glossary";
 import { WRITING_RULES } from "@/lib/weekAhead/write";
+import { postReader } from "@/lib/blog/preview";
 
 export type ExplainerCategory = "basics" | "planets" | "signs-and-houses" | "timing" | "relationships" | "other-systems";
 
@@ -90,24 +90,22 @@ export function termSlug(term: string): string {
   return term.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 }
 
-function anon(): SupabaseClient | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  return url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
-}
 
 const COLS = "id, slug, term, title, answer, dek, explainer_sections, faq, related, category, status, published_at, updated_at";
 
 export async function publishedExplainers(): Promise<Explainer[]> {
-  const db = anon();
+  const { db, drafts } = await postReader();
   if (!db) return [];
-  const { data } = await db.from("blog_posts").select(COLS).eq("kind", "explainer").eq("status", "published").order("term");
+  const q = db.from("blog_posts").select(COLS).eq("kind", "explainer");
+  const { data } = await (drafts ? q : q.eq("status", "published")).order("term");
   return (data ?? []) as Explainer[];
 }
 
 export async function publishedExplainer(slug: string): Promise<Explainer | null> {
-  const db = anon();
+  const { db, drafts } = await postReader();
   if (!db) return null;
-  const { data } = await db.from("blog_posts").select(COLS).eq("kind", "explainer").eq("slug", slug).eq("status", "published").maybeSingle();
+  const q = db.from("blog_posts").select(COLS).eq("kind", "explainer").eq("slug", slug);
+  const { data } = await (drafts ? q : q.eq("status", "published")).maybeSingle();
   return (data as Explainer) ?? null;
 }
 

@@ -39,15 +39,37 @@ import {
   RITUAL_CATALOG,
   ALL_RITUALS,
   RITUAL_CATEGORIES,
+  RITUAL_KINDS,
+  RITUAL_OCCASIONS,
+  ritualKind,
   isEverydaySuggestion,
   findRitual,
   canonicalRitualId,
   type CatalogRitual,
   type RitualCategory,
+  type RitualKind,
 } from "@/lib/ritualCatalog";
+
+const MOON_PHASE_OPTIONS: { key: CatalogRitual["bestPhases"][number]; label: string }[] = [
+  { key: "new", label: "New moon" },
+  { key: "waxing-crescent", label: "Waxing crescent" },
+  { key: "first-quarter", label: "First quarter" },
+  { key: "waxing-gibbous", label: "Waxing gibbous" },
+  { key: "full", label: "Full moon" },
+  { key: "waning-gibbous", label: "Waning gibbous" },
+  { key: "last-quarter", label: "Last quarter" },
+  { key: "waning-crescent", label: "Waning crescent" },
+];
+
+/** Occasions that actually have rituals, in the catalog's own order. */
+const OCCASION_OPTIONS = Object.entries(RITUAL_OCCASIONS).filter(([key]) =>
+  ALL_RITUALS.some((r) => r.eventType === key),
+);
 import { supabase } from "@/lib/supabase";
+import { getSavedRitualIds, getSavedRitualContent, toggleSavedRitual, syncSavedRituals, SAVED_RITUALS_EVENT, type SavedRitualContent } from "@/lib/savedRituals";
 import Link from "next/link";
 import RitualCompletionCheckin from "@/components/RitualCompletionCheckin";
+import RitualRecipe, { type RecipeRitual } from "@/components/rituals/RitualRecipe";
 import ActivityCalendar from "@/components/ActivityCalendar";
 import { getAllCompletions } from "@/lib/feedback";
 import { ritualHistory, type CompletionLike } from "@/lib/practiceHistory";
@@ -132,7 +154,16 @@ const MOOD_LABELS: Record<string, string> = {
 };
 
 // ─── Saved rituals (heart/bookmark system) ─────────────────────────────────
-const SAVED_RITUALS_KEY = "mapped:saved-rituals";
+// Storage and account sync live in lib/savedRituals.
+
+/** A ritual saved from a website holiday post, shaped like a library ritual so the shelf can open it. */
+function websiteRitualCard(id: string, c: SavedRitualContent): CatalogRitual {
+  return {
+    id, title: c.title, description: c.description, steps: c.steps, duration: c.duration || "15 min",
+    category: "foundation", element: "spirit", mood: "reflective", bestPhases: [], icon: "candle",
+    toolsNeeded: c.toolsNeeded, afterInstructions: c.note,
+  };
+}
 
 /**
  * Per-intention accent hexes from the design (Ritual - Today.dc.html CATS).
@@ -670,60 +701,11 @@ function RitualDetailCard({
       {isExpanded && (
         <div className="px-4 pb-4 pt-0">
           <div className="pt-3" style={{ borderTop: "1px solid var(--border)" }}>
-            {ritualArtSrc(ritual.id) && (
-              <div className="flex justify-center mb-3">
-                <Image src={ritualArtSrc(ritual.id)!} alt="" width={156} height={156} style={{ objectFit: "contain" }} />
-              </div>
-            )}
-            <p className="text-[12px] leading-relaxed mb-4" style={{ color: "var(--foreground-secondary)" }}>{ritual.description}</p>
-
-            {/* Tools needed */}
-            {(() => {
-              const r = ritual as CatalogRitual;
-              return r.toolsNeeded && r.toolsNeeded.length > 0 ? (
-                <div className="mb-4 p-2.5 rounded-xl" style={{ backgroundColor: "var(--background-elevated)" }}>
-                  <p className="text-[10px] uppercase tracking-wider font-semibold mb-1.5" style={{ color: "var(--foreground-muted)" }}>You&apos;ll need</p>
-                  <p className="text-[11px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{r.toolsNeeded.join(" · ")}</p>
-                </div>
-              ) : null;
-            })()}
-
-            {/* Best timing */}
-            {(() => {
-              const r = ritual as CatalogRitual;
-              return r.bestTiming ? (
-                <div className="mb-4 flex items-start gap-2">
-                  <span className="text-[11px] mt-0.5">⏰</span>
-                  <p className="text-[11px] italic" style={{ color: "var(--foreground-muted)" }}>{r.bestTiming}</p>
-                </div>
-              ) : null;
-            })()}
-
-            {/* Steps */}
-            <div className="space-y-3">
-              {ritual.steps.map((step, i) => (
-                <div key={i} className="flex gap-3">
-                  <span className="text-[11px] font-bold mt-0.5 shrink-0" style={{ color: "var(--terracotta)", opacity: 0.6 }}>{i + 1}</span>
-                  <p className="text-[12px] leading-[1.7]" style={{ color: "var(--foreground-secondary)" }}>{step}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Affirmation */}
-            {(ritual as CatalogRitual).affirmation && (
-              <div className="mt-4 p-3 rounded-xl" style={{ backgroundColor: "var(--terracotta-bg)", border: "1px solid var(--border-accent)" }}>
-                <p className="text-[9px] uppercase tracking-wider font-semibold mb-1" style={{ color: "var(--foreground-faint)" }}>Affirmation to carry</p>
-                <p className="text-[13px] italic leading-relaxed" style={{ color: "var(--foreground)" }}>&ldquo;{(ritual as CatalogRitual).affirmation}&rdquo;</p>
-              </div>
-            )}
-
-            {/* After instructions */}
-            {(ritual as CatalogRitual).afterInstructions && (
-              <div className="mt-3">
-                <p className="text-[9px] uppercase tracking-wider font-semibold mb-1" style={{ color: "var(--foreground-faint)" }}>After</p>
-                <p className="text-[11px] leading-relaxed" style={{ color: "var(--foreground-muted)" }}>{(ritual as CatalogRitual).afterInstructions}</p>
-              </div>
-            )}
+            <RitualRecipe
+              ritual={ritual as RecipeRitual}
+              onDone={onComplete ? () => onComplete(ritual.id, ritual.title) : undefined}
+              doneToday={doneToday}
+            />
 
             {/* Honest framing — only when the ritual leans on crystals, oils, or chakras */}
             {(() => {
@@ -740,36 +722,6 @@ function RitualDetailCard({
               );
             })()}
 
-            {/* Done today — shown instead of the button once it is logged. */}
-            {onComplete && doneToday && (
-              <div className="mt-5 text-center">
-                <p
-                  className="w-full py-3 rounded-xl text-[13px] font-medium"
-                  role="status"
-                  style={{ backgroundColor: "var(--background-elevated)", color: "var(--foreground-secondary)", border: "1px solid var(--border-card)" }}
-                >
-                  ✓ Done today
-                </p>
-                <button
-                  onClick={() => onComplete(ritual.id, ritual.title)}
-                  className="mt-2 text-[12px] underline underline-offset-2"
-                  style={{ color: "var(--foreground-muted)", minHeight: 44 }}
-                >
-                  Did it again? Log another
-                </button>
-              </div>
-            )}
-
-            {/* I'm Done button */}
-            {onComplete && !doneToday && (
-              <button
-                onClick={() => onComplete(ritual.id, ritual.title)}
-                className="mt-5 w-full py-3 rounded-xl text-[13px] font-medium transition-colors"
-                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
-              >
-                I&apos;m done ✓
-              </button>
-            )}
           </div>
         </div>
       )}
@@ -911,6 +863,10 @@ export default function RitualPageContent() {
   const [expandedCatalogRitual, setExpandedCatalogRitual] = useState<string | null>(null);
   const [catalogPage, setCatalogPage] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
+  // Browse filters: what kind of practice, which moon, which occasion.
+  const [kindFilter, setKindFilter] = useState<RitualKind | "">("");
+  const [phaseFilter, setPhaseFilter] = useState<string>("");
+  const [occasionFilter, setOccasionFilter] = useState<string>("");
   const ITEMS_PER_PAGE = 8;
 
   // Calendar (interactive month view at top)
@@ -931,34 +887,29 @@ export default function RitualPageContent() {
   const [showCustomize, setShowCustomize] = useState(false);
 
   // ─── Saved rituals (hearted for later) ───
+  // Kept by lib/savedRituals: this device first, then the account, so a ritual
+  // hearted here or on a website holiday post reaches every device they sign in on.
   const [savedRituals, setSavedRituals] = useState<string[]>([]);
+  const [savedContent, setSavedContent] = useState<Record<string, SavedRitualContent>>({});
   const [expandedSaved, setExpandedSaved] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(SAVED_RITUALS_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          // Merged rituals keep working: an old id becomes the ritual it was folded into.
-          const ids = parsed.filter((id): id is string => typeof id === "string").map(canonicalRitualId);
-          setSavedRituals([...new Set(ids)]);
-        }
-      }
-    } catch {}
+    const read = () => { setSavedRituals(getSavedRitualIds()); setSavedContent(getSavedRitualContent()); };
+    read();
+    window.addEventListener(SAVED_RITUALS_EVENT, read);
+    syncSavedRituals().catch(() => {});
+    return () => window.removeEventListener(SAVED_RITUALS_EVENT, read);
   }, []);
 
   const toggleSaved = (ritualId: string) => {
-    setSavedRituals((prev) => {
-      const next = prev.includes(ritualId) ? prev.filter((id) => id !== ritualId) : [...prev, ritualId];
-      try { localStorage.setItem(SAVED_RITUALS_KEY, JSON.stringify(next)); } catch {}
-      return next;
-    });
+    toggleSavedRitual(ritualId).catch(() => {});
   };
 
   const savedRitualObjects = useMemo(
-    () => savedRituals.map((id) => findRitual(id)).filter((r): r is CatalogRitual => !!r),
-    [savedRituals]
+    () => savedRituals
+      .map((id) => findRitual(id) ?? (savedContent[id] ? websiteRitualCard(id, savedContent[id]) : undefined))
+      .filter((r): r is CatalogRitual => !!r),
+    [savedRituals, savedContent]
   );
 
   const handleRitualComplete = (ritualId: string, ritualTitle: string) => {
@@ -1191,19 +1142,27 @@ export default function RitualPageContent() {
     let pool = selectedCategory
       ? base.filter((r) => r.category === selectedCategory)
       : base;
+    if (kindFilter) pool = pool.filter((r) => ritualKind(r) === kindFilter);
+    if (phaseFilter) pool = pool.filter((r) => (r.bestPhases as string[]).includes(phaseFilter));
+    if (occasionFilter) pool = pool.filter((r) => r.eventType === occasionFilter);
     if (searching) {
       const q = searchQuery.toLowerCase().trim();
+      const kindLabel = (r: CatalogRitual) => RITUAL_KINDS.find((k) => k.key === ritualKind(r))?.label.toLowerCase() ?? "";
+      const occasionLabel = (r: CatalogRitual) => (r.eventType ? RITUAL_OCCASIONS[r.eventType] ?? r.eventType : "").toLowerCase();
       pool = pool.filter(
         (r) =>
           r.title.toLowerCase().includes(q) ||
           r.description.toLowerCase().includes(q) ||
           r.category.toLowerCase().includes(q) ||
           r.mood.toLowerCase().includes(q) ||
+          kindLabel(r).includes(q) ||
+          occasionLabel(r).includes(q) ||
+          (r.toolsNeeded ?? []).some((t) => t.toLowerCase().includes(q)) ||
           (r.contentTags && r.contentTags.some((t) => t.toLowerCase().includes(q)))
       );
     }
     return pool;
-  }, [selectedCategory, toolFilteredCatalog, searchQuery]);
+  }, [selectedCategory, toolFilteredCatalog, searchQuery, kindFilter, phaseFilter, occasionFilter]);
 
   const totalPages = Math.ceil(filteredRituals.length / ITEMS_PER_PAGE);
   const paginatedRituals = useMemo(
@@ -1211,7 +1170,7 @@ export default function RitualPageContent() {
     [filteredRituals, catalogPage]
   );
 
-  useEffect(() => { setCatalogPage(0); }, [selectedCategory, searchQuery]);
+  useEffect(() => { setCatalogPage(0); }, [selectedCategory, searchQuery, kindFilter, phaseFilter, occasionFilter]);
 
   // Ritual history — this month's count, active days, and what is done today.
   // Read after mount (localStorage) and again whenever a check-in closes, so a
@@ -1319,6 +1278,39 @@ export default function RitualPageContent() {
                 </button>
               )}
             </div>
+          </div>
+
+          {/* Browse by kind, moon and occasion. Native selects: on a phone
+              they open the system picker, which is easier than a long row
+              of chips with thirteen kinds in it. */}
+          <div className="mb-4 grid grid-cols-3 gap-2">
+            {([
+              { label: "Kind", value: kindFilter, set: (v: string) => setKindFilter(v as RitualKind | ""), all: "Any kind", options: RITUAL_KINDS.map((k) => [k.key, k.label] as const) },
+              { label: "Moon", value: phaseFilter, set: setPhaseFilter, all: "Any moon", options: MOON_PHASE_OPTIONS.map((p) => [p.key, p.label] as const) },
+              { label: "Occasion", value: occasionFilter, set: setOccasionFilter, all: "Any occasion", options: OCCASION_OPTIONS.map(([k, l]) => [k, l] as const) },
+            ] as { label: string; value: string; set: (v: string) => void; all: string; options: (readonly [string, string])[] }[]).map((f) => (
+              <label key={f.label} className="block min-w-0">
+                <span className="sr-only">{f.label}</span>
+                <select
+                  value={f.value}
+                  onChange={(e) => f.set(e.target.value)}
+                  aria-label={f.label}
+                  /* text-base, as with the search box: iOS zooms on anything smaller. */
+                  className="w-full truncate rounded-2xl px-3 py-2.5 text-base focus:outline-none"
+                  style={{
+                    backgroundColor: f.value ? "color-mix(in srgb, var(--brass) 18%, var(--background-card))" : "var(--background-card)",
+                    border: `1px solid ${f.value ? "var(--brass)" : "var(--border-card)"}`,
+                    color: "var(--foreground)",
+                    boxShadow: cardShadow,
+                  }}
+                >
+                  <option value="">{f.all}</option>
+                  {f.options.map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
           </div>
 
           {/* Ritual list (paginated) */}
@@ -1781,7 +1773,7 @@ export default function RitualPageContent() {
                     {r.title}
                   </span>
                   <span className="block text-[11px]" style={{ color: "var(--foreground-muted)", marginTop: 4 }}>
-                    {cat?.label || r.category} · {r.duration || "5 min"}
+                    {savedContent[r.id] ? `From ${savedContent[r.id].from.title}` : (cat?.label || r.category)} · {r.duration || "5 min"}
                   </span>
                 </button>
               );
