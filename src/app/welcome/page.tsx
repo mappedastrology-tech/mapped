@@ -35,6 +35,7 @@ import { greetingFor } from "@/lib/greeting";
 import { TRIAL_DAYS } from "@/lib/tier";
 import { friendlyAuthError } from "@/lib/authErrors";
 import { ONBOARDING_STEP_KEY, STEP } from "@/lib/onboardingSteps";
+import { signedInBefore } from "@/lib/accountIsolation";
 
 /**
  * Onboarding opens on its own "Hi. We're Mapped" screen. This page already
@@ -79,6 +80,11 @@ function WelcomePage() {
   const params = useSearchParams();
   const [checking, setChecking] = useState(true);
   const [view, setView] = useState<View>(params.get("mode") === "signin" ? "signin" : "choose");
+  // Someone who has signed in on this device before gets "Welcome back", not
+  // the first-time screen. Read after mount: the static export has no storage.
+  useEffect(() => {
+    if (!params.get("mode") && signedInBefore()) setView("signin");
+  }, [params]);
   // Where they were headed before being asked to sign in (lib/returnPath).
   const next = safeNext(params.get("next"));
 
