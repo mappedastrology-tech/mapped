@@ -71,8 +71,8 @@ export default function DeskDayPanel({
         {events.map((e) => {
           const rituals = ritualsForEvent(ritualEventFor(e)).slice(0, 3);
           return (
-            <article key={e.id} className="rounded-2xl px-5 py-5" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-              <p className="text-[11px] tracking-[0.18em] uppercase font-medium" style={{ color: "var(--foreground-on-card-muted)" }}>
+            <article key={e.id} className="day-panel-card rounded-2xl px-5 py-5">
+              <p className="text-[11px] tracking-[0.18em] uppercase font-medium" style={{ color: "#e9b94e" }}>
                 {e.category === "moon" ? (e.name.startsWith("New") ? "New moon" : "Full moon") : eyebrowFor(e.category, e.tradition)}
               </p>
               <h4 className="text-[24px] leading-snug mt-0.5" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{cleanName(e.name)}</h4>
@@ -80,22 +80,22 @@ export default function DeskDayPanel({
                 <p className="text-[15px] leading-relaxed mt-2" style={{ color: "var(--foreground-on-card)" }}>{e.description}</p>
               )}
               {e.prep && (
-                <div className="rounded-xl p-3 mt-3" style={{ backgroundColor: "rgba(122, 138, 184, 0.12)", border: "0.5px solid rgba(122, 138, 184, 0.3)" }}>
-                  <p className="text-[10px] uppercase tracking-[0.2em] font-bold mb-1" style={{ color: "var(--sage)" }}>Get ready</p>
-                  <p className="text-[14px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{e.prep}</p>
+                <div className="rounded-xl p-3 mt-3" style={{ backgroundColor: "#b9577a" }}>
+                  <p className="text-[10px] uppercase tracking-[0.2em] font-bold mb-1" style={{ color: "#fde6ee" }}>Get ready</p>
+                  <p className="text-[14px] leading-relaxed" style={{ color: "#fff6f9" }}>{e.prep}</p>
                 </div>
               )}
 
               {rituals.length > 0 ? (
                 <div className="mt-4 space-y-3">
-                  <p className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: "var(--brass)" }}>
+                  <p className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: "#e9b94e" }}>
                     {rituals.length === 1 ? "A ritual for this" : "Rituals for this"}
                   </p>
                   {rituals.map((r) => {
                     const isOpen = openRitual === r.id;
                     const isSaved = saved.includes(r.id);
                     return (
-                      <div key={r.id} className="rounded-xl p-4" style={{ backgroundColor: "rgba(201, 169, 97, 0.1)", border: "0.5px solid rgba(201, 169, 97, 0.25)" }}>
+                      <div key={r.id} className="rounded-xl p-4" style={{ backgroundColor: "#5a2440" }}>
                         <p className="text-[17px] font-medium" style={{ fontFamily: "var(--font-heading)", color: "var(--foreground-on-card)" }}>{r.title}</p>
                         <p className="text-[12px] mt-0.5" style={{ color: "var(--foreground-on-card-muted)" }}>
                           {r.duration}{r.toolsNeeded?.length ? ` · ${r.toolsNeeded.join(", ")}` : ""}
@@ -105,7 +105,7 @@ export default function DeskDayPanel({
                             type="button"
                             onClick={() => setOpenRitual(isOpen ? null : r.id)}
                             className="flex-1 rounded-full px-4 py-2 text-[13px] font-semibold"
-                            style={{ backgroundColor: "var(--plum)", color: "#f0e6d2" }}
+                            style={{ backgroundColor: "#b9577a", color: "#fff6f9" }}
                           >
                             {isOpen ? "Close ritual" : "Begin ritual"}
                           </button>
@@ -125,8 +125,8 @@ export default function DeskDayPanel({
                   })}
                 </div>
               ) : e.ritualHint ? (
-                <div className="rounded-xl p-3 mt-4" style={{ backgroundColor: "rgba(201, 169, 97, 0.1)", border: "0.5px solid rgba(201, 169, 97, 0.2)" }}>
-                  <p className="text-[10px] uppercase tracking-[0.2em] font-bold mb-1" style={{ color: "var(--brass)" }}>A small practice</p>
+                <div className="rounded-xl p-3 mt-4" style={{ backgroundColor: "#5a2440" }}>
+                  <p className="text-[10px] uppercase tracking-[0.2em] font-bold mb-1" style={{ color: "#e9b94e" }}>A small practice</p>
                   <p className="text-[14px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>{e.ritualHint}</p>
                 </div>
               ) : null}
