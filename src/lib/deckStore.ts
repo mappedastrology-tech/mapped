@@ -76,7 +76,7 @@ export const STORE_DECKS: StoreDeck[] = [
   },
   {
     id: "ordinary-dogs",
-    name: "Fifty Ordinary Dogs",
+    name: "The Dog Oracle",
     tagline: "Fifty dogs, fifty small dignities.",
     description:
       "A 50-card oracle in five suits: Rest, Work, Want, Watch and Go. Every card is a different breed caught partway through a human life, like a Dalmatian on a smoke break or an Akita waiting on a platform. Every card has an upright meaning and a shadow, which is the same behaviour taken one step too far.",
