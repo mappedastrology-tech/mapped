@@ -194,10 +194,9 @@
   .pp-hero .pp-paper { padding: 36px 22px 40px; }
   .pp-hero h1 { font-size: 46px; }
   .pp-hero p { font-size: 12px; }
-  /* Only the two right-hand cutouts stay on a phone, small, in the corners. */
+  /* Only the top right cutout stays on a phone, small, in the corner. */
   .pp-hero img { display: none; }
   .pp-hero img:nth-of-type(3) { display: block; width: 46px !important; height: 46px !important; right: 8px !important; left: auto !important; top: 6px !important; }
-  .pp-hero img:nth-of-type(4) { display: block; width: 46px !important; height: 74px !important; right: 2px !important; left: auto !important; bottom: 0 !important; top: auto !important; }
   .pp-group .pp-paper { grid-template-columns: 1fr; gap: 6px; padding: 22px 20px 24px; }
   .pp-group-art { height: 100px; }
   .pp-group-art img { transform: scale(0.7); transform-origin: top left; }
