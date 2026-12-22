@@ -18,6 +18,7 @@
 import type { MoonPhaseInfo } from "./celestialCalendar";
 import { CRISIS_RESOURCES } from "./crisis";
 import { WINTER_FOLK_RITUALS } from "./ritualFolkWinter";
+import { HOLIDAY_RITUALS } from "./ritualFolkYear";
 
 /**
  * The crisis line a ritual shows, built from the app's one list so the numbers
@@ -139,6 +140,40 @@ export const RITUAL_OCCASIONS: Record<string, string> = {
   "neptune-retrograde": "Neptune retrograde",
   "pluto-retrograde": "Pluto retrograde",
   "saturn-return": "Saturn return",
+  "hathor-festival": "Festival of Hathor",
+  "imbolc": "Imbolc",
+  "festival-brigid": "Festival of Brigid",
+  "beltane": "Beltane",
+  "walpurgis-night": "Walpurgis Night",
+  "lughnasadh": "Lughnasadh",
+  "pachamama": "Pachamama Day",
+  "samhain": "Samhain",
+  "lemuria": "Lemuria",
+  "feast-hecate": "Feast of Hecate",
+  "festival-diana": "Festival of Diana",
+  "hecates-night": "Hecate's Night",
+  "persephone-return": "Persephone's Return",
+  "day-of-isis": "Day of Isis",
+  "nowruz": "Nowruz",
+  "losar": "Losar",
+  "songkran": "Songkran",
+  "obon": "Obon",
+  "lunar-ny": "Lunar New Year",
+  "qingming": "Qingming",
+  "mid-autumn": "Mid-Autumn Festival",
+  "dongzhi": "Dongzhi",
+  "makar-sankranti": "Makar Sankranti",
+  "holi": "Holi",
+  "maha-shivaratri": "Maha Shivaratri",
+  "navratri-spring": "Chaitra Navratri",
+  "navratri-autumn": "Sharad Navratri",
+  "guru-purnima": "Guru Purnima",
+  "diwali": "Diwali",
+  "ramadan": "Ramadan Begins",
+  "eid-fitr": "Eid al-Fitr",
+  "eid-adha": "Eid al-Adha",
+  "day-of-dead": "Día de los Muertos",
+  "winter-count": "Winter Count Begins",
 };
 
 export type RitualCategory =
@@ -3652,7 +3687,7 @@ export const ALL_RITUALS: CatalogRitual[] = [
   ...LIFE_AREA_RITUALS,
   ...MEDITATIONS,
   ...UNDERSERVED_RITUALS,
-  ...WINTER_FOLK_RITUALS,
+  ...WINTER_FOLK_RITUALS, ...HOLIDAY_RITUALS,
 ];
 
 /** The browsable rituals written for one occasion (a calendar event's ritualEvent). */
