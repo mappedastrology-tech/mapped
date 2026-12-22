@@ -31,6 +31,15 @@ function Art({ src, style }: { src: string; style: React.CSSProperties }) {
   return <img src={src} alt="" style={style} loading="lazy" />;
 }
 
+/** A picture for each chart lesson, so the newest posts don't all show the same books. */
+const LESSON_ART: [RegExp, string][] = [
+  [/love|venus|romance/, "/planets/venus.webp"],
+  [/marriage|partner/, "/images/learn/watercolor-botanical-arrangement.webp"],
+  [/career|work|money/, "/images/learn/almanac-saturday-saturn.webp"],
+  [/creativ|fame/, "/images/learn/almanac-sunday-sun.webp"],
+];
+const lessonArt = (slug: string) => LESSON_ART.find(([re]) => re.test(slug))?.[1] ?? "/images/learn/num-7.webp";
+
 const MOON_WORDS = ["full-moon", "new-moon", "eclipse", "void-of-course-moon"];
 const SIGN_WORDS = ["sun-sign", "moon-sign", "rising-sign", "big-three", "elements", "modalities"];
 
@@ -58,7 +67,7 @@ export default async function BlogIndex() {
       const h = holidayFromSlug(g.slug);
       return { key: g.id, kind: "Holiday", href: `/holidays/${g.slug}`, title: g.title, dek: g.dek, art: h ? holidayArt(h.holiday).hero : "/rituals/pp-long-night.webp", tone: "#1a2548", at: g.published_at ?? g.updated_at };
     }),
-    ...lessons.map((g) => ({ key: g.id, kind: "Chart lesson", href: `/astrology/${g.slug}`, title: g.title, dek: g.dek, art: "/images/learn/num-7.webp", tone: "#2e3b5e", at: g.published_at ?? g.updated_at })),
+    ...lessons.map((g) => ({ key: g.id, kind: "Chart lesson", href: `/astrology/${g.slug}`, title: g.title, dek: g.dek, art: lessonArt(g.slug), tone: "#2e3b5e", at: g.published_at ?? g.updated_at })),
   ].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "")).slice(0, 6);
 
   const search: SearchItem[] = [
