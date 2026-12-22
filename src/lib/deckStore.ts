@@ -102,6 +102,22 @@ export const STORE_DECKS: StoreDeck[] = [
     coverImage: "/oracle/city/1.webp",
     status: "available",
   },
+  {
+    id: "aesthetics",
+    name: "The Home Oracle",
+    tagline: "Forty-four rooms, one for every mood.",
+    description:
+      "A 44-card oracle with one card for each interior aesthetic, from Grandmillennial and Dark Academia to Hill Country Ranch and Celestial. Every card is a styled photograph of a room in that style, and every card has an upright meaning and a shadow.",
+    cardCount: 44,
+    priceCents: 555,
+    stripePriceEnv: "STRIPE_PRICE_DECK_AESTHETICS",
+    // No Stripe price yet: until one is created and pasted here (or set in the
+    // env var), web checkout for this deck is refused rather than charging.
+    stripePriceLive: "",
+    stripePriceTest: "",
+    coverImage: "/oracle/aesthetics/1.webp",
+    status: "available",
+  },
 ];
 
 export const STORE_DECK_BY_ID: Record<string, StoreDeck> = Object.fromEntries(

@@ -9,6 +9,7 @@ import { STITCHED_ANIMAL_ORACLE, type OracleDeckInfo, type OracleCard } from "./
 import { BIRD_ORACLE, type BirdOracleCard } from "./birdOracle";
 import { ORDINARY_DOGS_ORACLE } from "./ordinaryDogsOracle";
 import { CITY_ORACLE } from "./cityOracle";
+import { AESTHETICS_ORACLE } from "./aestheticsOracle";
 
 export type { OracleDeckInfo, OracleCard, BirdOracleCard };
 
@@ -60,6 +61,7 @@ export const ORACLE_DECKS: OracleDeckInfo[] = [
     })),
   },
   CITY_ORACLE,
+  AESTHETICS_ORACLE,
 ];
 
 /** Get a deck by ID */
