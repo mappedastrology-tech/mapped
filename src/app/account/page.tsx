@@ -2704,7 +2704,7 @@ function AccountPage() {
   }
 
   return (
-    <main className="acct-scope flex-1 flex flex-col px-6 py-8 max-w-lg mx-auto w-full">
+    <main className="acct-scope flex-1 flex flex-col px-6 py-8 max-w-lg lg:max-w-5xl mx-auto w-full">
       <button
         onClick={() => goBack("/home", (href) => router.push(href))}
         className="text-muted text-sm mb-8 self-start hover:text-foreground transition-colors"
@@ -2733,7 +2733,8 @@ function AccountPage() {
         /* ═══════════════════════════════════════════
            ═══  SIGNED IN VIEW  ═══
            ═══════════════════════════════════════════ */
-        <div className="flex flex-col gap-4">
+        // On a laptop the sections flow into two columns; each one stays whole.
+        <div className="flex flex-col gap-4 lg:block lg:columns-2 lg:gap-6 lg:[&>*]:mb-4 lg:[&>*]:break-inside-avoid">
 
           {/* Password reset banner */}
           {isResetMode && !passwordSuccess && (

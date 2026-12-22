@@ -1115,7 +1115,7 @@ export default function AlmanacPageContent() {
       className="flex-1 flex flex-col"
       style={{ color: "var(--foreground)" }}
     >
-      <div className="max-w-lg lg:max-w-2xl mx-auto w-full px-5 py-5 lg:pt-8 pb-4 flex flex-col gap-5">
+      <div className="max-w-lg lg:max-w-5xl mx-auto w-full px-5 py-5 lg:pt-8 pb-4 flex flex-col gap-5">
         {/* ━━━ Header ━━━ */}
         <header className="pt-1">
           <p
@@ -1886,6 +1886,10 @@ export default function AlmanacPageContent() {
           </div>
         )}
 
+        {/* On a laptop the day reads in two columns; on a phone the two
+            columns stack in the same order as before. */}
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
+        <div className="flex flex-col gap-5">
         {/* ━━━ DEGREE IMAGE — today's image (written for Mapped; not the Sabian set) ━━━ */}
         <div
           className="px-[22px] py-[22px]"
@@ -1953,6 +1957,8 @@ export default function AlmanacPageContent() {
           </div>
         </div>
 
+        </div>
+        <div className="flex flex-col gap-5">
         {/* ━━━ YOUR DAY — the categories this person tracks, read from the real sky ━━━ */}
         <section aria-labelledby="your-day-heading" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
           <div className="flex items-baseline justify-between gap-3">
@@ -3084,6 +3090,8 @@ export default function AlmanacPageContent() {
         )}
 
         </div>{/* end Explore the day card */}
+        </div>
+        </div>{/* end the two laptop columns */}
 
         {/* ━━━ The Moon's week — a bridge to the week view ━━━ */}
         <button

@@ -21,7 +21,7 @@ const AlmanacPageContent = dynamic(() => import("@/app/(tabs)/almanac/AlmanacPag
 
 export default function WebAlmanac() {
   return (
-    <WebEmbed current="almanac" maxWidth={760} footerTagline="Read the sky, then trust yourself.">
+    <WebEmbed current="almanac" maxWidth={1100} footerTagline="Read the sky, then trust yourself.">
       <AlmanacPageContent />
     </WebEmbed>
   );
