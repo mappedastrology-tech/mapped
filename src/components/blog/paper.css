@@ -240,11 +240,11 @@
 .pp-feature-btn { align-self: flex-start; margin-top: 18px; background: var(--pp-acc); color: var(--pp-onacc); border-radius: 999px; padding: 11px 22px; font-weight: 700; font-size: 15px; }
 .pp-grid-h { margin-top: 40px; }
 .pp-squares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-.pp-square { display: flex; flex-direction: column; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: var(--pp-paper); border: 1px solid var(--pp-line); box-shadow: 0 8px 22px var(--pp-shadow); color: var(--pp-ink); transition: transform 0.15s ease; }
+.pp-square { display: flex; flex-direction: column; min-height: 100%; border-radius: 16px; overflow: hidden; background: var(--pp-paper); border: 1px solid var(--pp-line); box-shadow: 0 8px 22px var(--pp-shadow); color: var(--pp-ink); transition: transform 0.15s ease; }
 .pp-square:hover, .pp-feature:hover { transform: translateY(-2px); }
-.pp-square-art { position: relative; flex: 0 0 62%; min-height: 0; }
+.pp-square-art { position: relative; flex: none; aspect-ratio: 3 / 2; }
 .pp-square-art img { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); object-fit: contain; }
-.pp-square-in { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 14px 18px 18px; }
+.pp-square-in { flex: 1 1 auto; padding: 14px 18px 20px; min-height: 110px; }
 .pp-square h3 { margin: 10px 0 0; font: 400 22px/1.15 var(--font-display); color: var(--pp-ink); }
 .pp-square .pp-entry-meta { font-size: 11px; gap: 8px; }
 @media (max-width: 1180px) { .pp-squares { grid-template-columns: repeat(2, 1fr); } }
