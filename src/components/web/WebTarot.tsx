@@ -20,6 +20,7 @@ import { ORACLE_DECKS } from "@/lib/oracleDecks";
 import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE, TAROT_REFLECTION_NOTE } from "@/lib/tarot";
 import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
 import ReadingRow from "./ReadingRow";
+import { TAROT_EXTRAS } from "@/lib/tarotExtras";
 
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 const past = ["Where you've been", "Where you are", "Where you're headed"];
@@ -34,11 +35,20 @@ function months(start: Date) {
 type UCard = {
   name: string; keyword: string; meaning: string; image: string;
   shadow?: string; suit?: string;
+  onCard?: string; question?: string; shadowLabel?: string; shadowNote?: string;
   extras?: { label: string; value: string }[];
 };
 type WebDeck = { id: string; label: string; back: string; cards: UCard[] };
 // The full 78-card deck the mobile page draws from — majors and all four suits.
-const CLASSIC_CARDS: UCard[] = ALL_CARDS.map((c) => ({ name: c.name, keyword: c.uprightKeywords[0], meaning: c.uprightMeaning, image: getCardImagePath(c.id) ?? CARD_BACK_IMAGE }));
+const REVERSED_LABEL = { shadowLabel: "Reversed", shadowNote: "What it means if it comes up upside down:" };
+const CLASSIC_CARDS: UCard[] = ALL_CARDS.map((c) => {
+  const x = TAROT_EXTRAS[c.id];
+  return {
+    name: c.name, keyword: c.uprightKeywords[0], meaning: c.uprightMeaning, image: getCardImagePath(c.id) ?? CARD_BACK_IMAGE,
+    shadow: c.reversedMeaning, ...REVERSED_LABEL,
+    extras: x ? [{ label: "Read", value: x.book }, { label: "Watch", value: x.film }, { label: "Listen", value: x.song }, { label: "Try", value: x.try }] : undefined,
+  };
+});
 const WEB_DECKS: WebDeck[] = [
   { id: "classic", label: "Classic Tarot", back: CARD_BACK_IMAGE, cards: CLASSIC_CARDS },
   ...ORACLE_DECKS.map((d) => ({
@@ -47,7 +57,8 @@ const WEB_DECKS: WebDeck[] = [
     back: d.backImage,
     cards: d.cards.map((c) => ({
       name: c.animal, keyword: c.keyword, meaning: c.meaning, image: c.image,
-      shadow: c.shadow, suit: c.suit,
+      shadow: c.shadow ?? c.reversed, suit: c.suit, onCard: c.onCard, question: c.question,
+      ...(!c.shadow && c.reversed ? REVERSED_LABEL : {}),
       extras: c.media
         ? ([["Read", c.media.book], ["Watch", c.media.film], ["Listen", c.media.song], ["Try", c.media.try]] as const)
             .filter(([, v]) => !!v)

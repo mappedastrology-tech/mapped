@@ -2,6 +2,13 @@
 export type ReadingCard = {
   name: string; keyword: string; meaning: string; image: string;
   shadow?: string; suit?: string;
+  /** What the picture shows and why it fits the card. */
+  onCard?: string;
+  /** One question to ask yourself. */
+  question?: string;
+  /** Heading for the side panel: "The shadow" by default, "Reversed" for decks that read reversals. */
+  shadowLabel?: string;
+  shadowNote?: string;
   extras?: { label: string; value: string }[];
 };
 
@@ -21,7 +28,16 @@ export default function ReadingRow({ card, label, index }: { card: ReadingCard; 
                         <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "#7f5e19" }}>{card.keyword}</span>
                         {card.suit && <><span style={{ width: 4, height: 4, borderRadius: "50%", background: "#c9a961" }} /><span style={{ fontSize: 12, color: "#7A3028" }}>{card.suit}</span></>}
                       </div>
+                      {card.onCard && (
+                        <p style={{ fontSize: 14, lineHeight: 1.5, color: "#6b5a45", fontStyle: "italic", margin: "0 0 10px", textWrap: "pretty" }}>{card.onCard}</p>
+                      )}
                       <p style={{ fontFamily: "var(--deco)", fontSize: 23, lineHeight: 1.32, margin: 0, textWrap: "pretty" }}>{card.meaning}</p>
+                      {card.question && (
+                        <p style={{ margin: "12px 0 0", fontSize: 15, lineHeight: 1.45, color: "#7A3028" }}>
+                          <span style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, marginRight: 8 }}>Ask yourself</span>
+                          {card.question}
+                        </p>
+                      )}
                       {extras.length > 0 && (
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 14 }}>
                           {extras.map((e) => (
@@ -35,8 +51,8 @@ export default function ReadingRow({ card, label, index }: { card: ReadingCard; 
                     </div>
                     {hasShadow && (
                       <div style={{ background: "#F5E3DC", padding: "20px 22px", borderLeft: "1px solid rgba(122,48,40,.2)" }}>
-                        <div style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "#7A3028", marginBottom: 4 }}>The shadow</div>
-                        <div style={{ fontSize: 12.5, color: "#7a5a52", marginBottom: 6 }}>The same habit taken one step too far:</div>
+                        <div style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "#7A3028", marginBottom: 4 }}>{card.shadowLabel ?? "The shadow"}</div>
+                        <div style={{ fontSize: 12.5, color: "#7a5a52", marginBottom: 6 }}>{card.shadowNote ?? "The same habit taken one step too far:"}</div>
                         <div style={{ fontFamily: "var(--deco)", fontSize: 21, lineHeight: 1.3, color: "#3a1a18", textWrap: "pretty" }}>{card.shadow}</div>
                       </div>
                     )}
