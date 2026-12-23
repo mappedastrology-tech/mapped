@@ -33,7 +33,6 @@ const noonIn = (day: Date, tz: string) => {
   const { start, end } = localDayWindow(day, tz);
   return new Date((start.getTime() + end.getTime()) / 2);
 };
-const ANGLE: Record<string, number> = { conjunct: 0, sextile: 60, square: 90, trine: 120, opposite: 180 };
 
 const days = (from: Date, n: number, step = 1) =>
   Array.from({ length: n }, (_, i) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + i * step));
@@ -82,7 +81,7 @@ test("Mercury retrograde and stations are read from the ephemeris, with exact ti
   // Mercury stations direct 13 Nov 2026.
   const st = readCategoryForDay("communication", new Date(2026, 10, 13), { timeZone: CHI });
   const s = st.factors.find((f) => f.kind === "motion");
-  assert.ok(s && /^Mercury stations direct today, exact \d{1,2}:\d{2} [AP]M$/.test(s.label), s?.label);
+  assert.ok(s && /^Mercury turns direct today, at \d{1,2}:\d{2} [AP]M$/.test(s.label), s?.label);
   // Creativity mentions Venus's retrograde at weight 0; communication is untouched by it.
   assert.ok(!rx.factors.some((f) => /Venus retrograde/.test(f.label)));
 });
@@ -123,12 +122,11 @@ test("the aspects a reading names are the real ones, shown in the reader's zone"
     const { start, end } = localDayWindow(d, tz);
     const real = exactAspectsBetween(start, end, "Moon");
     for (const f of r.factors.filter((x) => x.kind === "aspect" && x.label.startsWith("Moon "))) {
-      const [, verb, body] = f.label.match(/^Moon (\w+) (\w+), exact/)!;
+      const [, verb, body] = f.label.match(/^Moon (meets|pulls against|works easily with|rubs against) (\w+), strongest/)!;
       const match = real.find((a) => a.b === body && a.at.getTime() === f.at!.getTime());
       assert.ok(match, `${tz}: ${f.label} is in the sky`);
-      assert.equal({ conjunction: "conjunct", opposition: "opposite" }[match!.aspect as string] ?? match!.aspect, verb);
+      assert.equal({ conjunction: "meets", opposition: "pulls against", trine: "works easily with", sextile: "works easily with", square: "rubs against" }[match!.aspect as string], verb);
       assert.ok(f.label.endsWith(clockIn(f.at!, tz)), `${f.label} uses ${tz} clock`);
-      assert.ok(ANGLE[verb] !== undefined);
     }
   }
 });

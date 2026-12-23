@@ -576,6 +576,12 @@ function dayFacts(day: Date, tz: string | null): DayFacts {
 // ─── Wording helpers ───────────────────────────────────────────────────────
 
 /** "3:12 PM", or "yesterday 11:02 PM" / "Tue 4:10 AM" when the instant is on another local day. */
+/** "strongest at 3:12 PM", "strongest yesterday 9:40 PM". */
+function strongestAt(t: Date, F: DayFacts): string {
+  const w = when(t, F);
+  return /^\d/.test(w) ? `strongest at ${w}` : `strongest ${w}`;
+}
+
 function when(at: Date, F: DayFacts): string {
   const clock = clockIn(at, F.tz);
   if (at >= F.start && at < F.end) return clock;
@@ -630,10 +636,10 @@ function motionFactor(def: CategoryDefinition, F: DayFacts): CategoryReason | nu
     const s = p.stationToday;
     const w = counts ? -1 : 0;
     return {
-      label: `${def.planet} stations ${s.direction} today, exact ${when(s.at, F)}`,
+      label: `${def.planet} turns ${s.direction} today, at ${when(s.at, F)}`,
       note: counts
-        ? `A planet standing still — tradition reads its themes as loud and slow to move; a day for care over speed.`
-        : `A planet standing still — its themes are loud today, which this kind of work can use.`,
+        ? `From here the planet looks like it stops before changing direction. Tradition reads its themes as loud and slow to move, so it's a day for care over speed.`
+        : `From here the planet looks like it stops before changing direction, so its themes are loud today, which this kind of work can use.`,
       weight: w, effect: effectOf(w), kind: "motion", at: s.at,
     };
   }
@@ -642,16 +648,16 @@ function motionFactor(def: CategoryDefinition, F: DayFacts): CategoryReason | nu
     return {
       label: `${def.planet} retrograde in ${p.sign}${p.rxEnd ? `, until ${shortDate(p.rxEnd, F)}` : ""}`,
       note: counts
-        ? "Tradition reads a retrograde as a time for revisiting and review more than first attempts."
-        : "Tradition reads a retrograde as a time for revisiting — which suits this kind of work.",
+        ? "Retrograde means the planet looks like it's moving backward from where we stand. Tradition reads it as a time for redoing and reviewing more than first attempts."
+        : "Retrograde means the planet looks like it's moving backward from where we stand. Tradition reads it as a time for revisiting, which suits this kind of work.",
       weight: w, effect: effectOf(w), kind: "motion",
     };
   }
   if (p.stationary && p.stationNear) {
     const w = counts ? -0.5 : 0;
     return {
-      label: `${def.planet} stationary, turning ${p.stationNear.direction} ${when(p.stationNear.at, F)}`,
-      note: "Moving very slowly near its station — tradition reads its themes as heavy and deliberate.",
+      label: `${def.planet} almost still, turning ${p.stationNear.direction} ${when(p.stationNear.at, F)}`,
+      note: "The planet looks almost still in the sky as it gets ready to change direction. Tradition reads its themes as heavy and slow today.",
       weight: w, effect: effectOf(w), kind: "motion", at: p.stationNear.at,
     };
   }
@@ -698,18 +704,18 @@ function overlap(a0: Date, a1: Date, b0: Date, b1: Date): number {
 function vocFactor(def: CategoryDefinition, F: DayFacts): CategoryReason | null {
   const voc = F.vocs[0];
   if (!voc) return null;
-  const label = `Moon void of course ${when(voc.start, F)} – ${when(voc.end, F)}`;
+  const label = `Quiet Moon from ${when(voc.start, F)} to ${when(voc.end, F)}`;
   const awake = F.wakeEnd.getTime() - F.wakeStart.getTime();
   const frac = F.vocs.reduce((s, v) => s + overlap(v.start, v.end, F.wakeStart, F.wakeEnd), 0) / awake;
   if (frac <= 0) {
-    return { label, note: "The void stretch falls outside waking hours (7 AM – 10 PM).", weight: 0, effect: "neutral", kind: "void", at: voc.start };
+    return { label, note: "The Moon goes quiet (astrologers say void of course) between its last contact with another planet and its move into the next sign. This stretch falls outside waking hours, 7 AM to 10 PM, so it doesn't count today.", weight: 0, effect: "neutral", kind: "void", at: voc.start };
   }
   const w = def.voc === "drags" ? -(0.5 + frac) : def.voc === "helps" ? 0.25 + 0.75 * frac : 0;
   const note = def.voc === "drags"
-    ? "Tradition treats the void Moon as a pause — better for routine than for fresh starts."
+    ? "The Moon goes quiet (astrologers say void of course) between its last contact with another planet and its move into the next sign. Tradition treats it as a pause, better for routine than for fresh starts."
     : def.voc === "helps"
-    ? "Tradition treats the void Moon as a pause, which suits this."
-    : "Tradition treats the void Moon as a pause; it doesn't weigh on this kind of thing.";
+    ? "The Moon goes quiet (astrologers say void of course) between its last contact with another planet and its move into the next sign. Tradition treats it as a pause, which suits this."
+    : "The Moon goes quiet (astrologers say void of course) between its last contact with another planet and its move into the next sign. Tradition treats it as a pause, and it doesn't weigh on this kind of thing.";
   return { label, note, weight: r2(w), effect: effectOf(w), kind: "void", at: voc.start };
 }
 
@@ -727,8 +733,11 @@ function roleOf(def: CategoryDefinition, body: string): Role | null {
   return null;
 }
 
-/** "Moon conjunct Venus", "Moon opposite Saturn" — how astrologers say it. */
-const ASPECT_VERB: Record<string, string> = { conjunction: "conjunct", opposition: "opposite", trine: "trine", square: "square", sextile: "sextile" };
+/**
+ * How a first-time reader can picture each angle. The astrologer's word
+ * (conjunct, trine…) meant nothing to someone who has never opened a chart.
+ */
+const ASPECT_PLAIN: Record<string, string> = { conjunction: "meets", opposition: "pulls against", trine: "works easily with", square: "rubs against", sextile: "works easily with" };
 
 function aspectNote(role: Role, aspect: string, other: string): string {
   const soft = aspect === "trine" || aspect === "sextile";
@@ -750,7 +759,7 @@ function aspectFactors(def: CategoryDefinition, F: DayFacts): CategoryReason[] {
   const add = (first: string, second: string, aspect: string, at: Date, role: Role) => {
     const t = aspect === "trine" || aspect === "sextile" ? "soft" : aspect === "conjunction" ? "conj" : "hard";
     const w = ASPECT_WEIGHT[role][t];
-    out.push({ label: `${first} ${ASPECT_VERB[aspect] ?? aspect} ${second}, exact ${when(at, F)}`, note: aspectNote(role, aspect, second), weight: w, effect: effectOf(w), kind: "aspect", at });
+    out.push({ label: `${first} ${ASPECT_PLAIN[aspect] ?? aspect} ${second}, ${strongestAt(at, F)}`, note: aspectNote(role, aspect, second), weight: w, effect: effectOf(w), kind: "aspect", at });
   };
   for (const a of F.moonAspects) {
     const role = roleOf(def, a.b);

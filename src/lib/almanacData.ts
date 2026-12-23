@@ -18,6 +18,7 @@ import {
   type PlanetaryDay,
 } from "@/lib/celestialCalendar";
 import { getSunriseSunset } from "@/lib/celestialMechanics";
+import { MOON_SIGN_CLAUSE, moonDirectionSentence, brightDaySentence, gentleStretchSentence } from "@/lib/almanacVoice";
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 
@@ -630,8 +631,13 @@ export function getGoodForToday(date: Date): GoodForResult {
   // "good for starting a new project" beside "expect plans to shift" is the
   // app contradicting itself.
   const mercuryRx = mercuryStatus(date).state === "retrograde";
+  // Same for a quiet (void-of-course) Moon that covers most of the waking day:
+  // "Hold off on" then lists fresh starts with their hours, and "Good for"
+  // must not suggest starting a project in the same breath.
+  const quietDay = quietMoonCoversDay(getVoidOfCourseMoon(date), date);
+  const holdLaunches = mercuryRx || quietDay;
   const allActivities = MOON_SIGN_ACTIVITIES[moonSign] || MOON_SIGN_ACTIVITIES["Aries"];
-  const signActivities = mercuryRx
+  const signActivities = holdLaunches
     ? allActivities.filter((a) => !MERCURY_RX_HOLD.has(normalizeActivity(a.activity)))
     : allActivities;
 
@@ -648,7 +654,7 @@ export function getGoodForToday(date: Date): GoodForResult {
 
   // Add one waxing or waning bonus
   const isWaxing = moonPhase.phase.startsWith("waxing") || moonPhase.phase === "new" || moonPhase.phase === "first-quarter";
-  const bonus = isWaxing && !mercuryRx ? WAXING_BONUS : WANING_BONUS;
+  const bonus = isWaxing && !holdLaunches ? WAXING_BONUS : WANING_BONUS;
   const bonusPick = bonus[Math.floor(seededRandom(seed + 99) * bonus.length)];
 
   const phaseDescriptor = isWaxing ? "The waxing phase supports growth and beginnings." : "The waning phase supports completion and release.";
@@ -659,6 +665,19 @@ export function getGoodForToday(date: Date): GoodForResult {
     activities: [...picked, bonusPick],
     why: `The moon in ${moonSign} favors ${signTheme}. ${phaseDescriptor}${mercuryNote}`,
   };
+}
+
+/**
+ * True when a quiet Moon covers more than half of the waking day (8 AM to
+ * 10 PM local), the point at which "start it before the quiet Moon" stops
+ * being practical advice.
+ */
+function quietMoonCoversDay(voc: VoidOfCourseMoonWindow | null, date: Date): boolean {
+  if (!voc) return false;
+  const wakeStart = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 8).getTime();
+  const wakeEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 22).getTime();
+  const overlap = Math.min(wakeEnd, voc.endAt.getTime()) - Math.max(wakeStart, voc.startAt.getTime());
+  return overlap > (wakeEnd - wakeStart) / 2;
 }
 
 /** Launch-and-commit items held back from "good for" while Mercury is retrograde. */
@@ -752,14 +771,25 @@ export function getHoldOffToday(date: Date): HoldOffResult {
   const signSkips = MOON_SIGN_SKIP[moonSign] || MOON_SIGN_SKIP["Aries"];
 
   // Pick 2 sign-based skips deterministically
-  const shuffled = [...signSkips].sort(
-    (a, b) => seededRandom(seed + a.activity.length) - seededRandom(seed + b.activity.length)
-  );
+  // Each item keyed by its index (keying by text length tied any two items of
+  // the same length, so some pairs never reshuffled).
+  const shuffled = signSkips
+    .map((item, i) => ({ item, key: seededRandom(seed * 17 + i * 29) }))
+    .sort((a, b) => a.key - b.key)
+    .map((x) => x.item);
   const picked = shuffled.slice(0, 2);
 
-  // Add a VOC-specific item if applicable
+  // The quiet-Moon line carries its hours. Without them it read as "don't
+  // start anything today" beside a "Good for" list that suggested starting
+  // a project, when the quiet stretch might not begin until late at night.
   if (voc) {
-    picked.push({ activity: "Starting anything you want to last", icon: "🚫" });
+    const startedEarlier = voc.start.startsWith("yesterday");
+    picked.push({
+      activity: startedEarlier
+        ? `Starting anything new until ${voc.end}`
+        : `Starting anything new from ${voc.start} to ${voc.end}`,
+      icon: "🚫",
+    });
   }
 
   const isWaning = moonPhase.phase.startsWith("waning") || moonPhase.phase === "full" || moonPhase.phase === "last-quarter";
@@ -1022,6 +1052,8 @@ export interface ActivityDetail {
   windowNote: string | null;
   personalTransit: string | null;
   historyNote: string | null;
+  /** Which "Your day" profile the line was read through (almanacCategories id). */
+  profileId?: string;
 }
 
 type ActivityCategory = "action" | "communication" | "creativity" | "patience" | "planning";
@@ -1247,14 +1279,15 @@ export function getActivityDetail(
     score: reading.score,
     word: reading.word,
     scoreContext: type === "good"
-      ? `The Moon's sign puts this on today's list. Read through the rest of the sky, the day is ${word} for it — a description of conditions, not a promise.`
-      : `The Moon's sign puts this on today's hold-off list. Read through the rest of the sky, the day is ${word} for it — a description of conditions, not a verdict.`,
+      ? `This is on today's list because of the Moon's sign. Counting everything else in today's sky, the day is ${word} for it. That describes conditions, not a promise.`
+      : `This is on today's hold-off list because of the Moon's sign. Counting everything else in today's sky, the day is ${word} for it. That describes conditions, not a verdict.`,
     factors: reading.reasons.map((r) => ({ label: r.label, description: r.note, weight: r.weight, icon: icon(r.kind) })),
     bestWindow: type === "good" && reading.bestWindow
       ? { start: reading.bestWindow.start, end: reading.bestWindow.end, reason: reading.bestWindow.reason }
       : null,
     windowNote: type === "good" ? reading.windowNote : null,
     personalTransit: null,
+    profileId: ACTIVITY_PROFILE[kind],
     // There is no rating history behind this. It used to print invented
     // numbers as if they were the person's own data. Null until real ratings
     // exist to summarise.
@@ -1381,23 +1414,10 @@ export interface WeekHeadline {
   body: string;
 }
 
-export interface WeekWindow {
-  label: string;
-  detail: string;
-  color: "green" | "amber" | "red";
-}
-
-export interface WeekPersonal {
-  title: string;
-  body: string;
-}
-
 export interface WeekData {
   rangeLabel: string;       // "May 24 – 30"
   headline: WeekHeadline;
   days: WeekDaySummary[];
-  windows: WeekWindow[];
-  personal: WeekPersonal;
   reading: WeekReading;     // plum "week ahead" card
   brightest: WeekHighlight; // "Brightest day"
   gentle: WeekHighlight;    // "Go gently"
@@ -1658,7 +1678,9 @@ export function getWeekData(anchorDate: Date): WeekData {
   // Find Sunday of this week
   const anchor = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate());
   const sundayOffset = anchor.getDay();
-  const sunday = new Date(anchor.getTime() - sundayOffset * 86400000);
+  // Step by calendar days, not 24-hour blocks: in the week the clocks change
+  // a day is 23 or 25 hours long, and 24-hour steps skipped or repeated a day.
+  const sunday = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - sundayOffset);
 
   const todayStr = new Date().toDateString();
   const days: WeekDaySummary[] = [];
@@ -1668,7 +1690,7 @@ export function getWeekData(anchorDate: Date): WeekData {
   let weekEvent: PlanetaryEvent | null = null;
   for (const evt of majorEventsNear(sunday)) {
     const evtDate = new Date(evt.date.getFullYear(), evt.date.getMonth(), evt.date.getDate());
-    const diff = (evtDate.getTime() - sunday.getTime()) / 86400000;
+    const diff = Math.round((evtDate.getTime() - sunday.getTime()) / 86400000);
     if (diff >= 0 && diff < 7) {
       weekEvent = evt;
       break;
@@ -1677,7 +1699,7 @@ export function getWeekData(anchorDate: Date): WeekData {
 
   // Generate each day
   for (let i = 0; i < 7; i++) {
-    const d = new Date(sunday.getTime() + i * 86400000);
+    const d = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i);
     const sky = getTodaySky(d);
     const isToday = d.toDateString() === todayStr;
 
@@ -1814,61 +1836,15 @@ export function getWeekData(anchorDate: Date): WeekData {
     const phaseName = midWeekSky.moonPhase.phase.replace(/-/g, " ");
     headline = {
       title: "THIS WEEK'S ENERGY",
-      body: `${phaseName.charAt(0).toUpperCase() + phaseName.slice(1)} Moon in ${midWeekSky.moonSign}. ${midWeekSky.sunSignTheme}.`,
+      body: MOON_SIGN_CLAUSE[midWeekSky.moonSign]
+        ? `A ${phaseName} Moon this week. By midweek it's in ${midWeekSky.moonSign}, when ${MOON_SIGN_CLAUSE[midWeekSky.moonSign]}.`
+        : `A ${phaseName} Moon this week.`,
     };
   }
 
-  // Windows to catch — 3-5 concrete action windows
-  const windows: WeekWindow[] = [];
-  if (weekEvent?.type === "station" && weekEvent.planet === "Mercury") {
-    const evtDay = weekEvent.date.getDay();
-    const dayBefore = DOW_SHORT[(evtDay + 6) % 7];
-    windows.push({
-      label: `Sign and send by ${dayBefore.charAt(0) + dayBefore.slice(1).toLowerCase()} 6 pm`,
-      detail: "Before Mercury retrograde locks the door",
-      color: "green",
-    });
-  }
-  // Find the best day of the week
-  const bestDay = [...days].sort((a, b) => b.score - a.score)[0];
-  if (bestDay && !bestDay.isEventDay) {
-    const bestSky = getTodaySky(bestDay.date);
-    windows.push({
-      label: `${bestDay.dayLabel.charAt(0) + bestDay.dayLabel.slice(1).toLowerCase()} ${bestDay.dayNum}: launch window`,
-      detail: `${bestSky.planetaryRuler.planet} conjunct ${bestSky.moonSign} Moon · the week's peak`,
-      color: "green",
-    });
-  }
-  // Find worst stretch
-  const worstDay = [...days].sort((a, b) => a.score - b.score)[0];
-  if (worstDay && worstDay.score < 5.0) {
-    const nextDay = days[Math.min(days.indexOf(worstDay) + 1, 6)];
-    windows.push({
-      label: `${worstDay.dayLabel.charAt(0) + worstDay.dayLabel.slice(1).toLowerCase()} ${worstDay.dayNum} – ${nextDay.dayLabel.charAt(0) + nextDay.dayLabel.slice(1).toLowerCase()} morning: low traction`,
-      detail: "Station + void Moon stretch · rest, don't push",
-      color: "red",
-    });
-  }
-  // Add a VOC warning if any day has one
-  for (const day of days) {
-    const sky = getTodaySky(day.date);
-    if (sky.voidOfCourseMoon && !day.isEventDay) {
-      windows.push({
-        label: `${day.dayLabel.charAt(0) + day.dayLabel.slice(1).toLowerCase()} VOC ${sky.voidOfCourseMoon.start} – ${sky.voidOfCourseMoon.end}`,
-        detail: "Void-of-course Moon · avoid initiating",
-        color: "amber",
-      });
-      break; // Just show first one
-    }
-  }
-
-  // Personal lookahead — uses transit data if available
-  const personal: WeekPersonal = {
-    title: "FOR YOUR CHART THIS WEEK",
-    body: weekEvent
-      ? `${weekEvent.planet} stations within 2° of your natal Saturn. Old commitments you've been avoiding will resurface. Don't run.`
-      : `This week's ${getTodaySky(days[3].date).moonSign} Moon activates your emotional houses. Pay attention to what surfaces mid-week.`,
-  };
+  // The week's best and quietest days, by score.
+  const bestDay = [...days].sort((x, y) => y.score - x.score)[0];
+  const worstDay = [...days].sort((x, y) => x.score - y.score)[0];
 
   // ── The plum "week ahead" reading card ──
   const startIllum = days[0].illumination;
@@ -1885,20 +1861,23 @@ export function getWeekData(anchorDate: Date): WeekData {
   else if (netWaxing) { readingEyebrow = "Waxing from dark"; readingTitle = "SMALL BEGINNINGS, GAINING GROUND"; }
   else if (endIllum < 45) { readingEyebrow = "Waning to dark"; readingTitle = "A LONG EXHALE TOWARD THE DARK"; }
   else { readingEyebrow = "Waning from full"; readingTitle = "RELEASING WHAT THE FULL MOON REVEALED"; }
+  // What the week means, not only where the Moon goes. The strip above
+  // already shows the phases; this says what they are good for.
+  const midClause = MOON_SIGN_CLAUSE[midSky.moonSign];
   const reading: WeekReading = {
     eyebrow: readingEyebrow,
     title: readingTitle,
-    body: `The Moon moves from ${days[0].phaseName.toLowerCase()} to ${days[6].phaseName.toLowerCase()} this week, deepening as it travels through ${days[0].signGlyph ? getTodaySky(days[0].date).moonSign : "the signs"} into ${midSky.moonSign}. ${midSky.sunSignTheme}`,
+    body: `${moonDirectionSentence(netWaxing)}${crossesFull ? " The Full Moon this week is a good night to finish something and see how it turned out." : crossesNew ? " The New Moon this week is a good night to decide what you want to start." : ""}${midClause ? ` By midweek the Moon is in ${midSky.moonSign}, when ${midClause}.` : ""}`,
   };
 
   // ── Brightest day + gentle stretch ──
   const bright = bestDay || days[0];
   const brightest: WeekHighlight = {
     label: capitalize(fullDow(bright.date.getDay())),
-    note: `${bright.phaseName} · ${bright.phaseName === "Full Moon" ? "harvest & release" : brightNote(getTodaySky(bright.date).moonSignElement)}`,
+    note: brightDaySentence(getTodaySky(bright.date).moonSignElement, bright.phaseName === "Full Moon"),
   };
-  // Gentle stretch: two lowest-scoring consecutive days
-  let gentleStart = worstDay || days[0];
+  // Gentle stretch: the lowest-scoring day and the one after it
+  const gentleStart = worstDay || days[0];
   const gi = days.indexOf(gentleStart);
   const gentleEnd = days[Math.min(gi + 1, 6)];
   const gentleSky = getTodaySky(gentleStart.date);
@@ -1906,13 +1885,13 @@ export function getWeekData(anchorDate: Date): WeekData {
     label: gi < 6 && gentleEnd !== gentleStart
       ? `${abbrevDow(gentleStart.date.getDay())} – ${abbrevDow(gentleEnd.date.getDay())}`
       : capitalize(fullDow(gentleStart.date.getDay())),
-    note: `${gentleSky.moonSign} depths · rest & reflect`,
+    note: gentleStretchSentence(gentleSky.moonSign),
   };
 
   // ── "Mark your week" moments ──
   const moments: AlmanacMoment[] = buildWeekMoments(days, sunday);
 
-  return { rangeLabel, headline, days, windows, personal, reading, brightest, gentle, moments };
+  return { rangeLabel, headline, days, reading, brightest, gentle, moments };
 }
 
 /** Full weekday name from getDay() index. */
@@ -1924,13 +1903,6 @@ function abbrevDow(i: number): string {
   return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][i];
 }
 function capitalize(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
-function brightNote(element: string): string {
-  return element === "fire" ? "momentum & courage"
-    : element === "earth" ? "build & consolidate"
-    : element === "air" ? "connect & communicate"
-    : "feel & create";
-}
-
 /** Derive up to five notable moments across a 7-day window (sign ingresses, phases, VOC, major events). */
 function buildWeekMoments(days: WeekDaySummary[], sunday: Date): AlmanacMoment[] {
   const out: AlmanacMoment[] = [];
@@ -1940,7 +1912,7 @@ function buildWeekMoments(days: WeekDaySummary[], sunday: Date): AlmanacMoment[]
   // Major events in the week
   for (const evt of majorEventsNear(sunday)) {
     const evtDate = new Date(evt.date.getFullYear(), evt.date.getMonth(), evt.date.getDate());
-    const diff = (evtDate.getTime() - sunday.getTime()) / 86400000;
+    const diff = Math.round((evtDate.getTime() - sunday.getTime()) / 86400000);
     if (diff >= 0 && diff < 7) {
       out.push({
         day: abbrevDow(evtDate.getDay()), date: fmt(evtDate),

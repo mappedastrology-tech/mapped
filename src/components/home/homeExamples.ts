@@ -9,7 +9,8 @@
  *                 contexts partner / friend / family
  *   EXAMPLE_DAYS  getTodaySky, getGoodForToday, getHoldOffToday (lib/almanacData),
  *                 moonSignTheme and buildFallbackHoroscope (the free horoscope),
- *                 for an Aries Sun with a Pisces Moon
+ *                 for an Aries Sun. HomeDemos swaps these for the real next
+ *                 three days (liveExampleDays.ts) once the page opens.
  *
  * DOLLY_CHAT is written sample text, labelled on the page as an example. It
  * only quotes facts from the two lists above.
@@ -56,8 +57,7 @@ export const EXAMPLE_DAYS: ExampleDay[] = [
     ],
     "holdOff": [
       "Passive-aggressive texts",
-      "Delicate negotiations",
-      "Starting anything you want to last"
+      "Delicate negotiations"
     ]
   },
   {
@@ -76,8 +76,7 @@ export const EXAMPLE_DAYS: ExampleDay[] = [
     ],
     "holdOff": [
       "Confrontational conversations",
-      "Risk-taking",
-      "Starting anything you want to last"
+      "Risk-taking"
     ]
   },
   {
@@ -96,8 +95,7 @@ export const EXAMPLE_DAYS: ExampleDay[] = [
     ],
     "holdOff": [
       "First dates",
-      "Surface-level networking",
-      "Starting anything you want to last"
+      "Surface-level networking"
     ]
   }
 ];

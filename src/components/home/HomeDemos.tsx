@@ -12,7 +12,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { READINGS, DOLLY_CHAT, EXAMPLE_DAYS, type ExampleChat } from "./homeExamples";
+import { READINGS, DOLLY_CHAT, EXAMPLE_DAYS, type ExampleChat, type ExampleDay } from "./homeExamples";
 
 const PERSON_EVENT = "mh-person";
 
@@ -95,19 +95,21 @@ export function ReadingCard() {
     return () => cancelAnimationFrame(raf);
   }, [started, reduce, i, round, p.who, p.score]);
 
+  // Once someone picks a person, the card stays on that person.
+  const [held, setHeld] = useState(false);
   useEffect(() => {
-    if (!started || reduce) return;
+    if (!started || reduce || held) return;
     const t = setTimeout(() => { setI((v) => (v + 1) % READINGS.length); setRound((r) => r + 1); }, READING_MS);
     return () => clearTimeout(t);
-  }, [started, reduce, i, round]);
+  }, [started, reduce, held, i, round]);
 
   return (
     <div className="mh-pcard" ref={ref} aria-live="polite">
       <div className="mh-who">
         {READINGS.map((x, j) => (
           <button key={`${j}-${j === i ? round : "x"}`} type="button" aria-pressed={j === i}
-            style={{ ["--t" as string]: `${READING_MS}ms` }}
-            onClick={() => { setI(j); setRound((r) => r + 1); }}>
+            style={{ ["--t" as string]: held ? "0ms" : `${READING_MS}ms` }}
+            onClick={() => { setI(j); setRound((r) => r + 1); setHeld(true); }}>
             {x.who} · {x.rel}<i />
           </button>
         ))}
@@ -306,13 +308,26 @@ export function ExampleDays() {
   const reduce = useReducedMotion();
   const [i, setI] = useState(0);
   const [round, setRound] = useState(0);
-  const d = EXAMPLE_DAYS[i];
-
+  // The fixed days are what the page shows before the real next three days
+  // are worked out here (and what search engines read). The fixed ones go
+  // out of date, so they're swapped as soon as the page opens.
+  const [days, setDays] = useState<ExampleDay[]>(EXAMPLE_DAYS);
   useEffect(() => {
-    if (!started || reduce) return;
-    const t = setTimeout(() => { setI((v) => (v + 1) % EXAMPLE_DAYS.length); setRound((r) => r + 1); }, DAY_MS);
+    let cancelled = false;
+    import("./liveExampleDays")
+      .then((m) => { if (!cancelled) setDays(m.buildExampleDays(new Date())); })
+      .catch(() => { /* keep the fixed days */ });
+    return () => { cancelled = true; };
+  }, []);
+  const d = days[i] ?? days[0];
+
+  // Once someone taps a day, it stays on that day while they read.
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!started || reduce || held) return;
+    const t = setTimeout(() => { setI((v) => (v + 1) % days.length); setRound((r) => r + 1); }, DAY_MS);
     return () => clearTimeout(t);
-  }, [started, reduce, i, round]);
+  }, [started, reduce, held, i, round, days.length]);
 
   const k = `${i}-${round}`;
   const fade = (n: number) => ({ animationDelay: `${0.1 + n * 0.08}s` });
@@ -320,10 +335,10 @@ export function ExampleDays() {
     <div className="mh-dayp" ref={ref}>
       <div className="mh-dtabs">
         <span className="ex">Example days</span>
-        {EXAMPLE_DAYS.map((x, j) => (
+        {days.map((x, j) => (
           <button key={`${j}-${j === i ? round : "x"}-${started}`} type="button" aria-pressed={j === i} className={j < i ? "past" : ""}
-            style={{ ["--t" as string]: `${DAY_MS}ms` }}
-            onClick={() => { setI(j); setRound((r) => r + 1); }}>
+            style={{ ["--t" as string]: held ? "0ms" : `${DAY_MS}ms` }}
+            onClick={() => { setI(j); setRound((r) => r + 1); setHeld(true); }}>
             {x.label}<i />
           </button>
         ))}
@@ -339,7 +354,7 @@ export function ExampleDays() {
           <div className="mh-k">Your horoscope</div>
           <h3 className="mh-fade" style={fade(2)}>{d.headline}</h3>
           <p className="mh-fade" style={fade(3)}>{d.horoscope}</p>
-          <p className="for">Written for an Aries Sun with a Pisces Moon.</p>
+          <p className="for">Written for someone with an Aries Sun.</p>
         </div>
         <div className="mh-dgh">
           <div className="mh-k">Good for today</div>
