@@ -69,7 +69,7 @@ test("every refusal in the Dolly route yields to the crisis branch", () => {
   for (const { after, what } of refusals) {
     const at = indexOfOrFail(src, after, what);
     const block = src.slice(at, at + 400);
-    assert.match(block, /if \(isCrisis\) return crisisResponse\(\);/, `${what} can still answer a crisis message`);
+    assert.match(block, /if \(needsSupport\) return crisisResponse\(\);/, `${what} can still answer a crisis message`);
   }
 });
 
@@ -105,4 +105,15 @@ test("no surface hardcodes a crisis phone number any more", () => {
   ]) {
     assert.doesNotMatch(stripComments(read(file)), /\b988\b|\b741741\b/, `${file} hardcodes a crisis number`);
   }
+});
+
+test("the consent refusal yields to the support card too", () => {
+  const src = read("src/app/api/dolly/route.ts");
+  assert.match(src, /if \(consentRefusal\) return needsSupport \? crisisResponse\(\) : consentRefusal;/);
+  assert.match(src, /const needsSupport = isCrisis \|\| mightNeedSupport\(message\);/);
+});
+
+test("a free account's paywall gives way to the broader support check", () => {
+  const src = read("src/app/(tabs)/dolly/page.tsx");
+  assert.match(src, /const crisis = detectCrisis\(msg\) \|\| \(tier === "free" && mightNeedSupport\(msg\)\);/);
 });

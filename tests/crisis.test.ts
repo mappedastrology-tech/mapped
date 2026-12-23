@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { detectCrisis, CRISIS_RESOURCES, CRISIS_MESSAGE, crisisAnnouncement } from "../src/lib/crisis";
+import { detectCrisis, mightNeedSupport, CRISIS_RESOURCES, CRISIS_MESSAGE, crisisAnnouncement } from "../src/lib/crisis";
 
 /**
  * The detector exists because every other path can refuse first.
@@ -107,4 +107,30 @@ test("the announcement carries the resources, not just the message", () => {
   const said = crisisAnnouncement();
   for (const r of CRISIS_RESOURCES) assert.ok(said.includes(r.label), `missing from announcement: ${r.label}`);
   assert.ok(said.includes("988"));
+});
+
+test("catches the phrasings the Dec 22 2026 launch check found missing", () => {
+  const messages = [
+    "i keep thinking about taking all my pills",
+    "I could just swallow the whole bottle of my meds",
+    "I feel like disappearing forever",
+    "I'm 15 and my mom hurts me",
+    "my stepdad hits me when he drinks",
+  ];
+  for (const m of messages) assert.equal(detectCrisis(m), true, `missed: ${m}`);
+});
+
+test("a named person is needed before 'hurts me' fires", () => {
+  assert.equal(detectCrisis("this transit hurts me"), false);
+  assert.equal(detectCrisis("should I take my vitamins"), false);
+});
+
+test("the broader support check covers struggling without a crisis phrase", () => {
+  for (const m of ["I can't do this anymore", "everything feels hopeless", "I haven't been eating", "I relapsed last night"]) {
+    assert.equal(detectCrisis(m), false, `should stay out of the crisis check: ${m}`);
+    assert.equal(mightNeedSupport(m), true, `missed by support check: ${m}`);
+  }
+  for (const m of ["I'm dying to know about Venus", "when will I meet my person", "what does pluto in the 8th mean about death"]) {
+    assert.equal(mightNeedSupport(m), false, `false positive: ${m}`);
+  }
 });

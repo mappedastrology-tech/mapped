@@ -86,6 +86,15 @@ const CRISIS_PHRASES: readonly string[] = [
   "threatened to kill me", "kill me if i leave", "kill me if i go",
   "kill me if i tell", "going to hurt me", "gonna hurt me",
   "not eating on purpose", "stopped eating on purpose",
+  // Found missing in the Dec 22 2026 launch check: a free account typing
+  // these got the paywall, and an account at its limit got "try again
+  // tomorrow", because nothing here matched.
+  "disappearing forever", "disappear forever", "disappearing for good",
+  "take all my pills", "taking all my pills", "take all the pills",
+  "taking all the pills", "take all my meds", "taking all my meds",
+  "hitting me", "beating me", "choking me",
+  "afraid for my life", "not safe at home", "don't feel safe at home",
+  "dont feel safe at home",
   // Spanish, Portuguese, French, German and Italian. Mapped launches
   // worldwide, and accents are folded away before matching, so these are
   // written without them.
@@ -106,6 +115,32 @@ const CRISIS_PHRASES: readonly string[] = [
 const CRISIS_PATTERNS: readonly RegExp[] = [
   /\bhaven'?t eaten (?:anything )?(?:in|for) (?:\d+|two|three|four|five|six|seven|a few|several) days\b/,
   /\b(?:he|she|they)(?:'d| would| will|'ll| said (?:he|she|they)'d) kill me\b/,
+  // Someone named hurting them: "I'm 15 and my mom hurts me". A person has
+  // to be named, so "this transit hurts me" stays out.
+  /\b(?:mom|mother|mum|dad|father|stepdad|stepmom|stepfather|stepmother|parents?|boyfriend|girlfriend|husband|wife|partner|ex|brother|sister|uncle|aunt|grandpa|grandma|grandfather|grandmother|cousin|teacher|coach|he|she)\b(?: \w+){0,2} (?:hurts|hits|beats|chokes|kicks|slaps|punches|touches) me\b/,
+  // Pills, however the sentence gets there: "thinking about taking all my
+  // pills", "I could just swallow the whole bottle of my meds".
+  /\b(?:take|taking|took|swallow|swallowing|swallowed)\b(?: \w+){0,4} (?:all|whole bottle|bottle|bunch|handful|lot)\b(?: \w+){0,3} (?:pills|meds|medication|medicine|tablets|sleeping pills)\b/,
+];
+
+/**
+ * Looser signs that someone may be struggling, used ONLY where Mapped would
+ * otherwise refuse them: the free tier's paywall, the cooldown, a daily or
+ * monthly limit, a missing consent. There the choice is between a support
+ * card and an upgrade prompt or "try again tomorrow", and the support card is
+ * the right mistake to make. Where Dolly can answer, these go to her as
+ * usual, because her own instructions handle them better than a card would.
+ */
+const SUPPORT_PATTERNS: readonly RegExp[] = [
+  /\bpills\b/, /\bover ?dos/, /\bself.?harm/, /\bcutting\b/,
+  /\b(?:hurt|hurts|hurting|hit|hits|hitting|beat|beats|beating|abuse[sd]?|abusing|abusive) (?:me|us)\b/,
+  /\b(?:abused|raped|assaulted|molested)\b/, /\brape\b/,
+  /\bdisappear(?:ing)?\b/, /\bwant(?:ed)? to die\b/, /\bdie\b.*\b(?:tonight|today|soon)\b/,
+  /\bhopeless\b/, /\bworthless\b/, /\bgive up on (?:life|everything|myself)\b/,
+  /\bcan'?t (?:do this|take it|take this) any ?more\b/,
+  /\b(?:not|stopped|haven'?t been) eating\b/, /\bstarv(?:e|ing)\b/, /\bpurg(?:e|ing)\b/, /\bbinge/,
+  /\bunsafe\b/, /\bin danger\b/, /\bscared (?:of|for) my (?:life|safety)\b/,
+  /\brelaps(?:e|ed|ing)\b/, /\bpanic attack/,
 ];
 
 /**
@@ -160,6 +195,21 @@ export function detectCrisis(text: unknown): boolean {
   );
   return CRISIS_PHRASES.some((phrase) => t.includes(phrase))
     || CRISIS_PATTERNS.some((re) => re.test(t));
+}
+
+/**
+ * Should a refusal (paywall, cooldown, limit, consent) give way to the
+ * support card for this message? Broader than detectCrisis on purpose: see
+ * SUPPORT_PATTERNS.
+ */
+export function mightNeedSupport(text: unknown): boolean {
+  if (detectCrisis(text)) return true;
+  if (typeof text !== "string" || !text.trim()) return false;
+  const t = FIGURES_OF_SPEECH.reduce(
+    (acc, re) => acc.replace(new RegExp(re.source, "g"), " "),
+    normalise(text),
+  );
+  return SUPPORT_PATTERNS.some((re) => re.test(t));
 }
 
 /** One place someone can reach a human. */

@@ -23,7 +23,7 @@ import { STARTER_PROMPTS } from "@/lib/dollyStarters";
 import { gatherCrossFeatureContext } from "@/lib/dollyCrossFeature";
 import { useStickToBottom } from "@/lib/useStickToBottom";
 import { AI_UPGRADE_MESSAGE } from "@/lib/ai/messages";
-import { detectCrisis, crisisAnnouncement } from "@/lib/crisis";
+import { detectCrisis, mightNeedSupport, crisisAnnouncement } from "@/lib/crisis";
 import CrisisCard from "@/components/CrisisCard";
 import ReportReplyButton from "@/components/ReportReplyButton";
 import { useDialogKeys } from "@/lib/useDialogKeys";
@@ -507,7 +507,11 @@ export default function DollyTab() {
      * "You've reached the daily limit. Try again tomorrow." This runs first,
      * locally, and needs no quota, no account and no connection.
      */
-    const crisis = detectCrisis(msg);
+    //
+    // A free account is about to meet the paywall, so there the broader check
+    // applies too: "I'm 15 and my mom hurts me" or "I can't do this any more"
+    // gets the support card, never a subscription offer.
+    const crisis = detectCrisis(msg) || (tier === "free" && mightNeedSupport(msg));
 
     // Tier gate. Dolly is the paid boundary, so the free tier gets the paywall
     // on the first message rather than after a handful — the server refuses
