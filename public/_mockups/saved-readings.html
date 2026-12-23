@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Saved readings: 3 looks</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Instrument Serif";src:url(/fonts/instrument-serif-400.woff2) format("woff2")}
+@font-face{font-family:"Instrument Serif";font-style:italic;src:url(/fonts/instrument-serif-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Le Jour Serif";src:url(/fonts/le-jour-serif.woff2) format("woff2")}
+:root{--cream:#EDE6D6;--card:#FBF7EE;--tile:#F1E7CF;--ink:#1a1815;--muted:#655e4e;--brass:#7c6325;--brass-lt:#c9a961;--ox:#7A3028;--rose:#F5E3DC;--navy:#1a2548;--line:rgba(124,99,37,.25)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e4dcc9;font-family:"DM Sans",sans-serif;color:var(--ink);padding:40px;width:1680px}
+h1{font-family:"Instrument Serif";font-weight:400;font-size:54px}
+.sub{color:var(--muted);font-size:18px;margin:6px 0 30px}
+.opt{background:var(--cream);border:1px solid var(--line);border-radius:28px;padding:28px 32px 34px;margin-bottom:34px;box-shadow:0 10px 30px rgba(40,28,10,.12)}
+.opt>header{display:flex;align-items:baseline;gap:18px;margin-bottom:22px}
+.num{font-family:"Instrument Serif";font-size:64px;line-height:1;color:var(--ox)}
+.opt h2{font-family:"Instrument Serif";font-weight:400;font-size:38px}
+.opt header p{color:var(--muted);font-size:16px;max-width:900px}
+.row{display:flex;gap:34px;align-items:flex-start}
+.phone{width:390px;height:844px;flex:none;border-radius:46px;background:var(--cream) url(/backgrounds/parchment-bg.webp) center/cover;border:10px solid #1a1815;overflow:hidden;position:relative;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.screen{position:absolute;inset:0;padding:54px 16px 90px;overflow:hidden}
+.nav{position:absolute;left:0;right:0;bottom:0;height:74px;background:#14110E;display:flex;justify-content:space-around;align-items:center;color:#988b78;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.nav b{color:var(--brass-lt);font-weight:500}
+.caps{font-family:"Le Jour Serif",serif;letter-spacing:.22em;text-transform:uppercase;font-size:11px;color:var(--brass)}
+.title{font-family:"Instrument Serif";font-size:34px;line-height:1.05;margin:4px 0 12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 14px;color:var(--muted);font-size:13px;margin-bottom:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:11.5px;background:var(--card);color:var(--ink)}
+.chip.on{background:var(--ox);color:#fbf3e6;border-color:var(--ox)}
+.cards{display:flex;gap:6px}
+.cards img{width:46px;height:80px;object-fit:cover;border-radius:6px;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.rev{transform:rotate(180deg)}
+.q{font-family:"Instrument Serif";font-style:italic;font-size:19px;line-height:1.2}
+.meta{font-size:11.5px;color:var(--muted)}
+.note{font-size:12.5px;line-height:1.45;color:var(--ink);background:var(--rose);border-radius:12px;padding:8px 10px;margin-top:8px}
+.tag{font-size:10.5px;background:var(--tile);border-radius:99px;padding:2px 8px;color:var(--brass)}
+.mood{font-size:10.5px;background:#e7d3cc;border-radius:99px;padding:2px 8px;color:var(--ox)}
+.btn{display:inline-block;border-radius:99px;background:var(--ox);color:#fbf3e6;font-size:13px;padding:10px 16px}
+.btn.ghost{background:transparent;color:var(--ox);border:1px solid var(--ox)}
+.desk{width:1120px;height:700px;flex:none;border-radius:16px;background:var(--cream) url(/backgrounds/parchment-bg.webp) center/cover;border:1px solid var(--line);overflow:hidden;position:relative;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.dbar{height:52px;background:rgba(251,247,238,.9);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:26px;padding:0 34px;font-size:13.5px;color:var(--muted)}
+.dbar .logo{font-family:"Instrument Serif";font-style:italic;font-size:24px;color:var(--ink);margin-right:20px}
+.dbar b{color:var(--ink);font-weight:500}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal div{aspect-ratio:.72;border-radius:7px;background:var(--card);border:1px solid var(--line);font-size:9.5px;color:var(--muted);padding:2px 3px;position:relative;overflow:hidden}
+.cal div img{position:absolute;inset:14px 4px 4px;width:calc(100% - 8px);height:calc(100% - 18px);object-fit:cover;border-radius:4px}
+.cal .hd{aspect-ratio:auto;background:none;border:none;text-align:center;font-size:9px;letter-spacing:.12em}
+.cal .today{outline:2px solid var(--ox)}
+.stat{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.stat:last-child{border:none}
+.bar{height:8px;border-radius:99px;background:var(--tile);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ox)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tilecard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;}
+.fan{position:relative;height:122px;margin-bottom:6px}
+.fan img{position:absolute;width:64px;height:112px;object-fit:cover;border-radius:7px;box-shadow:0 4px 10px rgba(0,0,0,.28);top:4px}
+.legend{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 26px;margin-bottom:34px;font-size:15px;line-height:1.55}
+.legend b{color:var(--ox)}
+.lab{font-size:13px;color:var(--muted);margin-top:10px;text-align:center;width:390px}
+</style></head><body>
+<h1>Saved readings: three looks</h1>
+<p class="sub">Each one keeps your question and notes on every reading, and adds search, tags and mood, a month calendar, a patterns report, physical-deck logging, export and pull reminders. Pick one by number.</p>
+
+<!-- ============ OPTION 1: JOURNAL ============ -->
+<section class="opt"><header><span class="num">1</span><h2>The Journal</h2><p>Each reading is a journal entry in its own panel: the cards you pulled, the question you asked and the note you left. It reads like flipping back through a notebook.</p></header>
+<div class="row">
+<div><div class="phone"><div class="screen">
+  <p class="caps">Your readings</p><p class="title">Tarot journal</p>
+  <div class="search">⌕ Search cards, questions, notes</div>
+  <div class="chips"><span class="chip on">All decks</span><span class="chip">This month</span><span class="chip">#work</span><span class="chip">Calm</span><span class="chip">＋ Log a deck</span></div>
+  <div class="panel"><div style="display:flex;justify-content:space-between"><span class="caps">Tue · Dec 22</span><span class="meta">Classic Tarot · 3 cards</span></div>
+    <p class="q" style="margin:6px 0 8px">“What do I need to know about the launch?”</p>
+    <div class="cards"><img src="/tarot/classic/wands-6.webp"><img src="/tarot/classic/major-9.webp"><img src="/tarot/classic/cups-1.webp" class="rev"></div>
+    <div class="note">The Hermit again. I think this is telling me to stop checking the numbers every hour.</div>
+    <div style="display:flex;gap:6px;margin-top:8px"><span class="tag">#launch</span><span class="mood">Hopeful</span></div></div>
+  <div class="panel"><div style="display:flex;justify-content:space-between"><span class="caps">Sun · Dec 20</span><span class="meta">The City Oracle · 1 card</span></div>
+    <p class="q" style="margin:6px 0 8px">“Where should I put my energy this week?”</p>
+    <div style="display:flex;gap:10px;align-items:center"><div class="cards"><img src="/oracle/city/12.webp"></div><div><b style="font-size:14px">Cusco</b><p class="meta">The High Road</p></div></div>
+    <div style="display:flex;gap:6px;margin-top:8px"><span class="tag">#weekly</span><span class="mood">Tired</span></div></div>
+  <div class="panel" style="opacity:.9"><div style="display:flex;justify-content:space-between"><span class="caps">Fri · Dec 18</span><span class="meta">My own deck · 2 cards</span></div><p class="q" style="margin-top:6px">“John and the holidays”</p></div>
+</div><div class="nav"><span>Home</span><span>Almanac</span><span>Chart</span><b>Tarot</b><span>Connections</span><span>Dolly</span></div></div><p class="lab">Phone</p></div>
+<div><div class="desk"><div class="dbar"><span class="logo">mapped.</span><span>Today</span><span>Almanac</span><span>Your chart</span><span>Connections</span><b>Tarot</b><span>Ask Dolly</span></div>
+  <div style="display:grid;grid-template-columns:270px 1fr;gap:22px;padding:26px 34px">
+    <div><div class="panel"><p class="caps">Find a reading</p><div class="search" style="margin-top:8px">⌕ Cards, questions, notes</div><div class="chips"><span class="chip on">All decks</span><span class="chip">Classic</span><span class="chip">City</span><span class="chip">Dog</span></div><p class="caps" style="margin-top:6px">Tags</p><div class="chips" style="margin-top:6px"><span class="chip">#launch</span><span class="chip">#work</span><span class="chip">#love</span></div><p class="caps">Mood</p><div class="chips" style="margin-top:6px"><span class="chip">Hopeful</span><span class="chip">Tired</span><span class="chip">Calm</span></div></div>
+      <div class="panel" style="background:var(--rose)"><p class="caps" style="color:var(--ox)">December patterns</p><div class="stat"><span>Most pulled</span><b>The Hermit · 4×</b></div><div class="stat"><span>Top suit</span><b>Cups</b></div><div class="stat"><span>Upside down</span><b>22%</b></div></div>
+      <span class="btn">＋ Log a reading from my own deck</span></div>
+    <div><p class="title" style="font-size:40px">Tarot journal</p>
+      <div class="panel" style="display:grid;grid-template-columns:150px 1fr 230px;gap:18px;padding:16px 18px"><div><p class="caps">Tue · Dec 22</p><p class="meta" style="margin-top:4px">Classic Tarot</p><p class="meta">Past · Present · Future</p></div><div><p class="q">“What do I need to know about the launch?”</p><div class="cards" style="margin-top:8px"><img src="/tarot/classic/wands-6.webp"><img src="/tarot/classic/major-9.webp"><img src="/tarot/classic/cups-1.webp" class="rev"></div></div><div class="note" style="margin:0">The Hermit again. I think this is telling me to stop checking the numbers every hour.<div style="margin-top:6px;display:flex;gap:6px"><span class="tag">#launch</span><span class="mood">Hopeful</span></div></div></div>
+      <div class="panel" style="display:grid;grid-template-columns:150px 1fr 230px;gap:18px;padding:16px 18px"><div><p class="caps">Sun · Dec 20</p><p class="meta" style="margin-top:4px">The City Oracle</p><p class="meta">Daily Pull</p></div><div><p class="q">“Where should I put my energy this week?”</p><div class="cards" style="margin-top:8px"><img src="/oracle/city/12.webp"></div></div><div class="note" style="margin:0;background:var(--tile)">Add a note…</div></div>
+      <div class="panel" style="display:grid;grid-template-columns:150px 1fr 230px;gap:18px;padding:16px 18px"><div><p class="caps">Fri · Dec 18</p><p class="meta" style="margin-top:4px">My own deck</p><p class="meta">2 cards, logged</p></div><div><p class="q">“John and the holidays”</p><p class="meta" style="margin-top:8px">Two of Cups · Four of Wands</p></div><div class="note" style="margin:0">Pulled with my Rider-Waite deck at the kitchen table.</div></div>
+    </div></div></div><p class="lab" style="width:1120px">Desktop</p></div>
+</div></section>
+
+<!-- ============ OPTION 2: CALENDAR ============ -->
+<section class="opt"><header><span class="num">2</span><h2>The Month</h2><p>A month calendar comes first, with the card you pulled sitting on each day. Tap a day to open that reading. The patterns for the month sit right under the calendar.</p></header>
+<div class="row">
+<div><div class="phone"><div class="screen">
+  <p class="caps">Your readings</p><div style="display:flex;justify-content:space-between;align-items:baseline"><p class="title">December</p><span class="meta">‹ ›</span></div>
+  <div class="panel" style="padding:10px"><div class="cal">
+   <div class="hd">S</div><div class="hd">M</div><div class="hd">T</div><div class="hd">W</div><div class="hd">T</div><div class="hd">F</div><div class="hd">S</div>
+   <div>13<img src="/tarot/classic/major-17.webp"></div><div>14</div><div>15<img src="/oracle/ordinary-dogs/12.webp"></div><div>16</div><div>17<img src="/tarot/classic/major-9.webp"></div><div>18<img src="/tarot/classic/cups-2.webp"></div><div>19</div>
+   <div>20<img src="/oracle/city/12.webp"></div><div>21<img src="/oracle/aesthetics/12.webp"></div><div class="today">22<img src="/tarot/classic/major-9.webp"></div><div>23</div><div>24</div><div>25</div><div>26</div>
+  </div></div>
+  <div class="panel" style="background:var(--rose)"><p class="caps" style="color:var(--ox)">This month</p><div class="stat"><span>Most pulled</span><b>The Hermit · 4×</b></div><div class="stat"><span>Top suit · number</span><b>Cups · Twos</b></div><div class="stat"><span>Upside down</span><b>22%</b></div></div>
+  <div class="panel"><p class="caps">Tue · Dec 22</p><p class="q" style="margin:4px 0 6px">“What do I need to know about the launch?”</p><div class="cards"><img src="/tarot/classic/wands-6.webp"><img src="/tarot/classic/major-9.webp"><img src="/tarot/classic/cups-1.webp" class="rev"></div></div>
+</div><div class="nav"><span>Home</span><span>Almanac</span><span>Chart</span><b>Tarot</b><span>Connections</span><span>Dolly</span></div></div><p class="lab">Phone</p></div>
+<div><div class="desk"><div class="dbar"><span class="logo">mapped.</span><span>Today</span><span>Almanac</span><span>Your chart</span><span>Connections</span><b>Tarot</b><span>Ask Dolly</span></div>
+  <div style="display:grid;grid-template-columns:1fr 360px;gap:22px;padding:24px 34px">
+    <div class="panel" style="padding:16px"><div style="display:flex;justify-content:space-between;align-items:baseline"><p class="title" style="font-size:40px">December</p><div class="chips"><span class="chip on">Month</span><span class="chip">List</span><span class="chip">⌕ Search</span></div></div>
+      <div class="cal" style="gap:6px">
+       <div class="hd">SUN</div><div class="hd">MON</div><div class="hd">TUE</div><div class="hd">WED</div><div class="hd">THU</div><div class="hd">FRI</div><div class="hd">SAT</div>
+       <div style="aspect-ratio:1.25">13<img src="/tarot/classic/major-17.webp"></div><div style="aspect-ratio:1.25">14</div><div style="aspect-ratio:1.25">15<img src="/oracle/ordinary-dogs/12.webp"></div><div style="aspect-ratio:1.25">16</div><div style="aspect-ratio:1.25">17<img src="/tarot/classic/major-9.webp"></div><div style="aspect-ratio:1.25">18<img src="/tarot/classic/cups-2.webp"></div><div style="aspect-ratio:1.25">19</div>
+       <div style="aspect-ratio:1.25">20<img src="/oracle/city/12.webp"></div><div style="aspect-ratio:1.25">21<img src="/oracle/aesthetics/12.webp"></div><div class="today" style="aspect-ratio:1.25">22<img src="/tarot/classic/major-9.webp"></div><div style="aspect-ratio:1.25">23</div><div style="aspect-ratio:1.25">24</div><div style="aspect-ratio:1.25">25</div><div style="aspect-ratio:1.25">26</div>
+       <div style="aspect-ratio:1.25">27</div><div style="aspect-ratio:1.25">28</div><div style="aspect-ratio:1.25">29</div><div style="aspect-ratio:1.25">30</div><div style="aspect-ratio:1.25">31</div><div style="aspect-ratio:1.25;opacity:.4">1</div><div style="aspect-ratio:1.25;opacity:.4">2</div>
+      </div></div>
+    <div><div class="panel"><p class="caps">Tue · Dec 22 · Classic Tarot</p><p class="q" style="margin:6px 0 8px">“What do I need to know about the launch?”</p><div class="cards"><img src="/tarot/classic/wands-6.webp"><img src="/tarot/classic/major-9.webp"><img src="/tarot/classic/cups-1.webp" class="rev"></div><div class="note">The Hermit again. I think this is telling me to stop checking the numbers every hour.</div></div>
+      <div class="panel" style="background:var(--rose)"><p class="caps" style="color:var(--ox)">December patterns</p><div class="stat"><span>Most pulled</span><b>The Hermit · 4×</b></div><div class="stat"><span>Top suit</span><b>Cups</b></div><div class="stat"><span>Top number</span><b>Twos</b></div><div class="stat"><span>Upside down</span><b>22%</b></div></div>
+      <span class="btn">＋ Log a reading from my own deck</span></div>
+  </div></div><p class="lab" style="width:1120px">Desktop</p></div>
+</div></section>
+
+<!-- ============ OPTION 3: GALLERY ============ -->
+<section class="opt"><header><span class="num">3</span><h2>The Card Shelf</h2><p>The card art leads. Each reading is a tile with its cards fanned out, the date and the start of your question, two to a row. Patterns get their own tab.</p></header>
+<div class="row">
+<div><div class="phone"><div class="screen">
+  <p class="caps">Your readings</p><p class="title">Card shelf</p>
+  <div class="chips"><span class="chip on">Readings</span><span class="chip">Patterns</span><span class="chip">Calendar</span><span class="chip">⌕</span></div>
+  <div class="grid2">
+   <div class="tilecard"><div class="fan"><img src="/tarot/classic/wands-6.webp" style="left:6px;transform:rotate(-9deg)"><img src="/tarot/classic/major-9.webp" style="left:38px;z-index:2"><img src="/tarot/classic/cups-1.webp" style="left:70px;transform:rotate(189deg)"></div><p class="caps" style="font-size:9px">Dec 22 · Classic</p><p class="q" style="font-size:15px">“What do I need to know about the launch?”</p><div style="margin-top:5px"><span class="mood">Hopeful</span></div></div>
+   <div class="tilecard"><div class="fan"><img src="/oracle/city/12.webp" style="left:46px"></div><p class="caps" style="font-size:9px">Dec 20 · City</p><p class="q" style="font-size:15px">“Where should I put my energy?”</p><div style="margin-top:5px"><span class="mood">Tired</span></div></div>
+   <div class="tilecard"><div class="fan"><img src="/oracle/aesthetics/12.webp" style="left:24px;transform:rotate(-6deg)"><img src="/oracle/aesthetics/3.webp" style="left:64px;transform:rotate(6deg)"></div><p class="caps" style="font-size:9px">Dec 21 · Home</p><p class="q" style="font-size:15px">“The new house”</p></div>
+   <div class="tilecard"><div class="fan"><img src="/oracle/ordinary-dogs/12.webp" style="left:46px"></div><p class="caps" style="font-size:9px">Dec 15 · Dog</p><p class="q" style="font-size:15px">“Hank’s training”</p></div>
+  </div>
+</div><div class="nav"><span>Home</span><span>Almanac</span><span>Chart</span><b>Tarot</b><span>Connections</span><span>Dolly</span></div></div><p class="lab">Phone</p></div>
+<div><div class="desk"><div class="dbar"><span class="logo">mapped.</span><span>Today</span><span>Almanac</span><span>Your chart</span><span>Connections</span><b>Tarot</b><span>Ask Dolly</span></div>
+  <div style="padding:24px 34px"><div style="display:flex;justify-content:space-between;align-items:baseline"><p class="title" style="font-size:40px">Card shelf</p><div class="chips"><span class="chip on">Readings</span><span class="chip">Patterns</span><span class="chip">Calendar</span><span class="chip">⌕ Search cards, questions, notes</span><span class="chip">＋ Log my own deck</span></div></div>
+   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
+    <div class="tilecard" style="padding:12px"><div class="fan" style="height:150px"><img src="/tarot/classic/wands-6.webp" style="left:28px;transform:rotate(-9deg);width:76px;height:134px"><img src="/tarot/classic/major-9.webp" style="left:68px;z-index:2;width:76px;height:134px"><img src="/tarot/classic/cups-1.webp" style="left:108px;transform:rotate(189deg);width:76px;height:134px"></div><p class="caps" style="font-size:9.5px">Dec 22 · Classic Tarot</p><p class="q" style="font-size:17px">“What do I need to know about the launch?”</p><div class="note" style="font-size:11.5px">The Hermit again…</div></div>
+    <div class="tilecard" style="padding:12px"><div class="fan" style="height:150px"><img src="/oracle/aesthetics/12.webp" style="left:50px;transform:rotate(-6deg);width:76px;height:134px"><img src="/oracle/aesthetics/3.webp" style="left:96px;transform:rotate(6deg);width:76px;height:134px"></div><p class="caps" style="font-size:9.5px">Dec 21 · The Home Oracle</p><p class="q" style="font-size:17px">“The new house”</p></div>
+    <div class="tilecard" style="padding:12px"><div class="fan" style="height:150px"><img src="/oracle/city/12.webp" style="left:72px;width:76px;height:134px"></div><p class="caps" style="font-size:9.5px">Dec 20 · The City Oracle</p><p class="q" style="font-size:17px">“Where should I put my energy this week?”</p></div>
+    <div class="tilecard" style="padding:12px"><div class="fan" style="height:150px"><img src="/oracle/ordinary-dogs/12.webp" style="left:72px;width:76px;height:134px"></div><p class="caps" style="font-size:9.5px">Dec 15 · The Dog Oracle</p><p class="q" style="font-size:17px">“Hank’s training”</p></div>
+   </div></div></div><p class="lab" style="width:1120px">Desktop</p></div>
+</div></section>
+
+<!-- ============ SHARED ============ -->
+<section class="opt"><header><span class="num" style="font-size:44px">✦</span><h2>In every look</h2><p>These four screens come with whichever look you pick.</p></header>
+<div class="row" style="gap:26px">
+<div><div class="phone"><div class="screen">
+  <p class="caps">Tue · Dec 22 · Classic Tarot</p><p class="q" style="font-size:24px;margin:6px 0 12px">“What do I need to know about the launch?”</p>
+  <div class="panel"><div class="cards" style="justify-content:center"><img src="/tarot/classic/wands-6.webp" style="width:84px;height:146px"><img src="/tarot/classic/major-9.webp" style="width:84px;height:146px"><img src="/tarot/classic/cups-1.webp" class="rev" style="width:84px;height:146px"></div><p class="meta" style="text-align:center;margin-top:8px">Six of Wands · The Hermit · Ace of Cups (upside down)</p></div>
+  <div class="panel" style="background:var(--rose)"><p class="caps" style="color:var(--ox)">My note</p><p style="font-size:14px;line-height:1.5;margin-top:6px">The Hermit again. I think this is telling me to stop checking the numbers every hour.</p></div>
+  <div class="panel"><p class="caps">Tags and mood</p><div class="chips" style="margin:8px 0 0"><span class="tag">#launch</span><span class="tag">#work</span><span class="chip">＋ tag</span></div><div class="chips" style="margin:6px 0 0"><span class="chip on">Hopeful</span><span class="chip">Calm</span><span class="chip">Anxious</span><span class="chip">Tired</span></div></div>
+  <div style="display:flex;gap:8px"><span class="btn">Save as image</span><span class="btn ghost">Save as PDF</span></div>
+</div><div class="nav"><span>Home</span><span>Almanac</span><span>Chart</span><b>Tarot</b><span>Connections</span><span>Dolly</span></div></div><p class="lab">A reading: question, notes, tags, mood, export</p></div>
+<div><div class="phone"><div class="screen">
+  <p class="caps">Patterns</p><p class="title">Your cards lately</p>
+  <div class="chips"><span class="chip">7 days</span><span class="chip on">30 days</span><span class="chip">This year</span><span class="chip">Pick dates</span></div>
+  <div class="panel" style="display:flex;gap:12px;align-items:center"><img src="/tarot/classic/major-9.webp" style="width:62px;height:108px;border-radius:7px;object-fit:cover"><div><p class="caps">Most pulled card</p><p class="q" style="font-size:24px">The Hermit</p><p class="meta">4 times in 30 days</p></div></div>
+  <div class="panel"><p class="caps">Suits</p><div class="stat"><span>Cups</span><b>38%</b></div><div class="bar"><i style="width:38%"></i></div><div class="stat" style="margin-top:4px"><span>Wands</span><b>24%</b></div><div class="bar"><i style="width:24%"></i></div><div class="stat" style="margin-top:4px"><span>Swords</span><b>21%</b></div><div class="bar"><i style="width:21%"></i></div><div class="stat" style="margin-top:4px"><span>Pentacles</span><b>17%</b></div><div class="bar"><i style="width:17%"></i></div></div>
+  <div class="grid2"><div class="panel" style="background:var(--rose)"><p class="caps" style="color:var(--ox)">Top number</p><p class="q" style="font-size:28px">Twos</p></div><div class="panel" style="background:var(--rose)"><p class="caps" style="color:var(--ox)">Upside down</p><p class="q" style="font-size:28px">22%</p></div></div>
+</div><div class="nav"><span>Home</span><span>Almanac</span><span>Chart</span><b>Tarot</b><span>Connections</span><span>Dolly</span></div></div><p class="lab">Patterns for any dates you pick</p></div>
+<div><div class="phone"><div class="screen">
+  <p class="caps">Log a reading</p><p class="title">From your own deck</p>
+  <div class="panel"><p class="caps">Which deck</p><div class="chips" style="margin:8px 0 0"><span class="chip on">A tarot deck</span><span class="chip">An oracle deck</span></div></div>
+  <div class="panel"><p class="caps">Your question</p><p class="q" style="margin-top:6px;color:var(--muted)">John and the holidays</p></div>
+  <div class="panel"><p class="caps">Cards you pulled</p><div class="search" style="margin:8px 0">⌕ Two of Cups</div><div class="chips"><span class="chip on">Two of Cups</span><span class="chip on">Four of Wands ↻</span><span class="chip">＋ Add a card</span></div><p class="meta">Tap ↻ for a card that came up upside down.</p></div>
+  <div class="panel" style="background:var(--rose)"><p class="caps" style="color:var(--ox)">Note</p><p style="font-size:13.5px;margin-top:6px">Pulled with my Rider-Waite deck at the kitchen table.</p></div>
+  <span class="btn" style="display:block;text-align:center">Save to my journal</span>
+</div><div class="nav"><span>Home</span><span>Almanac</span><span>Chart</span><b>Tarot</b><span>Connections</span><span>Dolly</span></div></div><p class="lab">Logging a physical deck</p></div>
+<div><div class="phone"><div class="screen">
+  <p class="caps">Reminders</p><p class="title">Pull a card</p>
+  <div class="panel"><div class="stat"><span><b>Daily pull</b><br><span class="meta">Every morning</span></span><span class="chip on">On</span></div><div class="stat"><span>Time</span><b>8:00 AM</b></div><div class="stat"><span>Deck</span><b>The City Oracle</b></div></div>
+  <div class="panel"><div class="stat"><span><b>Weekly spread</b><br><span class="meta">Past · Present · Future</span></span><span class="chip">Off</span></div><div class="stat"><span>Day</span><b>Sunday</b></div></div>
+  <div class="panel" style="background:var(--rose)"><p class="caps" style="color:var(--ox)">How it looks</p><div style="background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px;box-shadow:0 4px 12px rgba(0,0,0,.12);font-size:12.5px"><b>Mapped</b> · 8:00 AM<br>Your card for today is waiting.</div></div>
+</div><div class="nav"><span>Home</span><span>Almanac</span><span>Chart</span><b>Tarot</b><span>Connections</span><span>Dolly</span></div></div><p class="lab">Daily or weekly pull reminders</p></div>
+</div></section>
+</body></html>
