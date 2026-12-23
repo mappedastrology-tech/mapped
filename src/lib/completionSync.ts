@@ -177,6 +177,55 @@ export async function pushReadingToSupabase(reading: SavedReading): Promise<void
   } catch {}
 }
 
+/**
+ * Deleting a saved reading.
+ *
+ * A reading lives on the device and in the account. Deleting it used to clear
+ * only the device copy, so the next visit to Tarot pulled it straight back
+ * from the account. Now the account copy is deleted too, and the id is kept in
+ * a small "deleted" list on the device until the account delete has gone
+ * through, so a delete made offline (or one that fails) is finished on the
+ * next sync instead of the reading coming back.
+ */
+function tarotDeletedKey(userId: string): string {
+  return `mapped:tarot-deleted:${userId}`;
+}
+
+function readDeletedIds(userId: string): Set<string> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(tarotDeletedKey(userId)) || "[]");
+    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeDeletedIds(userId: string, ids: Set<string>): void {
+  try {
+    if (ids.size === 0) localStorage.removeItem(tarotDeletedKey(userId));
+    else localStorage.setItem(tarotDeletedKey(userId), JSON.stringify([...ids]));
+  } catch { /* storage unavailable */ }
+}
+
+/** Delete one saved reading from the account (the caller clears the device copy). */
+export async function deleteReadingFromSupabase(readingId: string): Promise<void> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) return; // Signed out: the reading only ever lived here.
+    const userId = session.user.id;
+    const pending = readDeletedIds(userId);
+    pending.add(readingId);
+    writeDeletedIds(userId, pending);
+    const { error } = await supabase.from(TAROT_TABLE).delete()
+      .eq("user_id", userId).eq("id", readingId);
+    if (!error) {
+      const after = readDeletedIds(userId);
+      after.delete(readingId);
+      writeDeletedIds(userId, after);
+    }
+  } catch { /* left on the deleted list; the next sync finishes it */ }
+}
+
 export async function syncTarotReadings(): Promise<{ pushed: number; pulled: number }> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
@@ -196,7 +245,16 @@ export async function syncTarotReadings(): Promise<{ pushed: number; pulled: num
       .eq("user_id", userId);
 
     if (error) throw error;
-    const remoteRecords = (remoteRows || []) as Record<string, unknown>[];
+    // Finish any delete that didn't reach the account, and never pull a
+    // deleted reading back onto the device.
+    const deleted = readDeletedIds(userId);
+    if (deleted.size > 0) {
+      const { error: delError } = await supabase.from(TAROT_TABLE).delete()
+        .eq("user_id", userId).in("id", [...deleted]);
+      if (!delError) writeDeletedIds(userId, new Set());
+    }
+    const remoteRecords = ((remoteRows || []) as Record<string, unknown>[])
+      .filter((r) => !deleted.has(r.id as string));
     const remoteIds = new Set(remoteRecords.map((r) => r.id as string));
 
     // Push

@@ -33,6 +33,8 @@ import { shareReadingAsImage } from "@/lib/shareCard";
 import Image from "next/image";
 import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
 import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
+import { usePaywall } from "@/hooks/usePaywall";
+import { getPullUsageToday, incrementPullUsage, TAROT_TAB_PULL_KEY } from "@/lib/tier";
 
 /* ─── Types ─── */
 type View = "decks" | "spreads" | "intention" | "picking" | "spread-view" | "card-detail" | "freestyle-fan";
@@ -257,6 +259,8 @@ export default function TarotTab() {
       try { localStorage.setItem(getTarotHistoryKey(currentUserId), JSON.stringify(updated)); } catch {}
       return updated;
     });
+    // Delete the account copy too, or the next sync brings the reading back.
+    import("@/lib/completionSync").then((m) => m.deleteReadingFromSupabase(id)).catch(() => {});
   }, [currentUserId]);
 
   /* ─── Expanded reading in history ─── */
@@ -272,6 +276,28 @@ export default function TarotTab() {
       } catch {}
     }).catch(() => {});
   }, [currentUserId]);
+
+  /* ─── Free plan: one Daily Pull a day ───
+   * The same rule desktop has always had ("Free includes one card a day").
+   * Free accounts get the one-card Daily Pull once a day; every other spread,
+   * Fanned, and a second pull wait for Mapped+. Without this the phone Tarot
+   * tab let a Free account draw every spread as often as it liked.
+   */
+  const { gate, canAccess, PaywallModal } = usePaywall();
+  const unlimitedPulls = canAccess("unlimited_pulls");
+  /** Only for opening a spread: true when the spread is open to this plan. */
+  const spreadOpen = useCallback((spreadId: string): boolean => {
+    if (unlimitedPulls || spreadId === "single") return true;
+    return !gate("unlimited_pulls");
+  }, [unlimitedPulls, gate]);
+  /** For a draw itself: true when it may go ahead. Counts a Free pull. */
+  const allowDraw = useCallback((spreadId: string): boolean => {
+    if (unlimitedPulls) return true;
+    if (spreadId !== "single") return !gate("unlimited_pulls");
+    if (getPullUsageToday(TAROT_TAB_PULL_KEY) >= 1) return !gate("unlimited_pulls");
+    incrementPullUsage(TAROT_TAB_PULL_KEY);
+    return true;
+  }, [unlimitedPulls, gate]);
 
   /* ─── Start a spread reading ─── */
   const handleStartSpread = useCallback((spread: TarotSpread) => {
@@ -356,13 +382,14 @@ export default function TarotTab() {
   /* ─── Begin the reading (confirm step after selecting a spread) ─── */
   const handleBeginReading = useCallback(() => {
     if (!pendingSpreadId) return;
+    if (!allowDraw(pendingSpreadId)) return;
     if (pendingSpreadId === "freestyle") {
       handleStartFreestyle();
       return;
     }
     const spread = SPREADS.find((s) => s.id === pendingSpreadId);
     if (spread) handleStartSpread(spread);
-  }, [pendingSpreadId, handleStartFreestyle, handleStartSpread]);
+  }, [pendingSpreadId, handleStartFreestyle, handleStartSpread, allowDraw]);
 
   const pickFreestyleCard = useCallback((deckIndex: number) => {
     const card = shuffledDeck[deckIndex];
@@ -1121,6 +1148,7 @@ export default function TarotTab() {
     });
     return (
       <main className="flex-1 flex flex-col px-5 pt-5 pb-8 max-w-lg mx-auto w-full overflow-y-auto">
+        {PaywallModal}
         {/* Selected-deck hero */}
         <div className="flex flex-col items-center pt-2 pb-1">
           <span className="text-[8.5px] tracking-[0.2em] uppercase font-bold" style={{ color: "var(--brass)" }}>
@@ -1135,13 +1163,18 @@ export default function TarotTab() {
         </div>
 
         <p className="text-[9px] tracking-[0.25em] uppercase font-bold mt-8 mb-4" style={{ color: "var(--brass)" }}>How would you like to read?</p>
+        {!unlimitedPulls && (
+          <p className="text-[12px] -mt-2 mb-4" style={{ lineHeight: 1.5, color: "var(--foreground-muted)" }}>
+            Free includes one Daily Pull a day. Mapped+ unlocks unlimited pulls and every spread.
+          </p>
+        )}
         <div className="flex flex-col gap-3 mb-3">
           {/* Yes or No reads the answer off reversals, so an upright-only
               deck (Stitched Animal) can't answer it and doesn't offer it. */}
           {SPREADS.filter((spread) => spreadAvailableForDeck(spread.id, canReverse)).map((spread) => (
             <button
               key={spread.id}
-              onClick={() => { setPendingSpreadId(spread.id); setQuestion(""); setView("intention"); }}
+              onClick={() => { if (!spreadOpen(spread.id)) return; setPendingSpreadId(spread.id); setQuestion(""); setView("intention"); }}
               className="w-full text-left flex items-center gap-4 active:scale-[0.99]"
               style={{ borderRadius: 18, background: "#2C2216", border: "1px solid rgba(201,169,97,0.16)", padding: "15px 16px", boxShadow: "0 6px 22px rgba(0,0,0,0.28)", transition: "border-color .18s, transform .15s" }}
             >
@@ -1161,7 +1194,7 @@ export default function TarotTab() {
 
           {/* Freestyle */}
           <button
-            onClick={() => { setPendingSpreadId("freestyle"); setQuestion(""); setView("intention"); }}
+            onClick={() => { if (!spreadOpen("freestyle")) return; setPendingSpreadId("freestyle"); setQuestion(""); setView("intention"); }}
             className="w-full text-left flex items-center gap-4 active:scale-[0.99]"
             style={{ borderRadius: 18, background: "#2C2216", border: "1px solid rgba(201,169,97,0.16)", padding: "15px 16px", boxShadow: "0 6px 22px rgba(0,0,0,0.28)", transition: "border-color .18s, transform .15s" }}
           >
@@ -1193,6 +1226,7 @@ export default function TarotTab() {
     const deckName = isOracleDeck ? (activeOracleDeck?.name || getOracleDeck(selectedDeck)?.name || "Oracle") : "Classic Tarot";
     return (
       <main className="flex-1 flex flex-col px-5 pt-5 pb-8 max-w-lg mx-auto w-full overflow-y-auto">
+        {PaywallModal}
         <button onClick={() => setView("spreads")} className="self-start text-[12px] flex items-center gap-1.5 mb-4" style={{ color: "var(--foreground-faint)" }}>
           <span style={{ fontSize: 16 }}>‹</span> Spreads
         </button>
@@ -1365,6 +1399,7 @@ export default function TarotTab() {
 
       return (
         <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
+          {PaywallModal}
           <button onClick={() => { setView("spreads"); setPickedOracleCards([]); }}
             className="flex items-center gap-2 text-muted text-sm mb-4 active:text-secondary"
           >
@@ -1562,7 +1597,7 @@ export default function TarotTab() {
                 <button onClick={() => { setView("spreads"); setPickedOracleCards([]); }}
                   className="flex-1 py-3 rounded-full border border-foreground/18 text-muted text-sm active:bg-foreground/5"
                 >New Reading</button>
-                <button onClick={() => handleStartSpread(selectedSpread)}
+                <button onClick={() => { if (allowDraw(selectedSpread.id)) handleStartSpread(selectedSpread); }}
                   className="flex-1 py-3 rounded-full bg-foreground/5 border border-foreground/10 text-muted text-sm active:bg-foreground/10"
                 >Reshuffle</button>
               </div>
@@ -1579,6 +1614,7 @@ export default function TarotTab() {
 
     return (
       <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
+        {PaywallModal}
         <button onClick={() => { setView("spreads"); setPickedCards([]); }}
           className="flex items-center gap-2 text-muted text-sm mb-4 active:text-secondary"
         >
@@ -1825,7 +1861,7 @@ export default function TarotTab() {
               <button onClick={() => { setView("spreads"); setPickedCards([]); }}
                 className="flex-1 py-3 rounded-full border border-foreground/18 text-muted text-sm active:bg-foreground/5"
               >New Reading</button>
-              <button onClick={() => handleStartSpread(selectedSpread)}
+              <button onClick={() => { if (allowDraw(selectedSpread.id)) handleStartSpread(selectedSpread); }}
                 className="flex-1 py-3 rounded-full bg-foreground/5 border border-foreground/10 text-muted text-sm active:bg-foreground/10"
               >Reshuffle</button>
             </div>
