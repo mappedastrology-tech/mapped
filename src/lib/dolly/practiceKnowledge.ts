@@ -387,6 +387,13 @@ export const PRACTICE_NOTES: PracticeNote[] = [
     text: "The nine centers are Head, Ajna, Throat, G (identity and direction), Heart or Ego (willpower), Sacral (life force), Solar Plexus (emotions), Spleen (instinct and health awareness) and Root (pressure and drive). A defined (colored) center is consistent energy you carry and give out. An open (white) center takes in and amplifies other people's energy; it's where you can gain wisdom, and also where you can be conditioned into acting out of character, the 'not-self'.",
     keywords: ["centers", "defined center", "open center", "undefined center", "head center", "ajna", "throat center", "g center", "heart center", "ego center", "sacral", "solar plexus", "spleen", "root center", "conditioning"],
   },
+  {
+    id: "hd-kind-use",
+    domain: "human-design",
+    title: "Are two types compatible? Using Human Design kindly with other people",
+    text: "Use Human Design to understand someone, never to decide what they are allowed to be. A type is not an excuse for hurting someone, a reason to refuse a job, or proof that two people can't work: any two types can have a good relationship, and how they treat each other matters far more. With children, use it as a prompt to watch and listen, not as a label. With a partner or a coworker, ask them how they like to decide things and be asked. Waiting for a response or an invitation never means putting off medical care, leaving danger, or legal and money deadlines. An open center is not a flaw and does not need to be fixed.",
+    keywords: ["compatible types", "projector and generator", "manifestor and projector", "kids", "child", "parenting", "partner", "coworker", "open center bad", "fix my open center"],
+  },
   // ── Astrology practice extras ────────────────────────────────────────────
   {
     id: "astro-saturn-return",

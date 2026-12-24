@@ -28,6 +28,7 @@ export const CENTER_CONTENT: Record<string, CenterContent> = {
       "Trust that inspiration will arrive on its own schedule. You do not have to act on every thought — let ideas pressure you inwardly, and share them only when they are ready.",
     whenOpenApp:
       "Notice which questions are actually yours to answer. Let the rest pass through you unresolved. Your gift is discernment about what deserves thinking, not the compulsion to think about everything.",
+    openQuestion: "Is this question really mine to answer?",
   },
   ajna: {
     id: "ajna",
@@ -42,6 +43,7 @@ export const CENTER_CONTENT: Record<string, CenterContent> = {
       "Offer your consistent perspective freely, but remember your mind is for processing, not deciding. Let your true authority — not your fixed opinions — guide your actual choices.",
     whenOpenApp:
       "Release the need to be certain. It is fine to say you do not know yet. Your flexibility lets you see truth from every angle — treasure that over the comfort of a fixed conclusion.",
+    openQuestion: "Am I acting certain when I am not?",
   },
   throat: {
     id: "throat",
@@ -56,6 +58,7 @@ export const CENTER_CONTENT: Record<string, CenterContent> = {
       "Still let your strategy and authority govern when you speak and act. Consistent access to your voice does not mean every moment is yours to fill — right timing carries your words further.",
     whenOpenApp:
       "Let yourself be invited before you speak, and watch how the right words arrive when the moment is genuinely yours. When you stop forcing it, your voice carries a wisdom that draws people in.",
+    openQuestion: "Am I talking so that people will notice me?",
   },
   g: {
     id: "g",
@@ -70,6 +73,7 @@ export const CENTER_CONTENT: Record<string, CenterContent> = {
       "Trust your inner compass even when life reroutes you. Your direction is reliable — follow it, and let the right environment amplify the identity you already carry.",
     whenOpenApp:
       "Place yourself in the right environments and let identity and direction find you there. You are not meant to force a fixed self — the right place reveals who you are becoming in each season.",
+    openQuestion: "Am I chasing love or a direction?",
   },
   heart: {
     id: "heart",
@@ -84,6 +88,7 @@ export const CENTER_CONTENT: Record<string, CenterContent> = {
       "Honor your commitments and let rest cycles balance your drive. Your willpower is real, but pace it — promise only what your strategy and authority truly say yes to.",
     whenOpenApp:
       "Stop trying to prove your worth; it was never in question. Make promises about yourself sparingly and let go of the need to compete. Your value is inherent, not something you have to demonstrate.",
+    openQuestion: "What am I trying to prove?",
   },
   sacral: {
     id: "sacral",
@@ -98,6 +103,7 @@ export const CENTER_CONTENT: Record<string, CenterContent> = {
       "Spend your energy on work that genuinely responds a yes in your gut, and go to bed a little tired so the well empties and refills clean each day.",
     whenOpenApp:
       "Learn when enough is enough and give yourself permission to stop. Remove yourself from draining situations before exhaustion sets in — your wisdom is knowing sustainable energy from borrowed intensity.",
+    openQuestion: "Do I know when I have had enough?",
   },
   solarPlexus: {
     id: "solarPlexus",
@@ -112,6 +118,7 @@ export const CENTER_CONTENT: Record<string, CenterContent> = {
       "Never decide in the heat of a feeling. Sleep on it, ride the wave, and wait for the calm neutrality where your real yes or no becomes clear — there is no truth in the now.",
     whenOpenApp:
       "Notice that the intensity you feel often is not yours. Give the wave room to pass before reacting, and resist smoothing everything over. Your gift is deep emotional wisdom, not the duty to keep everyone comfortable.",
+    openQuestion: "Am I avoiding the truth to keep the peace?",
   },
   spleen: {
     id: "spleen",
@@ -126,6 +133,7 @@ export const CENTER_CONTENT: Record<string, CenterContent> = {
       "Trust the quiet, one-time whisper of your intuition — it speaks softly and only once. Do not wait for it to repeat or argue you into logic; act on the instinct in the moment.",
     whenOpenApp:
       "Let go of what no longer serves you, even when fear says hold on. You do not need to cling to feel safe — your open spleen is meant to grow deeply wise about fear, not ruled by it.",
+    openQuestion: "Am I holding on to something that is not good for me?",
   },
   root: {
     id: "root",
@@ -140,6 +148,7 @@ export const CENTER_CONTENT: Record<string, CenterContent> = {
       "Ride your natural adrenaline rhythm and let pressure fuel you without letting it convince you everything is urgent. Your drive is reliable — you do not have to burn it all at once.",
     whenOpenApp:
       "Slow down. The rush to clear your plate is borrowed pressure, not truth. When you stop hurrying to be free of stress, you discover which deadlines are real and which are illusions.",
+    openQuestion: "Am I rushing only to get rid of the pressure?",
   },
 };
 
