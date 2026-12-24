@@ -22,7 +22,7 @@ export function keepBirthForSignup(b: CalculatorBirth): void {
   try { sessionStorage.setItem(CALCULATOR_BIRTH_KEY, JSON.stringify(b)); } catch { /* sign-up just asks again */ }
 }
 
-/** Read once by the sign-up form, then cleared. */
+/** Read once by the sign-up form (app/onboarding), then cleared. */
 export function takeBirthForSignup(): CalculatorBirth | null {
   try {
     const raw = sessionStorage.getItem(CALCULATOR_BIRTH_KEY);

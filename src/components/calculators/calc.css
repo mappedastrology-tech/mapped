@@ -7,6 +7,8 @@
 [data-theme="light"] .calc{--c-brass:#f3e2ba;--c-brass-line:rgba(150,115,55,.42);--c-lav:#e3e3ef;--c-lav-line:rgba(90,100,150,.32);--c-paper:#fdf8ec;--c-join:#34467a;--c-join-fg:#fdf8ec;--c-field:#fffdf6;--c-err:#8c2f1c}
 .calc .calc-main{padding-top:22px;padding-bottom:72px;display:grid;gap:24px}
 .calc .calc-main,.calc-result,.calc-panel{grid-template-columns:minmax(0,1fr)}
+/* Lines up with the shared header (SiteHeader.css). */
+.calc .w,.calc .calc-jump-in{max-width:1440px;padding-left:40px;padding-right:40px}
 .calc h2{font-size:clamp(32px,3.6vw,46px)}
 .calc h3{font-size:24px;line-height:1.15}
 .calc p{margin:0}
@@ -101,6 +103,7 @@
 .calc-qs p{color:var(--fg2);font-size:16.5px}
 
 @media(max-width:1000px){.calc-three{grid-template-columns:minmax(0,1fr)}.calc-types,.calc-types.four{grid-template-columns:1fr 1fr}.calc-type{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "chart" "body"}}
+@media(max-width:899px){.calc .w,.calc .calc-jump-in{padding-left:16px;padding-right:16px}}
 @media(max-width:760px){
   .calc-hero,.calc-two,.calc-qs,.calc-panel.join{grid-template-columns:minmax(0,1fr)}
   .calc-hero{gap:24px;padding:10px 0 4px}
@@ -113,7 +116,7 @@
   .calc-hero .mh-sub{font-size:18px;margin-top:12px}
   /* The form has to be reachable on the first screen of a phone. */
   .calc-get{display:none}
-  .calc-jump-in{padding:0 18px;gap:22px}
+  .calc-jump-in{gap:22px}
   .calc-line{font-size:24px}
   .calc-types,.calc-types.four{grid-template-columns:1fr}
   .calc-adding li{grid-template-columns:96px minmax(0,1fr);gap:12px;font-size:16px}
