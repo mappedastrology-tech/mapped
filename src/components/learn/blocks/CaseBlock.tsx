@@ -97,7 +97,13 @@ export default function CaseBlock({ title, eyebrow }: { title: string; eyebrow: 
   }, []);
 
   // Each step swaps the buttons out, so focus follows to the new headline.
-  useEffect(() => { if (moved.current) headRef.current?.focus({ preventScroll: true }); }, [step, card]);
+  // It also comes back into view, because the next button sits further down. The sky
+  // needs the most room, so it starts at the top of the screen with its clock below.
+  useEffect(() => {
+    if (!moved.current) return;
+    headRef.current?.focus({ preventScroll: true });
+    headRef.current?.scrollIntoView?.({ block: step === "sky" ? "start" : "nearest" });
+  }, [step, card]);
 
   const lights = step === "clues" ? seen.length : step === "sky" ? 3 : step === "sign" ? 4 : step === "cards" ? 5 + solved : LIGHTS;
   const moon = lights === 0 ? 0 : lights < 3 ? 1 : lights < 6 ? 2 : lights < LIGHTS ? 3 : 4;
@@ -182,7 +188,7 @@ export default function CaseBlock({ title, eyebrow }: { title: string; eyebrow: 
 
       <Panel>
         <p className="text-[13px] mb-1" style={{ color: "#d4b878" }}>{now.eyebrow}</p>
-        <p ref={headRef} tabIndex={-1} style={headline}>{now.title}</p>
+        <p ref={headRef} tabIndex={-1} style={{ ...headline, scrollMarginTop: 110 }}>{now.title}</p>
         <p className="text-[15px] leading-relaxed mt-1.5">{now.text}</p>
       </Panel>
 
