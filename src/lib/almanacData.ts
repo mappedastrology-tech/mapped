@@ -657,7 +657,13 @@ export function getGoodForToday(date: Date): GoodForResult {
   const bonus = isWaxing && !holdLaunches ? WAXING_BONUS : WANING_BONUS;
   const bonusPick = bonus[Math.floor(seededRandom(seed + 99) * bonus.length)];
 
-  const phaseDescriptor = isWaxing ? "The waxing phase supports growth and beginnings." : "The waning phase supports completion and release.";
+  // On the day itself the Full or New Moon is the news, not which side of the
+  // exact moment the clock happens to be on.
+  const phaseDescriptor = moonPhase.phase === "full"
+    ? "The Full Moon is the peak of the cycle, which tradition reads as a time to finish things and see them clearly."
+    : moonPhase.phase === "new"
+    ? "The New Moon starts the cycle again, which tradition reads as a time to rest and set intentions."
+    : isWaxing ? "The waxing phase supports growth and beginnings." : "The waning phase supports completion and release.";
   const signTheme = SIGN_THEMES[moonSign] || "balanced energy";
   const mercuryNote = mercuryRx ? " Mercury is retrograde, so the list leans toward review over launches." : "";
 
@@ -793,7 +799,11 @@ export function getHoldOffToday(date: Date): HoldOffResult {
   }
 
   const isWaning = isWaningMoon(moonPhase);
-  const phaseNote = isWaning ? " The waning moon also favors releasing over beginning." : "";
+  const phaseNote = moonPhase.phase === "full"
+    ? " At the Full Moon, tradition favors finishing over starting."
+    : moonPhase.phase === "new"
+    ? " At the New Moon, tradition favors resting and planning over pushing ahead."
+    : isWaning ? " The waning moon also favors releasing over beginning." : "";
 
   const reason = voc
     ? `The moon in ${moonSign} shifts the energy away from certain activities. The moon is also void-of-course (${voc.start} – ${voc.end}), so new starts may not stick.${phaseNote}`

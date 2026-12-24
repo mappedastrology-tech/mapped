@@ -128,3 +128,24 @@ test("the month's best window never starts on a day that has already passed", as
   const jan = getMonthData(2027, 0, undefined, new Date(2026, 11, 23, 12));
   assert.ok(jan.overview.bestWindow.length > 0);
 });
+
+test("on the Full and New Moon days the words name the phase, not which side of the exact moment it is", async () => {
+  const { moonDaySentence } = await import("../src/lib/almanacVoice");
+  const { getGoodForToday, getHoldOffToday } = await import("../src/lib/almanacData");
+  const { getMoonPhase } = await import("../src/lib/celestialCalendar");
+  for (const [iso, phase, wrong] of [
+    ["2026-12-23T09:00:00", "full", /thinner|fuller|waxing|waning/i],
+    ["2026-12-23T21:00:00", "full", /thinner|fuller|waxing|waning/i],
+    ["2027-01-07T09:00:00", "new", /thinner|fuller|waxing|waning/i],
+    ["2027-01-07T21:00:00", "new", /thinner|fuller|waxing|waning/i],
+  ] as const) {
+    const d = new Date(iso);
+    const ph = getMoonPhase(d);
+    assert.equal(ph.phase, phase, iso);
+    assert.doesNotMatch(moonDaySentence(ph.phase, ph.fraction! < 0.5), wrong, iso);
+    assert.doesNotMatch(getGoodForToday(d).why, wrong, iso);
+    assert.doesNotMatch(getHoldOffToday(d).reason ?? "", wrong, iso);
+  }
+  assert.match(moonDaySentence("waxing-gibbous", true), /fuller/);
+  assert.match(moonDaySentence("waning-crescent", false), /thinner/);
+});

@@ -26,9 +26,9 @@ export function heavyDayRituals(waning: boolean): CatalogRitual[] {
     .filter((r): r is CatalogRitual => !!r);
 }
 
-export default function HeavyDay({ waning }: { waning: boolean }) {
+export default function HeavyDay({ waning, phase }: { waning: boolean; phase?: string }) {
   const [open, setOpen] = useState<string | null>(null);
-  const rituals = heavyDayRituals(waning);
+  const rituals = heavyDayRituals(phase === "full" ? true : phase === "new" ? false : waning);
 
   return (
     <section
@@ -40,7 +40,11 @@ export default function HeavyDay({ waning }: { waning: boolean }) {
         If today feels heavy
       </h3>
       <p className="text-[13px]" style={{ lineHeight: 1.5, color: "var(--foreground-on-card-muted)", margin: "4px 0 8px" }}>
-        {waning
+        {phase === "full"
+          ? "The Moon is full tonight, which tradition treats as a time when feelings come to the surface and some of them can be set down. None of these needs a candle or anything you'd have to buy."
+          : phase === "new"
+          ? "The Moon is new tonight, which tradition treats as a quiet time to rest and begin again gently. None of these needs a candle or anything you'd have to buy."
+          : waning
           ? "The Moon is losing light this week, which tradition treats as a time to put things down. None of these needs a candle or anything you'd have to buy."
           : "The Moon is gathering light this week, which tradition treats as a time to steady yourself and build. None of these needs a candle or anything you'd have to buy."}
       </p>
@@ -73,7 +77,7 @@ export default function HeavyDay({ waning }: { waning: boolean }) {
         <Link href="/journal" className="rounded-full px-4 py-2.5 text-center text-[13px] font-semibold" style={{ border: "1px solid var(--border-card)", color: "var(--foreground-on-card)" }}>
           Write it out
         </Link>
-        <Link href="/dolly" className="rounded-full px-4 py-2.5 text-center text-[13px] font-semibold" style={{ background: "var(--plum)", color: "#f3ecd8" }}>
+        <Link href="/dolly" className="rounded-full px-4 py-2.5 text-center text-[13px] font-semibold" style={{ background: "var(--plum)", color: "var(--plum-on, #f3ecd8)" }}>
           Talk it through with Dolly
         </Link>
       </div>

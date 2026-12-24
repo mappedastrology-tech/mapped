@@ -46,6 +46,7 @@ import { fetchSetting, saveSetting, clearSetting } from "@/lib/syncedSettings";
 import { getSabianSymbolForDate } from "@/lib/sabianSymbols";
 import HappeningNow from "@/components/almanac/HappeningNow";
 import HeavyDay from "@/components/almanac/HeavyDay";
+import "@/components/almanac/almanacPanels.css";
 import type { OnThisDayEvent } from "@/lib/onThisDay";
 // weatherLore removed — kept in celestialCalendar only
 import { getFishingForecast, getUniversalBiteForecast, searchWaterBodies } from "@/lib/fishingForecast";
@@ -53,7 +54,7 @@ import { getBodyTiming } from "@/lib/bodyTiming";
 import { moonGlyphPath } from "@/lib/moonGlyphPath";
 import { getDailyEnergy, eventSpanDay, eventPrepDue } from "@/lib/celestialCalendar";
 import Link from "next/link";
-import { MOON_SIGN_DAY, moonDirectionSentence } from "@/lib/almanacVoice";
+import { MOON_SIGN_DAY, moonDaySentence } from "@/lib/almanacVoice";
 import { loadPersonalAspects, headlineAspect, aspectForPlanet, aspectSentence, type PersonalAspect } from "@/lib/almanacPersonal";
 
 // ─── CONSTANTS ──────────────────────────────────────────────────────────────
@@ -1133,7 +1134,7 @@ export default function AlmanacPageContent() {
   // (It used to fall back to "today is Saturn's day", which says nothing.)
   const heroLine = useMemo(() => {
     const waxing = !isWaningMoon(sky.moonPhase);
-    return `${MOON_SIGN_DAY[sky.moonSign] ?? ""} ${moonDirectionSentence(waxing)}`.trim();
+    return `${MOON_SIGN_DAY[sky.moonSign] ?? ""} ${moonDaySentence(sky.moonPhase.phase, waxing)}`.trim();
   }, [sky]);
   const moonWaning = isWaningMoon(sky.moonPhase);
   // The one way today's sky touches the reader's own chart, when there is one.
@@ -2052,7 +2053,7 @@ export default function AlmanacPageContent() {
           </div>
         </div>
 
-        <HeavyDay waning={moonWaning} />
+        <HeavyDay waning={moonWaning} phase={sky.moonPhase.phase} />
 
         </div>
         <div className="flex flex-col gap-5">
@@ -2166,7 +2167,7 @@ export default function AlmanacPageContent() {
               type="button"
               onClick={() => { setViewMode("week"); requestAnimationFrame(() => document.getElementById("almanac-top")?.scrollIntoView({ block: "start" })); }}
               className="rounded-full px-4 py-2.5 text-[13px] font-semibold"
-              style={{ background: "var(--plum)", color: "#f3ecd8", border: "none" }}
+              style={{ background: "var(--plum)", color: "var(--plum-on, #f3ecd8)", border: "none" }}
             >
               Find a good day
             </button>

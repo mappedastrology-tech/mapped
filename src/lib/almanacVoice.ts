@@ -42,6 +42,17 @@ export const MOON_SIGN_CLAUSE: Record<string, string> = {
 };
 
 /** What the Moon growing or shrinking means, as a full sentence. */
+/**
+ * The hero's Moon sentence for a given day. On the Full and New Moon days the
+ * phase itself is named, so the text never says "thinner each night" under a
+ * 100% Moon or "fuller" under a dark one.
+ */
+export function moonDaySentence(phase: string, waxing: boolean): string {
+  if (phase === "full") return "The Moon is full tonight, which tradition reads as the peak of the cycle, a good time to finish something and see how it turned out. From tomorrow it starts to thin.";
+  if (phase === "new") return "The Moon is new and dark tonight, which tradition reads as a fresh start, a good time to rest and set an intention. From tomorrow it starts to grow.";
+  return moonDirectionSentence(waxing);
+}
+
 export function moonDirectionSentence(waxing: boolean): string {
   return waxing
     ? "The Moon is getting fuller each night, which tradition reads as a good stretch for starting and building."
