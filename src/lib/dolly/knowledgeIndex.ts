@@ -37,6 +37,10 @@ import {
   GATE_CONTENT, CHANNEL_CONTENT, CENTER_CONTENT, LINE_CONTENT, TYPE_CONTENT,
   AUTHORITY_CONTENT, PROFILE_CONTENT, VARIABLE_CONTENT, HD_CONCEPTS,
 } from "@/lib/humanDesign/content";
+import { CIRCUITS, CIRCUIT_GROUPS, circuitOf } from "@/lib/humanDesign/circuits";
+import { ALL_CROSSES } from "@/lib/humanDesign/crossNames";
+import { CENTER_NAMES, TYPE_INFO, type CenterId } from "@/lib/humanDesign/data";
+import { VARIABLE_TABLE } from "@/lib/humanDesign/variableTypes";
 import {
   MOON_PHASES, DAYS_OF_WEEK, ELEMENTS, CHAKRAS, CANDLE_COLORS, INTENT_MAPPINGS, RITUAL_TEMPLATES,
 } from "@/lib/ritualCorrespondences";
@@ -88,6 +92,14 @@ function lessonChunks(blocks: LessonBlock[]): { heading: string | null; text: st
   }
   flush();
   return chunks;
+}
+
+/** "It belongs to the Knowing circuit, in the Individual family." */
+function channelFamily(key: string): string {
+  const [a, b] = key.split("-").map(Number);
+  const c = circuitOf(a, b);
+  return c.group === "Integration" ? `It is one of the four Integration channels, which are about ${CIRCUIT_GROUPS.Integration.about}.`
+    : `It belongs to the ${c.name} circuit in the ${c.group} group, which is about ${CIRCUIT_GROUPS[c.group].about}.`;
 }
 
 const LEARN_DOMAIN: Record<string, string> = { "essential-oils": "essential-oils", almanac: "almanac" };
@@ -185,17 +197,38 @@ function buildDocs(): KnowledgeDoc[] {
   // Human Design.
   for (const t of Object.values(TYPE_CONTENT)) {
     add({ id: `hd-type-${t.type}`, domain: "human-design", title: `${t.type} (Human Design type)`,
-      text: join(t.description, `Strategy: ${t.strategyDetail}`, `Signature: ${t.signatureDetail}`, `Not-self: ${t.notSelfDetail}`, `In practice: ${t.application}`),
+      text: join(t.description, `Strategy: ${t.strategyDetail}`, `Signature: ${t.signatureDetail}`, `Not-self: ${t.notSelfDetail}`, `In practice: ${t.application}`, `Aura: ${TYPE_INFO[t.type as keyof typeof TYPE_INFO].aura.toLowerCase()}.`),
       keywords: [t.type, "type", "human design"] });
   }
   for (const a of Object.values(AUTHORITY_CONTENT)) add({ id: `hd-auth-${a.id}`, domain: "human-design", title: `${a.name} (Human Design authority)`, text: join(a.description, `How to decide: ${a.howToDecide}`), keywords: [a.name, "authority", "decision"] });
   for (const p of Object.values(PROFILE_CONTENT)) add({ id: `hd-profile-${p.key}`, domain: "human-design", title: `Profile ${p.key} ${p.name}`, text: join(p.description, p.application), keywords: [p.key, p.name, "profile"] });
-  for (const c of Object.values(CENTER_CONTENT)) add({ id: `hd-center-${c.id}`, domain: "human-design", title: `${c.name} center`, text: join(c.role, `Defined: ${c.defined}`, `Open: ${c.open}`), keywords: [c.name, "center", "defined", "open", "undefined"] });
-  for (const ch of Object.values(CHANNEL_CONTENT)) add({ id: `hd-channel-${ch.key}`, domain: "human-design", title: `Channel ${ch.key}: ${ch.name}`, text: ch.description, keywords: [ch.key, "channel"] });
+  for (const c of Object.values(CENTER_CONTENT)) add({ id: `hd-center-${c.id}`, domain: "human-design", title: `${c.name} center`, text: join(c.role, `Defined: ${c.defined}`, `Living it well when defined: ${c.whenDefinedApp}`, `Open: ${c.open}`, `Living it well when open: ${c.whenOpenApp}`, `Question to ask yourself when open: ${c.openQuestion}`), keywords: [c.name, "center", ...["open", "undefined", "defined"].flatMap((k) => [k, `${k} ${CENTER_NAMES[c.id as CenterId].split(" / ")[0]}`]), ...c.name.split(" / ").map((n) => `${n} center`)] });
+  for (const ch of Object.values(CHANNEL_CONTENT)) add({ id: `hd-channel-${ch.key}`, domain: "human-design", title: `Channel ${ch.key}: ${ch.name}`, text: join(ch.description, channelFamily(ch.key)), keywords: [ch.key, "channel"] });
   for (const g of Object.values(GATE_CONTENT)) add({ id: `hd-gate-${g.number}`, domain: "human-design", title: g.name, text: join(`Keynote: ${g.keynote}.`, g.description), keywords: [`gate ${g.number}`, String(g.number), "gate"] });
+  for (const g of Object.values(GATE_CONTENT)) add({ id: `hd-gate-lines-${g.number}`, domain: "human-design", title: `Gate ${g.number}, line by line`, text: Object.entries(g.lines).map(([l, t]) => `Line ${l}: ${t}`).join(" "), keywords: [`gate ${g.number}`, ...Object.keys(g.lines).flatMap((l) => [`gate ${g.number} line ${l}`, `${g.number}.${l}`])] });
   for (const l of Object.values(LINE_CONTENT)) add({ id: `hd-line-${l.line}`, domain: "human-design", title: `Line ${l.line}: ${l.name}`, text: l.description, keywords: ["line", String(l.line), "profile"] });
   for (const v of Object.values(VARIABLE_CONTENT)) add({ id: `hd-var-${v.key}`, domain: "human-design", title: `${v.name} (Human Design variable)`, text: join(v.description, `Left: ${v.leftMeaning}`, `Right: ${v.rightMeaning}`), keywords: [v.key, "variable", "arrows"] });
-  for (const [k, text] of Object.entries(HD_CONCEPTS)) add({ id: `hd-concept-${k}`, domain: "human-design", title: `Human Design: ${k.replace(/([A-Z])/g, " $1").toLowerCase()}`, text, keywords: ["human design", k] });
+  for (const [key, options] of Object.entries(VARIABLE_TABLE)) {
+    const name = VARIABLE_CONTENT[key].name;
+    add({ id: `hd-var-options-${key}`, domain: "human-design", title: `The six kinds of ${name} (Human Design variable)`,
+      text: Object.values(options).map((o) => `${o.name} (left arrow ${o.left}, right arrow ${o.right}): ${o.description}`).join(" "),
+      keywords: [key, `${name.split(" /")[0].toLowerCase()} type`, "variable", "arrows", ...Object.values(options).map((o) => o.name)] });
+  }
+  add({ id: "hd-open-questions", domain: "human-design", title: "The not-self question for each open center",
+    text: `Each open center comes with a question that shows when other people's energy is steering you. ${Object.values(CENTER_CONTENT).map((c) => `${c.name.split(" /")[0]}: ${c.openQuestion}`).join(" ")} They are for noticing, not for judging yourself.`,
+    keywords: ["not-self question", "not-self questions", "open center questions", "open centers", "undefined centers", "conditioning"] });
+  for (const c of CIRCUITS) add({ id: `hd-circuit-${c.name}`, domain: "human-design", title: `The ${c.name} circuit and its channels`,
+    text: join(`The ${c.name} circuit is about ${c.about}.`, `Its channels are ${c.channels.map(([a, b]) => `${a}-${b} (${CHANNEL_CONTENT[`${a}-${b}`].name.replace(/^The Channel of /, "")})`).join(", ")}.`,
+      c.group === "Integration" ? "Some teachers count these four channels with the Individual group and others keep them apart." : `It belongs to the ${c.group} group, whose keynote is ${CIRCUIT_GROUPS[c.group].keynote}.`),
+    keywords: ["circuit", "circuitry", "channels", c.group, `${c.name.toLowerCase()} circuit`] });
+  add({ id: "hd-circuit-list", domain: "human-design", title: "Which channels belong to which circuit",
+    text: CIRCUITS.map((c) => `${c.group}${c.group === "Integration" ? "" : `, ${c.name}`}: ${c.channels.map((ch) => ch.join("-")).join(", ")}.`).join(" "),
+    keywords: ["circuit list", "channels in circuit", "individual circuit", "collective circuit", "tribal circuit"] });
+  for (const c of ALL_CROSSES) add({ id: `hd-cross-${c.angle}-${c.name}`, domain: "human-design", title: `${c.angle} ${c.name}`,
+    text: join(`Someone has this cross when their conscious Sun is in gate ${c.sunGates.join(", ").replace(/, (\d+)$/, " or $1")} and their profile belongs to the ${c.angle} group.`,
+      `Its theme is read from those gates: ${c.sunGates.map((g) => `${g} is ${GATE_CONTENT[g].keynote.toLowerCase().replace(/\.$/, "")}`).join("; ")}.`),
+    keywords: [c.name.toLowerCase()] });
+  for (const [k, text] of Object.entries(HD_CONCEPTS)) add({ id: `hd-concept-${k}`, domain: "human-design", title: `Human Design: ${k.replace(/([A-Z])/g, " $1").toLowerCase()}`, text, keywords: ["human design", k, ...(k === "personalityDesign" ? ["conscious and unconscious", "conscious side", "unconscious side"] : [])] });
 
   // Ritual correspondences.
   for (const m of MOON_PHASES) add({ id: `corr-moon-${m.phase}`, domain: "rituals", title: `${m.phase} (ritual timing)`,
@@ -368,7 +401,7 @@ function getIndex(): Index {
 const DOMAIN_HINTS: [RegExp, string[]][] = [
   [/\b(tarot|card|cards|arcana|spread|deck|reversed|oracle)\b/, ["tarot"]],
   [/\b(numerolog\w*|life path|expression number|soul urge|personal year|master number|karmic debt|angel number)\b/, ["numerology"]],
-  [/\b(human design|bodygraph|generator|projector|manifestor|reflector|authority|incarnation cross|gate \d+|channel \d)/, ["human-design"]],
+  [/\b(human design|bodygraph|generator|projector|manifestor|reflector|authority|incarnation cross|gate \d+|channel \d|not-self|circuit\w*|deconditioning|split definition|conscious and unconscious)/, ["human-design"]],
   [/\b(palm\w*|heart line|head line|life line|fate line|mount of|thumb)\b/, ["palmistry"]],
   [/\b(spell\w*|witch\w*|wicca\w*|hex\w*|curse\w*|sigil\w*|sabbat\w*|samhain|beltane|yule|altar|coven|grimoire|book of shadows|candle magic|jar spell|honey jar|cast a circle|magick|banish\w*)\b/, ["witchcraft", "rituals"]],
   [/\b(ritual\w*|ceremony|intention setting|cord cutting|moon water|correspondence\w*)\b/, ["rituals", "witchcraft"]],

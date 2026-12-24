@@ -9,6 +9,11 @@ import {
 import { DECIDING_STEP, HD_INTRO, STRATEGY_STEP, TYPE_IN_ONE_LINE } from "@/lib/humanDesign/howToUse";
 import { PRACTICE_NOTES } from "@/lib/dolly/practiceKnowledge";
 import { buildHumanDesignSection } from "@/lib/dollyUserData";
+import { ALL_CROSSES, crossName } from "@/lib/humanDesign/crossNames";
+import { CIRCUITS } from "@/lib/humanDesign/circuits";
+import { getCenter } from "@/lib/humanDesign/content";
+import { searchKnowledge } from "@/lib/dolly/knowledgeIndex";
+import researchNotes from "@/lib/dolly/researchNotes.json";
 
 test("gate wheel maps known validation longitudes", () => {
   // Anchor: Gate 41 begins at 302° (2° Aquarius).
@@ -202,4 +207,55 @@ test("no birth time means no reading, on the page and from Dolly", () => {
   assert.doesNotMatch(page, /"12:00"/, "no noon stand-in");
   assert.match(page, /if \(!row \|\| row\.unknownTime \|\|/);
   assert.match(buildHumanDesignSection(null, true), /Not available/);
+});
+
+test("the cross names agree with the wheel: a cross and its gates always share one name", () => {
+  const at = (gate: number, steps: number) => GATE_WHEEL[(GATE_WHEEL.indexOf(gate) + steps + 64) % 64];
+  for (const g of GATE_WHEEL) {
+    // A quarter turn is 16 gates and 88 degrees is about 15.6, so a Right Angle
+    // cross always holds the four gates a quarter turn apart.
+    const right = [g, at(g, 16), at(g, 32), at(g, 48)].map((x) => crossName("Right Angle", x));
+    assert.equal(new Set(right).size, 1, `gate ${g}: ${right.join(", ")}`);
+    assert.equal(crossName("Left Angle", g), crossName("Left Angle", at(g, 32)), `gate ${g}`);
+    assert.doesNotMatch(crossName("Juxtaposition", g), /undefined/);
+  }
+  assert.equal(ALL_CROSSES.length, 16 + 32 + 64);
+  for (const angle of ["Right Angle", "Left Angle", "Juxtaposition"]) {
+    const gates = ALL_CROSSES.filter((c) => c.angle === angle).flatMap((c) => c.sunGates);
+    assert.equal(new Set(gates).size, 64, angle);
+    assert.equal(gates.length, 64, angle);
+  }
+});
+
+test("every channel belongs to exactly one circuit", () => {
+  const listed = CIRCUITS.flatMap((c) => c.channels.map((ch) => ch.join("-"))).sort();
+  assert.deepEqual(listed, CHANNELS.map((c) => c.gates.join("-")).sort());
+});
+
+test("the four quarters Dolly knows are the four stretches of the wheel", () => {
+  const text = (researchNotes as { id: string; text: string }[]).find((n) => n.id === "hd-quarters")!.text;
+  const lists = [...text.matchAll(/gates ([\d, ]+and \d+)/g)].map((m) => m[1].match(/\d+/g)!.map(Number));
+  assert.equal(lists.length, 4);
+  const start = GATE_WHEEL.indexOf(13);
+  lists.forEach((gates, q) => assert.deepEqual(gates, Array.from({ length: 16 }, (_, i) => GATE_WHEEL[(start + q * 16 + i) % 64])));
+});
+
+test("Dolly gets the whole chart the page shows, and nothing it doesn't", () => {
+  const hd = computeHumanDesign(OFFICIAL_CHARTS[0].birth)!;
+  const text = buildHumanDesignSection(hd, false);
+  for (const side of [hd.personality, hd.design]) for (const a of side) assert.ok(text.includes(`${a.body} ${a.gate}.${a.line}`), `${a.body} ${a.gate}.${a.line}`);
+  for (const ch of hd.definedChannels) assert.ok(text.includes(ch.gates.join("-")));
+  assert.ok(text.includes(hd.incarnationCross.name));
+  assert.match(text, /Mapped does not work out the four arrows/);
+  assert.doesNotMatch(text, /undefined/);
+  assert.ok(text.length < 2600, String(text.length));
+});
+
+test("every open center has a question, used by both the page and Dolly", () => {
+  const known = searchKnowledge("what is the not-self question for each open center")[0].doc.text;
+  for (const id of CENTER_ORDER) {
+    const q = getCenter(id)!.openQuestion;
+    assert.match(q, /\?$/);
+    assert.ok(known.includes(q), id);
+  }
 });

@@ -32,6 +32,7 @@ import {
   CENTER_NAMES, CENTER_ORDER, CHANNELS, GATE_TO_CENTER, HD_BODIES, TYPE_SHARE_PERCENT, type CenterId,
 } from "@/lib/humanDesign/data";
 import { DECIDING_STEP, HD_INTRO, STRATEGY_STEP, TYPE_IN_ONE_LINE } from "@/lib/humanDesign/howToUse";
+import { CIRCUIT_GROUPS, circuitOf } from "@/lib/humanDesign/circuits";
 import {
   getGate,
   getChannel,
@@ -87,6 +88,7 @@ const SIDE = {
 } as const;
 
 /** A panel's color. The class sets the text, line and accent colors inside it. */
+type GoTo = (tab: PageTab, id: string) => void;
 type Tone = "paper" | "plum" | "peach" | "lilac" | "clay";
 const HEADING = { fontFamily: "var(--font-display)", fontWeight: 400 } as const;
 const BODY = "text-[14.5px] leading-[1.65]";
@@ -264,6 +266,16 @@ function Reading({ hd, name, birthLine, estimatedTime }: { hd: HumanDesignProfil
     });
   }
 
+  /** From "How it all fits together" to the part it names. */
+  function goTo(next: PageTab, id: string) {
+    setTab(next);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ block: "start" });
+      el?.focus({ preventScroll: true });
+    }));
+  }
+
   function onTabKey(e: React.KeyboardEvent) {
     const i = TABS.indexOf(tab);
     const next = e.key === "ArrowRight" ? TABS[(i + 1) % 3]
@@ -298,6 +310,7 @@ function Reading({ hd, name, birthLine, estimatedTime }: { hd: HumanDesignProfil
               A feeling of {hd.signature.toLowerCase()} means you are on track. When you notice {hd.notSelf.toLowerCase()}, go back to the first two steps.
             </Step>
           </ol>
+          <p className="hd-rule pt-3 mt-1 text-[13.5px]">Human design is not proven by science. Treat it as something to try, and keep the parts that fit you.</p>
         </Panel>
       </div>
 
@@ -325,11 +338,13 @@ function Reading({ hd, name, birthLine, estimatedTime }: { hd: HumanDesignProfil
         </div>
       </div>
 
-      <div ref={panel} id="hd-panel" role="tabpanel" aria-labelledby={`hd-tab-${tab}`} style={{ scrollMarginTop: headerHeight + 78 }}>
-        {tab === "type" && <TypeTab hd={hd} />}
+      <div ref={panel} id="hd-panel" role="tabpanel" aria-labelledby={`hd-tab-${tab}`} style={{ scrollMarginTop: headerHeight + 78, "--hd-jump": `${headerHeight + 78}px` } as React.CSSProperties}>
+        {tab === "type" && <TypeTab hd={hd} goTo={goTo} />}
         {tab === "centers" && <CentersTab hd={hd} onPick={openPick} />}
         {tab === "gates" && <GatesTab hd={hd} onPick={openPick} />}
       </div>
+
+      <AskDolly hd={hd} />
 
       <InfoSheet
         isOpen={!!pick}
@@ -377,9 +392,9 @@ function Hero({ name, birthLine, hd, onChart }: { name: string; birthLine: strin
 
 function Panel({ tone, label, title, id, className = "", children }: { tone: Tone; label?: string; title: string; id?: string; className?: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className={`hd-${tone} hd-panel ${className}`}>
+    <section id={id} tabIndex={id ? -1 : undefined} className={`hd-${tone} hd-panel ${className}`}>
       {label && <p className="hd-label text-[13px] font-semibold mb-1">{label}</p>}
-      <h2 id={id} className="text-[29px] leading-[1.08]" style={HEADING}>{title}</h2>
+      <h2 className="text-[29px] leading-[1.08]" style={HEADING}>{title}</h2>
       <div className={`${BODY} mt-2 flex flex-col gap-2.5`}>{children}</div>
     </section>
   );
@@ -407,30 +422,66 @@ function Sub({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+/** Every part of the chart as a question with their answer, in reading order. */
+function WholePicture({ hd, goTo }: { hd: HumanDesignProfile; goTo: GoTo }) {
+  const names = (ids: CenterId[]) => ids.map((id) => CENTER_NAMES[id].split(" / ")[0]);
+  const channels = hd.definedChannels.map(({ gates: [a, b] }) => (getChannel(a, b)?.name ?? "").replace(/^The Channel of (the )?/, ""));
+  const rows: [question: string, answer: string, tab: PageTab, id: string][] = [
+    ["What kind of energy do I have?", hd.type, "type", "hd-type"],
+    ["How should I begin things?", hd.strategy, "type", "hd-strategy"],
+    ["How do I decide?", hd.authorityName.replace(" — ", ", "), "type", "hd-authority"],
+    ["How do I learn and meet people?", `${hd.profile} ${hd.profileName}`, "type", "hd-profile"],
+    ["What is steady in me?", listOf(names(hd.definedCenters), "and"), "centers", "hd-colored"],
+    ["Where do other people reach me?", listOf(names(hd.openCenters), "and"), "centers", "hd-open"],
+    ["Which talents stay with me?", listOf(channels, "and"), "gates", "hd-channels"],
+    ["What is my life about?", hd.incarnationCross.name, "type", "hd-cross"],
+  ];
+  return (
+    <Panel tone="paper" label="Your whole design" title="How it all fits together" className="lg:col-span-2">
+      <p>Your gates make your channels, your channels color in your centers, and your centers decide your type. Read it in this order, and use the first three every day.</p>
+      <ol className="lg:grid lg:grid-cols-2 lg:gap-x-8">
+        {rows.filter(([, answer]) => answer).map(([question, answer, tab, id], i) => (
+          <li key={id} className="hd-rule">
+            <button onClick={() => goTo(tab, id)} className="w-full min-h-[56px] py-2.5 flex items-center gap-3 text-left">
+              <span aria-hidden="true" className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-bold ${i < 3 ? "hd-badge" : "hd-label"}`} style={i < 3 ? undefined : { border: "1.5px solid var(--hd-accent)" }}>{i + 1}</span>
+              <span className="flex-1 min-w-0">
+                <span className="hd-label block text-[13px] leading-[1.35]">{question}</span>
+                <span className="block text-[15px] leading-[1.35] font-semibold break-words">{answer}</span>
+              </span>
+              <span aria-hidden="true" className="hd-label shrink-0 text-[18px]">›</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
 // ── Type ────────────────────────────────────────────────────────────────────
 
-function TypeTab({ hd }: { hd: HumanDesignProfile }) {
+function TypeTab({ hd, goTo }: { hd: HumanDesignProfile; goTo: GoTo }) {
   const tc = getTypeContent(hd.type);
   const ac = getAuthorityContent(hd.authority);
   const pc = getProfileContent(hd.profile);
   const lines = [["conscious", hd.profileLines[0]], ["unconscious", hd.profileLines[1]]] as const;
   return (
     <div className="grid lg:grid-cols-2 gap-3">
-      <Panel tone="plum" label="Your type" title={hd.type} className="lg:col-span-2">
+      <WholePicture hd={hd} goTo={goTo} />
+      <Panel tone="plum" id="hd-type" label="Your type" title={hd.type} className="lg:col-span-2">
         <p>{tc?.description}</p>
         {tc && <Sub label="How to practice it">{tc.application}</Sub>}
         <p className="text-[13px]">About {TYPE_SHARE_PERCENT[hd.type]} in 100 people share this type.</p>
       </Panel>
-      <Panel tone="paper" label="How you begin things" title={hd.strategy}>
+      <Panel tone="paper" id="hd-strategy" label="How you begin things" title={hd.strategy}>
         <p>This is your strategy, the best way for your type to start something.</p>
         <p>{withoutLead(hd.strategy, tc?.strategyDetail)}</p>
       </Panel>
-      <Panel tone="peach" label="How you decide" title={ac?.name ?? hd.authorityName}>
+      <Panel tone="peach" id="hd-authority" label="How you decide" title={ac?.name ?? hd.authorityName}>
         <p>This is your authority, the part of you to trust when you decide.</p>
         <p>{ac?.description}</p>
         {ac && <Sub label="Try this">{ac.howToDecide}</Sub>}
       </Panel>
-      <Panel tone="lilac" label="Your profile" title={`${hd.profile} ${hd.profileName}`} className="lg:col-span-2">
+      <Panel tone="lilac" id="hd-profile" label="Your profile" title={`${hd.profile} ${hd.profileName}`} className="lg:col-span-2">
         <p>This is how you learn and how you relate to people.</p>
         <p>{pc?.description}</p>
         {pc && <Sub label="How to live it">{pc.application}</Sub>}
@@ -451,8 +502,8 @@ function TypeTab({ hd }: { hd: HumanDesignProfile }) {
         <p>This is called your definition.</p>
         <p>{definitionBlurb(hd.definition)}</p>
       </Panel>
-      <Panel tone="plum" label="The theme of your life" title={`${hd.incarnationCross.angle} Cross`}>
-        <p>This is called your incarnation cross.</p>
+      <Panel tone="plum" id="hd-cross" label="The theme of your life" title={hd.incarnationCross.name}>
+        <p>This is called your incarnation cross. Its full name is the {hd.incarnationCross.angle} {hd.incarnationCross.name}.</p>
         <p>{crossBlurb(hd)}</p>
       </Panel>
     </div>
@@ -489,13 +540,13 @@ function CentersTab({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick
       </section>
       <div className="flex flex-col gap-3 min-w-0">
         {colored.length > 0 && (
-          <Panel tone="peach" label="Your colored centers" title="These are always on">
+          <Panel tone="peach" id="hd-colored" label="Your colored centers" title="These are always on">
             <p>A colored center is a steady part of you that you can count on.</p>
             <div>{colored}</div>
           </Panel>
         )}
         {open.length > 0 && (
-          <Panel tone="lilac" label="Your open centers" title="These pick up on other people">
+          <Panel tone="lilac" id="hd-open" label="Your open centers" title="These pick up on other people">
             <p>An open center is where you take in the people around you, and where you can grow wise over time.</p>
             <div>{open}</div>
           </Panel>
@@ -513,6 +564,7 @@ function CenterDetail({ id, defined }: { id: CenterId; defined: boolean }) {
       <p>{cc.role}</p>
       <p>{defined ? cc.defined : cc.open}</p>
       <Detail label={defined ? "Living it well" : "The gift"}>{defined ? cc.whenDefinedApp : cc.whenOpenApp}</Detail>
+      {!defined && <Detail label="A question to ask yourself">{cc.openQuestion}</Detail>}
     </>
   );
 }
@@ -544,7 +596,7 @@ function GatesTab({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick) 
         </div>
       </Panel>
 
-      <Panel tone="clay" label="Your channels" title="Where two gates connect">
+      <Panel tone="clay" id="hd-channels" label="Your channels" title="Where two gates connect">
         <p>A channel joins two of your centers, and it is a talent that stays with you.</p>
         {hd.definedChannels.length === 0 && (
           <p>You have no complete channels, which is what makes you a Reflector. You take in the people around you and reflect them back.</p>
@@ -559,6 +611,7 @@ function GatesTab({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick) 
                 Gates {ch.gates[0]} and {ch.gates[1]} join your {CENTER_NAMES[ch.centers[0]]} and {CENTER_NAMES[ch.centers[1]]} centers.
               </p>
               {cc && <p className="mt-1.5">{cc.description}</p>}
+              <p className="mt-1.5 text-[13.5px] leading-[1.5]">It belongs to the {circuitOf(...ch.gates).group} family, which is about {CIRCUIT_GROUPS[circuitOf(...ch.gates).group].about}.</p>
             </div>
           );
         })}
@@ -697,6 +750,26 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
+/** Opens Dolly, who answers this question about their chart straight away. */
+function AskDolly({ hd }: { hd: HumanDesignProfile }) {
+  const router = useRouter();
+  return (
+    <button
+      onClick={() => {
+        try {
+          sessionStorage.setItem("dolly-context", `I'm a ${hd.type} with a ${hd.profile} profile in human design. Help me see how the parts of my design fit together, and give me one small thing to try this week.`);
+        } catch { /* Dolly still opens, only without the question */ }
+        router.push("/dolly");
+      }}
+      className="hd-sky mt-3 rounded-[22px] p-5 text-left w-full"
+      style={{ border: "1px solid rgba(180,189,216,0.3)" }}
+    >
+      <span className="block text-[25px] leading-[1.1]" style={HEADING}>Ask Dolly about your design</span>
+      <span className={`${BODY} block mt-1.5`} style={{ color: "#e2d8ef" }}>She can see your whole chart, and she can help you use it in something you are deciding now.</span>
+    </button>
+  );
+}
+
 function NeedsBirthTime() {
   return (
     <div className="mt-3.5">
@@ -736,7 +809,7 @@ const gateName = (n: number) => getGate(n)?.name.replace(/^Gate \d+ — /, "") ?
 
 const planetLabel = (body: string) => (["Sun", "Earth", "Moon", "North Node", "South Node"].includes(body) ? `The ${body}` : body);
 
-function listOf(items: number[], word: "and" | "or"): string {
+function listOf(items: (number | string)[], word: "and" | "or"): string {
   return items.length < 2 ? String(items[0] ?? "") : `${items.slice(0, -1).join(", ")} ${word} ${items[items.length - 1]}`;
 }
 

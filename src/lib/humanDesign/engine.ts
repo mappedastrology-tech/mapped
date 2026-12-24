@@ -32,6 +32,7 @@ import {
   type HdBody,
 } from "./data";
 import { VARIABLE_TABLE } from "./variableTypes";
+import { crossName } from "./crossNames";
 
 // ── Wheel math ──────────────────────────────────────────────────────────────
 
@@ -187,6 +188,7 @@ export interface HumanDesignProfile {
   incarnationCross: {
     angle: "Right Angle" | "Left Angle" | "Juxtaposition";
     gates: [number, number, number, number]; // persSun, persEarth, designSun, designEarth
+    name: string; // "Cross of the Sphinx"
     label: string;
   };
   variables: {
@@ -284,6 +286,7 @@ export function computeHumanDesign(input: HdInput): HumanDesignProfile | null {
   const cross = {
     angle,
     gates: [persSun.gate, persEarth.gate, desSun.gate, desEarth.gate] as [number, number, number, number],
+    name: crossName(angle, persSun.gate),
     label: `${angle} Cross (${persSun.gate}/${persEarth.gate} | ${desSun.gate}/${desEarth.gate})`,
   };
 

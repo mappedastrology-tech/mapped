@@ -4,11 +4,13 @@
  * AuthModal — sign up or sign in to save your chart.
  *
  * This appears as a card at the bottom of the results page after
- * the user sees their chart. It's not a popup — it's inline.
+ * the user sees their chart. It's not a popup — it's inline, so it must not
+ * act like one: it used to take focus on load, which scrolled the page past
+ * the chart to this form, and it kept the Tab key inside itself.
  * Supports email/password + Google + Apple social login.
  */
 
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { signInWithProvider } from "@/lib/socialSignIn";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
@@ -19,7 +21,11 @@ interface AuthModalProps {
   onAuthenticated: (userId: string) => void;
   // The person's name from their chart (pre-fills the name field)
   defaultName?: string;
+  // They already made an account on the birth form and have an email to open.
+  confirmEmail?: boolean;
 }
+
+const CONFIRM_EMAIL = "Check your email to confirm your account, then sign in below.";
 
 function AppleIcon() {
   return (
@@ -29,14 +35,14 @@ function AppleIcon() {
   );
 }
 
-export default function AuthModal({ onAuthenticated, defaultName }: AuthModalProps) {
-  const [mode, setMode] = useState<"signup" | "signin">("signup");
+export default function AuthModal({ onAuthenticated, defaultName, confirmEmail = false }: AuthModalProps) {
+  const [mode, setMode] = useState<"signup" | "signin">(confirmEmail ? "signin" : "signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState(defaultName || "");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState(confirmEmail ? CONFIRM_EMAIL : "");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,9 +66,7 @@ export default function AuthModal({ onAuthenticated, defaultName }: AuthModalPro
           if (data.session) {
             onAuthenticated(data.user.id);
           } else {
-            setSuccessMessage(
-              "Check your email to confirm your account, then sign in below."
-            );
+            setSuccessMessage(CONFIRM_EMAIL);
             setMode("signin");
           }
         }
@@ -112,43 +116,21 @@ export default function AuthModal({ onAuthenticated, defaultName }: AuthModalPro
     }
   }
 
-  const dialogRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const focusable = dialog.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const trap = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
-      if (e.shiftKey) {
-        if (document.activeElement === first) { e.preventDefault(); last?.focus(); }
-      } else {
-        if (document.activeElement === last) { e.preventDefault(); first?.focus(); }
-      }
-    };
-    first?.focus();
-    document.addEventListener('keydown', trap);
-    return () => document.removeEventListener('keydown', trap);
-  }, []);
-
   const inputClass = `w-full px-4 py-3 rounded-xl bg-surface border border-foreground/18
                       text-foreground placeholder:text-muted
                       focus:outline-none focus:border-terracotta/50 focus:ring-1 focus:ring-terracotta/25
                       text-sm`;
 
   return (
-    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Sign in" className="rounded-2xl bg-surface border border-foreground/15 p-6">
+    <section aria-labelledby="save-chart-heading" className="rounded-2xl bg-surface border border-foreground/15 p-6">
       {/* Header */}
-      <h3
+      <h2
+        id="save-chart-heading"
         className="text-xl text-foreground mb-1"
         style={{ fontFamily: "var(--font-display)" }}
       >
         {mode === "signup" ? "Save your chart" : "Welcome back"}
-      </h3>
+      </h2>
       <p className="text-muted text-sm mb-5">
         {mode === "signup"
           ? "Create an account so your chart is always here."
@@ -299,6 +281,6 @@ export default function AuthModal({ onAuthenticated, defaultName }: AuthModalPro
           </>
         )}
       </p>
-    </div>
+    </section>
   );
 }
