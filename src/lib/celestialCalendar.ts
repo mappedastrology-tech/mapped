@@ -1531,7 +1531,7 @@ export const MOON_LORE: Record<string, MoonNameLore> = {
     story:
       "December's full moon. Named for the biting cold of deep winter. It's the Long Night Moon because it rises high and lingers — the darkest nights of the year have the most moonlight.",
     energy:
-      "Endurance and inner fire. The darkest night is also the longest moonlight. Whatever you've been carrying, you've almost made it through.",
+      "Tonight asks you to notice the strength it took to get through this year. The darkest night is also the longest moonlight. Whatever you've been carrying, you've almost made it through.",
     emoji: "❄️",
   },
   "Blue Moon": {

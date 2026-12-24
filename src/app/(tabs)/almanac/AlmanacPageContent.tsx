@@ -406,25 +406,28 @@ function ActivityDetailView({
           </h2>
         </div>
 
-        {/* Score circle + lead why */}
+        {/* Score circle + lead why. The word sits under the circle: inside it,
+            "FAVORABLE" ran past both edges of a 68px circle. */}
         <div className="flex items-center gap-4">
-          <div
-            className="w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center shrink-0"
-            style={{
-              background: `color-mix(in srgb, ${accentColor} 12%, var(--background-card))`,
-              border: `1.5px solid color-mix(in srgb, ${accentColor} 32%, transparent)`,
-            }}
-          >
-            <span
-              className="text-[24px] font-bold leading-none tabular-nums"
-              style={{ fontFamily: "var(--font-heading)", color: accentColor }}
+          <div className="flex flex-col items-center shrink-0 gap-1.5">
+            <div
+              className="w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"
+              style={{
+                background: `color-mix(in srgb, ${accentColor} 12%, var(--background-card))`,
+                border: `1.5px solid color-mix(in srgb, ${accentColor} 32%, transparent)`,
+              }}
             >
-              {detail.score.toFixed(1)}
-            </span>
-            <span className="text-[11px] leading-none mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-              / 10
-            </span>
-            <span className="text-[11px] leading-none mt-1 font-bold uppercase" style={{ letterSpacing: "0.08em", color: accentColor }}>
+              <span
+                className="text-[24px] font-bold leading-none tabular-nums"
+                style={{ fontFamily: "var(--font-heading)", color: accentColor }}
+              >
+                {detail.score.toFixed(1)}
+              </span>
+              <span className="text-[11px] leading-none mt-1" style={{ color: "var(--foreground-muted)" }}>
+                / 10
+              </span>
+            </div>
+            <span className="text-[11px] leading-none font-bold uppercase" style={{ letterSpacing: "0.08em", color: accentColor }}>
               {detail.word}
             </span>
           </div>
