@@ -24,6 +24,8 @@ import { courseLessons } from "./registry";
 export const WORDS_PER_MINUTE = 200;
 export const SECONDS_PER_QUESTION = 20;
 export const SECONDS_PER_ACTIVITY = 60;
+/** A case has clues, a puzzle and cards, so it takes longer than one activity. */
+export const SECONDS_PER_CASE = 150;
 
 function words(s: string | undefined): number {
   if (!s) return 0;
@@ -54,6 +56,8 @@ export function blockWords(b: LessonBlock): number {
       return words(b.prompt) + b.items.reduce((n, it) => n + words(it.name) + words(it.blurb), 0);
     case "annotated":
       return words(b.prompt) + b.pins.reduce((n, p) => n + words(p.title) + words(p.body), 0);
+    case "case":
+      return words(b.title) + b.teaches.reduce((n, t) => n + words(t), 0);
     default:
       return 0;
   }
@@ -67,6 +71,7 @@ export function lessonSeconds(lesson: Lesson): number {
   const activities = lesson.blocks.filter((b) => ACTIVITY_KINDS.has(b.kind)).length;
   return (read / WORDS_PER_MINUTE) * 60
     + activities * SECONDS_PER_ACTIVITY
+    + lesson.blocks.filter((b) => b.kind === "case").length * SECONDS_PER_CASE
     + lesson.quiz.length * SECONDS_PER_QUESTION;
 }
 

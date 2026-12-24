@@ -1616,6 +1616,13 @@ input, select, textarea {
 /* Focus is moved to a heading or question so a screen reader starts there.
    It isn't a control, so it doesn't get the focus ring. */
 .lib-felt [tabindex="-1"]:focus { outline: none; }
+/* The clock in a lesson case: a track that shows on navy and a thumb big enough to drag. */
+.case-clock { -webkit-appearance: none; appearance: none; height: 44px; background: transparent; cursor: pointer; }
+.case-clock::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #6b5a38; }
+.case-clock::-moz-range-track { height: 6px; border-radius: 3px; background: #6b5a38; }
+.case-clock::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: #c9a961; border: 3px solid #1a2548; }
+.case-clock::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #c9a961; border: 3px solid #1a2548; }
+.case-clock:focus-visible { outline: 2px solid #e6cf8c; outline-offset: 2px; border-radius: 8px; }
 .mp-web main.lib-felt { min-height: 0; border-radius: 22px; margin-top: 18px; }
 .mp-web .lib-felt .max-w-lg { max-width: 40rem; }
 
