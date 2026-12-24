@@ -1929,3 +1929,14 @@ html:not([data-theme="light"]) .person-night {
   --foreground-on-card-muted: #c4cae0;
   --border-card: rgba(244, 245, 250, 0.28);
 }
+
+/*
+ * Dec 23 2026 (Taylor: "a lot of flickering"): a page that loads in a moment
+ * used to flash its loading spinner on every screen change. Loading spinners
+ * now wait 0.4s before they show, so a quick load shows nothing extra.
+ */
+@keyframes mapped-spinner-in { to { opacity: 1; } }
+[role="status"].animate-spin {
+  opacity: 0;
+  animation: spin 1s linear infinite, mapped-spinner-in 0s linear 0.4s forwards;
+}

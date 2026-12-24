@@ -57,3 +57,23 @@ test("laptop-or-phone pages keep the phone view hidden on wide screens until the
   const lib = source("src/app/library/layout.tsx");
   assert.match(lib, /lg:invisible/);
 });
+
+// Dec 23 2026: Taylor signed in with Google and saw the marketing homepage for
+// a while before the app, and the phone layout flickered on laptop reloads.
+
+test("homepage: a sign-in coming back with its session in the address is hidden too", () => {
+  const page = source("src/app/page.tsx");
+  assert.match(page, /access_token=/);
+  assert.match(page, /\[\?&\]code=/);
+});
+
+test("tabs layout: a laptop page never draws the phone layout before the width is known", () => {
+  const layout = source("src/app/(tabs)/layout.tsx");
+  assert.match(layout, /const layoutKnown = useLayoutKnown\(\);/);
+  assert.match(layout, /if \(ready && WebPage && !layoutKnown\)/);
+});
+
+test("loading spinners wait a moment before they show, so quick screen changes don't flash", () => {
+  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(css, /\[role="status"\]\.animate-spin \{\s*opacity: 0;\s*animation: spin 1s linear infinite, mapped-spinner-in 0s linear 0\.4s forwards;/);
+});

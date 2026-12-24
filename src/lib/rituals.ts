@@ -21,7 +21,9 @@ import {
   PHASE_CORRESPONDENCES,
   getDailyEnergy,
   getCurrentNakshatra,
+  broadPhaseKey,
 } from "./celestialCalendar";
+import { getMoonPhaseFraction } from "./astro/currentSky";
 import { ritualsForEvent } from "./ritualCatalog";
 
 // ─── DATE-SEEDED ROTATION HELPERS ────────────────────────────────────────────
@@ -335,7 +337,10 @@ const PHASE_RITUALS: Record<MoonPhaseInfo["phase"], PhaseRitualData> = {
 };
 
 function getMoonRitual(moon: MoonPhaseInfo, modalities?: ModalityPrefs): Ritual {
-  const data = PHASE_RITUALS[moon.phase];
+  // Rituals follow the broad phase window, so a Full Moon ritual still shows
+  // the day after the exact Full Moon (the phase NAME is now day-accurate).
+  const phaseKey = typeof moon.fraction === "number" ? broadPhaseKey(moon.fraction) : moon.phase;
+  const data = PHASE_RITUALS[phaseKey];
   const m = modalities || {};
 
   // Tool priority order — we pick at most 1 tool enhancement per step
@@ -365,7 +370,7 @@ function getMoonRitual(moon: MoonPhaseInfo, modalities?: ModalityPrefs): Ritual 
   });
 
   return {
-    id: `moon-${moon.phase}`,
+    id: `moon-${phaseKey}`,
     title: data.title,
     duration: "",
     description: data.description,
@@ -672,7 +677,10 @@ export function getDailyRituals(date: Date, chart?: ChartInfo, modalities?: Moda
   // phase (3-4 days), weekday, or zodiac season context stays the same.
   const rotationSeed = dayOfYear(date) * 11 + date.getFullYear() * 17;
   let featured = moonRitual;
-  if (energy.moonPhase.phase === "full" || energy.moonPhase.phase === "new") {
+  // The broad window (about 3.7 days around the exact moment), not the
+  // one-day phase name: a Full Moon ritual still fits the day after.
+  const broadPhase = broadPhaseKey(energy.moonPhase.fraction ?? getMoonPhaseFraction(date));
+  if (broadPhase === "full" || broadPhase === "new") {
     featured = moonRitual; // full/new moon always takes priority
   } else if (energy.currentEvents.length > 0) {
     // Build a ritual from a current event — rotate if several overlap

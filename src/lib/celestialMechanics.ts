@@ -213,15 +213,38 @@ interface SunTimes {
   solarNoon: number;
 }
 
+/**
+ * Hours ahead of UTC in `timeZone` at `date`, or the device's own offset when
+ * no zone is given. A place's sunrise has to be told in that place's clock:
+ * with the device's offset, a New York birthplace read on a Texas phone
+ * showed sunrise at 6:18 AM (New York's 7:18 AM in Central time).
+ */
+export function zoneOffsetHours(date: Date, timeZone?: string | null): number {
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone, hourCycle: "h23",
+        year: "numeric", month: "numeric", day: "numeric",
+        hour: "numeric", minute: "numeric", second: "numeric",
+      }).formatToParts(date);
+      const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+      const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"));
+      return (asUtc - Math.floor(date.getTime() / 1000) * 1000) / 3600000;
+    } catch { /* unknown zone: fall through to the device */ }
+  }
+  return -date.getTimezoneOffset() / 60;
+}
+
 function computeSunTimes(
   date: Date,
   lat: number,
   lng: number,
-  altitude: number
+  altitude: number,
+  timeZone?: string | null
 ): { rise: number; set: number; noon: number } | null {
   const jd = toJulianDate(date);
   const { declination, equationOfTime } = getSolarPosition(jd);
-  const tzOffset = -date.getTimezoneOffset() / 60; // hours ahead of UTC
+  const tzOffset = zoneOffsetHours(date, timeZone); // hours ahead of UTC
 
   // Solar noon in local time (hours)
   const solarNoon = 12 - equationOfTime / 60 - lng / 15 + tzOffset;
@@ -318,9 +341,9 @@ function getMoonRightAscension(jd: number): number {
   return (ra + 360) % 360;
 }
 
-function computeMoonData(date: Date, lat: number, lng: number): MoonData {
+function computeMoonData(date: Date, lat: number, lng: number, timeZone?: string | null): MoonData {
   const jd = toJulianDate(date);
-  const tzOffset = -date.getTimezoneOffset() / 60;
+  const tzOffset = zoneOffsetHours(date, timeZone);
 
   // --- Illumination ---
   const daysSinceNewMoon = ((jd - NEW_MOON_EPOCH_JD) % SYNODIC_MONTH + SYNODIC_MONTH) % SYNODIC_MONTH;
@@ -543,14 +566,16 @@ function getActiveMeteorShower(date: Date): MeteorShower | null {
 export function getCelestialData(
   date: Date,
   lat: number,
-  lng: number
+  lng: number,
+  /** The place's own zone; sun times are told on its clock. Device zone when omitted. */
+  timeZone?: string | null
 ): CelestialData {
   // --- Sun times ---
-  const sunTimes = computeSunTimes(date, lat, lng, -0.833);
-  const civilTimes = computeSunTimes(date, lat, lng, -6);
-  const nauticalTimes = computeSunTimes(date, lat, lng, -12);
-  const astroTimes = computeSunTimes(date, lat, lng, -18);
-  const goldenTimes = computeSunTimes(date, lat, lng, 6);
+  const sunTimes = computeSunTimes(date, lat, lng, -0.833, timeZone);
+  const civilTimes = computeSunTimes(date, lat, lng, -6, timeZone);
+  const nauticalTimes = computeSunTimes(date, lat, lng, -12, timeZone);
+  const astroTimes = computeSunTimes(date, lat, lng, -18, timeZone);
+  const goldenTimes = computeSunTimes(date, lat, lng, 6, timeZone);
 
   const sunrise = sunTimes ? formatTime(sunTimes.rise) : "--:-- --";
   const sunset = sunTimes ? formatTime(sunTimes.set) : "--:-- --";
@@ -582,7 +607,7 @@ export function getCelestialData(
   const astronomicalDusk = astroTimes ? formatTime(astroTimes.set) : "--:-- --";
 
   // --- Moon ---
-  const moonData = computeMoonData(date, lat, lng);
+  const moonData = computeMoonData(date, lat, lng, timeZone);
 
   // --- Planets ---
   const visiblePlanets = getVisiblePlanets(date);

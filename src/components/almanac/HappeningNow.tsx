@@ -89,8 +89,9 @@ export default function HappeningNow() {
 
         {moon && (
           <EventRow
-            emoji={moon.lore?.emoji || (moon.kind === "new" ? "🌑" : "🌕")}
-            image={null}
+            // A painted Moon, not an emoji: the Almanac carries no emoji.
+            emoji={null}
+            image={moon.kind === "new" ? "/moons/new-moon.webp" : "/moons/full-moon.webp"}
             // isPeak is the difference between "this is tonight" and "the moon
             // is in this phase for a few days" — saying "tonight" on all three
             // would be wrong on two of them.
@@ -168,7 +169,7 @@ function EventRow({
 
       <span className="flex-1 min-w-0">
         <span
-          className="block text-[10px] uppercase tracking-[0.14em] mb-0.5"
+          className="block text-[11px] uppercase tracking-[0.14em] mb-0.5"
           style={{ color: "rgba(255,255,255,0.42)", fontFamily: "var(--font-ui)" }}
         >
           {eyebrow}

@@ -27,6 +27,8 @@ import {
   isDailyDay,
   exceedsCaps,
   dailyReadingBlocked,
+  tarotReminderBlocked,
+  isTarotReminderDay,
   type NotificationPreferences,
   type NotificationCategory,
   type SentNotification,
@@ -358,6 +360,21 @@ export function dueNotification(
   const readingToday = !!prefs.daily_content && isDailyDay(prefs.daily_days, local.weekday);
   if (readingToday && inWindow(slot, readingSlot) && !dailyReadingBlocked(log, now, local.timeZone)) {
     return { category: "daily_content", ...dailyHoroscopePush(chart, now, local.weekday, local.dayIndex) };
+  }
+
+  // The pull reminder, like the horoscope, is something the person set up for
+  // themselves at a time they chose: it ignores quiet hours and the alert caps.
+  // If it shares the horoscope's half hour it goes half an hour later.
+  if (isTarotReminderDay(prefs, local.weekday) && !tarotReminderBlocked(log, now, local.timeZone)) {
+    let tarotSlot = slotOf(Math.min(23, Math.max(0, Math.floor(prefs.tarot_reminder_hour ?? 9))), 0);
+    if (readingToday && tarotSlot === readingSlot) tarotSlot += 1;
+    if (inWindow(slot, tarotSlot)) {
+      return {
+        category: "tarot_reminder",
+        title: prefs.tarot_reminder_every === "week" ? "Time for your weekly pull" : "Time for your daily pull",
+        body: "Your cards are ready when you are. Your reading saves itself once the last card is drawn.",
+      };
+    }
   }
 
   if (quiet(local.hour)) return null;

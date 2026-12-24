@@ -211,7 +211,9 @@ export default function WebShell({
       data-theme={theme}
       style={{
         fontFamily: "var(--wbody)", background: "var(--bg)", color: "var(--fg)",
-        minHeight: "100vh", position: "relative", overflowX: "hidden",
+        // "clip", not "hidden": hidden made this box a scroll container, so the
+        // sticky header and any pinned bar inside a page stopped sticking.
+        minHeight: "100vh", position: "relative", overflowX: "clip",
       }}
     >
       {/* Background.

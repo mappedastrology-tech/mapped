@@ -14,6 +14,7 @@ import {
   getGoodForToday,
   getHoldOffToday,
   vocStillAhead,
+  isWaningMoon,
   getActivityDetail,
   getCategoryDefinitions,
   readCategoryForDay,
@@ -36,6 +37,7 @@ import {
   getCachedGarden,
   fetchGardenSettings,
   saveGardenSettings,
+  fetchPlaceTimeZone,
   type UserLocation,
 } from "@/lib/userLocation";
 import { getGardeningData, getPlantingCalendar, USDA_ZONES } from "@/lib/gardeningAlmanac";
@@ -404,25 +406,28 @@ function ActivityDetailView({
           </h2>
         </div>
 
-        {/* Score circle + lead why */}
+        {/* Score circle + lead why. The word sits under the circle: inside it,
+            "FAVORABLE" ran past both edges of a 68px circle. */}
         <div className="flex items-center gap-4">
-          <div
-            className="w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center shrink-0"
-            style={{
-              background: `color-mix(in srgb, ${accentColor} 12%, var(--background-card))`,
-              border: `1.5px solid color-mix(in srgb, ${accentColor} 32%, transparent)`,
-            }}
-          >
-            <span
-              className="text-[24px] font-bold leading-none tabular-nums"
-              style={{ fontFamily: "var(--font-heading)", color: accentColor }}
+          <div className="flex flex-col items-center shrink-0 gap-1.5">
+            <div
+              className="w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"
+              style={{
+                background: `color-mix(in srgb, ${accentColor} 12%, var(--background-card))`,
+                border: `1.5px solid color-mix(in srgb, ${accentColor} 32%, transparent)`,
+              }}
             >
-              {detail.score.toFixed(1)}
-            </span>
-            <span className="text-[11px] leading-none mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-              / 10
-            </span>
-            <span className="text-[11px] leading-none mt-1 font-bold uppercase" style={{ letterSpacing: "0.08em", color: accentColor }}>
+              <span
+                className="text-[24px] font-bold leading-none tabular-nums"
+                style={{ fontFamily: "var(--font-heading)", color: accentColor }}
+              >
+                {detail.score.toFixed(1)}
+              </span>
+              <span className="text-[11px] leading-none mt-1" style={{ color: "var(--foreground-muted)" }}>
+                / 10
+              </span>
+            </div>
+            <span className="text-[11px] leading-none font-bold uppercase" style={{ letterSpacing: "0.08em", color: accentColor }}>
               {detail.word}
             </span>
           </div>
@@ -935,7 +940,25 @@ export default function AlmanacPageContent() {
   const liveVoc = useMemo(() => vocStillAhead(sky.voidOfCourseMoon, new Date()), [sky]);
   const goodFor = useMemo(() => getGoodForToday(today), [today]);
   const holdOff = useMemo(() => getHoldOffToday(today), [today]);
-  const celestial = useMemo(() => getCelestialData(today, coords.lat, coords.lng), [today, coords]);
+  // Sunrise and sunset are told on the PLACE's clock. With no location the
+  // stand-in is Austin, on Central time; a saved place's zone comes from its
+  // chart row, or from the timezone lookup.
+  // undefined while it's being looked up; null when it couldn't be (the
+  // device's clock is used then).
+  const [placeZone, setPlaceZone] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!userLocation) { setPlaceZone(locationChecked ? "America/Chicago" : undefined); return; }
+    if (userLocation.timeZone) { setPlaceZone(userLocation.timeZone); return; }
+    let cancelled = false;
+    fetchPlaceTimeZone(userLocation.lat, userLocation.lng).then((z) => { if (!cancelled) setPlaceZone(z); });
+    return () => { cancelled = true; };
+  }, [userLocation, locationChecked]);
+  const deviceZone = useMemo(() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return null; } }, []);
+  const placeClockNote = placeZone && deviceZone && placeZone !== deviceZone
+    ? `${(userLocation?.label ?? "Austin, Texas").split(",")[0]} time`
+    : null;
+  const celestial = useMemo(() => getCelestialData(today, coords.lat, coords.lng, placeZone ?? null), [today, coords, placeZone]);
+  const sunTimesReady = locationChecked && placeZone !== undefined;
   const [gardenZone, setGardenZone] = useState<string>(() => {
     if (typeof window === "undefined") return "8b";
     return localStorage.getItem("mapped:garden-zone") || "8b";
@@ -1005,7 +1028,15 @@ export default function AlmanacPageContent() {
     const vocEnd = liveVoc?.end;
     return getPlantingCalendar(today, sky.moonSign, sky.moonPhase.phase, vocEnd, gardenZone, isSouthernHemisphere);
   }, [today, sky, liveVoc, gardenZone, isSouthernHemisphere]);
-  const weekData = useMemo(() => getWeekData(today), [today]);
+  // The week strip and "Coming up" sit at the bottom of the day view, and
+  // working them out is about half the page's sky math. They wait until the
+  // top of the page has drawn (the Week tab still gets its data at once).
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(() => setSettled(true), { timeout: 1500 });
+    else setTimeout(() => setSettled(true), 300);
+  }, []);
   const sabianSymbol = useMemo(() => getSabianSymbolForDate(today), [today]);
   // "On this day" is a large list of events; it loads when its row is opened.
   const [onThisDay, setOnThisDay] = useState<OnThisDayEvent[] | null>(null);
@@ -1021,13 +1052,13 @@ export default function AlmanacPageContent() {
   // Moon-based bite data is pure astronomy — works anywhere, even without a US water body
   const universalBite = useMemo(() => getUniversalBiteForecast(today), [today]);
   const fishingBite = fishingForecast ?? universalBite;
-  const dailyEnergy = useMemo(() => getDailyEnergy(today), [today]);
+  const dailyEnergy = useMemo(() => (settled ? getDailyEnergy(today) : null), [today, settled]);
   // "Coming up": holidays already running over several nights first, so the
   // rough nights don't vanish the day they start, then what's ahead.
   const comingUp = useMemo(
     () => [
-      ...dailyEnergy.currentEvents.filter((e) => e.category !== "moon" && !!e.endDate),
-      ...dailyEnergy.upcomingEvents,
+      ...(dailyEnergy?.currentEvents.filter((e) => e.category !== "moon" && !!e.endDate) ?? []),
+      ...(dailyEnergy?.upcomingEvents ?? []),
     ],
     [dailyEnergy],
   );
@@ -1036,6 +1067,7 @@ export default function AlmanacPageContent() {
 
   // ── State ─────────────────────────────────────────────────────────────────
   const [viewMode, setViewMode] = useState<"day" | "week" | "month">("day");
+  const weekData = useMemo(() => (settled || viewMode === "week" ? getWeekData(today) : null), [today, settled, viewMode]);
   const [monthOffset, setMonthOffset] = useState(0); // 0 = current month
   const [monthCategoryFilter, setMonthCategoryFilter] = useState<string | null>(null);
   const [showTwilightDetail, setShowTwilightDetail] = useState(false);
@@ -1108,8 +1140,7 @@ export default function AlmanacPageContent() {
   // The hero says what the Moon's sign and phase mean for the reader's day.
   // (It used to fall back to "today is Saturn's day", which says nothing.)
   const heroLine = useMemo(() => {
-    const phase = sky.moonPhase.phase;
-    const waxing = phase.startsWith("waxing") || phase === "new" || phase === "first-quarter";
+    const waxing = !isWaningMoon(sky.moonPhase);
     return `${MOON_SIGN_DAY[sky.moonSign] ?? ""} ${moonDirectionSentence(waxing)}`.trim();
   }, [sky]);
   // The one way today's sky touches the reader's own chart, when there is one.
@@ -1183,7 +1214,7 @@ export default function AlmanacPageContent() {
           >
             {viewMode === "month" && monthData
               ? monthData.monthLabel.split(" ")[0].toUpperCase()
-              : viewMode === "week"
+              : viewMode === "week" && weekData
               ? weekData.rangeLabel.toUpperCase()
               : dateLabel.toUpperCase()}
           </h1>
@@ -1221,7 +1252,7 @@ export default function AlmanacPageContent() {
         {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
         {/* ━━━ WEEK VIEW ━━━ */}
         {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {viewMode === "week" && (
+        {viewMode === "week" && weekData && (
           <>
             {/* ── The Moon's week strip ── */}
             <div
@@ -1884,18 +1915,18 @@ export default function AlmanacPageContent() {
           <div className="relative flex mt-5 pt-4" style={{ borderTop: "0.5px solid rgba(201,169,97,0.2)" }}>
             <div className="flex-1 text-center">
               <p className="text-[11px] uppercase mb-[3px]" style={{ letterSpacing: "0.12em", color: "#a89a7e" }}>Sunrise</p>
-              <p className="m-0 tabular-nums" style={{ fontFamily: "'Bodoni Moda', serif", fontSize: 16, color: "#f3ecd8" }}>{locationChecked ? celestial.sunrise : "–"}</p>
+              <p className="m-0 tabular-nums" style={{ fontFamily: "'Bodoni Moda', serif", fontSize: 16, color: "#f3ecd8" }}>{sunTimesReady ? celestial.sunrise : "–"}</p>
             </div>
             <div style={{ width: "0.5px", background: "rgba(201,169,97,0.2)" }} />
             <div className="flex-1 text-center">
               <p className="text-[11px] uppercase mb-[3px]" style={{ letterSpacing: "0.12em", color: "#a89a7e" }}>Sunset</p>
-              <p className="m-0 tabular-nums" style={{ fontFamily: "'Bodoni Moda', serif", fontSize: 16, color: "#f3ecd8" }}>{locationChecked ? celestial.sunset : "–"}</p>
+              <p className="m-0 tabular-nums" style={{ fontFamily: "'Bodoni Moda', serif", fontSize: 16, color: "#f3ecd8" }}>{sunTimesReady ? celestial.sunset : "–"}</p>
             </div>
             <div style={{ width: "0.5px", background: "rgba(201,169,97,0.2)" }} />
             <div className="flex-1 text-center">
               <p className="text-[11px] uppercase mb-[3px]" style={{ letterSpacing: "0.12em", color: "#a89a7e" }}>Daylight</p>
               <p className="m-0 tabular-nums" style={{ fontFamily: "'Bodoni Moda', serif", fontSize: 16, color: "#f3ecd8" }}>
-                {locationChecked ? `${Math.floor(celestial.dayLengthMinutes / 60)}h ${Math.round(celestial.dayLengthMinutes % 60)}m` : "–"}
+                {sunTimesReady ? `${Math.floor(celestial.dayLengthMinutes / 60)}h ${Math.round(celestial.dayLengthMinutes % 60)}m` : "–"}
               </p>
             </div>
           </div>
@@ -1908,9 +1939,15 @@ export default function AlmanacPageContent() {
             {userLocation
               ? `Sunrise, sunset and tonight's sky are for ${userLocation.label.startsWith("Your ") ? "your birthplace" : `${userLocation.label.split(",")[0]}, where you were born`}. `
               : "Sunrise, sunset and tonight's sky are for Austin, Texas, because there's no location on your account yet. "}
+            {placeClockNote ? `The times are in ${placeClockNote}. ` : ""}
             <Link href="/account#location" className="font-semibold underline underline-offset-2" style={{ color: "var(--brass)" }}>
               {userLocation ? "Use where you live now" : "Add where you live"}
             </Link>
+          </p>
+        )}
+        {locationChecked && userLocation?.source === "profile" && placeClockNote && (
+          <p className="text-[13px] -mt-2 px-1" style={{ lineHeight: 1.5, color: "var(--foreground-muted)" }}>
+            {`Sunrise and sunset are in ${placeClockNote}, the time where your saved location is.`}
           </p>
         )}
 
@@ -3168,6 +3205,7 @@ export default function AlmanacPageContent() {
         </div>{/* end the two laptop columns */}
 
         {/* ━━━ The Moon's week — a bridge to the week view ━━━ */}
+        {weekData && (
         <button
           onClick={() => setViewMode("week")}
           className="w-full mt-5 rounded-2xl p-4 text-left active:scale-[0.99] transition-transform"
@@ -3196,6 +3234,7 @@ export default function AlmanacPageContent() {
             <p className="text-[12px] leading-relaxed mt-3.5" style={{ color: "var(--foreground-muted)" }}>{weekData.headline.body}</p>
           )}
         </button>
+        )}
 
         {/* Closing line */}
         <p className="text-[12px] text-center px-2.5 mt-6" style={{ lineHeight: 1.6, color: "var(--foreground-faint)", textWrap: "pretty" }}>
