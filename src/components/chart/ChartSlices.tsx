@@ -204,8 +204,8 @@ export default function ChartSlices({ planets, houses, ascendant, points, aspect
     const xy = polar(CX, FAR_CY, focus, 90), small = polar(CX, 318, zero);
     const near = (d: number, by: number) => Math.abs(turnDeg(focus, d)) < by;
     // Neighbors are quieter, and everything fades out at the edges instead of being cut in half.
-    const visible = spread.filter((b) => near(b.at, 35));
-    const fade = (b: { at: number; absPosition: number }) => Math.min(1, Math.max(0, (35 - Math.abs(turnDeg(focus, b.at))) / 5)) * (sliceIndexOf(slices, b.absPosition) === i ? 1 : 0.68);
+    const visible = spread.filter((b) => near(b.at, 32));
+    const fade = (b: { at: number; absPosition: number }) => Math.min(1, Math.max(0, (32 - Math.abs(turnDeg(focus, b.at))) / 4)) * (sliceIndexOf(slices, b.absPosition) === i ? 1 : 0.68);
     const degPerPx = 180 / Math.PI / 411;
     return (
       <svg viewBox="0 0 390 392" role="group" aria-label={`Close-up of ${sliceWord(slices[i])}`} className="cs-in">
