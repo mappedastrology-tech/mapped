@@ -12,7 +12,7 @@ export function LifePathIntro() {
       <p className="mh-sub">Numerology turns your birthday into one number that describes what you’re good at and what kind of life suits you. All you need is the date you were born.</p>
       <ul className="calc-get">
         <li>You’ll see your life path number and what it says about you.</li>
-        <li>You’ll read what the year ahead is good for.</li>
+        <li>You’ll read what this year is good for.</li>
         <li>You’ll see how the adding works, one step at a time.</li>
       </ul>
     </>

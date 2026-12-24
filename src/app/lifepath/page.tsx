@@ -12,7 +12,7 @@ import LifePathGuide, { LifePathIntro } from "@/components/calculators/LifePathG
 import { LIFE_PATH_QUESTIONS } from "@/lib/calculators/numerologyCopy";
 
 const TITLE = "Free Numerology Calculator: Find Your Life Path Number";
-const DESCRIPTION = "Enter your birthday to see your life path number, what it says about you and what the year ahead is good for. It’s free, with no account needed.";
+const DESCRIPTION = "Enter your birthday to see your life path number, what it says about you and what this year is good for. It’s free, with no account needed.";
 
 export const metadata: Metadata = {
   title: TITLE,

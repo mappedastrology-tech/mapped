@@ -26,7 +26,8 @@ export function humanDesignFor(b: HdBirth): HdPublicResult | null {
     const profile = computeHumanDesign({ ...b, birthTime: b.birthTime });
     return profile ? { kind: "exact", profile } : null;
   }
-  // Every half hour of the day, from 00:15 so no sample sits on midnight.
+  // Every half hour of the day, from 00:15 so no sample sits on midnight. A type
+  // that lasts less than that can be missed, so the page says “most likely”.
   const seen = new Map<HdType, number>();
   const auth = new Map<AuthorityId, number>();
   let sample: HumanDesignProfile | null = null;

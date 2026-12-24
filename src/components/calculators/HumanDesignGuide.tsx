@@ -26,7 +26,7 @@ export default function HumanDesignGuide() {
         <p className="mh-eb">Start here if it’s new to you</p>
         <h2>What is human design?</h2>
         <p>Human design is a system for understanding yourself. It takes the positions of the Sun, the Moon and the planets at your birth, and again about 88 days before it, and places them on a drawing of the body.</p>
-        <p>That drawing has nine shapes called centers. The pattern of colored and uncolored centers decides your type, and your type comes with advice on using your energy and making choices.</p>
+        <p>That drawing has nine shapes called centers. Your type depends on which centers are colored in and how they connect to each other. Each type comes with advice on using your energy and making choices.</p>
         <p>Ra Uru Hu introduced human design in 1987. It borrows from astrology, the I Ching, the Kabbalah and the chakras. You can read the short version in our glossary under <Link href="/glossary/human-design">human design</Link>, or look up <Link href="/glossary/birth-chart">birth chart</Link> and <Link href="/glossary/birth-time">birth time</Link>.</p>
       </section>
 

@@ -22,9 +22,9 @@ export const MONTHS = ["January", "February", "March", "April", "May", "June", "
 const chain = (n: number): number[] => { const r = reduceNumber(n, true); return r.steps.length ? [...r.steps, r.value] : [r.value]; };
 
 export function lifePathFor(birthDate: string, now = new Date()): LifePathResult | null {
-  // In December people want the year ahead; personal years start on January 1.
-  const year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
-  const p = computeNumerology("", birthDate, { now: new Date(year, 5, 15) });
+  // The year it is now, all the way to December 31, like the app's own page.
+  const year = now.getFullYear();
+  const p = computeNumerology("", birthDate, { now });
   if (!p) return null;
   const [y, m, d] = birthDate.split("-").map(Number);
   const parts = [m, d, y].map(chain);

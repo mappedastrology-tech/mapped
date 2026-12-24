@@ -2,17 +2,28 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lifePathFor, sayAdding } from "@/lib/calculators/numerology";
 import { BIRTHDAY_COPY, LIFE_PATHS, LIFE_PATH_COPY, LIFE_PATH_QUESTIONS, PERSONAL_YEAR_COPY } from "@/lib/calculators/numerologyCopy";
+import { computeNumerology } from "@/lib/numerology";
 import { calculatorAddressFor } from "@/lib/calculators/shortAddresses";
 
 const DEC = new Date(2026, 11, 24);
+const JAN = new Date(2027, 0, 2);
 
 test("matches World Numerology's chart calculator on birthdays where methods disagree", () => {
   // Made-up birthdays, read on worldnumerology.com on Dec 24 2026: life path, birthday, personal year 2027.
   for (const [d, lp, bd, py] of [["1983-08-22", 33, 22, 5], ["1982-09-29", 22, 11, 4], ["1981-08-11", 2, 11, 3]] as const) {
-    const r = lifePathFor(d, DEC)!;
+    const r = lifePathFor(d, JAN)!;
     assert.deepEqual([r.lifePath, r.birthday, r.personalYear, r.year], [lp, bd, py, 2027], d);
   }
-  assert.equal(lifePathFor("1983-08-22", new Date(2026, 10, 30))!.personalYear, 4, "2026 until December");
+});
+
+test("shows the same personal year as the app, December included", () => {
+  for (const now of [new Date(2026, 5, 1), new Date(2026, 11, 1), DEC, new Date(2026, 11, 31, 23, 59), new Date(2027, 0, 1)])
+    for (const d of ["1983-08-22", "1982-09-29", "1981-08-11"]) {
+      const r = lifePathFor(d, now)!;
+      assert.equal(r.personalYear, computeNumerology("", d, { now })!.personalYear, `${d} on ${now}`);
+      assert.equal(r.year, now.getFullYear());
+    }
+  assert.equal(lifePathFor("1983-08-22", DEC)!.personalYear, 4, "still 2026 on December 24");
 });
 
 test("matches published worked examples", () => {

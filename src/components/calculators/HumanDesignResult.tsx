@@ -5,8 +5,8 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import HdBodyGraph from "@/components/humanDesign/HdBodyGraph";
-import { AUTHORITY_COPY, LINE_COPY, TYPE_COPY } from "@/lib/calculators/humanDesignCopy";
-import type { HdPublicResult } from "@/lib/calculators/humanDesign";
+import { AUTHORITY_COPY, LINE_COPY, TYPE_COPY, leadingType } from "@/lib/calculators/humanDesignCopy";
+import type { HdPublicResult, TypeShare } from "@/lib/calculators/humanDesign";
 import { CENTER_NAMES, CENTER_ORDER, type HdType } from "@/lib/humanDesign/data";
 import type { HumanDesignProfile } from "@/lib/humanDesign/engine";
 
@@ -21,7 +21,9 @@ export const TYPE_ART: Record<HdType, string> = {
 const an = (t: HdType) => `a ${t}`;
 
 /** “a”, “a and b”, “a, b and c” */
-const listOf = (x: string[]) => (x.length < 2 ? x.join("") : `${x.slice(0, -1).join(", ")} and ${x[x.length - 1]}`);
+const listOf = (x: string[], word = "and") => (x.length < 2 ? x.join("") : `${x.slice(0, -1).join(", ")} ${word} ${x[x.length - 1]}`);
+
+const hoursOf = (h: number) => `about ${h} ${h > 1 ? "hours" : h === 1 ? "hour" : "of an hour"}`.replace("0.5 of an hour", "half an hour");
 
 const centersOf = (p: HumanDesignProfile, on: boolean) =>
   listOf(CENTER_ORDER.filter((c) => p.definedCenters.includes(c) === on).map((c) => CENTER_NAMES[c])) || "none";
@@ -38,24 +40,49 @@ function TypeMeaning({ type }: { type: HdType }) {
   );
 }
 
+/** When no type fills more than half the day, each one gets the same short introduction. */
+function PossibleTypes({ types }: { types: TypeShare[] }) {
+  return (
+    <ul className="calc-maybe">
+      {types.map((x) => (
+        <li key={x.type}>
+          <img src={TYPE_ART[x.type]} alt="" width={72} height={72} />
+          <div>
+            <h3>{x.type}</h3>
+            <p>{TYPE_COPY[x.type].line}</p>
+            <p className="calc-share">You’d be this type for {hoursOf(x.hours)} of that day.</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function HumanDesignResult({ result, signedIn, clockNote, onSignup }: { result: HdPublicResult; signedIn: boolean; clockNote?: string | null; onSignup?: () => void }) {
   const exact = result.kind === "exact" ? result.profile : null;
-  const top = exact ? exact.type : result.kind === "day" ? result.types[0].type : "Generator";
-  const oneType = result.kind === "exact" || result.types.length === 1;
+  const days = result.kind === "day" ? result.types : [];
+  // Null when the day is split and no single type can be called likely.
+  const top = exact ? exact.type : leadingType(days);
+  const names = days.map((x) => an(x.type));
+  const heading = exact ? `You’re ${an(exact.type)}.`
+    : !top ? (days.length === 2 ? `You could be ${listOf(names, "or")}.` : "You could be one of these types.")
+    : days.length === 1 ? `You’re almost certainly ${an(top)}.` : `You’re probably ${an(top)}.`;
 
   return (
     <div className="calc-result">
-      <section className="calc-panel night calc-type" id="result" tabIndex={-1}>
+      <section className={`calc-panel night calc-type${top ? "" : " split"}`} id="result" tabIndex={-1}>
         <div className="head">
           <p className="mh-eb">Your human design type</p>
-          <h2>{oneType ? `You’re ${an(top)}.` : `You’re probably ${an(top)}.`}</h2>
-          <p className="calc-line">{TYPE_COPY[top].line}</p>
-          <p className="calc-share">{TYPE_COPY[top].share}</p>
+          <h2>{heading}</h2>
+          <p className="calc-line">{top ? TYPE_COPY[top].line : "Your birth time decides which one is yours."}</p>
+          {top && <p className="calc-share">{TYPE_COPY[top].share}</p>}
           {result.kind === "day" && (
             <p className="calc-unsure">
-              {oneType
-                ? "You’d be this type at any time on the day you were born, so you can trust it without a birth time."
-                : `Your type depends on your birth time. On the day you were born, you’d be ${listOf(result.types.map((x, i) => `${an(x.type)} for ${x.hours}${i ? "" : " of the 24 hours"}`))}. Your birth certificate usually has the time.`}
+              {days.length === 1
+                ? "We checked every half hour of the day you were born, and you’d be this type each time. A type that lasts less than half an hour could be missed."
+                : top
+                  ? `Your type depends on your birth time. On the day you were born, the most likely types are ${listOf(days.map((x) => `${an(x.type)} for ${hoursOf(x.hours)}`))}. Your birth certificate usually has the time.`
+                  : "These are the most likely types for the day you were born. Your birth certificate usually has the time."}
             </p>
           )}
           {clockNote && <p className="calc-unsure">{clockNote}</p>}
@@ -67,10 +94,10 @@ export default function HumanDesignResult({ result, signedIn, clockNote, onSignu
             <p className="sr-only">Your body chart. Colored centers: {centersOf(exact, true)}. Open centers: {centersOf(exact, false)}.</p>
             <figcaption>This is your body chart. The colored shapes are the parts of you that stay steady, and the dark ones are where you pick up on other people. The bright numbers are the traits switched on in you.</figcaption>
           </figure>
-        ) : (
+        ) : top && (
           <figure className="art"><img src={TYPE_ART[top]} alt="" width={260} height={260} /></figure>
         )}
-        <div className="body"><TypeMeaning type={top} /></div>
+        <div className="body">{top ? <TypeMeaning type={top} /> : <PossibleTypes types={days} />}</div>
       </section>
 
       {exact && (
@@ -95,7 +122,7 @@ export default function HumanDesignResult({ result, signedIn, clockNote, onSignu
           <p className="mh-eb">How you decide</p>
           <h2>{AUTHORITY_COPY[result.authorities[0]].title}</h2>
           <p>{AUTHORITY_COPY[result.authorities[0]].text}</p>
-          <p className="calc-term">This is the same at any time on the day you were born. Your profile and your body chart need a birth time.</p>
+          <p className="calc-term">This came out the same every half hour of the day you were born. Your profile and your body chart need a birth time.</p>
         </section>
       ) : (
         <section className="calc-panel brass" id="decide">
@@ -107,10 +134,12 @@ export default function HumanDesignResult({ result, signedIn, clockNote, onSignu
 
       <section className="calc-panel join" id="account">
         <div>
-          <h2>{signedIn ? "Your whole design is in your account." : "Read the rest of your design for free."}</h2>
+          <h2>{signedIn ? "Your whole design is in your account." : exact ? "Read the rest of your design for free." : "See your whole design when you find your birth time."}</h2>
           <p>{signedIn
-            ? "Your account explains each of your nine centers and every gate in your chart."
-            : "A free Mapped account keeps this result, explains each of your nine centers and every gate in your chart, and reads your birth chart and your numbers beside it."}</p>
+            ? `Your account explains each of your nine centers and every gate in your chart${exact ? "" : ", once it has your birth time"}.`
+            : exact
+              ? "A free Mapped account keeps this result, explains each of your nine centers and every gate in your chart, and reads your birth chart and your numbers beside it."
+              : "In a free Mapped account, human design needs your birth time before it shows your type, your nine centers and your gates. You can add the time whenever you find it, and your numbers don’t need one."}</p>
         </div>
         <div>
           {signedIn

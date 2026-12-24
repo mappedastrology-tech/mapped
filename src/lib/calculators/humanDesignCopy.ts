@@ -94,11 +94,14 @@ export const LINE_COPY: Record<number, { name: string; self: string; seen: strin
   6: { name: "Role Model", self: "You look at life from a step back, and you grow into your wisdom, especially after about age 30.", seen: "Other people watch how you live and take you as an example, more so as you get older." },
 };
 
+/** Without a birth time, one type is only “probably” yours when it fills more than half the day. */
+export const leadingType = (types: { type: HdType; hours: number }[]): HdType | null => (types[0].hours > 12 ? types[0].type : null);
+
 export const HD_QUESTIONS: { q: string; a: string }[] = [
   { q: "What is human design?", a: "Human design is a system that sorts people into five types, using the exact date, time and place they were born. Each type comes with a way of making decisions and using your energy. Some guides list four types, because the founding school counts Manifesting Generators as a kind of Generator. Ra Uru Hu introduced it in 1987, and it blends astrology with the I Ching, the Kabbalah and the chakras." },
-  { q: "Do I need my exact birth time?", a: "An exact time gives you a full answer, because parts of the chart change every few hours. If you don’t know it, this calculator checks every half hour of your birth day and tells you which types are possible. Your birth certificate usually has the time." },
+  { q: "Do I need my exact birth time?", a: "An exact time gives you a full answer, because parts of the chart change every few hours. If you don’t know it, this calculator checks every half hour of your birth day and tells you which types are most likely. Your birth certificate usually has the time." },
   { q: "What is the rarest human design type?", a: "Reflectors are the rarest, at about 1% of people. Manifestors are about 9%, Projectors are about 20%, and Generators and Manifesting Generators together are about 70%." },
   { q: "Is human design the same as astrology?", a: "The two use the same planet positions and answer different questions. Astrology reads the signs and houses your planets are in. Human design turns those positions into a body chart that describes your energy and how you decide." },
-  { q: "Can my type change?", a: "Your type is set by the moment you were born, so it stays the same for life. If two websites give you different types, compare the birth time, the city and the time zone each one used." },
+  { q: "Can my type change?", a: "Your type is set by the moment you were born, so it stays the same for life. If two websites give you different types, start by comparing the birth time, the city and the time zone each one used. Sites also differ on where they place one point, called the Moon’s node, and that changes the type for about 4% of people. Mapped places it the way the official human design calculator does." },
   { q: "Is human design scientific?", a: "Human design is a spiritual system, and it hasn’t been proven by science. Many people use it as a way to notice their own patterns, and that is a good way to use it here too." },
 ];

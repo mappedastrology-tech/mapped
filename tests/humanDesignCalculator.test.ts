@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { humanDesignFor } from "@/lib/calculators/humanDesign";
-import { AUTHORITY_COPY, HD_QUESTIONS, HD_TYPES, LINE_COPY, TYPE_COPY } from "@/lib/calculators/humanDesignCopy";
+import { humanDesignFor, type HdPublicResult } from "@/lib/calculators/humanDesign";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import HumanDesignResult from "@/components/calculators/HumanDesignResult";
+import { AUTHORITY_COPY, HD_QUESTIONS, HD_TYPES, LINE_COPY, TYPE_COPY, leadingType } from "@/lib/calculators/humanDesignCopy";
 import { calculatorAddressFor } from "@/lib/calculators/shortAddresses";
 import { computeHumanDesign } from "@/lib/humanDesign/engine";
 import { TYPE_INFO, TYPE_SHARE_PERCENT } from "@/lib/humanDesign/data";
@@ -110,4 +113,37 @@ test("the calculator says what the signed-in page says, for made-up births", () 
 test("shares and warning signs match the signed-in page's", () => {
   assert.deepEqual(TYPE_SHARE_PERCENT, { Generator: 37, "Manifesting Generator": 33, Projector: 20, Manifestor: 9, Reflector: 1 });
   for (const t of HD_TYPES) assert.ok(TYPE_INFO[t].notSelf.startsWith(TYPE_COPY[t].offWord), t);
+});
+
+const page = (result: HdPublicResult) => renderToStaticMarkup(createElement(HumanDesignResult, { result, signedIn: false }));
+
+test("no type is called “probably” yours unless it fills more than half the day", () => {
+  // Made-up birthdays in Houston, with no birth time.
+  const day = (birthDate: string) => humanDesignFor({ birthDate, birthTime: null, ...HOUSTON })!;
+  const heading = (r: HdPublicResult) => /<h2>(.*?)<\/h2>/.exec(page(r))![1];
+
+  assert.equal(heading(day("1991-01-09")), "You’re probably a Generator."); // 17 of 24 hours
+  assert.equal(heading(day("1991-01-05")), "You’re almost certainly a Projector."); // all day
+
+  for (const birthDate of ["1991-01-27", "1991-03-20"]) { // 12 hours exactly, then 9
+    const r = day(birthDate);
+    const html = page(r);
+    assert.equal(heading(r), "You could be one of these types.", birthDate);
+    assert.ok(!html.includes("probably"), birthDate);
+    assert.ok(r.kind === "day" && r.types.length === 3 && r.types.every((t) => html.includes(`<h3>${t.type}</h3>`)), birthDate);
+  }
+
+  const split = day("1991-01-09");
+  if (split.kind !== "day") return assert.fail();
+  assert.equal(heading({ ...split, types: [{ type: "Projector", hours: 12 }, { type: "Generator", hours: 12 }] }), "You could be a Projector or a Generator.");
+  assert.equal(leadingType([{ type: "Projector", hours: 12 }]), null);
+  assert.equal(leadingType([{ type: "Projector", hours: 12.5 }]), "Projector");
+});
+
+test("an account is only said to keep the result when there is a birth time", () => {
+  const b = { birthDate: "1991-01-09", ...HOUSTON };
+  assert.match(page(humanDesignFor({ ...b, birthTime: "09:20" })!), /keeps this result/);
+  const without = page(humanDesignFor({ ...b, birthTime: null })!);
+  assert.ok(!without.includes("keeps this result"));
+  assert.match(without, /needs your birth time before it shows your type/);
 });
