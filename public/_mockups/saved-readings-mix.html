@@ -62,12 +62,12 @@ h1{font-family:"Instrument Serif";font-weight:400;font-size:54px}
 /* every card shown whole, upright, in its own shape */
 .cards img,.cal img,.cimg{object-fit:contain!important;background:transparent;box-shadow:none!important;border-radius:0!important;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
 .cards img{width:auto!important;height:84px!important}
-.mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .mcal .hd{text-align:center;font-size:9px;letter-spacing:.12em;color:var(--muted);padding-bottom:2px}
-.mcal .d{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 3px 4px;font-size:9.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.mcal .d{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 3px 4px;font-size:9.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;min-width:0}
 .mcal .d span{align-self:flex-start;line-height:1}
-.mcal .d img{height:64px;width:auto;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
-.mcal .d .ph{height:64px}
+.mcal .d img{height:54px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.mcal .d .ph{height:54px}
 .mcal .d.out{opacity:.35}
 .mcal .d.today{outline:2px solid var(--ox)}
 .mcal .d em{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:8.5px;background:var(--ox);color:#fbf3e6;border-radius:99px;padding:0 4px}
