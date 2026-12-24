@@ -29,7 +29,7 @@ export function LatestOutlook() {
   if (!post) {
     return (
       <p className="text-[17px]" style={{ color: "#c4b8a0" }}>
-        The first weekly outlook comes out on Sunday morning. Sign up and it will be in your inbox.
+        The first weekly outlook is on its way. Sign up and it will come to your inbox.
       </p>
     );
   }
