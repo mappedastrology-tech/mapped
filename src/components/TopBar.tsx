@@ -332,7 +332,7 @@ export default function TopBar() {
               </Link>
               <button
                 onClick={() => setMenuOpen(false)}
-                className="w-11 h-11 shrink-0 rounded-full bg-foreground/5 flex items-center justify-center
+                className="w-[44px] h-[44px] shrink-0 rounded-full bg-foreground/5 flex items-center justify-center
                            active:bg-foreground/10 transition-colors"
                 aria-label="Close menu"
               >
