@@ -1,0 +1,26 @@
+/*
+ * The Human Design page in clay and lavender (Taylor's pick, Dec 23 2026).
+ * Every section is its own panel. A panel's class sets five values, and what is
+ * inside it reads them: background, text, hairline, accent, and text on accent.
+ * Every text and background pair here is at least 4.5 to 1.
+ */
+.hd { --hd-lead: #f0b49c; --hd-row: #2a2348; }
+.hd-paper { --hd-bg: #fbf7f3; --hd-ink: #2b2440; --hd-line: #d8cbdc; --hd-accent: #5b4a7a; --hd-on: #fff; }
+.hd-plum  { --hd-bg: #5b4a7a; --hd-ink: #f9f5fc; --hd-line: #8673a8; --hd-accent: #f3c3ae; --hd-on: #2a120c; }
+.hd-peach { --hd-bg: #f3c9b3; --hd-ink: #3a1c10; --hd-line: #dba287; --hd-accent: #8a3a1f; --hd-on: #fff; }
+.hd-lilac { --hd-bg: #ddd0ea; --hd-ink: #2f2450; --hd-line: #bba9d1; --hd-accent: #5b4a7a; --hd-on: #fff; }
+.hd-clay  { --hd-bg: #98472a; --hd-ink: #fff5ee; --hd-line: #bf7355; --hd-accent: #ffd9c4; --hd-on: #3a1c10; }
+[data-theme="dark"] .hd-paper { --hd-bg: #231f3a; --hd-ink: #efe8f6; --hd-line: #4b4273; --hd-accent: #e09478; --hd-on: #1f0f08; }
+[data-theme="dark"] .hd-plum  { --hd-bg: #4a3d6e; --hd-ink: #f5f0fb; --hd-line: #7565a3; --hd-accent: #f0b49c; --hd-on: #2a120c; }
+[data-theme="dark"] .hd-peach { --hd-bg: #d98f72; --hd-ink: #24100a; --hd-line: #b56c50; --hd-accent: #3d190c; --hd-on: #fff; }
+[data-theme="dark"] .hd-lilac { --hd-bg: #322b57; --hd-ink: #efe8f8; --hd-line: #5c5088; --hd-accent: #cdbcf0; --hd-on: #1c1533; }
+[data-theme="dark"] .hd-clay  { --hd-bg: #8a4128; --hd-ink: #fff3ec; --hd-line: #b56849; --hd-accent: #ffd2bb; --hd-on: #3a1c10; }
+.hd-panel { background: var(--hd-bg); color: var(--hd-ink); border: 1px solid var(--hd-line); border-radius: 22px; padding: 20px; min-width: 0; }
+.hd-rule { border-top: 1px solid var(--hd-line); }
+.hd-label { color: var(--hd-accent); }
+.hd-badge { background: var(--hd-accent); color: var(--hd-on); }
+/* The night sky is dark in both themes, so its colors never change. */
+.hd-sky { --hd-ink: #f2efe6; color: var(--hd-ink); }
+.hd-sky { background-image: linear-gradient(rgba(74, 61, 110, 0.42), rgba(74, 61, 110, 0.42)), url('/night-sky.webp'); background-color: #1a1630; background-size: cover; background-position: center top; background-repeat: no-repeat; }
+.hd-panel :focus-visible, .hd-sky :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.hd-tabs :focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
