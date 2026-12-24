@@ -6,14 +6,14 @@
  */
 .pp {
   --pp-bg: #ece5ec; --pp-paper: #fbf7f3; --pp-paper-edge: #e9dfea; --pp-ink: #1a2548; --pp-ink2: #3b3550; --pp-muted: #6b6178;
-  --pp-lav: #5b4a7a; --pp-lav-fg: #f7f2fa; --pp-clay: #98472a; --pp-line: #d8cbdc; --pp-panel: rgba(247, 242, 246, 0.92);
+  --pp-lav: #5b4a7a; --pp-lav-fg: #f7f2fa; --pp-clay: #98472a; --pp-line: #d8cbdc; --pp-panel: rgba(247, 242, 246, 0.92); --pp-panel-solid: #f7f2f6;
   --pp-pill: #ece3ef; --pp-pill-line: #cdbcd6; --pp-pill-ink: #4a3d66; --pp-chip: #e6dcef; --pp-shadow: rgba(70, 50, 90, 0.22);
   --pp-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   position: relative; min-height: 100dvh; color: var(--pp-ink); font-family: var(--font-body);
 }
 [data-theme="dark"] .pp {
   --pp-bg: #141a30; --pp-paper: #222a47; --pp-paper-edge: #2e3557; --pp-ink: #ede6d6; --pp-ink2: #d4cbe0; --pp-muted: #a9a3bd;
-  --pp-lav: #4a3d6e; --pp-lav-fg: #f1ebf8; --pp-clay: #e09478; --pp-line: rgba(180, 189, 216, 0.2); --pp-panel: rgba(30, 37, 64, 0.94);
+  --pp-lav: #4a3d6e; --pp-lav-fg: #f1ebf8; --pp-clay: #e09478; --pp-line: rgba(180, 189, 216, 0.2); --pp-panel: rgba(30, 37, 64, 0.94); --pp-panel-solid: #1e2540;
   --pp-pill: #2f2a4c; --pp-pill-line: #5c5088; --pp-pill-ink: #dcd2f2; --pp-chip: #3a3260; --pp-shadow: rgba(0, 0, 0, 0.5);
 }
 /* The page background is the homepage's: the day paper in light, the night sky in dark. */
@@ -171,7 +171,7 @@
   .pp-top-in { height: 64px; padding: 0 16px; }
   .pp a.pp-btn { display: none; }
   .pp-wrap { display: block; padding: 0 14px 30px; }
-  .pp-side { position: sticky; top: 0; z-index: 15; max-height: none; overflow: visible; border-radius: 0 0 16px 16px; margin: 0 -14px; padding: 10px 14px 12px; border-top: 0; }
+  .pp-side { position: sticky; top: 0; z-index: 15; max-height: none; overflow: visible; border-radius: 0 0 16px 16px; margin: 0 -14px; padding: 10px 14px 12px; border-top: 0; background: var(--pp-panel-solid); }
   .pp-side > :not(.pp-side-quick) { display: none; }
   .pp-search input { height: 40px; font-size: 16px; }
   .pp-search svg { top: 10px; }

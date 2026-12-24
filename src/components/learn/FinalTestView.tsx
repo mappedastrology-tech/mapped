@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getCourse, passThresholdFor, domainAccent } from "@/lib/learn/registry";
 import { sampleQuestions, type QuizScore } from "@/lib/learn/quiz";
 import { lessonsToReview, resultHeading, resultLine } from "@/lib/learn/finalTestReview";
-import { recordFinalResult } from "@/lib/learn/progress";
+import { retrySave, saveFinalResult, type FinalSave } from "@/lib/learn/progress";
 import { detectNewAchievements } from "@/lib/learn/achievementsNotify";
 import { useToast } from "@/components/Toast";
-import type { CertificateRecord, Lesson, QuizQuestion } from "@/lib/learn/types";
+import type { Lesson, QuizQuestion } from "@/lib/learn/types";
 import LibraryHeader from "./LibraryHeader";
 import { PrimaryPill, LessonTitle, InfoPanel } from "./LessonChrome";
+import { NotSaved, SignedOutNotice, useRetryWhenOnline } from "./SaveNotice";
 import Quiz from "./Quiz";
 import Certificate from "./Certificate";
 import Confetti from "./Confetti";
@@ -24,12 +25,45 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
   const [passed, setPassed] = useState(false);
   /** Kept so a near miss can show how near it was. */
   const [pct, setPct] = useState(0);
-  const [cert, setCert] = useState<CertificateRecord | null>(null);
+  /** How saving the result went. Null while it is still being saved. */
+  const [save, setSave] = useState<FinalSave | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const cert = save?.certificate ?? null;
   const [attemptKey, setAttemptKey] = useState(0);
+  /** The attempt on screen, so a slow save can't show up on the next one. */
+  const attempt = useRef(0);
   const [confetti, setConfetti] = useState(false);
   /** The lessons behind the questions answered wrong, for the fail screen. */
   const [toReview, setToReview] = useState<{ lesson: Lesson; missed: number }[]>([]);
   const [score, setScore] = useState<QuizScore | null>(null);
+
+  function showSave(result: FinalSave) {
+    setSave(result);
+    // Badges need the saved result, so only once it is there.
+    if (result.status !== "saved" || !result.certificate) return;
+    detectNewAchievements().then((fresh) => {
+      if (fresh[0]) toast.success(`🏆 ${fresh[0].title} unlocked!`);
+    });
+  }
+
+  const retryKey = save?.status === "failed" ? save.retryKey : null;
+  const courseTitle = course?.title ?? "";
+  async function tryAgain() {
+    if (!retryKey) return;
+    setRetrying(true);
+    const result = (await retrySave(retryKey)) as FinalSave | null;
+    // Null: it went through in the background. Ask for the saved result, which
+    // for a course already passed just reads the certificate back.
+    showSave(result ?? (passed
+      ? await saveFinalResult({ courseId, title: courseTitle, score: score?.fraction ?? 0, passed })
+      : { status: "saved", certificate: null, xpSaved: true, retryKey: null }));
+    setRetrying(false);
+  }
+  useRetryWhenOnline(!!retryKey, tryAgain);
+
+  // The last question's button is gone once the test is over.
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (finished) resultRef.current?.focus(); }, [finished]);
 
   if (!course || course.status !== "published" || !course.finalTest?.length) {
     return (
@@ -46,9 +80,10 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
   function start() {
     setQuestions(sampleQuestions(course!.finalTest!, size));
     setFinished(false);
-    setCert(null);
+    setSave(null);
     setPhase("taking");
-    setAttemptKey((k) => k + 1);
+    attempt.current += 1;
+    setAttemptKey(attempt.current);
   }
 
   async function handleComplete(result: QuizScore, answers: Record<string, string>) {
@@ -58,15 +93,13 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
     const didPass = result.fraction >= threshold;
     setPassed(didPass);
     setFinished(true);
-    const issued = await recordFinalResult(courseId, course!.title, result.fraction, didPass);
-    if (issued) setCert(issued);
     if (didPass) {
       setConfetti(true);
       setTimeout(() => setConfetti(false), 4500);
-      detectNewAchievements().then((fresh) => {
-        if (fresh[0]) toast.success(`🏆 ${fresh[0].title} unlocked!`);
-      });
     }
+    const mine = attempt.current;
+    const saved = await saveFinalResult({ courseId, title: course!.title, score: result.fraction, passed: didPass });
+    if (attempt.current === mine) showSave(saved);
   }
 
   return (
@@ -101,7 +134,7 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
             <Quiz key={attemptKey} questions={questions} onComplete={handleComplete} passThreshold={threshold} title="Final test" showResult={false} />
 
             {finished && (
-              <div className="flex flex-col gap-3">
+              <div ref={resultRef} tabIndex={-1} className="flex flex-col gap-3">
                 {/* One result, shown once. The quiz's own card used to sit
                     above this one, so a fail showed the score twice with two
                     different messages. */}
@@ -117,6 +150,16 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
                     {score ? `${score.correct} of ${score.total} right. ` : ""}
                     {resultLine(pct, Math.round(threshold * 100), passed, toReview.length)}
                   </p>
+                </div>
+
+                <div role="status">
+                  {!save ? (
+                    <p className="text-center text-[14px] py-2" style={{ color: "var(--foreground-secondary)" }}>Saving your result…</p>
+                  ) : save.status === "failed" ? (
+                    <NotSaved what={passed ? "result and certificate" : "result"} retrying={retrying} onRetry={tryAgain} />
+                  ) : save.status === "signed-out" ? (
+                    <SignedOutNotice title={passed ? "Keep your certificate" : "Keep your progress"} why={`You’re not signed in, so this result${passed ? " and its certificate weren’t" : " wasn’t"} saved.`} />
+                  ) : null}
                 </div>
 
                 {passed ? (

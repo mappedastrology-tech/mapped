@@ -96,7 +96,7 @@ export default function MatchBlock({ prompt, instructions, pairs }: { prompt: st
 
       <p className="text-[9px] uppercase font-semibold text-center" style={{ letterSpacing: "0.2em", color: "var(--brass)" }}>Tap to match</p>
       <p className="text-[17px] text-center mt-1.5" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--foreground)" }}>{prompt}</p>
-      <p className="text-[12px] text-center mt-2 min-h-[18px]" style={{ color: msg ? (streak >= 3 ? "var(--correct)" : "var(--lib-wrong)") : "var(--foreground-muted)" }}>
+      <p role="status" className="text-[13px] text-center mt-2 min-h-[18px]" style={{ color: msg ? (streak >= 3 ? "var(--correct)" : "var(--lib-wrong)") : "var(--foreground-muted)" }}>
         {msg ?? (sel ? "Now tap its meaning" : instructions ?? "Tap a card, then tap its meaning")}
       </p>
 
@@ -110,6 +110,7 @@ export default function MatchBlock({ prompt, instructions, pairs }: { prompt: st
               key={p.cue}
               onClick={() => !isMatched && setSel(lifted ? null : p.cue)}
               disabled={isMatched}
+              aria-pressed={lifted}
               className="rounded-xl transition-transform"
               style={{
                 background: lifted ? "var(--brass)" : "var(--background-elevated)",

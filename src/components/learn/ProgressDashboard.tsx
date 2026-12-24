@@ -7,6 +7,7 @@ import { DAILY_GOALS, getGoalId, setDailyGoal } from "@/lib/learn/goals";
 import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
 import ActivityCalendar from "@/components/ActivityCalendar";
 import LibraryHeader from "./LibraryHeader";
+import LoadFailed from "./LoadFailed";
 
 function GoalRing({ value, goal }: { value: number; goal: number }) {
   const pct = Math.min(1, goal > 0 ? value / goal : 0);
@@ -30,13 +31,14 @@ function GoalRing({ value, goal }: { value: number; goal: number }) {
 export default function ProgressDashboard() {
   const [eng, setEng] = useState<Engagement | null>(null);
   const [goalId, setGoalId] = useState("regular");
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     setGoalId(getGoalId());
     let active = true;
     loadEngagement().then((e) => { if (active) setEng(e); });
     return () => { active = false; };
-  }, []);
+  }, [round]);
 
   const goal = DAILY_GOALS.find((g) => g.id === goalId) ?? DAILY_GOALS[1];
 
@@ -59,6 +61,8 @@ export default function ProgressDashboard() {
     <main className="min-h-screen lib-felt">
       <LibraryHeader title="Your Progress" fallback="/library" />
       <div className="max-w-lg mx-auto px-5 py-5 pb-24">
+        {eng.failed && <div className="mb-3"><LoadFailed onRetry={() => setRound((n) => n + 1)} /></div>}
+
         {/* Level + XP */}
         <div className="rounded-2xl p-5 mb-3" style={{ background: "linear-gradient(135deg, var(--plum), var(--plum-deep))", border: "1px solid var(--brass)" }}>
           <div className="flex items-center justify-between mb-2">

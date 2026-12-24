@@ -11,14 +11,14 @@
 .mw {
   --mw-card: rgba(30, 39, 64, 0.94); --mw-card2: #18203A; --mw-fg: #e8dfc4; --mw-fg2: #c4b8a0; --mw-muted: #ab9f8a;
   --mw-brass: #c9a961; --mw-terra: #cf7a5f; --mw-go: #9AA6C8; --mw-hair: rgba(169, 189, 238, 0.22); --mw-soft: rgba(255, 255, 255, 0.04);
-  --mw-shadow: rgba(0, 0, 0, 0.5); --mw-btn-ink: #14110E; --mw-top: rgba(16, 13, 10, 0.97);
+  --mw-shadow: rgba(0, 0, 0, 0.5); --mw-btn-ink: #14110E; --mw-top: rgba(16, 13, 10, 0.97); --mw-top-solid: #14110E;
   --mw-accent: #B4BDD8; --mw-chip: #4A5C8C;
   position: relative; min-height: 100dvh; color: var(--mw-fg); font-family: var(--font-body);
 }
 [data-theme="light"] .mw {
   --mw-card: rgba(253, 248, 236, 0.95); --mw-card2: #f7efdc; --mw-fg: #2c2216; --mw-fg2: #4a3e29; --mw-muted: #5f5138;
   --mw-brass: #7f5e19; --mw-terra: #98472a; --mw-go: #34467A; --mw-hair: rgba(150, 115, 55, 0.24); --mw-soft: rgba(80, 60, 30, 0.045);
-  --mw-shadow: rgba(120, 90, 40, 0.14); --mw-btn-ink: #f7efdc; --mw-top: rgba(245, 236, 214, 0.97);
+  --mw-shadow: rgba(120, 90, 40, 0.14); --mw-btn-ink: #f7efdc; --mw-top: rgba(245, 236, 214, 0.97); --mw-top-solid: #f5ecd6;
   --mw-accent: #2E3B5E; --mw-chip: #2E3B5E;
 }
 @media (max-width: 899px) {
@@ -33,7 +33,7 @@
 .mw .mw-bg { position: fixed; z-index: 0; }
 
 .mw-top { position: sticky; top: 0; z-index: 10; background: var(--mw-top); border-bottom: 1px solid var(--mw-hair); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.mw .mw-draft { position: sticky; top: 56px; z-index: 9; text-align: center; font-size: 13px; font-weight: 600; padding: 8px 16px; background: #c9a961; color: #14110E; }
+.mw .mw-draft { position: sticky; top: 0; z-index: 9; text-align: center; font-size: 13px; font-weight: 600; padding: 8px 16px; background: #c9a961; color: #14110E; }
 .mw-foot { border-top: 1px solid var(--mw-hair); color: var(--mw-muted); }
 .mw a.mw-link { color: var(--mw-fg2); }
 .mw-wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 64px; }
@@ -166,9 +166,12 @@
 .mw-events.picked .mw-ev:not(.match) { opacity: 0.45; } .mw-events.picked .mw-ev.match { box-shadow: 0 0 0 3px #9AA6C8, 0 14px 40px var(--mw-shadow); }
 
 /* Jump links stay pinned under the header while you scroll (Taylor's rule for every row of jump links). */
-.mw { --mw-stick: 64px; } .mw:has(.mw-draft) { --mw-stick: 100px; }
-.mw-toc { position: sticky; top: var(--mw-stick); z-index: 8; margin: 16px -10px 0; padding: 10px; border-radius: 16px; background: var(--mw-top); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+/* The header (components/SiteHeader) scrolls away like the homepage's, so the
+   jump row pins to the very top, or under the draft strip on a preview. */
+.mw { --mw-stick: 0px; } .mw:has(.mw-draft) { --mw-stick: 36px; }
+/* Solid, so nothing shows through it when it is pinned (Dec 22 launch check). */
+.mw-toc { position: sticky; top: var(--mw-stick); z-index: 8; margin: 16px -10px 0; padding: 10px; border-radius: 0 0 16px 16px; background: var(--mw-top-solid); box-shadow: 0 6px 14px -10px var(--mw-shadow); }
 .mw-toc a[aria-current="true"] { background: var(--mw-brass); color: var(--mw-btn-ink); border-color: var(--mw-brass); }
-.mw .mw-aside { top: var(--mw-stick); max-height: calc(100vh - var(--mw-stick) - 16px); overflow: auto; }
+.mw .mw-aside { top: calc(var(--mw-stick) + 16px); max-height: calc(100vh - var(--mw-stick) - 16px); overflow: auto; }
 .mw-aside nav a[aria-current="true"] { border-color: var(--mw-accent); color: var(--mw-fg); font-weight: 700; }
-.mw article [id] { scroll-margin-top: calc(var(--mw-stick) + 64px); }
+.mw article [id] { scroll-margin-top: calc(var(--mw-stick) + var(--mw-toc-h, 110px)); }

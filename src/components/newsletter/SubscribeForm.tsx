@@ -57,7 +57,7 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
       <div className={wrap} style={wrapStyle} role="status">
         <p className="text-[26px] leading-tight" style={{ fontFamily: "var(--font-display)" }}>You&rsquo;re on the list.</p>
         <p className="mt-2 text-[15px]" style={{ color: c.muted }}>
-          We&rsquo;ll email {email} a link to confirm before your first Mapped Weekly. Open it, and Mapped Weekly starts arriving every Sunday.
+          You&rsquo;re on the list. We&rsquo;ll email {email} when the first Mapped Weekly goes out.
         </p>
       </div>
     );
@@ -67,10 +67,10 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
     <form onSubmit={submit} className={wrap} style={wrapStyle} noValidate>
       {heading && (
         <>
-          <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: c.accent, fontFamily: "var(--font-editorial)" }}>Mapped Weekly · every Sunday</p>
+          <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: c.accent, fontFamily: "var(--font-editorial)" }}>Mapped Weekly · starting soon</p>
           <p className="mt-2 text-[30px] leading-[1.05]" style={{ fontFamily: "var(--font-display)" }}>Plan your week with the sky in mind.</p>
           <p className="mt-2 text-[15px]" style={{ color: c.muted }}>
-            Every Sunday you get the week&rsquo;s transits, the days that matter most, and what to do on each one.
+            Each issue gives you the week&rsquo;s transits, the days that matter most, and what to do on each one.
           </p>
         </>
       )}
@@ -89,7 +89,7 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
         </button>
       </div>
       {state.kind === "error" && <p className="mt-3 text-[14px]" role="alert" style={{ color: dark ? "#f0b4a8" : "#9a3a2a" }}>{state.msg}</p>}
-      <p className={`mt-3 text-[12.5px] ${inline ? "" : "text-center"}`} style={{ color: c.muted }}>Free. One email a week. Unsubscribe any time with one click.</p>
+      <p className={`mt-3 text-[12.5px] ${inline ? "" : "text-center"}`} style={{ color: c.muted }}>Free. You&rsquo;ll get the first issue when it starts. Unsubscribe any time with one click.</p>
     </form>
   );
 }

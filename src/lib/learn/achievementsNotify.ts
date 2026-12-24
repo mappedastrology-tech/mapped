@@ -20,7 +20,10 @@ export async function detectNewAchievements(): Promise<Achievement[]> {
     /* ignore */
   }
 
-  const { ctx } = await loadEngagement();
+  const { ctx, failed } = await loadEngagement();
+  // Half-read history would "lock" badges already earned and then celebrate
+  // them all over again next time.
+  if (failed) return [];
   const unlocked = evaluateAchievements(ctx).filter((a) => a.unlocked).map((a) => a.achievement);
   const unlockedIds = unlocked.map((a) => a.id);
 

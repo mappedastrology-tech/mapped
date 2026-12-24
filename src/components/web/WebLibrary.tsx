@@ -13,6 +13,7 @@ import WebShell, { useWebTheme } from "./WebShell";
 import { DOMAINS, getCoursesByDomain, courseLessons } from "@/lib/learn/registry";
 import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
 import { useLearnHome } from "@/components/learn/useLearnHome";
+import LoadFailed from "@/components/learn/LoadFailed";
 import { LevelGauge, StatBlock, HistoryStrip } from "@/components/learn/LibraryHome";
 
 // U+FE0E forces monochrome text (not color-emoji) rendering of zodiac glyphs.
@@ -276,7 +277,7 @@ export default function WebLibrary() {
  * it, so there was no resume button and no way to see what was due.
  */
 function LearnProgressBlock() {
-  const { dueCount, weakCount, eng, target, brandNew, inProgress } = useLearnHome();
+  const { dueCount, weakCount, eng, target, brandNew, inProgress, failed, reload } = useLearnHome();
   // "Jump back in": the other courses you've started, as on the phone.
   const alsoInProgress = useMemo(
     () => inProgress.filter(({ course }) => course.id !== target?.course.id).slice(0, 3),
@@ -293,6 +294,7 @@ function LearnProgressBlock() {
       aria-label="Your progress"
       style={{ display: "grid", gridTemplateColumns: "minmax(0, 5fr) minmax(0, 7fr)", gap: 18, margin: "0 0 44px" }}
     >
+      {failed && <div style={{ gridColumn: "1 / -1" }}><LoadFailed onRetry={reload} /></div>}
       {/* Both panels are dark in either theme, so they take the night tokens
           (.mp-night). In the light theme the brass eyebrow read the day brass,
           #7f5e19 on dark plum: 2.6:1. */}
