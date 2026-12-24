@@ -12,7 +12,11 @@ export default function JumpSpy() {
   useEffect(() => {
     const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".mw-toc a[href^='#'], .mw-aside nav a[href^='#']"));
     if (!links.length) return;
-    const stick = () => parseFloat(getComputedStyle(document.querySelector(".mw") || document.body).getPropertyValue("--mw-stick")) || 64;
+    // 0 is a real value now the header scrolls away, so only fall back when unset.
+    const stick = () => {
+      const v = parseFloat(getComputedStyle(document.querySelector(".mw") || document.body).getPropertyValue("--mw-stick"));
+      return Number.isFinite(v) ? v : 64;
+    };
     const onScroll = () => {
       let cur: HTMLAnchorElement | null = null;
       for (const a of links) {
