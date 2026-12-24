@@ -227,7 +227,7 @@ export default function CaseBlock({ title, eyebrow }: { title: string; eyebrow: 
                 onChange={(e) => { setHour(Number(e.target.value)); setNote(null); }}
                 onPointerUp={(e) => settle(Number(e.currentTarget.value))}
                 onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) settle(Number(e.currentTarget.value)); }}
-                className="w-full my-2" style={{ accentColor: "#c9a961", height: 32 }}
+                className="case-clock w-full my-1"
               />
               <div className="grid grid-cols-2 gap-2">
                 <Pick onClick={() => settle(hour - 1)} className="text-center">1 hour back</Pick>

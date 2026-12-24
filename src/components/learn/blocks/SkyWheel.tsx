@@ -79,7 +79,7 @@ export default function SkyWheel({ rising, sun, label, highlight = true }: { ris
           <g key={s.art}>
             <path d={`M${a.x} ${a.y}L${b.x} ${b.y}`} stroke="#c9a961" strokeOpacity=".35" />
             {lit && <circle cx={mid.x} cy={mid.y} r="27" fill="#c9a961" fillOpacity=".3" stroke="#e6cf8c" strokeWidth="2" />}
-            <image href={`${CASE_ART}/${s.art}.webp`} x={mid.x - 24} y={mid.y - 24} width="48" height="48" opacity={lit || mid.y < C + 2 ? 1 : 0.6} />
+            <image href={`${CASE_ART}/${s.art}.webp`} x={mid.x - 24} y={mid.y - 24} width="48" height="48" opacity={i === up || mid.y < C + 2 ? 1 : 0.6} />
           </g>
         );
       })}
