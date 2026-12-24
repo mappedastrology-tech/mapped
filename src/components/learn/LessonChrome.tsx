@@ -326,7 +326,7 @@ export function OptionRow({
       // Not the disabled attribute: that throws keyboard focus back to the top
       // of the page the moment an answer is picked.
       aria-disabled={disabled || undefined}
-      className={disabled ? "flex items-center w-full text-left" : "lib-press flex items-center w-full text-left"}
+      className={disabled ? "relative flex items-center w-full text-left" : "lib-press relative flex items-center w-full text-left"}
       style={{
         gap: 13, padding: "15px 16px", borderRadius: 14, minHeight: 44,
         background: bg, border, color,

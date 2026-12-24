@@ -96,7 +96,7 @@ export default function LibraryLayout({ children }: { children: React.ReactNode 
     // On the first paint of a visit a laptop doesn't know it's a laptop yet;
     // keep the phone frame out of sight there instead of flashing it.
     <div className={known ? "flex flex-col h-dvh" : "flex flex-col h-dvh lg:invisible"}>
-      <div ref={scroller} className="lib-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain">
+      <div ref={scroller} className="lib-scroll relative flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <TopBar />
         {children}
       </div>
