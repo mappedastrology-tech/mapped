@@ -1,21 +1,35 @@
 "use client";
 
 /**
- * Human Design — a personalized BodyGraph reading computed from the user's
- * birth date, exact time, and place. Follows the Claude Design "Human Design —
- * You" layout: a script-name header + type strip, the BodyGraph with Design /
- * Personality activation columns, then three tabs — Type, Centers, Gates.
- * Reached from the hamburger menu at /human-design.
+ * Human Design — a personal reading worked out from the birth date, exact time
+ * and place. Written for someone who has never seen one of these charts:
+ *
+ *   1. their type, in one sentence, with a small picture of their chart
+ *   2. what human design is and three things to do with it
+ *   3. a pinned row (Type, Centers, Gates) with the full reading under it
+ *
+ * Without a birth time there is no reading at all, only what is missing and
+ * where to add it: a guess of noon gets the type, authority or profile wrong
+ * for nearly half of people.
+ *
+ * Reached from the menu at /human-design.
  */
 
 import { chosenNameOf } from "@/lib/chosenName";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/components/ThemeProvider";
-import HdBodyGraph from "@/components/humanDesign/HdBodyGraph";
+import { useBirthTime } from "@/components/BirthTimeProvider";
+import InfoSheet from "@/components/InfoSheet";
+import HdBodyGraph, { type HdPick } from "@/components/humanDesign/HdBodyGraph";
+import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import { computeHumanDesign, type HumanDesignProfile, type Activation } from "@/lib/humanDesign/engine";
-import { CENTER_NAMES, CENTER_ORDER, GATE_TO_CENTER, type CenterId } from "@/lib/humanDesign/data";
+import {
+  CENTER_NAMES, CENTER_ORDER, CHANNELS, GATE_TO_CENTER, HD_BODIES, TYPE_SHARE_PERCENT, type CenterId,
+} from "@/lib/humanDesign/data";
+import { DECIDING_STEP, HD_INTRO, STRATEGY_STEP, TYPE_IN_ONE_LINE } from "@/lib/humanDesign/howToUse";
 import {
   getGate,
   getChannel,
@@ -23,6 +37,7 @@ import {
   getTypeContent,
   getAuthorityContent,
   getProfileContent,
+  getLineArchetype,
 } from "@/lib/humanDesign/content";
 
 interface ChartRow {
@@ -60,55 +75,64 @@ const CENTER_COLOR_LIGHT: Record<CenterId, string> = {
   heart: "#a4502f", sacral: "#a4502f", solarPlexus: "#6a5aa0", spleen: "#5d7d3c", root: "#5d7d3c",
 };
 
-/** Population + energy descriptor chips per type, matching the design. */
-const TYPE_CHIPS: Record<string, string[]> = {
-  Generator: ["70% of people", "Sacral being"],
-  "Manifesting Generator": ["70% of people", "Sacral being"],
-  Projector: ["20% of people", "Non-energy being"],
-  Manifestor: ["9% of people", "Initiating being"],
-  Reflector: ["1% of people", "Lunar being"],
-};
+const TABS = ["type", "centers", "gates"] as const;
+type PageTab = (typeof TABS)[number];
 
-type PageTab = "type" | "centers" | "gates";
+const TAB_LABEL: Record<PageTab, string> = { type: "Type", centers: "Centers", gates: "Gates" };
+
+/** The two moments a chart is made from, named so they mean something. */
+const SIDE = {
+  personality: { label: "Conscious", when: "The day you were born" },
+  design: { label: "Unconscious", when: "About three months before" },
+} as const;
+
+const CARD = { background: "var(--background-card)", border: "0.5px solid var(--border-card)" };
+const HEADING = { fontFamily: "var(--font-heading)", fontWeight: 400, color: "var(--foreground)" } as const;
+
+/** "HH:MM:SS" and "HH:MM" both appear in stored charts. */
+const hhmm = (t: unknown) => String(t ?? "").slice(0, 5);
 
 export default function HumanDesignPageContent() {
-  const router = useRouter();
-  const { theme } = useTheme();
-  const isLight = theme === "light";
-  const centerColor = isLight ? CENTER_COLOR_LIGHT : CENTER_COLOR_DARK;
-  const [isLoading, setIsLoading] = useState(true);
+  const { precision } = useBirthTime();
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [row, setRow] = useState<ChartRow | null>(null);
   const [name, setName] = useState("");
-  const [pageTab, setPageTab] = useState<PageTab>("type");
-  const [openCenter, setOpenCenter] = useState<CenterId | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let stale = false;
     async function load() {
       const { data: { session } } = await supabase.auth.getSession();
       let metaName = "";
       if (session?.user) {
-        metaName =
-          chosenNameOf(session.user) || "";
-        const { data } = await supabase
+        metaName = chosenNameOf(session.user) || "";
+        const { data, error } = await supabase
           .from("charts")
           .select("name, birth_date, birth_time, latitude, longitude, unknown_time, city_name, timezone")
           .eq("user_id", session.user.id)
           .order("created_at", { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
+        if (stale) return;
+        // A dropped connection is not the same as having no chart. Saying
+        // "add your birth details" to someone who already did is wrong.
+        if (error) {
+          setStatus("failed");
+          return;
+        }
         if (data) {
           setRow({
             birthDate: data.birth_date,
-            birthTime: data.birth_time || "12:00",
+            birthTime: hhmm(data.birth_time),
             latitude: data.latitude,
             longitude: data.longitude,
-            unknownTime: !!data.unknown_time,
+            unknownTime: !!data.unknown_time || !data.birth_time,
             name: data.name,
             place: (data.city_name as string) || "",
             timezone: data.timezone as string | null,
           });
           setName(metaName || data.name || "");
-          setIsLoading(false);
+          setStatus("ready");
           return;
         }
       }
@@ -118,10 +142,10 @@ export default function HumanDesignPageContent() {
           const p = JSON.parse(stored);
           setRow({
             birthDate: p.birthDate,
-            birthTime: p.birthTime || "12:00",
+            birthTime: hhmm(p.birthTime),
             latitude: p.latitude,
             longitude: p.longitude,
-            unknownTime: !!p.unknownTime,
+            unknownTime: !!p.unknownTime || !p.birthTime,
             name: p.name,
             place: p.cityName || p.city_name || p.place || "",
             timezone: p.timezone,
@@ -131,13 +155,14 @@ export default function HumanDesignPageContent() {
       } catch {
         /* ignore */
       }
-      setIsLoading(false);
+      setStatus("ready");
     }
-    load();
-  }, []);
+    load().catch(() => { if (!stale) setStatus("failed"); });
+    return () => { stale = true; };
+  }, [attempt]);
 
   const hd: HumanDesignProfile | null = useMemo(() => {
-    if (!row || row.latitude == null || row.longitude == null) return null;
+    if (!row || row.unknownTime || row.latitude == null || row.longitude == null) return null;
     return computeHumanDesign({
       birthDate: row.birthDate,
       birthTime: row.birthTime,
@@ -147,7 +172,7 @@ export default function HumanDesignPageContent() {
     });
   }, [row]);
 
-  if (isLoading) {
+  if (status === "loading") {
     return (
       <main className="flex-1 flex items-center justify-center">
         <div
@@ -160,242 +185,543 @@ export default function HumanDesignPageContent() {
     );
   }
 
-  if (!hd) {
+  if (status === "failed") {
     return (
-      <main className="flex-1 flex flex-col items-center justify-center px-6 text-center">
-        <p className="text-lg mb-6" style={{ color: "var(--foreground-secondary)" }}>
-          Human Design needs your birth date, exact time, and place to draw your BodyGraph.
-        </p>
-        <button
-          onClick={() => router.push("/chart/new")}
-          className="px-8 py-3 rounded-full font-semibold text-sm tracking-wide active:scale-[0.98] transition-all"
-          style={{ backgroundColor: "var(--brass)", color: "#1D1813" }}
-        >
-          Add my birth details
-        </button>
+      <Notice title="Your chart didn't load" button="Try again" onClick={() => { setStatus("loading"); setAttempt((n) => n + 1); }}>
+        <p>Your birth details are safe. Check your connection and try again.</p>
+      </Notice>
+    );
+  }
+
+  const firstName = (name || row?.name || "").trim().split(" ")[0];
+
+  if (row?.unknownTime) {
+    return (
+      <main className={PAGE}>
+        <PageHeader name={firstName} birthLine={formatBirthLine(row)} />
+        <NeedsBirthTime />
       </main>
     );
   }
 
-  const firstName = (name || row?.name || "").split(" ")[0];
-  const birthLine = formatBirthLine(row);
-  const authorityShort = hd.authorityName.replace(/\s*[—·-].*$/, "").replace(/\s*Authority$/i, "").trim();
-  const typeStrip = [hd.type, `${hd.profile} Profile`, `${authorityShort} Authority`];
-
-  const tc = getTypeContent(hd.type);
-  const ac = getAuthorityContent(hd.authority);
-  const pc = getProfileContent(hd.profile);
+  if (!hd || !row) {
+    return (
+      <Notice title="Human design" button="Add my birth details" href="/chart/new">
+        <p>{HD_INTRO}</p>
+        <p>To make your chart, Mapped needs the date, the exact time and the place you were born.</p>
+      </Notice>
+    );
+  }
 
   return (
-    <main className="flex-1 flex flex-col px-5 pt-5 lg:pt-8 pb-8 max-w-lg lg:max-w-2xl mx-auto w-full">
-      {/* Header */}
-      <div className="text-center pb-1">
-        <p className="text-[9px] tracking-[0.28em] uppercase font-bold" style={{ color: "var(--brass)" }}>
-          Your design
-        </p>
-        <p className="mt-1.5" style={{ fontFamily: "var(--font-script)", fontSize: 50, lineHeight: 1, color: "var(--foreground)" }}>
-          {firstName || "You"}
-        </p>
-        {birthLine && (
-          <p className="text-[11.5px] mt-2" style={{ color: "var(--foreground-muted)" }}>
-            {birthLine}
-          </p>
-        )}
-      </div>
+    <Reading
+      hd={hd}
+      name={firstName}
+      birthLine={formatBirthLine(row)}
+      estimatedTime={precision === "approximate" || precision === "rectified"}
+    />
+  );
+}
 
-      {/* Type strip */}
-      <div className="flex justify-center flex-wrap gap-[7px] mt-3.5 mb-1">
-        {typeStrip.map((t, i) => (
-          <span
-            key={i}
-            className="text-[9.5px] tracking-[0.14em] uppercase font-bold px-3 py-[5px] rounded-full"
-            style={{ color: "var(--brass)", border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}
-          >
-            {t}
-          </span>
-        ))}
-      </div>
+const PAGE = "flex-1 flex flex-col px-5 pt-5 lg:pt-8 pb-8 max-w-lg lg:max-w-2xl mx-auto w-full";
 
-      {row?.unknownTime && (
-        <div
-          className="rounded-xl px-4 py-3 mt-3 text-[12px] leading-relaxed"
-          style={{ backgroundColor: "var(--plum)", border: "0.5px solid rgba(201,169,97,0.25)", color: "var(--foreground-secondary)" }}
-        >
-          Your birth time is marked unknown. Human Design is exquisitely time-sensitive — your Type, Authority, and
-          Profile can shift with a few minutes, so treat this reading as approximate until you add an exact time.
-        </div>
+// ── The reading ─────────────────────────────────────────────────────────────
+
+function Reading({ hd, name, birthLine, estimatedTime }: { hd: HumanDesignProfile; name: string; birthLine: string; estimatedTime: boolean }) {
+  const [tab, setTab] = useState<PageTab>("type");
+  const [pick, setPick] = useState<HdPick | null>(null);
+  const headerHeight = useHeaderHeight();
+  const tabRow = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+
+  const openPick = useCallback((p: HdPick) => {
+    opener.current = document.activeElement as HTMLElement | null;
+    setPick(p);
+  }, []);
+  const closePick = useCallback(() => {
+    setPick(null);
+    opener.current?.focus?.({ preventScroll: true });
+  }, []);
+
+  function chooseTab(next: PageTab, focus = false) {
+    setTab(next);
+    if (focus) document.getElementById(`hd-tab-${next}`)?.focus({ preventScroll: true });
+    // Deep in one tab, a switch would land in the middle of the next one.
+    // Start it from its top, just under the pinned row.
+    requestAnimationFrame(() => {
+      const top = panel.current?.getBoundingClientRect().top;
+      const rowBottom = tabRow.current?.getBoundingClientRect().bottom;
+      if (top != null && rowBottom != null && top < rowBottom) panel.current!.scrollIntoView({ block: "start" });
+    });
+  }
+
+  function onTabKey(e: React.KeyboardEvent) {
+    const i = TABS.indexOf(tab);
+    const next = e.key === "ArrowRight" ? TABS[(i + 1) % 3]
+      : e.key === "ArrowLeft" ? TABS[(i + 2) % 3]
+      : e.key === "Home" ? TABS[0]
+      : e.key === "End" ? TABS[2] : null;
+    if (!next) return;
+    e.preventDefault();
+    chooseTab(next, true);
+  }
+
+  return (
+    <main className={PAGE}>
+      <PageHeader name={name} birthLine={birthLine} />
+
+      {estimatedTime && (
+        <p className="rounded-[15px] px-4 py-3 mt-4 text-[13px] leading-relaxed" style={{ ...CARD, color: "var(--foreground)" }}>
+          Your birth time is an estimate, so parts of this could change once you know the exact time. You can{" "}
+          <Link href="/account#birth-time" className="underline" style={{ color: "var(--brass)" }}>update it in your account</Link>.
+        </p>
       )}
 
-      {/* BodyGraph with activation columns inside the plum card */}
-      <div className="mt-4 mb-1">
-        <HdBodyGraph definedCenters={hd.definedCenters} definedChannels={hd.definedChannels} activeGates={hd.activeGates}>
-          <div className="flex gap-2.5 mt-3.5">
-            <ActivationColumn title="Design" tone="design" activations={hd.design} />
-            <ActivationColumn title="Personality" tone="personality" activations={hd.personality} />
-          </div>
-        </HdBodyGraph>
-      </div>
+      {/* Their type, first */}
+      <section aria-labelledby="hd-type" className="rounded-[22px] p-5 mt-4 flex gap-4 items-center" style={{ background: "#2C2216", border: "0.5px solid rgba(201,169,97,0.16)" }}>
+        <div className="flex-1 min-w-0">
+          <p className="text-[12px] font-semibold" style={{ color: "var(--gold-on-dark)" }}>Your human design type</p>
+          <h2 id="hd-type" className="mt-1.5" style={{ fontFamily: "var(--font-heading)", fontWeight: 400, fontSize: 27, lineHeight: 1.12, color: "#f0e6d2" }}>{hd.type}</h2>
+          <p className="text-[14.5px] leading-[1.6] mt-2.5" style={{ color: "#e6dcc6" }}>{TYPE_IN_ONE_LINE[hd.type]}</p>
+          <p className="text-[12.5px] mt-3" style={{ color: "#c4b8a0" }}>About {TYPE_SHARE_PERCENT[hd.type]} in 100 people share this type.</p>
+        </div>
+        <button onClick={() => { chooseTab("centers"); panel.current?.scrollIntoView({ block: "start" }); }} className="shrink-0 w-[92px] text-center" aria-label="See your chart drawing">
+          <HdBodyGraph mini definedCenters={hd.definedCenters} definedChannels={hd.definedChannels} activeGates={hd.activeGates} />
+          <span className="block text-[12px] mt-1.5 underline" style={{ color: "var(--gold-on-dark)" }}>See it big</span>
+        </button>
+      </section>
 
-      {/* Tabs */}
-      <div className="sticky top-0 z-[5] py-2 mt-4 mb-4" style={{ background: "var(--background)" }}>
-        <div className="flex gap-[5px] p-1 rounded-[13px]" style={{ background: "var(--background-card)" }}>
-          {(["type", "centers", "gates"] as PageTab[]).map((t) => {
-            const active = pageTab === t;
+      {/* What this is, and what to do with it */}
+      <section aria-labelledby="hd-start" className="rounded-[22px] p-5 mt-3" style={CARD}>
+        <h2 id="hd-start" style={{ ...HEADING, fontSize: 20, lineHeight: 1.2 }}>New to human design?</h2>
+        <p className="text-[14px] leading-[1.65] mt-2" style={{ color: "var(--foreground-secondary)" }}>{HD_INTRO}</p>
+        <p className="text-[14px] leading-[1.65] mt-2" style={{ color: "var(--foreground-secondary)" }}>Here is how to use yours. Try it on small decisions first.</p>
+        <ol className="mt-3.5 flex flex-col gap-3">
+          <Step n={1} title="When something comes up">{STRATEGY_STEP[hd.type]}</Step>
+          <Step n={2} title="When you decide">{DECIDING_STEP[hd.authority]}</Step>
+          <Step n={3} title="How you can tell">
+            A feeling of {hd.signature.toLowerCase()} means you are on track. When you notice {hd.notSelf.toLowerCase()}, go back to the first two steps.
+          </Step>
+        </ol>
+      </section>
+
+      {/* The pinned row */}
+      <div ref={tabRow} className="sticky z-[30] py-2 mt-4 mb-3 -mx-5 px-5" style={{ top: headerHeight, background: "var(--background)" }}>
+        <div role="tablist" aria-label="Parts of your human design" onKeyDown={onTabKey} className="flex gap-[5px] p-1 rounded-[13px]" style={CARD}>
+          {TABS.map((t) => {
+            const active = tab === t;
             return (
               <button
                 key={t}
-                onClick={() => { setPageTab(t); setOpenCenter(null); }}
-                className="flex-1 py-[11px] rounded-[10px] text-[10px] tracking-[0.1em] uppercase font-bold transition-colors"
-                style={{ background: active ? "var(--brass)" : "transparent", color: active ? "var(--on-brass)" : "var(--foreground-muted)" }}
+                id={`hd-tab-${t}`}
+                role="tab"
+                aria-selected={active}
+                aria-controls="hd-panel"
+                tabIndex={active ? 0 : -1}
+                onClick={() => chooseTab(t)}
+                className="flex-1 min-h-[44px] rounded-[10px] text-[14px] font-semibold transition-colors"
+                style={{ background: active ? "var(--brass)" : "transparent", color: active ? "var(--on-brass)" : "var(--foreground-secondary)" }}
               >
-                {t}
+                {TAB_LABEL[t]}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* ── TYPE TAB ── */}
-      {pageTab === "type" && (
-        <>
-          <div className="flex flex-col gap-3 mb-4">
-            <GradientCard glyph={"\u2699\uFE0E"} kicker="Your type" title={hd.type} body={tc?.description ?? ""} chips={TYPE_CHIPS[hd.type] ?? [`${hd.aura} aura`]} />
-            <GradientCard glyph={"\u21BB\uFE0E"} kicker="Your strategy" title={hd.strategy} body={tc?.strategyDetail ?? ""} chips={[hd.strategy]} />
-            <GradientCard glyph={"\u25D1\uFE0E"} kicker="Your authority" title={ac?.name ?? hd.authorityName} body={ac?.description ?? ""} chips={[`${authorityShort} authority`]} />
-            <GradientCard glyph={"\u2725\uFE0E"} kicker="Your profile" title={`${hd.profile} · ${hd.profileName}`} body={pc?.description ?? ""} chips={hd.profileName.split(" / ")} />
-          </div>
-          <div className="flex flex-col gap-[9px] mb-2">
-            <MechCard kicker="Signature" title={hd.signature} body={tc?.signatureDetail ?? ""} accent={isLight ? "#34467A" : "#9AA6C8"} />
-            <MechCard kicker="Not-self theme" title={hd.notSelf} body={tc?.notSelfDetail ?? ""} accent={isLight ? "var(--hold)" : "#cf7a5f"} />
-            <MechCard kicker="Definition" title={hd.definitionName} body={definitionBlurb(hd.definition)} accent="var(--brass)" />
-            <MechCard
-              kicker="Incarnation cross"
-              title={`${hd.incarnationCross.angle} Cross`}
-              meta={`Gates ${hd.incarnationCross.gates.join(" / ")}`}
-              body={crossBlurb(hd)}
-              accent={isLight ? "#7f5e19" : "#d4a13a"}
-            />
-          </div>
-        </>
-      )}
+      <div ref={panel} id="hd-panel" role="tabpanel" aria-labelledby={`hd-tab-${tab}`} tabIndex={-1} className="outline-none" style={{ scrollMarginTop: headerHeight + 68 }}>
+        {tab === "type" && <TypeTab hd={hd} />}
+        {tab === "centers" && <CentersTab hd={hd} onPick={openPick} />}
+        {tab === "gates" && <GatesTab hd={hd} onPick={openPick} />}
+      </div>
 
-      {/* ── CENTERS TAB ── */}
-      {pageTab === "centers" && (
-        <>
-          <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>
-            Your nine centers
-          </p>
-          <p className="text-[12.5px] leading-relaxed mb-4" style={{ color: "var(--foreground-muted)" }}>
-            Defined centers are fixed, reliable energy you can lean on. Open centers are where you take in the world —
-            wise, but easily overwhelmed.
-          </p>
-          <div className="flex flex-col gap-2 mb-2">
-            {CENTER_ORDER.map((id) => {
-              const defined = hd.definedCenters.includes(id);
-              const cc = getCenter(id);
-              const color = centerColor[id];
-              return (
-                <CenterRow
-                  key={id}
-                  name={CENTER_NAMES[id]}
-                  meta={cc?.role ?? ""}
-                  defined={defined}
-                  color={color}
-                  open={openCenter === id}
-                  onToggle={() => setOpenCenter(openCenter === id ? null : id)}
-                  heroBody={cc ? (defined ? cc.defined : cc.open) : ""}
-                  sections={cc ? [
-                    { label: "What it governs", text: cc.role },
-                    { label: defined ? "Living it well" : "The gift", text: defined ? cc.whenDefinedApp : cc.whenOpenApp },
-                  ] : []}
-                />
-              );
-            })}
-          </div>
-        </>
-      )}
+      <InfoSheet
+        isOpen={!!pick}
+        onClose={closePick}
+        eyebrow={pick?.kind === "center" ? `${hd.definedCenters.includes(pick.id) ? "Colored" : "Open"} center` : pick ? `Gate ${pick.gate}` : undefined}
+        title={pick?.kind === "center" ? CENTER_NAMES[pick.id] : pick ? gateName(pick.gate) : ""}
+      >
+        {pick?.kind === "center" && <CenterDetail id={pick.id} defined={hd.definedCenters.includes(pick.id)} />}
+        {pick?.kind === "gate" && <GateDetail gate={pick.gate} hd={hd} />}
+      </InfoSheet>
+    </main>
+  );
+}
 
-      {/* ── GATES TAB ── */}
-      {pageTab === "gates" && (
-        <>
-          <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>
-            Your channels
-          </p>
-          <p className="text-[12.5px] leading-relaxed mb-4" style={{ color: "var(--foreground-muted)" }}>
-            A channel forms when both its gates are active, wiring two centers together — the fixed circuitry of who you are.
-          </p>
-          <div className="flex flex-col gap-3 mb-7">
-            {hd.definedChannels.length === 0 && (
-              <div className="rounded-[15px] px-4 py-3.5" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
-                <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>
-                  With no channels wired, you&apos;re a Reflector — a rare, sampling design that mirrors your community.
-                </p>
-              </div>
-            )}
-            {hd.definedChannels.map((ch) => {
-              const cc = getChannel(ch.gates[0], ch.gates[1]);
-              return (
-                <div key={`${ch.gates[0]}-${ch.gates[1]}`} className="rounded-[15px] overflow-hidden" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
-                  <div className="px-4 py-3" style={{ background: "rgba(201,169,97,0.06)", borderBottom: "0.5px solid var(--border-card)" }}>
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-[11px] font-bold tracking-[0.04em]" style={{ color: "var(--brass)" }}>{ch.gates[0]} — {ch.gates[1]}</span>
-                      {cc && <span style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)" }}>{cc.name}</span>}
-                    </div>
-                    <p className="text-[10.5px] mt-1" style={{ color: "var(--foreground-muted)" }}>
-                      {CENTER_NAMES[ch.centers[0]]} ↔ {CENTER_NAMES[ch.centers[1]]}
-                    </p>
-                  </div>
-                  <p className="text-[13px] leading-relaxed px-4 py-3.5" style={{ color: "var(--foreground-secondary)" }}>
-                    {cc?.description ?? `Connects the ${CENTER_NAMES[ch.centers[0]]} and ${CENTER_NAMES[ch.centers[1]]}.`}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+function PageHeader({ name, birthLine }: { name: string; birthLine: string }) {
+  return (
+    <header className="text-center">
+      <h1>
+        <span className="block text-[12px] font-semibold" style={{ color: "var(--brass)" }}>
+          {name ? "Human design for" : "Human design"}
+        </span>
+        <span className="block mt-1.5" style={{ fontFamily: "var(--font-script)", fontWeight: 400, fontSize: 50, lineHeight: 1, color: "var(--foreground)" }}>
+          {name || "You"}
+        </span>
+      </h1>
+      {birthLine && <p className="text-[13px] mt-2" style={{ color: "var(--foreground-secondary)" }}>{birthLine}</p>}
+    </header>
+  );
+}
 
-          <p className="mb-1" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)" }}>
-            Signature gates
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span aria-hidden="true" className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-bold" style={{ background: "var(--brass)", color: "var(--on-brass)" }}>{n}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[14.5px] font-semibold" style={{ color: "var(--foreground)" }}>{title}</span>
+        <span className="block text-[14px] leading-[1.6] mt-0.5" style={{ color: "var(--foreground-secondary)" }}>{children}</span>
+      </span>
+    </li>
+  );
+}
+
+// ── Type ────────────────────────────────────────────────────────────────────
+
+function TypeTab({ hd }: { hd: HumanDesignProfile }) {
+  const tc = getTypeContent(hd.type);
+  const ac = getAuthorityContent(hd.authority);
+  const pc = getProfileContent(hd.profile);
+  const [conscious, unconscious] = hd.profileLines;
+  const line = (n: number, side: string) => {
+    const l = getLineArchetype(n);
+    return l && { label: `${n}, your ${side} side: ${l.name}`, text: l.description };
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <ReadingCard about="Your type is how your energy meets the world." title={hd.type} body={tc?.description}
+        more={[tc && { label: "How to practice it", text: tc.application }]} />
+      <ReadingCard about="Your strategy is the best way for your type to begin things." title={hd.strategy} body={tc?.strategyDetail} />
+      <ReadingCard about="Your authority is the part of you to trust when you decide." title={ac?.name ?? hd.authorityName} body={ac?.description}
+        more={[ac && { label: "How to decide", text: ac.howToDecide }]} />
+      <ReadingCard about="Your profile is how you learn and how you relate to people." title={`${hd.profile} ${hd.profileName}`} body={pc?.description}
+        more={[pc && { label: "How to live it", text: pc.application }, line(conscious, "conscious"), line(unconscious, "unconscious")]} />
+
+      <div className="flex flex-col gap-2.5 mt-1">
+        <MechCard about="Your signature is the feeling that says you are on track." title={hd.signature} body={tc?.signatureDetail ?? ""} />
+        <MechCard about="Your not-self theme is the feeling that says something is off." title={hd.notSelf} body={tc?.notSelfDetail ?? ""} />
+        <MechCard about="Your definition is how your colored centers connect to each other." title={hd.definitionName} body={definitionBlurb(hd.definition)} />
+        <MechCard about="Your incarnation cross is the larger theme of your life." title={`${hd.incarnationCross.angle} Cross`} meta={`Gates ${hd.incarnationCross.gates.join(", ")}`} body={crossBlurb(hd)} />
+      </div>
+    </div>
+  );
+}
+
+function ReadingCard({ about, title, body, more = [] }: { about: string; title: string; body?: string; more?: ({ label: string; text: string } | null | undefined | false)[] }) {
+  return (
+    <section className="rounded-[20px] p-5" style={{ background: "#2C2216", border: "0.5px solid rgba(201,169,97,0.16)" }}>
+      <p className="text-[13px] leading-snug" style={{ color: "var(--gold-on-dark)" }}>{about}</p>
+      <h2 className="mt-1.5" style={{ fontFamily: "var(--font-heading)", fontWeight: 400, fontSize: 22, lineHeight: 1.2, color: "#f0e6d2" }}>{title}</h2>
+      <p className="text-[14px] leading-[1.7] mt-2.5" style={{ color: "#e6dcc6" }}>{body}</p>
+      {more.map((m) => m && (
+        <div key={m.label} className="mt-4 pt-3.5" style={{ borderTop: "0.5px solid rgba(201,169,97,0.28)" }}>
+          <h3 className="text-[13px] font-bold" style={{ color: "var(--gold-on-dark)" }}>{m.label}</h3>
+          <p className="text-[14px] leading-[1.7] mt-1" style={{ color: "#e6dcc6" }}>{m.text}</p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function MechCard({ about, title, meta, body }: { about: string; title: string; meta?: string; body: string }) {
+  return (
+    <section className="rounded-[15px] px-[17px] py-[15px]" style={CARD}>
+      <p className="text-[13px] leading-snug" style={{ color: "var(--foreground-secondary)" }}>{about}</p>
+      <h2 className="mt-1.5" style={{ ...HEADING, fontSize: 18, lineHeight: 1.2 }}>{title}</h2>
+      {meta && <p className="text-[13px] mt-1" style={{ color: "var(--foreground-secondary)" }}>{meta}</p>}
+      <p className="text-[14px] leading-[1.65] mt-1.5" style={{ color: "var(--foreground)" }}>{body}</p>
+    </section>
+  );
+}
+
+// ── Centers ─────────────────────────────────────────────────────────────────
+
+function Drawing({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick) => void }) {
+  return (
+    <section aria-labelledby="hd-drawing" className="mb-6">
+      <h2 id="hd-drawing" className="mb-1" style={{ ...HEADING, fontSize: 22 }}>Your chart</h2>
+      <p className="text-[14px] leading-relaxed mb-3" style={{ color: "var(--foreground-secondary)" }}>
+        The nine shapes are your centers and the gold numbers are your gates. Tap any of them to see what it means for you.
+      </p>
+      <HdBodyGraph definedCenters={hd.definedCenters} definedChannels={hd.definedChannels} activeGates={hd.activeGates} onPick={onPick} />
+    </section>
+  );
+}
+
+function CentersTab({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick) => void }) {
+  const { theme } = useTheme();
+  const centerColor = theme === "light" ? CENTER_COLOR_LIGHT : CENTER_COLOR_DARK;
+  const [openCenter, setOpenCenter] = useState<CenterId | null>(null);
+  return (
+    <>
+      <Drawing hd={hd} onPick={onPick} />
+      <h2 className="mb-1" style={{ ...HEADING, fontSize: 22 }}>Your nine centers</h2>
+      <p className="text-[14px] leading-relaxed mb-4" style={{ color: "var(--foreground-secondary)" }}>
+        A colored center is a steady part of you that you can count on. An open center is where you pick up on other people, and where you can grow wise over time.
+      </p>
+      <div className="flex flex-col gap-2">
+        {CENTER_ORDER.map((id) => {
+          const defined = hd.definedCenters.includes(id);
+          return (
+            <ExpandRow
+              key={id}
+              id={`center-${id}`}
+              open={openCenter === id}
+              onToggle={() => setOpenCenter(openCenter === id ? null : id)}
+              badge={<span aria-hidden="true" className="shrink-0 w-[34px] h-[34px] rounded-[9px]" style={defined ? { background: centerColor[id] } : { border: "1.5px solid var(--foreground-muted)" }} />}
+              title={CENTER_NAMES[id]}
+              meta={defined ? "Colored" : "Open"}
+            >
+              <CenterDetail id={id} defined={defined} />
+            </ExpandRow>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function CenterDetail({ id, defined }: { id: CenterId; defined: boolean }) {
+  const cc = getCenter(id);
+  if (!cc) return null;
+  return (
+    <>
+      <p>{cc.role}</p>
+      <p>{defined ? cc.defined : cc.open}</p>
+      <Detail label={defined ? "Living it well" : "The gift"}>{defined ? cc.whenDefinedApp : cc.whenOpenApp}</Detail>
+    </>
+  );
+}
+
+// ── Gates ───────────────────────────────────────────────────────────────────
+
+function GatesTab({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick) => void }) {
+  const [openGate, setOpenGate] = useState<number | null>(null);
+  const cross = [...new Set<number>(hd.incarnationCross.gates)];
+  const rest = hd.activeGates.filter((g) => !cross.includes(g));
+  const rows = (gates: number[]) => (
+    <div className="flex flex-col gap-2">
+      {gates.map((num) => (
+        <ExpandRow
+          key={num}
+          id={`gate-${num}`}
+          open={openGate === num}
+          onToggle={() => setOpenGate(openGate === num ? null : num)}
+          badge={<NumberBadge num={num} />}
+          title={gateName(num)}
+          meta={getGate(num)?.keynote ?? ""}
+        >
+          <GateDetail gate={num} hd={hd} />
+        </ExpandRow>
+      ))}
+    </div>
+  );
+  return (
+    <>
+      <Drawing hd={hd} onPick={onPick} />
+
+      <h2 className="mb-1" style={{ ...HEADING, fontSize: 22 }}>Your channels</h2>
+      <p className="text-[14px] leading-relaxed mb-4" style={{ color: "var(--foreground-secondary)" }}>
+        A channel forms when you have the gates at both of its ends. It joins two centers, and it is a talent or theme that stays with you.
+      </p>
+      <div className="flex flex-col gap-3 mb-7">
+        {hd.definedChannels.length === 0 && (
+          <p className="rounded-[15px] px-4 py-3.5 text-[14px] leading-relaxed" style={{ ...CARD, color: "var(--foreground)" }}>
+            You have no complete channels, which is what makes you a Reflector. You take in the people around you and reflect them back.
           </p>
-          <p className="text-[12.5px] leading-relaxed mb-3.5" style={{ color: "var(--foreground-muted)" }}>
-            Standout active gates — specific gifts switched on in your design.
-          </p>
-          <div className="flex flex-col gap-2 mb-2">
-            {signatureGates(hd).map((num) => {
-              const g = getGate(num);
-              const center = GATE_TO_CENTER[num];
-              if (!g) return null;
-              return (
-                <div key={num} className="rounded-[14px] px-4 py-3.5" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
-                  <div className="flex items-center gap-2.5 mb-1.5">
-                    <span
-                      className="shrink-0 w-[30px] h-[30px] rounded-full flex items-center justify-center text-[12px] font-bold"
-                      style={{ color: "var(--brass)", background: "rgba(201,169,97,0.08)", border: "0.5px solid var(--border-card)" }}
-                    >
-                      {num}
-                    </span>
-                    <span style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)" }}>
-                      {g.name.replace(/^Gate \d+ — /, "")}
-                    </span>
-                    {center && (
-                      <span className="ml-auto text-[9px] tracking-[0.1em] uppercase" style={{ color: "var(--foreground-faint)" }}>
-                        {CENTER_NAMES[center]}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[12.5px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>
-                    {g.description}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </>
+        )}
+        {hd.definedChannels.map((ch) => {
+          const cc = getChannel(ch.gates[0], ch.gates[1]);
+          return (
+            <section key={ch.gates.join("-")} className="rounded-[15px] px-4 py-3.5" style={CARD}>
+              <h3 style={{ ...HEADING, fontSize: 17, lineHeight: 1.25 }}>{cc?.name ?? `Channel ${ch.gates.join("-")}`}</h3>
+              <p className="text-[13px] mt-1" style={{ color: "var(--foreground-secondary)" }}>
+                Gates {ch.gates[0]} and {ch.gates[1]} join your {CENTER_NAMES[ch.centers[0]]} and {CENTER_NAMES[ch.centers[1]]} centers.
+              </p>
+              {cc && <p className="text-[14px] leading-relaxed mt-2" style={{ color: "var(--foreground)" }}>{cc.description}</p>}
+            </section>
+          );
+        })}
+      </div>
+
+      <h2 className="mb-1" style={{ ...HEADING, fontSize: 22 }}>Your strongest gates</h2>
+      <p className="text-[14px] leading-relaxed mb-3.5" style={{ color: "var(--foreground-secondary)" }}>
+        These come from the Sun and the Earth, which count for the most in your chart. Tap one to read it.
+      </p>
+      {rows(cross)}
+
+      <h2 className="mb-1 mt-7" style={{ ...HEADING, fontSize: 22 }}>Your other gates</h2>
+      <p className="text-[14px] leading-relaxed mb-3.5" style={{ color: "var(--foreground-secondary)" }}>
+        Each gate is one trait that is switched on in you.
+      </p>
+      {rows(rest)}
+
+      <PlanetTable hd={hd} onPick={onPick} />
+    </>
+  );
+}
+
+function NumberBadge({ num }: { num: number }) {
+  return (
+    <span className="shrink-0 w-[36px] h-[36px] rounded-full flex items-center justify-center text-[14px] font-bold" style={{ color: "var(--on-brass)", background: "var(--brass)" }}>
+      <span className="sr-only">Gate </span>{num}
+    </span>
+  );
+}
+
+function GateDetail({ gate, hd }: { gate: number; hd: HumanDesignProfile }) {
+  const g = getGate(gate);
+  if (!g) return null;
+  const sources = (["personality", "design"] as const).flatMap((side) =>
+    hd[side].filter((a) => a.gate === gate).map((a) => ({ side, a })));
+  const on = sources.length > 0;
+  const lines = [...new Set(sources.map(({ a }) => a.line))].sort();
+  const partners = CHANNELS.filter((ch) => ch.gates.includes(gate)).map((ch) => (ch.gates[0] === gate ? ch.gates[1] : ch.gates[0]));
+  const complete = partners.filter((p) => on && hd.activeGates.includes(p));
+  return (
+    <>
+      <p>{g.description}</p>
+      {!on && <p>This gate is not switched on in your chart, so you mostly meet this trait through other people.</p>}
+      {on && (
+        <Detail label="Where yours comes from">
+          {sources.map(({ side, a }) => `${planetLabel(a.body)}, on your ${SIDE[side].label.toLowerCase()} side`).join(". ")}.
+        </Detail>
       )}
+      {lines.map((l) => <Detail key={l} label={`Your version of it (line ${l})`}>{g.lines[l]}</Detail>)}
+      <Detail label="What it connects to">
+        {`It sits in your ${CENTER_NAMES[GATE_TO_CENTER[gate]]} center and pairs with gate ${listOf(partners, "or")}. `}
+        {complete.length > 0
+          ? `You also have gate ${listOf(complete, "and")}, so ${complete.map((p) => getChannel(gate, p)?.name.replace(/^The /, "the ")).filter(Boolean).join(" and ")} is complete in you.`
+          : on ? "You don't have the other end, so you may feel drawn to people who do." : ""}
+      </Detail>
+    </>
+  );
+}
+
+function PlanetTable({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick) => void }) {
+  const cell = (a: Activation | undefined, side: string) => a && (
+    <button
+      onClick={() => onPick({ kind: "gate", gate: a.gate })}
+      aria-label={`${side}: gate ${a.gate}, line ${a.line}`}
+      className="w-full min-h-[40px] rounded-[10px] text-[15px] font-semibold tabular-nums"
+      style={{ background: "var(--tag-bg)", color: "var(--foreground)" }}
+    >
+      {a.gate}.{a.line}
+    </button>
+  );
+  return (
+    <section aria-labelledby="hd-planets" className="mt-7">
+      <h2 id="hd-planets" className="mb-1" style={{ ...HEADING, fontSize: 22 }}>Where your gates come from</h2>
+      <p className="text-[14px] leading-relaxed mb-3.5" style={{ color: "var(--foreground-secondary)" }}>
+        Your chart uses two moments. The day you were born gives your conscious side, which you know about. About three months earlier gives your unconscious side, which other people often see first.
+      </p>
+      <table className="w-full rounded-[15px] border-separate p-2.5" style={{ ...CARD, borderSpacing: "6px 5px" }}>
+        <thead>
+          <tr className="text-[13px] align-bottom" style={{ color: "var(--foreground-secondary)" }}>
+            <th scope="col" className="text-left font-semibold pl-1.5">Planet</th>
+            {(["personality", "design"] as const).map((s) => (
+              <th key={s} scope="col" className="font-semibold w-[33%] pb-1">{SIDE[s].label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {HD_BODIES.map((body) => (
+            <tr key={body}>
+              <th scope="row" className="text-left font-medium text-[14px] pl-1.5" style={{ color: "var(--foreground)" }}>
+                <span aria-hidden="true" className="inline-block w-[22px]" style={{ fontFamily: GLYPH_FONT, color: "var(--brass)" }}>{PLANET_GLYPH[body]}</span>
+                {body}
+              </th>
+              <td>{cell(hd.personality.find((a) => a.body === body), SIDE.personality.label)}</td>
+              <td>{cell(hd.design.find((a) => a.body === body), SIDE.design.label)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-[13px] leading-relaxed mt-2.5" style={{ color: "var(--foreground-secondary)" }}>
+        In 34.2, the 34 is the gate and the 2 is the line, which is your version of that gate.
+      </p>
+    </section>
+  );
+}
+
+// ── Shared pieces ───────────────────────────────────────────────────────────
+
+function ExpandRow({ id, open, onToggle, badge, title, meta, children }: {
+  id: string; open: boolean; onToggle: () => void; badge: React.ReactNode; title: string; meta: string; children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-[15px] overflow-hidden" style={CARD}>
+      <h3>
+        <button onClick={onToggle} aria-expanded={open} aria-controls={`hd-${id}`} className="w-full flex items-center gap-[13px] px-4 py-3 text-left">
+          {badge}
+          <span className="flex-1 min-w-0">
+            <span className="block" style={{ ...HEADING, fontSize: 17, lineHeight: 1.2 }}>{title}</span>
+            <span className="block text-[13px] mt-0.5" style={{ color: "var(--foreground-secondary)" }}>{meta}</span>
+          </span>
+          <span aria-hidden="true" className="shrink-0 text-[20px] leading-none transition-transform" style={{ color: "var(--brass)", transform: open ? "rotate(90deg)" : "none" }}>›</span>
+        </button>
+      </h3>
+      <div id={`hd-${id}`} hidden={!open} className="px-4 pb-[18px] pt-1 flex flex-col gap-3 text-[14.5px] leading-[1.65]" style={{ color: "var(--foreground)", display: open ? undefined : "none" }}>
+        {open && children}
+      </div>
+    </div>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h4 className="text-[13px] font-bold" style={{ color: "var(--brass)" }}>{label}</h4>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+function NeedsBirthTime() {
+  return (
+    <section aria-labelledby="hd-time" className="rounded-[22px] p-5 mt-5" style={CARD}>
+      <h2 id="hd-time" style={{ ...HEADING, fontSize: 22, lineHeight: 1.2 }}>Your birth time comes first</h2>
+      <div className="flex flex-col gap-3 mt-2.5 text-[15px] leading-[1.65]" style={{ color: "var(--foreground)" }}>
+        <p>{HD_INTRO}</p>
+        <p>
+          The chart changes through the day you were born, so a guess would often be wrong. Without your birth time, Mapped can&apos;t tell you your type, how you make your best decisions, your profile or your centers.
+        </p>
+        <p>You can often find the time on your birth certificate, in a baby book or by asking a parent.</p>
+      </div>
+      <Link href="/account#birth-time" className="mt-5 flex items-center justify-center min-h-[48px] rounded-full font-semibold text-[15px]" style={{ background: "var(--brass)", color: "var(--on-brass)" }}>
+        Add my birth time
+      </Link>
+    </section>
+  );
+}
+
+function Notice({ title, button, onClick, href, children }: { title: string; button: string; onClick?: () => void; href?: string; children: React.ReactNode }) {
+  const router = useRouter();
+  return (
+    <main className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
+      <h1 style={{ ...HEADING, fontSize: 26, lineHeight: 1.2 }}>{title}</h1>
+      <div className="flex flex-col gap-3 mt-3 mb-6 max-w-md text-[15px] leading-relaxed" style={{ color: "var(--foreground)" }}>{children}</div>
+      <button
+        onClick={onClick ?? (() => router.push(href!))}
+        className="px-8 min-h-[48px] rounded-full font-semibold text-[15px] active:scale-[0.98] transition-all"
+        style={{ background: "var(--brass)", color: "var(--on-brass)" }}
+      >
+        {button}
+      </button>
     </main>
   );
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
+
+const gateName = (n: number) => getGate(n)?.name.replace(/^Gate \d+ — /, "") ?? `Gate ${n}`;
+
+const planetLabel = (body: string) => (["Sun", "Earth", "Moon", "North Node", "South Node"].includes(body) ? `The ${body}` : body);
+
+function listOf(items: number[], word: "and" | "or"): string {
+  return items.length < 2 ? String(items[0] ?? "") : `${items.slice(0, -1).join(", ")} ${word} ${items[items.length - 1]}`;
+}
 
 function formatBirthLine(row: ChartRow | null): string {
   if (!row) return "";
@@ -419,152 +745,25 @@ function formatBirthLine(row: ChartRow | null): string {
   return parts.join(" · ");
 }
 
-/** The four defining incarnation-cross gates, de-duplicated in order. */
-function signatureGates(hd: HumanDesignProfile): number[] {
-  const seen = new Set<number>();
-  const out: number[] = [];
-  for (const g of hd.incarnationCross.gates) {
-    if (!seen.has(g)) { seen.add(g); out.push(g); }
-  }
-  return out;
-}
-
 function definitionBlurb(n: number): string {
   switch (n) {
     case 0:
-      return "None of your centers link up — the Reflector's open, sampling design that reflects the health of your surroundings.";
+      return "None of your centers are colored, so you take in the people and places around you and show how they are doing.";
     case 1:
-      return "All of your defined centers are connected in one flow — a self-contained, consistent inner wiring.";
+      return "All of your colored centers are joined together, so your energy tends to feel consistent and self-contained.";
     case 2:
-      return "Your defined centers form two separate groups. You may feel a subtle inner gap you look to others (or the right circumstances) to bridge.";
+      return "Your colored centers form two separate groups. You may feel a small gap between them, and the right people can help you bridge it.";
     case 3:
-      return "Three separate groups of definition — a busy inner landscape that finds coherence through several kinds of connection.";
+      return "Your colored centers form three separate groups. A lot goes on inside you, and being around different people helps it come together.";
     default:
-      return "Four separate groups of definition — the rarest wiring, rich and multi-faceted, integrated slowly over time.";
+      return "Your colored centers form four separate groups, which is rare. It can take you longer to feel sure about something, and that is how you are built.";
   }
 }
 
 function crossBlurb(hd: HumanDesignProfile): string {
   const [pS, pE, dS, dE] = hd.incarnationCross.gates;
-  const name = (g: number) => getGate(g)?.name.replace(/^Gate \d+ — /, "") ?? `Gate ${g}`;
-  return `Built from your conscious Sun (Gate ${pS} — ${name(pS)}) and Earth (Gate ${pE}), and your unconscious Sun (Gate ${dS}) and Earth (Gate ${dE}). A ${hd.incarnationCross.angle} cross points to ${hd.incarnationCross.angle === "Right Angle" ? "a personal journey focused on your own unfolding" : hd.incarnationCross.angle === "Left Angle" ? "a transpersonal journey bound up with others" : "a fixed, singular fate all its own"}.`;
-}
-
-// ── Sub-components ──────────────────────────────────────────────────────────
-
-function ActivationColumn({ title, tone, activations }: { title: string; tone: "design" | "personality"; activations: Activation[] }) {
-  const isDesign = tone === "design";
-  // Fixed colors — these sit on the plum bodygraph card, so they don't follow the theme.
-  const header = isDesign ? "#d4a13a" : "rgba(232,236,251,0.75)";
-  const rowBg = isDesign ? "rgba(212,161,58,0.10)" : "rgba(232,236,251,0.06)";
-  const rowBd = isDesign ? "rgba(212,161,58,0.24)" : "rgba(232,236,251,0.14)";
-  const glyphColor = isDesign ? "#d4a13a" : "rgba(232,236,251,0.9)";
-  const valueColor = isDesign ? "#f0e6d2" : "rgba(240,244,255,0.92)";
-  return (
-    <div className="flex-1 min-w-0">
-      <p className="text-[8.5px] tracking-[0.22em] uppercase font-bold text-center mb-[7px]" style={{ color: header }}>
-        {title}
-      </p>
-      <div className="flex flex-col gap-[3px]">
-        {activations.map((a) => (
-          <div
-            key={a.body}
-            className="flex items-center gap-[7px] px-[9px] py-[3px] rounded-[7px]"
-            style={{ background: rowBg, border: `0.5px solid ${rowBd}` }}
-          >
-            <span className="text-[12px] w-[14px] text-center shrink-0" style={{ color: glyphColor, fontFamily: GLYPH_FONT }}>
-              {PLANET_GLYPH[a.body] ?? "•"}
-            </span>
-            <span className="text-[10.5px] font-semibold tabular-nums" style={{ color: valueColor }}>
-              {a.gate}.{a.line}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function GradientCard({ glyph, kicker, title, body, chips }: { glyph: string; kicker: string; title: string; body: string; chips?: string[] }) {
-  return (
-    <div className="rounded-[20px] p-5" style={{ background: "#2C2216", border: "0.5px solid rgba(201,169,97,0.16)" }}>
-      <div className="flex items-center gap-[11px] mb-3">
-        <span className="text-[22px]" style={{ color: "var(--gold-on-dark)", fontFamily: GLYPH_FONT }}>{glyph}</span>
-        <span>
-          <span className="block text-[9px] tracking-[0.2em] uppercase font-bold" style={{ color: "var(--gold-on-dark)" }}>{kicker}</span>
-          <span className="block mt-0.5" style={{ fontFamily: "var(--font-heading)", fontSize: 19, color: "#f0e6d2" }}>{title}</span>
-        </span>
-      </div>
-      <p className="text-[13px] leading-[1.7] m-0" style={{ color: "rgba(240,230,210,0.82)" }}>{body}</p>
-      {chips && chips.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {chips.map((ch, i) => (
-            <span key={i} className="text-[10px] font-semibold px-[11px] py-[5px] rounded-full" style={{ color: "#f0e6d2", background: "rgba(255,255,255,0.06)", border: "0.5px solid rgba(201,169,97,0.16)" }}>
-              {ch}
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function MechCard({ kicker, title, meta, body, accent }: { kicker: string; title: string; meta?: string; body: string; accent: string }) {
-  return (
-    <div className="rounded-[15px] px-[17px] py-[15px]" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)", borderLeft: `2.5px solid ${accent}` }}>
-      <span className="inline-block text-[8.5px] tracking-[0.16em] uppercase font-bold mb-[7px]" style={{ color: accent }}>{kicker}</span>
-      <div className="flex items-baseline gap-2.5 flex-wrap mb-1.5">
-        <span style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)", lineHeight: 1.2 }}>{title}</span>
-        {meta && <span className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>{meta}</span>}
-      </div>
-      <p className="text-[13px] leading-[1.65] m-0" style={{ color: "var(--foreground-secondary)" }}>{body}</p>
-    </div>
-  );
-}
-
-function CenterRow({
-  name, meta, defined, color, open, onToggle, heroBody, sections,
-}: {
-  name: string; meta: string; defined: boolean; color: string; open: boolean;
-  onToggle: () => void; heroBody: string; sections: { label: string; text: string }[];
-}) {
-  return (
-    <div className="rounded-[15px] overflow-hidden" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
-      <button onClick={onToggle} aria-expanded={open} className="w-full flex items-center gap-[13px] px-4 py-3.5 text-left">
-        <span
-          className="shrink-0 w-[34px] h-[34px] rounded-[9px]"
-          style={defined ? { background: color, border: `1.4px solid ${color}` } : { background: "transparent", border: "1.4px solid var(--foreground-faint)" }}
-        />
-        <span className="flex-1 min-w-0">
-          <span className="block" style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)", lineHeight: 1.15 }}>{name}</span>
-          <span className="block text-[11px] mt-0.5" style={{ color: "var(--foreground-muted)" }}>{meta}</span>
-        </span>
-        <span
-          className="shrink-0 text-[8px] tracking-[0.1em] uppercase font-bold px-2 py-1 rounded-full"
-          style={{ color: defined ? color : "var(--foreground-muted)", background: "var(--background)", border: "0.5px solid var(--border-card)" }}
-        >
-          {defined ? "Defined" : "Open"}
-        </span>
-        <span className="shrink-0 text-[13px] transition-transform" style={{ color: "var(--brass)", transform: open ? "rotate(90deg)" : "none" }} aria-hidden="true">›</span>
-      </button>
-      {open && (
-        <div className="px-4 pb-[18px]">
-          <div className="h-px mb-3.5" style={{ background: "var(--border-card)" }} />
-          <p className="text-[9px] tracking-[0.2em] uppercase font-semibold mb-1.5" style={{ color: "var(--foreground-faint)" }}>
-            {defined ? "A defined center" : "An open center"}
-          </p>
-          <p className="mb-[11px]" style={{ fontFamily: "var(--font-heading)", fontSize: 21, color }}>
-            {defined ? "Defined" : "Open"} {name}
-          </p>
-          <p className="text-[14px] leading-[1.7]" style={{ color: "var(--foreground)" }}>{heroBody}</p>
-          {sections.map((s, i) => (
-            <div key={i} className="mt-4">
-              <p className="text-[10px] tracking-[0.12em] uppercase font-bold mb-1.5" style={{ color }}>{s.label}</p>
-              <p className="text-[13px] leading-[1.65]" style={{ color: "var(--foreground-secondary)" }}>{s.text}</p>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  const theme = hd.incarnationCross.angle === "Right Angle" ? "a personal journey, centered on your own growth"
+    : hd.incarnationCross.angle === "Left Angle" ? "a journey you share with other people"
+    : "one fixed path that is all your own";
+  return `Your cross comes from four gates. On your conscious side they are gate ${pS} (${gateName(pS)}) and gate ${pE} (${gateName(pE)}). On your unconscious side they are gate ${dS} (${gateName(dS)}) and gate ${dE} (${gateName(dE)}). This kind of cross points to ${theme}.`;
 }
