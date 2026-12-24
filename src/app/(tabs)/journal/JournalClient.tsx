@@ -35,7 +35,6 @@ import {
   autoTag,
   detectCrisisContent,
   JOURNAL_PRIVACY_COPY,
-  CRISIS_RESPONSE,
   pullJournalEntries,
 } from "@/lib/journal";
 import {
@@ -51,7 +50,7 @@ import {
 } from "@/lib/celestialCalendar";
 import { shareReadingAsImage } from "@/lib/shareCard";
 import { MOOD_PALETTE } from "@/lib/feedback";
-import CrisisCard from "@/components/CrisisCard";
+import JournalCrisisDialog from "@/components/journal/JournalCrisisDialog";
 import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
 
 type View = "home" | "compose" | "entry" | "patterns" | "all";
@@ -137,6 +136,9 @@ function JournalPage() {
   const [promptCycleCount, setPromptCycleCount] = useState(0);
   const [cycledIds, setCycledIds] = useState<string[]>([]);
   const [showCrisisModal, setShowCrisisModal] = useState(false);
+  // A burn that waits for the support card to be closed. The card comes
+  // first; the ceremony starts only once they have read it and chosen.
+  const burnAfterCrisisRef = useRef(false);
   const [showFirstSaveMsg, setShowFirstSaveMsg] = useState(false);
   // Burn ceremony: idle → burning (candle + embers, ~3.15s) → gone (release screen)
   const [burnStage, setBurnStage] = useState<"idle" | "burning" | "gone">("idle");
@@ -478,11 +480,10 @@ function JournalPage() {
   async function saveEntry() {
     if (!composeText.trim()) return;
 
-    // Crisis detection
-    if (detectCrisisContent(composeText)) {
-      setShowCrisisModal(true);
-      // Still save — just show the modal after
-    }
+    // Crisis detection. The entry is still saved exactly as before; the
+    // support card is drawn above every view, so it stays up after Save.
+    const crisis = detectCrisisContent(composeText);
+    if (crisis) setShowCrisisModal(true);
 
     const now = new Date();
     const moonPhase = getMoonPhase(now);
@@ -532,8 +533,10 @@ function JournalPage() {
       setIsRecording(false);
       setListening(false);
       // BurnCeremony shows the page, they hold to light it, and it calls
-      // back when the page has burnt.
-      setBurnStage("burning");
+      // back when the page has burnt. After a crisis entry the support card
+      // comes first and the ceremony waits until it is closed.
+      if (crisis) burnAfterCrisisRef.current = true;
+      else setBurnStage("burning");
     } else {
       setView("home");
     }
@@ -592,6 +595,9 @@ function JournalPage() {
 
   function handleSaveEdit() {
     if (!selectedEntry) return;
+    // An edit can add the words that need the support card, so it gets the
+    // same check as a new entry.
+    if (detectCrisisContent(editText)) setShowCrisisModal(true);
     updateEntry(selectedEntry.id, editText);
     setEntries((prev) => prev.map((e) => e.id === selectedEntry.id ? { ...e, text: editText, content: editText } : e));
     setSelectedEntry({ ...selectedEntry, text: editText, content: editText });
@@ -663,6 +669,16 @@ function JournalPage() {
     })),
   ].filter((f) => !isNaN(f.date.getTime())).sort((a, b) => b.date.getTime() - a.date.getTime()), [entries, pullHistory, classifyEntry]);
 
+  const closeCrisis = () => {
+    setShowCrisisModal(false);
+    if (burnAfterCrisisRef.current) {
+      burnAfterCrisisRef.current = false;
+      setBurnStage("burning");
+    }
+  };
+  const crisisDialog = showCrisisModal ? <JournalCrisisDialog onClose={closeCrisis} /> : null;
+
+  const renderView = () => {
   if (loading) {
     return <div className="flex-1 flex items-center justify-center"><div className="w-6 h-6 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin" role="status" aria-label="Loading" /></div>;
   }
@@ -901,33 +917,6 @@ function JournalPage() {
             </>
           )}
         </div>
-
-        {/* Crisis modal. The wording and the numbers come from CrisisCard, so
-            the journal, Dolly and the ritual wizard all say the same thing —
-            this one used to carry its own copy and a US-only 988 line. */}
-        {showCrisisModal && (
-          <div
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-6"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Support resources"
-          >
-            <div className="bg-background rounded-2xl p-5 max-w-sm w-full animate-in fade-in zoom-in-95 duration-200">
-              <CrisisCard />
-              <div className="flex flex-col gap-2 mt-4">
-                {CRISIS_RESPONSE.options.map((opt) => (
-                  <button
-                    key={opt}
-                    onClick={() => setShowCrisisModal(false)}
-                    className="min-h-[44px] rounded-xl border border-foreground/15 text-secondary text-sm hover:border-foreground/30 transition-colors"
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Mic FAB — opens the voice-to-text listening sheet */}
         {voiceSupported && !listening && burnStage === "idle" && (
@@ -1522,5 +1511,13 @@ function JournalPage() {
         </div>
       </div>
     </main>
+  );
+  };
+
+  return (
+    <>
+      {renderView()}
+      {crisisDialog}
+    </>
   );
 }
