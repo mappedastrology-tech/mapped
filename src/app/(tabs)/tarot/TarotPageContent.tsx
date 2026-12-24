@@ -1028,7 +1028,7 @@ export default function TarotTab() {
 
         {/* ─── Your readings: calendar and list (hidden while browsing the store) ─── */}
         {deckTab === "my-decks" && (
-          <ReadingsHub variant="phone" userId={currentUserId} birthday={birthday} onStartPull={startSpecialPull} stickyTop="var(--rj-bar, 69px)" />
+          <ReadingsHub variant="phone" userId={currentUserId} birthday={birthday} onStartPull={startSpecialPull} locked={(p) => !unlimitedPulls && !isFreeSpecialKind(p.kind)} stickyTop="var(--rj-bar, 69px)" />
         )}
       </main>
     );

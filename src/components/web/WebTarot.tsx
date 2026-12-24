@@ -512,7 +512,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
         )}
 
         {/* Your readings: the calendar and the list, side by side */}
-        <ReadingsHub variant="desktop" userId={uid} birthday={birthday} onStartPull={startSpecial} stickyTop={72} />
+        <ReadingsHub variant="desktop" userId={uid} birthday={birthday} onStartPull={startSpecial} locked={(p) => !unlimited && !isFreeSpecialKind(p.kind)} stickyTop={72} />
 
         {/* spreads */}
         <div style={{ margin: "64px 0 20px" }}>
