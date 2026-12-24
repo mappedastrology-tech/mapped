@@ -611,7 +611,7 @@ function GatesTab({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick) 
                 Gates {ch.gates[0]} and {ch.gates[1]} join your {CENTER_NAMES[ch.centers[0]]} and {CENTER_NAMES[ch.centers[1]]} centers.
               </p>
               {cc && <p className="mt-1.5">{cc.description}</p>}
-              <p className="mt-1.5 text-[13.5px] leading-[1.5]"><b>{circuitOf(...ch.gates).group} family.</b> These channels are about {CIRCUIT_GROUPS[circuitOf(...ch.gates).group].about}.</p>
+              <p className="mt-1.5 text-[13.5px] leading-[1.5]">It belongs to the {circuitOf(...ch.gates).group} family, which is about {CIRCUIT_GROUPS[circuitOf(...ch.gates).group].about}.</p>
             </div>
           );
         })}
@@ -750,7 +750,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
-/** Opens Dolly with a question about this chart already written. */
+/** Opens Dolly, who answers this question about their chart straight away. */
 function AskDolly({ hd }: { hd: HumanDesignProfile }) {
   const router = useRouter();
   return (
