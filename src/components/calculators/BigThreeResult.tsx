@@ -5,7 +5,8 @@ import { SIGN_COPY, type Sign } from "@/lib/calculators/bigThreeCopy";
 import type { BigThree, DaySign } from "@/lib/calculators/bigThree";
 
 export const signArt = (s: Sign) => `/images/learn/zodiac-${s.toLowerCase()}.webp`;
-const a = (s: string) => (/^[AEIOU]/.test(s) ? `an ${s}` : `a ${s}`);
+// A non-breaking space, so a line never ends on “a”.
+const a = (s: string) => (/^[AEIOU]/.test(s) ? `an\u00a0${s}` : `a\u00a0${s}`);
 
 /** “Scorpio”, or “Scorpio or Sagittarius” on a day it changed. */
 const either = (v: DaySign) => ("then" in v ? `${v.sign} or ${v.then}` : v.sign);
