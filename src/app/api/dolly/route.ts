@@ -266,8 +266,11 @@ async function handlePOST(request: NextRequest) {
   const { message, history, chart, transits, connections, userName, journalContext, tarotContext } = body;
   const timeZone = safeTimeZone(body.timeZone);
 
-  const { detectCrisis } = await import("@/lib/crisis");
+  const { detectCrisis, mightNeedSupport } = await import("@/lib/crisis");
   const isCrisis = detectCrisis(message);
+  // Broader, and only used where this route is about to refuse: a support
+  // card is a better mistake than an upgrade prompt or "try again tomorrow".
+  const needsSupport = isCrisis || mightNeedSupport(message);
 
   /**
    * 200, not an error, and no `error` string — the client renders its own
@@ -293,10 +296,10 @@ async function handlePOST(request: NextRequest) {
   // from the budget check above: that one says "not right now", this one
   // says "not until you have said yes".
   const consentRefusal = await guardAiConsent(uid);
-  if (consentRefusal) return consentRefusal;
+  if (consentRefusal) return needsSupport ? crisisResponse() : consentRefusal;
   const budget = await checkAiBudget(uid);
   if (!budget.allowed) {
-    if (isCrisis) return crisisResponse();
+    if (needsSupport) return crisisResponse();
     return new Response(
       JSON.stringify({ error: budget.message }),
       { status: budget.status ?? 429, headers: { "Content-Type": "application/json" } }
@@ -312,7 +315,7 @@ async function handlePOST(request: NextRequest) {
     24 * 60 * 60 * 1000,
   );
   if (!allowed) {
-    if (isCrisis) return crisisResponse();
+    if (needsSupport) return crisisResponse();
     return new Response(
       JSON.stringify({ error: "You've reached the daily limit for Dolly conversations. Try again tomorrow." }),
       { status: 429, headers: { "Content-Type": "application/json" } }
