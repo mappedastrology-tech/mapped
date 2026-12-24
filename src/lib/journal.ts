@@ -125,19 +125,28 @@ export function getLocalEntries(): JournalEntry[] {
   }
 }
 
-function saveLocalEntries(entries: JournalEntry[]) {
-  localStorage.setItem(JOURNAL_ENTRIES_KEY, JSON.stringify(entries.slice(0, 500)));
+/** False when the browser refused, which is nearly always photos filling it up. */
+function saveLocalEntries(entries: JournalEntry[]): boolean {
+  try {
+    localStorage.setItem(JOURNAL_ENTRIES_KEY, JSON.stringify(entries.slice(0, 500)));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function addEntry(entry: JournalEntry) {
+/** Saves an entry. False when it could not be kept, so the screen can say so. */
+export function addEntry(entry: JournalEntry): boolean {
   const entries = getLocalEntries();
   entries.unshift(entry);
-  saveLocalEntries(entries);
+  if (!saveLocalEntries(entries)) return false;
   // Fire-and-forget Supabase backup (burn entries never leave the device)
   pushEntryToSupabase(entry).catch(() => {});
+  return true;
 }
 
-export function updateEntry(id: string, text: string) {
+/** Saves a changed entry. False when it could not be kept. */
+export function updateEntry(id: string, text: string): boolean {
   const entries = getLocalEntries();
   const idx = entries.findIndex((e) => e.id === id);
   if (idx >= 0) {
@@ -147,15 +156,59 @@ export function updateEntry(id: string, text: string) {
     if (entries[idx].tags) {
       entries[idx].tags.wordCount = text.trim().split(/\s+/).filter(Boolean).length;
     }
-    saveLocalEntries(entries);
+    if (!saveLocalEntries(entries)) return false;
     pushEntryToSupabase(entries[idx]).catch(() => {});
   }
+  return true;
 }
 
 export function deleteEntry(id: string) {
   const entries = getLocalEntries().filter((e) => e.id !== id);
   saveLocalEntries(entries);
   deleteEntryFromSupabase(id).catch(() => {});
+}
+
+// ─── Unfinished entry ────────────────────────────────────────────────────────
+//
+// What someone is part way through writing, kept on this device until they
+// save it, empty the page or start fresh. Under the "mapped:" prefix, so it is
+// separate for each account and goes when they sign out. Never a photo (they
+// fill the storage) and never a Burn entry (nothing about those is kept).
+
+const JOURNAL_DRAFT_KEY = "mapped:journal-draft";
+
+export interface JournalDraft {
+  text: string;
+  title: string;
+  moods: string[];
+  prompt: { id: string; text: string } | null;
+  hadPhoto: boolean;
+}
+
+export function writeDraft(draft: JournalDraft): void {
+  try {
+    localStorage.setItem(JOURNAL_DRAFT_KEY, JSON.stringify(draft));
+  } catch { /* storage full: Save will say so */ }
+}
+
+export function readDraft(): JournalDraft | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(JOURNAL_DRAFT_KEY) || "null");
+    if (!d || typeof d.text !== "string" || !d.text.trim()) return null;
+    return {
+      text: d.text,
+      title: typeof d.title === "string" ? d.title : "",
+      moods: Array.isArray(d.moods) ? d.moods.filter((m: unknown) => typeof m === "string") : [],
+      prompt: d.prompt && typeof d.prompt.text === "string" ? d.prompt : null,
+      hadPhoto: !!d.hadPhoto,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearDraft(): void {
+  try { localStorage.removeItem(JOURNAL_DRAFT_KEY); } catch { /* nothing kept */ }
 }
 
 // ─── Dual-write Sync (localStorage primary, Supabase durable backup) ─────────

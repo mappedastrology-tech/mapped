@@ -30,6 +30,9 @@ import {
   canWriteEntry,
   getRemainingEntries,
   FREE_MONTHLY_CAP,
+  readDraft,
+  writeDraft,
+  clearDraft,
   filterEntries,
   surfaceMetadataPatterns,
   dismissPattern,
@@ -130,6 +133,12 @@ function JournalPage() {
   const [currentPrompt, setCurrentPrompt] = useState<JournalPrompt | null>(null);
   const [composeText, setComposeText] = useState("");
   const [composeTitle, setComposeTitle] = useState("");
+  // An unfinished entry was brought back (lib/journal, "Unfinished entry").
+  const [draftBack, setDraftBack] = useState<{ hadPhoto: boolean; confirming?: boolean } | null>(null);
+  // The prompt they came for, kept in case they'd rather start fresh.
+  const freshPromptRef = useRef<JournalPrompt | null>(null);
+  const [saveError, setSaveError] = useState("");
+  const openedPageRef = useRef(false);
   // True when compose was opened via the home-page check-in deep link, so the
   // back button returns to the app home rather than the journal's own home tab.
   const [composeFromHome, setComposeFromHome] = useState(false);
@@ -174,6 +183,46 @@ function JournalPage() {
       if (typeof window !== "undefined") window.scrollTo(0, 0);
     }
   }, [view]);
+
+  // Keep what they're writing as they write it, so Back, another tab, a refresh
+  // or a closed app doesn't lose it. Never in Burn mode: nothing there is kept.
+  useEffect(() => {
+    if (view !== "compose") return;
+    if (isBurn) { clearDraft(); return; }
+    if (!composeText.trim()) return;
+    writeDraft({
+      text: composeText,
+      title: composeTitle,
+      moods: selectedMoods,
+      prompt: currentPrompt,
+      hadPhoto: !!composeImage,
+    });
+  }, [view, isBurn, composeText, composeTitle, selectedMoods, currentPrompt, composeImage]);
+
+  // Every way into the writing screen goes through here: an unfinished entry
+  // comes back with its own prompt, and otherwise the page is blank.
+  function openPage(prompt: JournalPrompt | null) {
+    freshPromptRef.current = prompt;
+    openedPageRef.current = true;
+    const draft = readDraft();
+    setCurrentPrompt(draft ? (draft.prompt as JournalPrompt | null) : prompt);
+    setComposeText(draft?.text ?? "");
+    setComposeTitle(draft?.title ?? "");
+    setSelectedMoods(draft?.moods ?? []);
+    setDraftBack(draft ? { hadPhoto: draft.hadPhoto } : null);
+    setSaveError("");
+    setView("compose");
+  }
+
+  function startFresh() {
+    clearDraft();
+    setDraftBack(null);
+    setCurrentPrompt(freshPromptRef.current);
+    setComposeText("");
+    setComposeTitle("");
+    setSelectedMoods([]);
+    setComposeImage(null);
+  }
   const [aiPromptLoading, setAiPromptLoading] = useState(false);
 
   // Entry detail
@@ -216,14 +265,13 @@ function JournalPage() {
 
       // First-time users go straight to compose with today's prompt
       const hasEntries = local.length > 0;
-      if (!hasEntries) {
+      if (!hasEntries && !openedPageRef.current) {
         const prompt = selectPrompt({
           moonPhase: getMoonPhase(new Date())?.phase || "waxing-crescent",
           dayOfWeek: new Date().getDay(),
           activeTransits: [],
         });
-        setCurrentPrompt(prompt);
-        setView("compose");
+        openPage(prompt);
       }
 
       // Generate patterns
@@ -253,10 +301,7 @@ function JournalPage() {
     if (promptParam) {
       // Already have a cached prompt — go straight to compose
       const ctx = searchParams.get("context") || "";
-      setCurrentPrompt({ id: "ai-prompt", text: promptParam, category: "generic" });
-      setComposeText("");
-      setSelectedMoods([]);
-      setView("compose");
+      openPage({ id: "ai-prompt", text: promptParam, category: "generic" });
       setComposeFromHome(true);
       // Clean URL
       window.history.replaceState({}, "", "/journal");
@@ -267,10 +312,8 @@ function JournalPage() {
         dayOfWeek: new Date().getDay(),
         activeTransits: [],
       });
-      setCurrentPrompt(localPrompt);
-      setComposeText("");
-      setSelectedMoods([]);
-      setView("compose");
+      openPage(localPrompt);
+      const broughtBack = !!readDraft();
       setComposeFromHome(true);
 
       // Fire AI prompt generation in background
@@ -289,7 +332,10 @@ function JournalPage() {
           .then((data) => {
             clearTimeout(timeout);
             if (data.prompt) {
-              setCurrentPrompt({ id: "ai-prompt", text: data.prompt, category: "generic" });
+              const aiPrompt: JournalPrompt = { id: "ai-prompt", text: data.prompt, category: "generic" };
+              freshPromptRef.current = aiPrompt;
+              // An unfinished entry keeps the prompt it was answering.
+              if (!broughtBack) setCurrentPrompt(aiPrompt);
             }
           })
           .catch(() => { clearTimeout(timeout); })
@@ -382,11 +428,7 @@ function JournalPage() {
       return;
     }
     const prompt = selectPrompt(promptContext);
-    setCurrentPrompt(prompt);
-    setComposeText("");
-    setComposeTitle("");
     setIsBurn(false);
-    setSelectedMoods([]);
     setComposeImage(null);
     setComposeFromHome(false);
     usedVoiceRef.current = false;
@@ -394,7 +436,7 @@ function JournalPage() {
     setIsRecording(false);
     setPromptCycleCount(0);
     setCycledIds(prompt ? [prompt.id] : []);
-    setView("compose");
+    openPage(prompt);
   }
 
   // Voice-to-text: the mic FAB opens a "Listening…" sheet; dictated speech is
@@ -511,13 +553,23 @@ function JournalPage() {
     };
 
     if (!isBurn) {
-      addEntry(entry);
+      // Stay on the page when it can't be kept. It used to stop here with no
+      // message, and the writing was gone on the next tap of Back.
+      if (!addEntry(entry)) {
+        setSaveError(composeImage
+          ? "This didn\u2019t save: there\u2019s no room left for photos on this device. Your writing is still here. Remove the photo and press Save again."
+          : "This didn\u2019t save: Mapped has run out of room on this device. Your writing is still here. Delete an older entry that has a photo, then press Save again.");
+        return;
+      }
+      setSaveError("");
+      clearDraft();
+      setDraftBack(null);
       setEntries((prev) => [entry, ...prev]);
     }
 
     // Mark the prompt as used so it won't repeat for 30 days
     if (currentPrompt?.id) {
-      markPromptShown(currentPrompt.id);
+      try { markPromptShown(currentPrompt.id); } catch { /* storage full: the entry itself is saved */ }
     }
 
     // Show first-time message
@@ -579,6 +631,7 @@ function JournalPage() {
     setSelectedEntry(entry);
     setEditingEntry(false);
     setEditText(entry.text || entry.content || "");
+    setSaveError("");
     setView("entry");
   }
 
@@ -599,7 +652,11 @@ function JournalPage() {
     // An edit can add the words that need the support card, so it gets the
     // same check as a new entry.
     if (detectCrisisContent(editText)) setShowCrisisModal(true);
-    updateEntry(selectedEntry.id, editText);
+    if (!updateEntry(selectedEntry.id, editText)) {
+      setSaveError("Your change didn\u2019t save: Mapped has run out of room on this device. Delete an older entry that has a photo, then press Save again.");
+      return;
+    }
+    setSaveError("");
     setEntries((prev) => prev.map((e) => e.id === selectedEntry.id ? { ...e, text: editText, content: editText } : e));
     setSelectedEntry({ ...selectedEntry, text: editText, content: editText });
     setEditingEntry(false);
@@ -729,6 +786,21 @@ function JournalPage() {
         )}
 
         <div ref={composeScrollRef} className="flex-1 overflow-y-auto px-4 pt-4 pb-8 relative z-[1]">
+          {saveError && (
+            <p role="alert" className="text-[13px] leading-relaxed rounded-2xl px-4 py-3 mb-4 mt-0" style={{ background: "var(--background-card)", border: "0.5px solid var(--oxblood-light)", color: "var(--foreground)" }}>{saveError}</p>
+          )}
+          {draftBack && !isBurn && !saveError && (
+            <div role="status" className="flex items-center gap-3 text-[13px] leading-relaxed rounded-2xl px-4 py-2 mb-4" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)", color: "var(--foreground-secondary)" }}>
+              <span className="flex-1">Here&rsquo;s what you were writing.{draftBack.hadPhoto ? " The photo needs adding again." : ""}</span>
+              <button
+                onClick={() => draftBack.confirming ? startFresh() : setDraftBack({ ...draftBack, confirming: true })}
+                className="min-h-[44px] px-2 font-semibold underline underline-offset-2"
+                style={{ color: "var(--journal-accent)" }}
+              >
+                {draftBack.confirming ? "Erase it?" : "Start fresh"}
+              </button>
+            </div>
+          )}
           {/* Date */}
           <div className="flex items-baseline gap-3 mb-4 px-1">
             <span style={{ fontFamily: "var(--font-heading)", fontSize: 46, fontWeight: 600, lineHeight: 1, color: "var(--foreground)" }}>{composeDate.day}</span>
@@ -830,7 +902,11 @@ function JournalPage() {
             <textarea
               ref={textareaRef}
               value={composeText}
-              onChange={(e) => setComposeText(e.target.value)}
+              onChange={(e) => {
+                setComposeText(e.target.value);
+                // Emptied on purpose: don't bring it back next time.
+                if (!e.target.value.trim()) clearDraft();
+              }}
               placeholder={`Let the words come — whatever's on your mind ${timeWord}…`}
               aria-label="Journal entry"
               className="w-full bg-transparent resize-none focus:outline-none"
@@ -1077,6 +1153,9 @@ function JournalPage() {
               <div style={{ borderLeft: "2px solid var(--journal-accent)", padding: "0 0 0 12px", margin: "2px 0 16px" }}>
                 <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{selectedEntry.prompt_text}</p>
               </div>
+            )}
+            {editingEntry && saveError && (
+              <p role="alert" className="text-[13px] leading-relaxed mb-3 mt-0" style={{ color: "var(--oxblood-light)" }}>{saveError}</p>
             )}
             {editingEntry ? (
               <textarea
