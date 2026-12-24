@@ -187,6 +187,11 @@ export default function CaseBlock({ title, eyebrow }: { title: string; eyebrow: 
       </Panel>
 
       <Panel>
+        {/* The header has scrolled away by the second step, so the moon keeps filling here. */}
+        {step !== "clues" && step !== "closed" && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`${CASE_ART}/moon-${moon}.webp`} alt="" className="float-right ml-3" style={{ width: 52, height: 52, objectFit: "contain" }} />
+        )}
         <p className="text-[13px] mb-1" style={{ color: "#d4b878" }}>{now.eyebrow}</p>
         <p ref={headRef} tabIndex={-1} style={{ ...headline, scrollMarginTop: 110 }}>{now.title}</p>
         <p className="text-[15px] leading-relaxed mt-1.5">{now.text}</p>
@@ -245,8 +250,12 @@ export default function CaseBlock({ title, eyebrow }: { title: string; eyebrow: 
       )}
 
       {step === "closed" && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={`${CASE_ART}/drawer.webp`} alt="A small wooden box with its drawer open" className="block mx-auto my-1" style={{ height: 120 }} />
+        <Panel tone="night" className="flex items-center justify-center gap-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`${CASE_ART}/moon-4.webp`} alt="A full moon, all eight parts lit" style={{ height: 116 }} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`${CASE_ART}/drawer.webp`} alt="A small wooden box with its drawer open" style={{ height: 116 }} />
+        </Panel>
       )}
 
       <div aria-live="polite">
