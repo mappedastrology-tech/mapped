@@ -57,6 +57,7 @@ import { activeTierPreview, TIER_PREVIEW_CHECKOUT_MESSAGE } from "@/lib/tierPrev
 import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
 import { CHECKOUT_UNAVAILABLE_MESSAGE } from "@/lib/checkoutPolicy";
 import { restoreStorePurchases, storeBillingAvailable, storeManagementUrl, storePlatform, NotSignedInError } from "@/lib/iap";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function AccountPageWrapper() {
   return (
@@ -2788,8 +2789,7 @@ function AccountPage() {
 
             {showChangePassword ? (
               <div className="flex flex-col gap-3 mt-3 animate-in fade-in slide-in-from-top-2 duration-200">
-                <input
-                  type="password"
+                <PasswordInput
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -2800,8 +2800,7 @@ function AccountPage() {
                              text-foreground text-base placeholder:text-muted
                              focus:outline-none focus:border-terracotta/50 focus:ring-1 focus:ring-terracotta/25"
                 />
-                <input
-                  type="password"
+                <PasswordInput
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
@@ -3215,8 +3214,7 @@ function AccountPage() {
                   className={inputClass}
                 />
 
-                <input
-                  type="password"
+                <PasswordInput
                   autoComplete="current-password"
                   value={formPassword}
                   onChange={(e) => setFormPassword(e.target.value)}
