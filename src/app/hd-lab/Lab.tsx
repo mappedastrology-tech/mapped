@@ -12,6 +12,7 @@ const views: Record<string, React.ComponentType> = {
   old: dynamic(() => import("./OldPage"), { ssr: false }),
   "1": dynamic(() => import("./Options").then((m) => m.Option1), { ssr: false }),
   "2": dynamic(() => import("./Options").then((m) => m.Option2), { ssr: false }),
+  "4": dynamic(() => import("./Combo"), { ssr: false }),
   "3": dynamic(() => import("./Options").then((m) => m.Option3), { ssr: false }),
 };
 
@@ -39,6 +40,21 @@ export default function Lab() {
   }, []);
   if (!q) return null;
 
+  // One tall page cut into side-by-side columns, so a whole page fits in a shot.
+  const strip = Number(q.get("strip") ?? 0);
+  if (strip) {
+    const col = 960, n = 3;
+    return (
+      <div style={{ display: "flex", gap: 0, background: "#000" }}>
+        {Array.from({ length: n }, (_, i) => (
+          <div key={i} style={{ width: 390, height: col, overflow: "hidden", position: "relative", flexShrink: 0 }}>
+            <iframe title={`part ${i}`} src={`/hd-lab?view=4&bare=1&tab=${q.get("tab") ?? "type"}&theme=${q.get("theme") ?? "light"}`} style={{ width: 390, height: strip, border: 0, position: "absolute", top: -i * col, left: 0 }} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   const frames = q.get("frames");
   if (frames) {
     const h = Number(q.get("h") ?? 844);
@@ -52,6 +68,7 @@ export default function Lab() {
   }
 
   const View = views[q.get("view") ?? "new"];
+  if (q.get("bare")) return <div>{(q.get("tab") ?? "type") === "type" && <TopBar />}<View /></div>;
   if (q.get("desktop")) {
     return <div className="h-dvh overflow-y-auto overscroll-contain"><WebEmbed maxWidth={1000}><View /></WebEmbed></div>;
   }

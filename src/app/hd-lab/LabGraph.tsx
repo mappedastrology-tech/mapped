@@ -81,6 +81,7 @@ export default function LabGraph({
   activeGates,
   onPick,
   mini = false,
+  plain = false,
 }: {
   p: Palette;
   definedCenters: CenterId[];
@@ -88,6 +89,7 @@ export default function LabGraph({
   activeGates: number[];
   onPick?: (pick: HdPick) => void;
   mini?: boolean;
+  plain?: boolean;
 }) {
   const defined = new Set(definedCenters);
   const active = new Set(activeGates);
@@ -137,7 +139,7 @@ export default function LabGraph({
 
       {!mini && (
         <>
-          <g fontSize="9" fontWeight="600" fill="#f3ead0" stroke="#2C2216" strokeWidth="2.6" paintOrder="stroke" style={{ pointerEvents: "none" }}>
+          <g fontSize="9" fontWeight="600" fill="#f3ead0" stroke="#0a0f20" strokeWidth="2.6" paintOrder="stroke" style={{ pointerEvents: "none" }}>
             {CENTERS.map((c) => {
               const inside = c.anchor === "middle" && c.id !== "heart";
               return (
@@ -176,7 +178,7 @@ export default function LabGraph({
     </svg>
   );
 
-  if (mini) return svg;
+  if (mini || plain) return svg;
 
   return (
     <div
