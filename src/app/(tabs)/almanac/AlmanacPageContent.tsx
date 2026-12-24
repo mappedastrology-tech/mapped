@@ -1315,14 +1315,18 @@ export default function AlmanacPageContent() {
                     >
                       {wd.signGlyph}
                     </span>
+                    {/* Month over day on two set lines, so every date sits the
+                        same way ("Dec 21" fit on one line and the rest wrapped). */}
                     <span
+                      className="flex flex-col items-center whitespace-nowrap tabular-nums"
                       style={{
-                        fontFamily: "var(--font-ui)", fontSize: 11.5,
+                        fontFamily: "var(--font-ui)", lineHeight: 1.15,
                         color: wd.isToday ? "var(--foreground)" : "var(--foreground-faint)",
                         fontWeight: wd.isToday ? 700 : 400,
                       }}
                     >
-                      {wd.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      <span style={{ fontSize: 10.5, letterSpacing: "0.04em" }}>{wd.date.toLocaleDateString("en-US", { month: "short" })}</span>
+                      <span style={{ fontSize: 13 }}>{wd.date.getDate()}</span>
                     </span>
                   </div>
                 ))}
