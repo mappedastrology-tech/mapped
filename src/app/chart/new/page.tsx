@@ -12,6 +12,7 @@ import { saveChart, updateChart } from "@/lib/saveChart";
 import { loadChartSystemPreference } from "@/lib/chartSystemSync";
 import { chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { goBack } from "@/lib/goBack";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function NewChartWrapper() {
   return (
@@ -467,8 +468,7 @@ function NewChart() {
                 aria-label="Email"
                 className={inputClass}
               />
-              <input
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password (6+ characters)"

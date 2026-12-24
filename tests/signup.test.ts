@@ -293,7 +293,14 @@ test("every route that sends data to the AI provider checks consent first", () =
   for (const r of routes) {
     const src = read(r);
     assert.match(src, /guardAiConsent\(/, `${r} sends data without checking consent`);
-    assert.match(src, /if \(consentRefusal\) return consentRefusal;/, `${r} ignores the refusal`);
+    // Dolly's chat may answer a refusal with the crisis card instead (#140):
+    // someone in crisis gets the support lines, and still nothing is sent to
+    // the AI provider. Any other way round the refusal fails.
+    assert.match(
+      src,
+      /if \(consentRefusal\) return (?:needsSupport \? crisisResponse\(\) : )?consentRefusal;/,
+      `${r} ignores the refusal`,
+    );
   }
 });
 
