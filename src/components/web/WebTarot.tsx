@@ -22,6 +22,7 @@ import ReadingRow from "./ReadingRow";
 import ReadingsHub from "@/components/tarot/ReadingsHub";
 import PullBanner from "@/components/tarot/PullBanner";
 import SavedPanel from "@/components/tarot/SavedPanel";
+import { getDailyPull, claimDailyPull, sameDeck } from "@/lib/tarotDailyPull";
 import { saveReading as saveToJournal } from "@/components/tarot/journalStore";
 import type { JournalReading, PullKind } from "@/lib/tarotJournal";
 import { parseBirthday, isFreeSpecialKind, type Birthday, type SpecialPull } from "@/lib/tarotSpecialDays";
@@ -265,6 +266,10 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
   const [slots, setSlots] = useState<(number | null)[]>(() => labels.map(() => null));
   const [order, setOrder] = useState<number[]>([]);
   const pending = useRef(false);
+  // True once the server has answered for today's Free card
+  // (lib/tarotDailyPull). Until then, or when it can't, the older per-device
+  // record below is used, so a dropped connection never costs the card.
+  const serverDaily = useRef(false);
   const [problem, setProblem] = useState("");
   const [over, setOver] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -287,6 +292,18 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
       if (limited) {
         const uid = userIdRef.current;
         if (!uid) { setProblem("Sign in again to load your daily card."); return; }
+        const server = await getDailyPull();
+        if (stopped) return;
+        if (server) {
+          serverDaily.current = true;
+          const at = server.card && sameDeck(server.deck, deckId) ? cards.findIndex((c) => c.name === server.card) : -1;
+          if (at >= 0) setOrder([at]);
+          setSlots([at >= 0 ? at : null]);
+          setProblem("");
+          setReady(true);
+          return;
+        }
+        serverDaily.current = false;
         try {
           const chosen = await dailyDeck(uid, today);
           if (stopped) return;
@@ -359,6 +376,31 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
       if (!daily || pending.current || !userIdRef.current || dailyKey(today) !== dailyKey(new Date())) return;
       pending.current = true;
       setDragging(false); setOver(null);
+      if (serverDaily.current) {
+        const r = await claimDailyPull(deckId, cards[order[drawn]].name, null);
+        if (r && r.card) {
+          pending.current = false;
+          if (!sameDeck(r.deck, deckId)) {
+            const original = WEB_DECKS.find(item => sameDeck(r.deck, item.id))?.label ?? "your original deck";
+            show(`You’ve drawn today’s card from ${original}. Reopen that deck to read it again, come back tomorrow, or explore Mapped+ for unlimited pulls.`);
+            return;
+          }
+          // Another tab or the phone may have drawn first: show that card.
+          const at = cards.findIndex((c) => c.name === r.card);
+          const pick = at >= 0 ? at : order[drawn];
+          setProblem("");
+          const next = slots.slice();
+          next[idx] = pick;
+          const o = [pick];
+          setOrder(o);
+          setSlots(next); setOver(null); setDragging(false);
+          // Already saved by whichever tab or device drew it first.
+          if (r.claimed !== false) recordPull(next);
+          save(next, o);
+          return;
+        }
+        // The server couldn't answer: use the per-device record instead.
+      }
       try {
         const chosen = await dailyDeck(userIdRef.current, today, deckId);
         if (chosen !== deckId) {
