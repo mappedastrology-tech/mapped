@@ -104,7 +104,7 @@ export const astrologyIntermediate: Course = {
               ["Jupiter", "Sagittarius & Pisces", "Gemini & Virgo", "Cancer", "Capricorn"],
               ["Saturn", "Capricorn & Aquarius", "Cancer & Leo", "Libra", "Aries"],
             ] },
-            { kind: "callout", tone: "tip", title: "Plenty of planets have no row to stand in", text: "If a planet's sign isn't in its row, none of the four words applies. That is very common, and you read the planet by its sign and house as usual." },
+            { kind: "callout", tone: "tip", title: "Plenty of planets have none of the four", text: "If a planet's sign isn't in its row, none of the four words applies. That is very common, and you read the planet by its sign and house as usual." },
             { kind: "sort", prompt: "Where does each planet stand?", instructions: "Tap a planet, then tap its dignity. The table above will help.", groups: [
               { name: "Home", accent: "#c9881f", items: ["Moon in Cancer", "Saturn in Aquarius"] },
               { name: "Exaltation", accent: "#6a9a4a", items: ["Venus in Pisces", "Mars in Capricorn"] },
@@ -113,7 +113,7 @@ export const astrologyIntermediate: Course = {
             ] },
             { kind: "heading", text: "Ask who the host is" },
             { kind: "text", text: "A planet in another planet's sign is a houseguest. The planet that rules the sign is its host, and astrologers call the host a dispositor. Say your Mercury is in Capricorn. Saturn rules Capricorn, so Saturn is the host, and your Mercury picks up some of Saturn's patience. Look at where Saturn sits, and you can see how well the guest is being looked after." },
-            { kind: "callout", tone: "tradition", title: "When two planets swap houses", text: "Now put that Saturn in Virgo, which Mercury rules. Each planet is staying in the other one's home, and they trade favors. This is called mutual reception. Astrologers read the two as a team, so a planet that looks stuck can turn out to have a very good friend." },
+            { kind: "callout", tone: "tradition", title: "When two planets swap homes", text: "Now put that Saturn in Virgo, which Mercury rules. Each planet is staying in the other one's home, and they trade favors. This is called mutual reception. Astrologers read the two as a team, so a planet that looks stuck can turn out to have a very good friend." },
             { kind: "heading", text: "Put it together" },
             { kind: "list", ordered: true, items: [
               "Find the planet's sign, and check its row in the table.",
