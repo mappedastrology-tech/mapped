@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   byDay, cardImage, dayCover, displayName, filterReadings, kindOf, localDayKey, tagsByUse, patterns,
-  deckChoices, defaultName, newReadingId, isClassicDeck, deckLabel, MOODS, SUIT_MEANING, NUMBER_MEANING, suitKey,
+  deckChoices, defaultName, newReadingId, isClassicDeck, deckLabel, cardMeaning, MOODS, SUIT_MEANING, NUMBER_MEANING, suitKey,
   type JournalReading, type Mood, type JournalCard,
 } from "@/lib/tarotJournal";
 import {
@@ -36,7 +36,8 @@ export interface ReadingsHubProps {
   birthday?: Birthday | null;
   onStartPull?: (pull: SpecialPull) => void;
   /** Distance from the top of the window to pin the search bar under. */
-  stickyTop?: number;
+  /** How far below the top the search bar pins: a number of pixels or a CSS length. */
+  stickyTop?: number | string;
   sky?: SkySource;
 }
 
@@ -71,6 +72,9 @@ export default function ReadingsHub({ variant, userId, demo, today: todayProp, b
     return m;
   }, [special]);
   const open = openId ? readings.find((r) => r.id === openId) ?? null : null;
+  // A tag filter whose last reading was deleted would leave the calendar
+  // empty with no chip left to turn it off.
+  useEffect(() => { if (tag && !tags.includes(tag)) setTag(null); }, [tag, tags]);
   const todayKey = localDayKey(today);
 
   const showMonth = (delta: number) => setMonth(({ y, m }) => {
@@ -220,7 +224,7 @@ export default function ReadingsHub({ variant, userId, demo, today: todayProp, b
   const daySpecial = openDay ? (specialByDay.get(openDay) ?? []) : [];
 
   return (
-    <section className="rj" aria-label="Your readings" style={{ marginTop: desktop ? 40 : 28 }}>
+    <section id="your-readings" className="rj" aria-label="Your readings" style={{ scrollMarginTop: 72,  marginTop: desktop ? 40 : 28 }}>
       <ReadingsStyle />
       <p className="rj-caps">Your readings</p>
       {pin}
@@ -305,6 +309,27 @@ function Sheet({ children, onClose, label }: { children: React.ReactNode; onClos
   );
 }
 
+/* ─── What each card meant, to read again ─── */
+
+function CardMeanings({ r }: { r: JournalReading }) {
+  const rows = r.cards.map((c, i) => ({ c, i, text: cardMeaning(c, r.deck) })).filter((x) => x.text);
+  if (rows.length === 0) return null;
+  return (
+    <div className="rj-panel" style={{ marginBottom: 12 }}>
+      <p className="rj-caps" style={{ margin: "0 0 6px" }}>What your cards meant</p>
+      {rows.map(({ c, i, text }) => (
+        <details key={i} className="rj-mean">
+          <summary>
+            <b>{c.name}</b>{c.reversed ? " (upside down)" : ""}
+            {c.position ? <span className="rj-muted"> · {c.position}</span> : null}
+          </summary>
+          <p>{text}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
 /* ─── A reading's own page ─── */
 
 function ReadingSheet({ r, usedTags, onClose, onSave, onDelete }: {
@@ -327,6 +352,7 @@ function ReadingSheet({ r, usedTags, onClose, onSave, onDelete }: {
           {r.cards.map((c, i) => <CardImg key={i} card={c} deck={r.deck} height={r.cards.length > 5 ? 96 : 140} />)}
         </div>
       </div>
+      <CardMeanings r={r} />
       <div className="rj-panel" style={{ marginBottom: 12 }}>
         <ReadingFields value={value} onChange={setValue} usedTags={usedTags} />
       </div>
@@ -388,15 +414,16 @@ function PatternsPanel({ readings, today }: { readings: JournalReading[]; today:
       ) : (
         <div>
           <div className="rj-stat">You saved <b>{p.readings}</b> reading{p.readings === 1 ? "" : "s"} with <b>{p.cards}</b> card{p.cards === 1 ? "" : "s"}.</div>
-          {topCard && (
+          {topCard && topCard.count > 1 && (
             <div className="rj-stat" style={{ display: "flex", gap: 10, alignItems: "center" }}>
               <CardImg card={{ name: topCard.label }} deck={topDeck} height={64} label={false} />
               <span>Your most common card is <b>{topCard.label}</b>, which came up {topCard.count} time{topCard.count === 1 ? "" : "s"}.
                 {p.topCards.length > 1 && <span className="rj-muted"> After it come {p.topCards.slice(1, 3).map((c) => c.label).join(" and ")}.</span>}</span>
             </div>
           )}
-          {p.topSuit && <div className="rj-stat">Your most common suit is <b>{p.topSuit.label}</b> ({p.topSuit.count} cards). {p.topSuit.label === "Major Arcana" ? "These cards are" : "This suit is"} about {SUIT_MEANING[suitKey(p.topSuit.label)]}.</div>}
-          {p.topNumber && <div className="rj-stat">The number that comes up most is <b>{p.topNumber.label.toLowerCase()}</b> ({p.topNumber.count} cards). In tarot these point to {NUMBER_MEANING[p.topNumber.label]}.</div>}
+          {topCard && topCard.count <= 1 && <div className="rj-stat">No card has come up twice yet. Once one repeats, it shows here.</div>}
+          {p.topSuit && p.topSuit.count > 1 && <div className="rj-stat">Your most common suit is <b>{p.topSuit.label}</b> ({p.topSuit.count} cards). {p.topSuit.label === "Major Arcana" ? "These cards are" : "This suit is"} about {SUIT_MEANING[suitKey(p.topSuit.label)]}.</div>}
+          {p.topNumber && p.topNumber.count > 1 && <div className="rj-stat">The number that comes up most is <b>{p.topNumber.label.toLowerCase()}</b> ({p.topNumber.count} cards). In tarot these point to {NUMBER_MEANING[p.topNumber.label]}.</div>}
           {p.reversedPercent !== null && (
             <div className="rj-stat">
               <b>{p.reversedPercent}%</b> of your cards came up upside down. An upside-down card often means its energy is blocked or turned inward.

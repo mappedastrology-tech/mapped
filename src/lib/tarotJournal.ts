@@ -20,6 +20,7 @@
  */
 
 import { ALL_CARDS, getCardImagePath, SUIT_INFO } from "./tarot";
+import { tarotMeanings } from "./tarotMeanings";
 import { ORACLE_DECKS, getOracleDeck } from "./oracleDecks";
 
 /** How many readings stay on the device. It was 50, which quietly dropped old ones. */
@@ -247,7 +248,10 @@ export function defaultName(r: JournalReading): string {
     case "birthday":
       return `${cleanSpreadName(r.spreadName)}, ${monthDay(d)}`;
     default:
-      return `${cleanSpreadName(r.spreadName)}, ${monthDay(d)}`;
+      // The date already shows beside every reading, so a spread's default
+      // name says which deck it came from instead. Several readings from one
+      // day could otherwise all read "Past · Present · Future, December 22".
+      return `${cleanSpreadName(r.spreadName)}, ${(r.deckLabel || deckLabel(r.deck)).replace(/^The /, "")}`;
   }
 }
 
@@ -293,6 +297,26 @@ export function cardImage(card: JournalCard, deck: string): string | null {
   // A physical classic deck logged as "another deck" can still use the art.
   const classic = CLASSIC_BY_NAME.get(key);
   return classic ? getCardImagePath(classic.id) : null;
+}
+
+/**
+ * What a saved card means, for reading it again later: the upright or
+ * upside-down meaning from the deck. Null for a card the app doesn't know,
+ * such as one logged from a physical deck of another kind.
+ */
+export function cardMeaning(card: JournalCard, deck: string): string | null {
+  const key = card.name.trim().toLowerCase();
+  const classic = CLASSIC_BY_NAME.get(key);
+  if (isClassicDeck(deck) || (classic && !getOracleDeck(deck))) {
+    if (!classic) return null;
+    const m = tarotMeanings[classic.id];
+    if (!m) return null;
+    return card.reversed ? m.reversed : m.upright;
+  }
+  const hit = getOracleDeck(deck)?.cards.find((c) => c.animal.toLowerCase() === key);
+  if (!hit) return null;
+  if (card.reversed) return hit.reversed || hit.shadow || hit.meaning;
+  return hit.meaning;
 }
 
 /** The card shown on a calendar day: the daily pull's card, or the first card of the day. */
