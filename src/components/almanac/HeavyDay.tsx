@@ -32,6 +32,7 @@ export default function HeavyDay({ waning }: { waning: boolean }) {
 
   return (
     <section
+      data-panel="heavy"
       aria-labelledby="heavy-day-heading"
       style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 16px" }}
     >
@@ -80,6 +81,7 @@ export default function HeavyDay({ waning }: { waning: boolean }) {
       <div
         role="note"
         aria-label="Support resources"
+        data-panel-inner="crisis"
         className="mt-4"
         style={{ borderRadius: 12, padding: "12px 14px", background: "var(--background-elevated)", borderLeft: "3px solid var(--danger-text)" }}
       >
@@ -87,7 +89,13 @@ export default function HeavyDay({ waning }: { waning: boolean }) {
           If you&apos;re thinking about hurting yourself or you don&apos;t feel safe, please reach a person now. If you&apos;re in immediate danger, call your local emergency number.
         </p>
         <ul className="mt-2" style={{ listStyle: "none", margin: "8px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-          {CRISIS_RESOURCES.filter((r) => r.href).map((r) => (
+          {[
+            // The Lifeline takes texts too, and its own site says to send any
+            // message to 988, so give that a link of its own.
+            ...CRISIS_RESOURCES.filter((r) => r.href).slice(0, 1),
+            { label: "Text 988", detail: "US — send any message to 988, any time of day.", href: "sms:988" },
+            ...CRISIS_RESOURCES.filter((r) => r.href).slice(1),
+          ].map((r) => (
             <li key={r.label}>
               <a
                 href={r.href}

@@ -1876,6 +1876,7 @@ export default function AlmanacPageContent() {
 
         {/* ━━━ MOON HERO — the day led by the Moon ━━━ */}
         <div
+          data-panel="hero"
           className="relative overflow-hidden"
           style={{
             borderRadius: 22,
@@ -1980,6 +1981,7 @@ export default function AlmanacPageContent() {
         {/* ━━━ FOR YOUR CHART ━━━ how today's sky touches the reader's own chart */}
         {chartToday && (
           <div
+            data-panel="foryou"
             className="px-[18px] py-4"
             style={{ borderRadius: 18, background: "color-mix(in srgb, var(--sage) 8%, var(--background-card))", border: "0.5px solid color-mix(in srgb, var(--sage) 30%, var(--border-card))" }}
           >
@@ -1992,7 +1994,7 @@ export default function AlmanacPageContent() {
           </div>
         )}
         {!chartToday && (
-          <div className="px-[18px] py-4" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
+          <div data-panel="foryou" className="px-[18px] py-4" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
             <p className="text-[12px] uppercase font-bold mb-1.5" style={{ letterSpacing: "0.14em", color: "var(--sage)" }}>For you today</p>
             <p className="text-[14px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-on-card)" }}>
               Add your birth date and this space will show how today&apos;s sky lines up with your own chart, so the day reads for you and not for everyone.
@@ -2004,7 +2006,7 @@ export default function AlmanacPageContent() {
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
         <div className="flex flex-col gap-5">
         {/* ━━━ GOOD FOR TODAY ━━━ (on a card: on the bare background it was hard to read, Taylor, Dec 16 2026) */}
-        <div className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
+        <div data-panel="good" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
           <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground-on-card)" }}>
             Good for today
             <InfoTip text="Things the Moon's sign and phase support today. Tap a line to see why, the best hours for it, and, when your chart is saved, how it touches your own chart." />
@@ -2029,7 +2031,7 @@ export default function AlmanacPageContent() {
         </div>
 
         {/* ━━━ HOLD OFF ON ━━━ */}
-        <div className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
+        <div data-panel="hold" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
           <h3 className="mb-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: "0 0 6px", color: "var(--foreground-on-card)" }}>
             Hold off on
             <InfoTip text="Things that go less smoothly under today's sky, so they're worth waiting on if you can. Tap a line to see why." />
@@ -2055,7 +2057,7 @@ export default function AlmanacPageContent() {
         </div>
         <div className="flex flex-col gap-5">
         {/* ━━━ YOUR DAY — the categories this person tracks, read from the real sky ━━━ */}
-        <section aria-labelledby="your-day-heading" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
+        <section data-panel="yourday" aria-labelledby="your-day-heading" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
           <div className="flex items-baseline justify-between gap-3">
             <h3 id="your-day-heading" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground-on-card)" }}>
               Your day
@@ -2135,6 +2137,7 @@ export default function AlmanacPageContent() {
         {/* ━━━ The week ahead — the bridge to the week and month views ━━━ */}
         {weekData && (
         <section
+          data-panel="week"
           aria-labelledby="week-ahead-heading"
           className="rounded-[18px] p-[18px]"
           style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}
@@ -2181,6 +2184,7 @@ export default function AlmanacPageContent() {
 
         {/* ━━━ Tonight's sky ━━━ */}
         <section
+          data-panel="tonight"
           aria-labelledby="tonight-heading"
           className="rounded-[18px] p-[18px]"
           style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}
@@ -2240,7 +2244,7 @@ export default function AlmanacPageContent() {
         </div>
 
         {/* ── Explore the day — one grouped accordion card ── */}
-        <div className="overflow-hidden" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", boxShadow: "0 2px 14px rgba(0,0,0,0.08)" }}>
+        <div data-panel="more" className="overflow-hidden" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", boxShadow: "0 2px 14px rgba(0,0,0,0.08)" }}>
 
         {/* Planting Calendar */}
         <AlmanacDrawer
