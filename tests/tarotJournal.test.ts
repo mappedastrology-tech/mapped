@@ -122,3 +122,16 @@ test("birthdays are read from the chart's birth date", () => {
   assert.deepEqual(parseBirthday("11/12/1993"), { month: 11, day: 12 });
   assert.equal(parseBirthday(""), null);
 });
+
+import { readFileSync } from "node:fs";
+test("special pulls need Mapped+ on phone and desktop, like other spreads", () => {
+  const phone = readFileSync("src/app/(tabs)/tarot/TarotPageContent.tsx", "utf8");
+  const desk = readFileSync("src/components/web/WebTarot.tsx", "utf8");
+  // Phone: a special pull id is never "single", so spreadOpen sends Free to the paywall.
+  assert.match(phone, /const id = `special-\$\{pull\.kind\}`;\n\s+if \(!spreadOpen\(id\)\) return;/);
+  // Desktop: Free sees the Mapped+ note instead of the pull.
+  assert.match(desk, /function startSpecial\(pull: SpecialPull\) \{\n\s+if \(!unlimited\) \{/);
+  // A reading saves only once every card is drawn.
+  assert.match(desk, /if \(s\.some\(\(ci\) => ci == null\)\) return;/);
+  assert.match(phone, /=== selectedSpread\.cardCount;/);
+});

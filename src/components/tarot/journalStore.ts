@@ -9,7 +9,7 @@ import {
   getTarotHistoryKey, pushReadingToSupabase, deleteReadingFromSupabase,
 } from "@/lib/completionSync";
 import {
-  JOURNAL_CHANGED_EVENT, readJournal, writeJournal, upsertReading, editReading,
+  JOURNAL_CHANGED_EVENT, readJournal, writeJournal, upsertReading, editReading, sortNewestFirst,
   type JournalReading, type ReadingDetails,
 } from "@/lib/tarotJournal";
 
@@ -70,7 +70,7 @@ export interface JournalApi {
  * pictures only).
  */
 export function useJournal(userId: string | null | undefined, demo?: JournalReading[]): JournalApi {
-  const [readings, setReadings] = useState<JournalReading[]>(() => demo ?? []);
+  const [readings, setReadings] = useState<JournalReading[]>(() => (demo ? sortNewestFirst(demo) : []));
   useEffect(() => {
     if (demo) return;
     const refresh = () => setReadings(loadReadings(userId));
