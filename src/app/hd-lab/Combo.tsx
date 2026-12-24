@@ -37,7 +37,7 @@ const DAY = {
 };
 const NIGHT: typeof DAY = {
   cream: { bg: "#2C2216", ink: "#f2e9d3", line: "#4f3f28", accent: "#e0c98f", on: "#1d1508" },
-  gold: { bg: "#40310f", ink: "#f8eed4", line: "#6b5522", accent: "#efcb78", on: "#1d1508" },
+  gold: { bg: "#4a3413", ink: "#f8eed4", line: "#775826", accent: "#efcb78", on: "#1d1508" },
   lavender: { bg: "#2a3155", ink: "#eceef8", line: "#4a5688", accent: "#c0c8e2", on: "#14182b" },
   clay: { bg: "#4b251d", ink: "#f8e6dd", line: "#75402f", accent: "#efb09c", on: "#2a120c" },
   navy: NAVY,
@@ -72,8 +72,13 @@ function Row({ tab }: { tab: string }) {
   );
 }
 
+const ABOUT: Record<CenterId, string> = {
+  head: "Questions and inspiration", ajna: "Thinking and opinions", throat: "Speaking and acting", g: "Love and direction",
+  heart: "Willpower and self-worth", sacral: "Energy for work and life", solarPlexus: "Feelings and moods", spleen: "Instinct and safety", root: "Pressure and drive",
+};
+
 const lead = (title: string, text: string) => (text.startsWith(`${title}. `) ? text.slice(title.length + 2) : text);
-const gate = (n: number) => getGate(n)!.name.replace(/^Gate \d+ — /, "");
+const gate = (n: number) => getGate(n)!.name.replace(/^Gate \d+ — /, "").replace("/", " / ");
 
 export default function Combo() {
   const { theme } = useTheme();
@@ -92,7 +97,7 @@ export default function Combo() {
   const centerRows = (ids: CenterId[], tone: Tone, on: boolean) => ids.map((id) => (
     <div key={id} className="flex items-center gap-3 py-2.5" style={{ borderTop: `1px solid ${tone.line}` }}>
       <span className="shrink-0 w-[32px] h-[32px] rounded-[9px]" style={on ? { background: COLORS[id], border: "1.5px solid #fff3d6" } : { border: `1.8px solid ${tone.accent}` }} />
-      <span className="flex-1 text-[20px] leading-[1.15]" style={{ fontFamily: serif }}>{CENTER_NAMES[id]}</span>
+      <span className="flex-1"><span className="block text-[20px] leading-[1.15]" style={{ fontFamily: serif }}>{CENTER_NAMES[id]}</span><span className="block text-[13px] leading-[1.4] mt-0.5">{ABOUT[id]}</span></span>
       <span className="text-[22px] leading-none" style={{ color: tone.accent }}>›</span>
     </div>
   ));
@@ -153,7 +158,7 @@ export default function Combo() {
               <p>A colored center is a steady part of you that you can count on.</p>
               <div>{centerRows(CENTER_ORDER.filter((c) => hd.definedCenters.includes(c)), T.gold, true)}</div>
             </Panel>
-            <Panel tone={T.lavender} label="Your open centers" title="These pick up other people">
+            <Panel tone={T.lavender} label="Your open centers" title="These pick up on other people">
               <p>An open center is where you take in the people around you, and where you can grow wise over time.</p>
               <div>{centerRows(CENTER_ORDER.filter((c) => !hd.definedCenters.includes(c)), T.lavender, false)}</div>
             </Panel>
@@ -205,7 +210,7 @@ export default function Combo() {
                     const cell = (side: "personality" | "design") => { const a = hd[side].find((x) => x.body === b)!; return `${a.gate}.${a.line}`; };
                     return (
                       <tr key={b} style={{ borderTop: `1px solid ${T.navy.line}` }}>
-                        <th className="text-left font-medium py-[7px]"><span className="inline-block w-[24px]" style={{ fontFamily: GLYPH_FONT, color: T.navy.accent }}>{GLYPH[b]}{"\uFE0E"}</span>{b}</th>
+                        <th className="text-left font-medium py-[7px]"><span className="inline-block w-[24px]" style={{ fontFamily: GLYPH_FONT, color: T.navy.accent, fontSize: b === "Earth" ? 11 : undefined }}>{GLYPH[b]}{"\uFE0E"}</span>{b}</th>
                         <td className="text-center font-semibold tabular-nums">{cell("personality")}</td>
                         <td className="text-center font-semibold tabular-nums">{cell("design")}</td>
                       </tr>

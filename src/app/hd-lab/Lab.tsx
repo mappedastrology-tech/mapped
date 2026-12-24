@@ -68,7 +68,7 @@ export default function Lab() {
   }
 
   const View = views[q.get("view") ?? "new"];
-  if (q.get("bare")) return <div>{(q.get("tab") ?? "type") === "type" && <TopBar />}<View /></div>;
+  if (q.get("bare")) return <div><TopBar /><View /></div>;
   if (q.get("desktop")) {
     return <div className="h-dvh overflow-y-auto overscroll-contain"><WebEmbed maxWidth={1000}><View /></WebEmbed></div>;
   }
