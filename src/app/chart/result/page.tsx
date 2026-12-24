@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ChartWheel, { SIGN_NAMES } from "@/components/ChartWheel";
 import SignPlate from "@/components/SignPlate";
@@ -112,6 +113,8 @@ export default function ChartResult() {
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  // They asked to save on the birth form, and the account waits on an email.
+  const [confirmEmail, setConfirmEmail] = useState(false);
 
   // Store interpretations so we can save them with the chart
   const [interpretations, setInterpretations] = useState<{
@@ -123,6 +126,7 @@ export default function ChartResult() {
     const stored = sessionStorage.getItem("chartResult");
     if (stored) {
       setChartData(JSON.parse(stored));
+      setConfirmEmail(sessionStorage.getItem("pendingSave") === "true");
     } else {
       router.push("/chart/new");
     }
@@ -149,6 +153,7 @@ export default function ChartResult() {
       setIsSaved(true);
       // Clean up sessionStorage since it's now in the database
       sessionStorage.removeItem("chartResult");
+      sessionStorage.removeItem("pendingSave");
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Failed to save.");
     } finally {
@@ -291,6 +296,13 @@ export default function ChartResult() {
           <p className="text-muted text-sm">
             Your chart is safe. Come back anytime.
           </p>
+          <Link
+            href="/home"
+            className="inline-flex items-center justify-center mt-5 px-8 py-3 rounded-full bg-terracotta font-semibold text-sm tracking-wide"
+            style={{ color: "var(--on-brass)", minHeight: 44 }}
+          >
+            Go to Today
+          </Link>
         </div>
       ) : userId ? (
         // Already logged in — just show a save button
@@ -318,8 +330,11 @@ export default function ChartResult() {
       ) : (
         // Not logged in — show auth form
         <AuthModal
+          // The form reads these once, so remount it if the answer changes.
+          key={confirmEmail ? "confirm" : "new"}
           onAuthenticated={handleAuthenticated}
           defaultName={name}
+          confirmEmail={confirmEmail}
         />
       )}
 
