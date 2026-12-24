@@ -463,9 +463,16 @@ export function incrementDollyUsage(): void {
 
 const PULL_USAGE_KEY = "mapped:pull-usage";
 
-export function getPullUsageToday(): number {
+/**
+ * The Tarot tab's own count. Kept apart from the Home daily card on purpose:
+ * turning over the card on Home should not use up the one Daily Pull a Free
+ * account gets in the Tarot tab.
+ */
+export const TAROT_TAB_PULL_KEY = "mapped:tarot-tab-pulls";
+
+export function getPullUsageToday(key: string = PULL_USAGE_KEY): number {
   try {
-    const raw = localStorage.getItem(PULL_USAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return 0;
     const data: { date: string; count: number } = JSON.parse(raw);
     const today = new Date().toISOString().slice(0, 10);
@@ -474,13 +481,13 @@ export function getPullUsageToday(): number {
   } catch { return 0; }
 }
 
-export function incrementPullUsage(): void {
+export function incrementPullUsage(key: string = PULL_USAGE_KEY): void {
   try {
     const today = new Date().toISOString().slice(0, 10);
-    const raw = localStorage.getItem(PULL_USAGE_KEY);
+    const raw = localStorage.getItem(key);
     let data: { date: string; count: number } = raw ? JSON.parse(raw) : { date: today, count: 0 };
     if (data.date !== today) data = { date: today, count: 0 };
     data.count += 1;
-    localStorage.setItem(PULL_USAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(key, JSON.stringify(data));
   } catch { /* ignore */ }
 }

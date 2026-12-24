@@ -20,6 +20,8 @@ export interface UserLocation {
   label: string;
   /** Where this location came from */
   source: "profile" | "birth";
+  /** The place's IANA zone when known (the birth chart stores one). */
+  timeZone?: string;
 }
 
 const cacheKey = (userId: string) => `mapped:location:${userId}`;
@@ -106,7 +108,7 @@ export async function fetchUserLocation(userId: string): Promise<UserLocation | 
   try {
     const { data: chartRows } = await supabase
       .from("charts")
-      .select("latitude, longitude, city_name")
+      .select("latitude, longitude, city_name, timezone")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(1);
@@ -118,6 +120,7 @@ export async function fetchUserLocation(userId: string): Promise<UserLocation | 
         lng: chart.longitude,
         label: chart.city_name || "Your birth location",
         source: "birth",
+        ...(typeof chart.timezone === "string" && chart.timezone.includes("/") ? { timeZone: chart.timezone } : {}),
       };
       cacheLocation(userId, loc);
       return loc;
@@ -242,4 +245,24 @@ export function estimateGardenZone(lat: number): string {
   if (abs >= 28) return "9a";
   if (abs >= 26) return "9b";
   return "10a";
+}
+
+/**
+ * A place's IANA zone from /api/timezone (the zone boundaries live on the
+ * server). Null offline or on any failure; the caller then tells times on the
+ * device's clock, as before.
+ */
+export async function fetchPlaceTimeZone(lat: number, lng: number, timeoutMs = 6000): Promise<string | null> {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(`/api/timezone?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`, ctrl ? { signal: ctrl.signal } : undefined);
+    if (!res.ok) return null;
+    const body = await res.json();
+    return typeof body?.timezone === "string" && body.timezone.includes("/") ? body.timezone : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
