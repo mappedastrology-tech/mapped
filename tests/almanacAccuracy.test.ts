@@ -149,3 +149,13 @@ test("on the Full and New Moon days the words name the phase, not which side of 
   assert.match(moonDaySentence("waxing-gibbous", true), /fuller/);
   assert.match(moonDaySentence("waning-crescent", false), /thinner/);
 });
+
+test("only the Full Moon's own day reads 100% and only the New Moon's own day reads 0%", async () => {
+  const { getMoonPhase } = await import("../src/lib/celestialCalendar");
+  for (let h = 0; h < 24 * 400; h += 7) {
+    const d = new Date(2026, 11, 1, 0, 0, 0); d.setHours(h);
+    const m = getMoonPhase(d);
+    if (m.illumination === 100) assert.equal(m.phase, "full", d.toString());
+    if (m.illumination === 0) assert.equal(m.phase, "new", d.toString());
+  }
+});
