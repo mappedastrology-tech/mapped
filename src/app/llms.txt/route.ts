@@ -32,6 +32,8 @@ export async function GET() {
     "",
     "## Free calculators",
     `- [Human design calculator](${SITE_URL}/humandesign): enter a birth date, time and city to see which of the five human design types someone is, what it means and how they make decisions. Free, no account needed.`,
+    `- [Numerology calculator](${SITE_URL}/lifepath): enter a birthday to see someone’s life path number, birthday number and personal year, what they mean and how they are worked out. Free, no account needed.`,
+    `- [Sun, Moon and rising sign calculator](${SITE_URL}/zodiac): enter a birth date, time and city to see someone’s Sun, Moon and rising signs and what each one means. Works without a birth time. Free, no account needed.`,
     "",
     "## Holidays and rituals",
     `- [The witch's holidays](${SITE_URL}/holidays): the eight sabbats of the Wheel of the Year, with simple rituals`,

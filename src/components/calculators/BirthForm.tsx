@@ -3,7 +3,8 @@
 /**
  * Birth date, time and city for the free calculators. The date and time never
  * leave the browser; only the city's name is looked up (/api/geocode) and its
- * coordinates turned into a time zone (/api/timezone).
+ * coordinates turned into a time zone (/api/timezone). `dateOnly` asks for the
+ * birthday and nothing else (numerology).
  */
 import { useState, type FormEvent } from "react";
 import CitySearch, { type LocationResult } from "@/components/CitySearch";
@@ -11,7 +12,8 @@ import CitySearch, { type LocationResult } from "@/components/CitySearch";
 export interface BirthDetails {
   birthDate: string;
   birthTime: string | null;
-  place: LocationResult;
+  /** null when the calculator only asks for a date */
+  place: LocationResult | null;
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -32,7 +34,7 @@ export function clock24(h: string, min: string, ap: string): string | null {
   return `${String((H % 12) + (ap === "PM" ? 12 : 0)).padStart(2, "0")}:${String(N).padStart(2, "0")}`;
 }
 
-export default function BirthForm({ button, busy, onSubmit }: { button: string; busy: boolean; onSubmit: (b: BirthDetails) => void }) {
+export default function BirthForm({ button, busy, dateOnly = false, onSubmit }: { button: string; busy: boolean; dateOnly?: boolean; onSubmit: (b: BirthDetails) => void }) {
   const [m, setM] = useState(""); const [d, setD] = useState(""); const [y, setY] = useState("");
   const [h, setH] = useState(""); const [min, setMin] = useState(""); const [ap, setAp] = useState("AM");
   const [unknown, setUnknown] = useState(false);
@@ -49,6 +51,7 @@ export default function BirthForm({ button, busy, onSubmit }: { button: string; 
     e.preventDefault();
     const birthDate = realDate(y, m, d);
     if (!birthDate) return fail("calc-month", "Please check your birth date. It needs a month, a day and a four-digit year.");
+    if (dateOnly) { setError(null); return onSubmit({ birthDate, birthTime: null, place: null }); }
     const birthTime = unknown ? null : clock24(h, min, ap);
     if (!unknown && !birthTime) return fail("calc-hour", "Please add your birth time, or tick the box if you don’t know it.");
     if (!place) return fail("calc-city", "Please pick your birth city from the list that opens as you type.");
@@ -69,6 +72,7 @@ export default function BirthForm({ button, busy, onSubmit }: { button: string; 
           <input inputMode="numeric" aria-label="Year" placeholder="Year" maxLength={4} value={y} onChange={(e) => setY(e.target.value.replace(/\D/g, ""))} />
         </div>
       </fieldset>
+      {!dateOnly && (<>
       <fieldset>
         <legend>What time?</legend>
         {!unknown && (
@@ -86,9 +90,12 @@ export default function BirthForm({ button, busy, onSubmit }: { button: string; 
           <CitySearch value={cityText} onChange={(v) => { setCityText(v); setPlace((p) => (p && p.display_name === v ? p : null)); }} onSelect={setPlace} />
         </div>
       </fieldset>
+      </>)}
       {error && <p className="calc-error" role="alert">{error.msg}</p>}
       <button className="btn" type="submit" disabled={busy}>{busy ? "Working it out" : button}</button>
-      <p className="calc-private">Your birthday and birth time stay on your device. We look up the city only to find its time zone, and nothing is saved.</p>
+      <p className="calc-private">{dateOnly
+        ? "Your birthday stays on your device, and nothing is saved."
+        : "Your birthday and birth time stay on your device. We look up the city only to find its time zone, and nothing is saved."}</p>
     </form>
   );
 }
