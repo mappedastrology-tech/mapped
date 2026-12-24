@@ -17,6 +17,8 @@ import { chosenNameOf } from "@/lib/chosenName";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { authedFetch } from "@/lib/authedFetch";
+import AiConsentScreen from "@/components/AiConsentScreen";
+import { readAiConsent } from "@/lib/aiConsent";
 import { sharePalmReadingAsImage } from "@/lib/shareCard";
 import {
   SECTION_ORDER,
@@ -27,7 +29,7 @@ import {
 
 type View =
   | "people" | "person" | "addPerson"
-  | "handoff" | "camera" | "preview" | "loading" | "unreadable";
+  | "handoff" | "camera" | "preview" | "loading" | "consent" | "unreadable";
 
 interface Palm {
   hand: Hand;
@@ -358,12 +360,23 @@ export default function PalmistryTab() {
     const person = people.find((p) => p.id === scanPersonId);
     const personName = person?.name || (scanPersonId === SELF_ID ? userName || "You" : "Friend");
     try {
+      // Ask before the photo leaves this device, not after.
+      if ((await readAiConsent()) !== "granted") {
+        setView("consent");
+        return;
+      }
       const res = await authedFetch("/api/palmistry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image: photo, hand: scanHand, userName: personName }),
       });
       const data = await res.json().catch(() => null);
+      // The server is the one that decides. If it says permission is missing,
+      // ask for it, the way Dolly's page does; the photo is kept for a yes.
+      if (res.status === 403 && data?.code === "ai_consent_required") {
+        setView("consent");
+        return;
+      }
       if (!res.ok) {
         const msg =
           res.status === 401
@@ -527,6 +540,17 @@ export default function PalmistryTab() {
   /* ════════════════ RENDER ════════════════ */
   return (
     <div className="max-w-lg lg:max-w-2xl mx-auto px-5 py-6 lg:pt-8 pb-28">
+      {/* ─── AI PERMISSION ─── */}
+      {view === "consent" && (
+        <AiConsentScreen
+          onGranted={() => { void submit(); }}
+          onDeclined={() => {
+            setError("Dolly reads palms, and she's switched off. Your photo wasn't sent to the AI service.");
+            setView("preview");
+          }}
+        />
+      )}
+
       {/* ─── PEOPLE (friends list) ─── */}
       {view === "people" && (
         <div className="space-y-3">

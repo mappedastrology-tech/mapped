@@ -29,6 +29,7 @@ import {
   deleteEntry,
   canWriteEntry,
   getRemainingEntries,
+  FREE_MONTHLY_CAP,
   filterEntries,
   surfaceMetadataPatterns,
   dismissPattern,
@@ -607,6 +608,8 @@ function JournalPage() {
   // ─── Filtered entries ──────────────────────────────────────────────────────
   const filteredEntries = useMemo(() => filterEntries(entries, activeFilter), [entries, activeFilter]);
   const remaining = getRemainingEntries(tier as "free" | "mid");
+  const nextMonthStart = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1)
+    .toLocaleDateString("en-US", { month: "long", day: "numeric" });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const todayPrompt = useMemo(() => selectPrompt(promptContext), []);
 
@@ -1384,6 +1387,14 @@ function JournalPage() {
           )}
           <p style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 22, fontStyle: "italic", lineHeight: 1.4, color: "var(--foreground)", margin: "0 0 20px", position: "relative", textWrap: "pretty" }}>{promptText}</p>
           <button onClick={startCompose} className="w-full py-[15px] rounded-full text-[12.5px] font-bold uppercase" style={{ letterSpacing: "0.1em", background: "var(--journal-accent)", color: "var(--journal-on-accent)", border: "none" }}>Begin writing</button>
+          {/* The Free limit, said where it stops them. The button used to do
+              nothing at all once the month's entries were used up. */}
+          {remaining === 0 && (
+            <p role="status" className="text-[12.5px] leading-relaxed text-center mt-3 mb-0" style={{ color: "var(--foreground-secondary)" }}>
+              You&rsquo;ve written all {FREE_MONTHLY_CAP} of this month&rsquo;s free entries. You can write again on {nextMonthStart},
+              or keep going now with Mapped+.
+            </p>
+          )}
         </div>
 
         {/* MORNING / EVENING SPLIT */}
@@ -1510,6 +1521,8 @@ function JournalPage() {
         </div>
         </div>
       </div>
+      {/* Without this the paywall opened from here was never drawn. */}
+      {PaywallModal}
     </main>
   );
   };
