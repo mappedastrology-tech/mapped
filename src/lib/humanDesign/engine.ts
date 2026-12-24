@@ -13,6 +13,7 @@
 
 import { julday, getPlanetLongitude } from "@/lib/astro/ephemeris";
 import { getUtcOffsetHours } from "@/lib/astro/calculateChart";
+import { trueNodeLongitude } from "@/lib/astro/vedic/nodes";
 import {
   GATE_WHEEL,
   CHANNELS,
@@ -71,9 +72,13 @@ function bodyLongitudes(jd: number): Record<HdBody, number> {
     "Uranus",
     "Neptune",
     "Pluto",
-    "North Node",
   ];
   for (const b of direct) lon[b] = ((getPlanetLongitude(jd, b) % 360) + 360) % 360;
+  // Human Design uses the TRUE lunar node. The rest of the app defaults to the
+  // mean node, which sits up to 1.7° away: enough to change the node's gate
+  // about 3 times in 10, and with it some people's Type. Checked against the
+  // official charts in tests/humanDesign.test.ts.
+  lon["North Node"] = trueNodeLongitude(jd);
   lon["South Node"] = (lon["North Node"] + 180) % 360;
   lon["Earth"] = (lon["Sun"] + 180) % 360;
   return lon;

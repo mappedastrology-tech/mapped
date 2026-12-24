@@ -93,3 +93,52 @@ test("derivations are internally consistent", () => {
   // Reflector iff no centers defined.
   assert.equal(hd.type === "Reflector", hd.definedCenters.length === 0);
 });
+
+// Charts read off the founding school's own calculator (Jovian Archive, "Get
+// your chart"), December 2026, for made-up births. Values are gate.line in
+// HD_BODIES order: Sun, Earth, North Node, South Node, Moon, Mercury, Venus,
+// Mars, Jupiter, Saturn, Uranus, Neptune, Pluto.
+const OFFICIAL_CHARTS = [
+  {
+    label: "Generator, London (mean node would say Manifestor)",
+    birth: { birthDate: "1996-09-04", birthTime: "14:46", latitude: 51.5074, longitude: -0.1278, timezone: "Europe/London" },
+    type: "Generator", authority: "sacral",
+    personality: { "North Node": "18.5", "South Node": "17.5" },
+    design: { "North Node": "57.1", "South Node": "51.1" },
+  },
+  {
+    label: "Projector, Chicago (mean node would say Generator)",
+    birth: { birthDate: "1992-01-08", birthTime: "20:42", latitude: 41.8781, longitude: -87.6298, timezone: "America/Chicago" },
+    type: "Projector", authority: "emotional",
+    personality: { "North Node": "38.1", "South Node": "39.1" },
+    design: { "North Node": "38.5", "South Node": "39.5" },
+  },
+  {
+    label: "Reflector, New York",
+    birth: { birthDate: "1993-09-13", birthTime: "00:29", latitude: 40.7128, longitude: -74.006, timezone: "America/New_York" },
+    type: "Reflector", authority: "lunar",
+    personality: { "North Node": "9.1", "South Node": "16.1" },
+    design: {},
+  },
+  {
+    label: "Generator, New York, born in the repeated clock-change hour",
+    birth: { birthDate: "1995-10-29", birthTime: "01:30", latitude: 40.7128, longitude: -74.006, timezone: "America/New_York" },
+    type: "Generator", authority: "sacral",
+    personality: { "North Node": "50.1", "South Node": "3.1" },
+    design: { "North Node": "50.4", "South Node": "3.4" },
+  },
+];
+
+for (const c of OFFICIAL_CHARTS) {
+  test(`matches the official chart: ${c.label}`, () => {
+    const hd = computeHumanDesign(c.birth)!;
+    assert.equal(hd.type, c.type);
+    assert.equal(hd.authority, c.authority);
+    for (const side of ["personality", "design"] as const) {
+      for (const [body, expected] of Object.entries(c[side])) {
+        const a = hd[side].find((x) => x.body === body)!;
+        assert.equal(`${a.gate}.${a.line}`, expected, `${side} ${body}`);
+      }
+    }
+  });
+}
