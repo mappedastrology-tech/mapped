@@ -10,6 +10,9 @@
  */
 
 import { supabase } from "./supabase";
+import {
+  type JournalReading, type ReadingDetails, detailsOf, mergeDetails, readJournal, writeJournal, JOURNAL_CHANGED_EVENT,
+} from "./tarotJournal";
 import { type CompletionRecord, getAllCompletions } from "./feedback";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -153,27 +156,55 @@ export async function syncCompletions(): Promise<{ pushed: number; pulled: numbe
 // TAROT READINGS — same pattern
 // ═══════════════════════════════════════════════════════════════════════════
 
-interface SavedReading {
-  id: string;
-  date: string;
-  deck: string;
-  spreadName: string;
-  cards: { name: string; keywords?: string[]; position?: string; reversed?: boolean }[];
+type SavedReading = JournalReading;
+
+/**
+ * The account copy keeps a reading's name, tags, note, mood, question and kind
+ * in a `details` column (an added column; see
+ * supabase/migrations/*_tarot_reading_details.sql). Until that column exists
+ * the readings still sync exactly as before and the extras stay on the device:
+ * a write that the database refuses for the missing column is sent again
+ * without it.
+ */
+let detailsColumnMissing = false;
+
+function readingRow(r: SavedReading, userId: string, withDetails: boolean): Record<string, unknown> {
+  const row: Record<string, unknown> = {
+    id: r.id,
+    user_id: userId,
+    read_at: r.date,
+    deck: r.deck,
+    spread_name: r.spreadName,
+    cards: r.cards, // stored as JSONB
+  };
+  if (withDetails) row.details = detailsOf(r);
+  return row;
 }
 
+function isMissingDetailsColumn(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === "PGRST204" || error.code === "42703" || /details/i.test(error.message ?? "");
+}
+
+async function upsertReadings(rows: SavedReading[], userId: string): Promise<void> {
+  if (rows.length === 0) return;
+  if (!detailsColumnMissing) {
+    const { error } = await supabase.from(TAROT_TABLE)
+      .upsert(rows.map((r) => readingRow(r, userId, true)), { onConflict: "id" });
+    if (!error) return;
+    if (!isMissingDetailsColumn(error)) return;
+    detailsColumnMissing = true;
+  }
+  await supabase.from(TAROT_TABLE)
+    .upsert(rows.map((r) => readingRow(r, userId, false)), { onConflict: "id" });
+}
+
+/** Saves a new reading, or a change to one, to the account (fire-and-forget). */
 export async function pushReadingToSupabase(reading: SavedReading): Promise<void> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return;
-
-    await supabase.from(TAROT_TABLE).upsert({
-      id: reading.id,
-      user_id: session.user.id,
-      read_at: reading.date,
-      deck: reading.deck,
-      spread_name: reading.spreadName,
-      cards: reading.cards, // stored as JSONB
-    }, { onConflict: "id" });
+    await upsertReadings([reading], session.user.id);
   } catch {}
 }
 
@@ -233,10 +264,7 @@ export async function syncTarotReadings(): Promise<{ pushed: number; pulled: num
 
     const userId = session.user.id;
     const scopedKey = getTarotHistoryKey(userId);
-    let localReadings: SavedReading[] = [];
-    try {
-      localReadings = JSON.parse(localStorage.getItem(scopedKey) || "[]");
-    } catch {}
+    const localReadings: SavedReading[] = readJournal(localStorage, scopedKey);
     const localIds = new Set(localReadings.map((r) => r.id));
 
     const { data: remoteRows, error } = await supabase
@@ -257,39 +285,40 @@ export async function syncTarotReadings(): Promise<{ pushed: number; pulled: num
       .filter((r) => !deleted.has(r.id as string));
     const remoteIds = new Set(remoteRecords.map((r) => r.id as string));
 
-    // Push
-    const toPush = localReadings.filter((r) => !remoteIds.has(r.id));
-    if (toPush.length > 0) {
-      await supabase.from(TAROT_TABLE).upsert(
-        toPush.map((r) => ({
-          id: r.id,
-          user_id: userId,
-          read_at: r.date,
-          deck: r.deck,
-          spread_name: r.spreadName,
-          cards: r.cards,
-        })),
-        { onConflict: "id" }
-      );
-    }
+    const remoteById = new Map(remoteRecords.map((r) => [r.id as string, r]));
+    const remoteDetails = (r: Record<string, unknown> | undefined): ReadingDetails | null =>
+      r && r.details && typeof r.details === "object" ? r.details as ReadingDetails : null;
 
-    // Pull
+    // Push: readings the account doesn't have, and readings whose name, tags
+    // or note were changed here more recently than the account copy.
+    const toPush = localReadings.filter((r) => {
+      const remote = remoteById.get(r.id);
+      if (!remote) return true;
+      if (!r.updatedAt) return false;
+      const theirs = remoteDetails(remote)?.updatedAt;
+      return !theirs || Date.parse(r.updatedAt) > Date.parse(theirs);
+    });
+    await upsertReadings(toPush, userId);
+
+    // Pull: readings made on another device, and newer edits made there.
     const toPull = remoteRecords.filter((r) => !localIds.has(r.id as string));
-    if (toPull.length > 0) {
-      const pulled: SavedReading[] = toPull.map((r) => ({
-        id: r.id as string,
-        date: r.read_at as string,
-        deck: r.deck as string,
-        spreadName: r.spread_name as string,
-        cards: r.cards as SavedReading["cards"],
-      }));
-      const merged = [...localReadings, ...pulled];
-      merged.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-      // Keep last 50
-      const trimmed = merged.slice(0, 50);
-      try {
-        localStorage.setItem(scopedKey, JSON.stringify(trimmed));
-      } catch {}
+    const pulled: SavedReading[] = toPull.map((r) => ({
+      id: r.id as string,
+      date: r.read_at as string,
+      deck: r.deck as string,
+      spreadName: r.spread_name as string,
+      cards: r.cards as SavedReading["cards"],
+      ...(remoteDetails(r) ?? {}),
+    }));
+    let changed = pulled.length > 0;
+    const merged = localReadings.map((r) => {
+      const next = mergeDetails(r, remoteDetails(remoteById.get(r.id)));
+      if (next !== r) changed = true;
+      return next;
+    });
+    if (changed) {
+      writeJournal(localStorage, scopedKey, [...merged, ...pulled]);
+      try { window.dispatchEvent(new Event(JOURNAL_CHANGED_EVENT)); } catch { /* not in a browser */ }
     }
 
     return { pushed: toPush.length, pulled: toPull.length };

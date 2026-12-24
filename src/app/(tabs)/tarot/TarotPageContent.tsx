@@ -15,7 +15,6 @@
 import { Fragment, useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { getTarotHistoryKey } from "@/lib/completionSync";
 import {
   ALL_CARDS, SPREADS, ORACLE_DECKS, SUIT_INFO, TAROT_REFLECTION_NOTE,
   shuffleDeck, shuffleArray, drawCards, getCardImagePath, CARD_BACK_IMAGE,
@@ -35,6 +34,12 @@ import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
 import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
 import { usePaywall } from "@/hooks/usePaywall";
 import { getPullUsageToday, incrementPullUsage, TAROT_TAB_PULL_KEY } from "@/lib/tier";
+import ReadingsHub from "@/components/tarot/ReadingsHub";
+import PullBanner from "@/components/tarot/PullBanner";
+import SavedPanel from "@/components/tarot/SavedPanel";
+import { saveReading as saveToJournal } from "@/components/tarot/journalStore";
+import { type JournalReading, type PullKind } from "@/lib/tarotJournal";
+import { parseBirthday, type Birthday, type SpecialPull } from "@/lib/tarotSpecialDays";
 
 /* ─── Types ─── */
 type View = "decks" | "spreads" | "intention" | "picking" | "spread-view" | "card-detail" | "freestyle-fan";
@@ -162,38 +167,48 @@ export default function TarotTab() {
         const { data } = await supabase.from("charts").select("*")
           .eq("user_id", session.user.id).order("created_at", { ascending: false }).limit(1).single();
         if (data) setUserChart({ planets: data.planets || [], bigThree: data.big_three });
+        if (data) setBirthday(parseBirthday(data.birth_date));
       } catch { /* ignore */ }
     })();
   }, []);
 
-  /* ─── Reading history (localStorage) ─── */
-  interface SavedReading {
-    id: string;
-    date: string;
-    deck: string;
-    spreadName: string;
-    cards: { name: string; keywords: string[]; reversed: boolean; position?: string }[];
-    /** The question typed before the draw, if any (kept on this device). */
-    question?: string;
-  }
+  /* ─── Saved readings ───
+   * A reading saves itself once its last card is drawn (Dec 2026, replacing
+   * the Save button). It goes to the same device key and account table as
+   * before, now with which pull it was, so the calendar and the Readings list
+   * can show it. Name, question, note and tags are set in the panel under the
+   * reading (SavedPanel).
+   */
+  const [birthday, setBirthday] = useState<Birthday | null>(null);
+  const [specialPull, setSpecialPull] = useState<SpecialPull | null>(null);
+  /** The spread a special pull is drawn as: three cards (four for New Year) with their own positions. */
+  const specialSpread = useMemo<TarotSpread | null>(() => {
+    if (!specialPull) return null;
+    return {
+      id: `special-${specialPull.kind}`,
+      name: specialPull.pullName,
+      cardCount: specialPull.positions.length,
+      description: specialPull.purpose,
+      whenToUse: specialPull.purpose,
+      positions: specialPull.positions.map((p, i, all) => ({ name: p.name, description: p.description, x: Math.round(((i + 1) / (all.length + 1)) * 100), y: 50 })),
+    };
+  }, [specialPull]);
+  const spreadById = useCallback((id: string): TarotSpread | undefined => (
+    specialSpread && specialSpread.id === id ? specialSpread : SPREADS.find((s) => s.id === id)
+  ), [specialSpread]);
 
-  const [readingHistory, setReadingHistory] = useState<SavedReading[]>([]);
-  const [showHistory, setShowHistory] = useState(true);
+  const [savedReadingId, setSavedReadingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(getTarotHistoryKey(currentUserId));
-      if (saved) setReadingHistory(JSON.parse(saved));
-    } catch {}
-  }, [currentUserId]);
-
-  const saveReading = useCallback(() => {
-    const reading: SavedReading = {
+  const saveReading = useCallback((): string | null => {
+    const special = !!(specialSpread && selectedSpread?.id === specialSpread.id && specialPull);
+    const kind: PullKind = special ? specialPull!.kind : selectedSpread?.id === "single" ? "daily" : "spread";
+    const reading: JournalReading = {
       id: `${Date.now()}`,
       date: new Date().toISOString(),
       deck: selectedDeck,
       spreadName: selectedSpread?.name || "Freestyle",
       cards: [],
+      kind,
       ...(question.trim() ? { question: question.trim() } : {}),
     };
 
@@ -219,62 +234,45 @@ export default function TarotTab() {
       }));
     }
 
-    if (reading.cards.length === 0) return;
+    if (reading.cards.length === 0) return null;
+    saveToJournal(currentUserId, reading);
+    return reading.id;
+  }, [selectedDeck, selectedSpread, isOracleDeck, pickedOracleCards, pickedCards, freestylePicks, currentUserId, question, specialSpread, specialPull]);
 
-    setReadingHistory((prev) => {
-      const updated = [reading, ...prev].slice(0, 50); // keep last 50
-      try { localStorage.setItem(getTarotHistoryKey(currentUserId), JSON.stringify(updated)); } catch {}
-      // Fire-and-forget Supabase backup
-      import("@/lib/completionSync").then((m) => m.pushReadingToSupabase(reading)).catch(() => {});
-      return updated;
-    });
-  }, [selectedDeck, selectedSpread, isOracleDeck, pickedOracleCards, pickedCards, freestylePicks, currentUserId, question]);
-
-  /* ─── Manual save (opt-in) ─── */
-  const [showSavedBanner, setShowSavedBanner] = useState(false);
   const [readingSaved, setReadingSaved] = useState(false);
 
   const handleSaveReading = useCallback(() => {
     if (readingSaved) return;
-    saveReading();
+    const id = saveReading();
+    if (!id) return;
+    setSavedReadingId(id);
     setReadingSaved(true);
-    setShowSavedBanner(true);
-    setTimeout(() => setShowSavedBanner(false), 3000);
   }, [saveReading, readingSaved]);
 
   // Reset saved flag when starting a new reading
   useEffect(() => {
     setReadingSaved(false);
+    setSavedReadingId(null);
   }, [selectedSpread]);
   useEffect(() => {
     if (pickedCards.length === 0 && pickedOracleCards.length === 0 && freestylePicks.length === 0) {
       setReadingSaved(false);
+      setSavedReadingId(null);
     }
   }, [pickedCards.length, pickedOracleCards.length, freestylePicks.length]);
 
-  /* ─── Delete a saved reading ─── */
-  const deleteReading = useCallback((id: string) => {
-    setReadingHistory((prev) => {
-      const updated = prev.filter((r) => r.id !== id);
-      try { localStorage.setItem(getTarotHistoryKey(currentUserId), JSON.stringify(updated)); } catch {}
-      return updated;
-    });
-    // Delete the account copy too, or the next sync brings the reading back.
-    import("@/lib/completionSync").then((m) => m.deleteReadingFromSupabase(id)).catch(() => {});
-  }, [currentUserId]);
+  // Save once the last card of a spread is drawn. A reading stopped halfway
+  // is not saved.
+  const spreadComplete = view === "spread-view" && !!selectedSpread
+    && (isOracleDeck ? pickedOracleCards.length : pickedCards.length) === selectedSpread.cardCount;
+  useEffect(() => {
+    if (spreadComplete && !readingSaved) handleSaveReading();
+  }, [spreadComplete, readingSaved, handleSaveReading]);
 
-  /* ─── Expanded reading in history ─── */
-  const [expandedReadingId, setExpandedReadingId] = useState<string | null>(null);
-
-  // Sync tarot readings from Supabase on mount (pulls remote readings user may have done on another device)
+  // Bring readings made on another device onto this one.
   useEffect(() => {
     if (!currentUserId) return;
-    import("@/lib/completionSync").then((m) => m.syncTarotReadings()).then(() => {
-      try {
-        const saved = localStorage.getItem(getTarotHistoryKey(currentUserId));
-        if (saved) setReadingHistory(JSON.parse(saved));
-      } catch {}
-    }).catch(() => {});
+    import("@/lib/completionSync").then((m) => m.syncTarotReadings()).catch(() => {});
   }, [currentUserId]);
 
   /* ─── Free plan: one Daily Pull a day ───
@@ -298,6 +296,16 @@ export default function TarotTab() {
     incrementPullUsage(TAROT_TAB_PULL_KEY);
     return true;
   }, [unlimitedPulls, gate]);
+
+  /** The pull banner and the calendar start a special pull here. */
+  const startSpecialPull = useCallback((pull: SpecialPull) => {
+    const id = `special-${pull.kind}`;
+    if (!spreadOpen(id)) return;
+    setSpecialPull(pull);
+    setPendingSpreadId(id);
+    setQuestion("");
+    setView("intention");
+  }, [spreadOpen]);
 
   /* ─── Start a spread reading ─── */
   const handleStartSpread = useCallback((spread: TarotSpread) => {
@@ -387,9 +395,9 @@ export default function TarotTab() {
       handleStartFreestyle();
       return;
     }
-    const spread = SPREADS.find((s) => s.id === pendingSpreadId);
+    const spread = spreadById(pendingSpreadId);
     if (spread) handleStartSpread(spread);
-  }, [pendingSpreadId, handleStartFreestyle, handleStartSpread, allowDraw]);
+  }, [pendingSpreadId, handleStartFreestyle, handleStartSpread, allowDraw, spreadById]);
 
   const pickFreestyleCard = useCallback((deckIndex: number) => {
     const card = shuffledDeck[deckIndex];
@@ -919,6 +927,13 @@ export default function TarotTab() {
           ))}
         </div>
 
+        {/* A full moon, the monthly pull and other special days. */}
+        {deckTab === "my-decks" && (
+          <div className="mt-5">
+            <PullBanner userId={currentUserId} birthday={birthday} onStart={startSpecialPull} locked={!unlimitedPulls} />
+          </div>
+        )}
+
         {/* The free-deck pick, moved here from onboarding. Shows once. */}
         {deckTab === "my-decks" && (
           <div className="mt-6">
@@ -984,156 +999,9 @@ export default function TarotTab() {
           })}
         </div>
 
-        {/* ─── Past Readings (hidden while browsing the store) ─── */}
-        {deckTab === "my-decks" && readingHistory.length === 0 && (
-          <div className="mt-8 text-center py-6">
-            <p className="text-muted text-[12px] leading-relaxed">
-              Your readings will appear here once you pull your first cards.
-            </p>
-          </div>
-        )}
-        {deckTab === "my-decks" && readingHistory.length > 0 && (
-          <div className="mt-8">
-            <button
-              onClick={() => setShowHistory(!showHistory)}
-              className="flex items-center justify-between w-full mb-3"
-            >
-              <h2 className="text-muted text-[10px] tracking-widest uppercase">
-                Past Readings
-              </h2>
-              <span className="text-muted text-[10px]">
-                {readingHistory.length} · {showHistory ? "Hide" : "Show"}
-              </span>
-            </button>
-            {showHistory && (
-              <div className="space-y-2">
-                {readingHistory.slice(0, 20).map((reading) => {
-                  const isExpanded = expandedReadingId === reading.id;
-                  return (
-                    <div
-                      key={reading.id}
-                      className="rounded-xl border border-foreground/10 bg-foreground/3 overflow-hidden"
-                    >
-                      {/* Header — tap to expand/collapse */}
-                      <button
-                        onClick={() => setExpandedReadingId(isExpanded ? null : reading.id)}
-                        className="w-full flex items-center justify-between p-3.5 active:bg-foreground/5 transition-colors"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-foreground text-sm font-medium truncate" style={{ fontFamily: "var(--font-heading)" }}>
-                            {reading.spreadName}
-                          </span>
-                          <span className="text-muted text-[10px] flex-shrink-0">
-                            {reading.cards.length} card{reading.cards.length !== 1 ? "s" : ""}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-muted text-[10px]">
-                            {new Date(reading.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                          </span>
-                          <svg
-                            width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                            className={`text-muted transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                          </svg>
-                        </div>
-                      </button>
-
-                      {/* Expanded detail */}
-                      {isExpanded && (
-                        <div className="px-3.5 pb-3.5 border-t border-foreground/[0.06]">
-                          {reading.question && (
-                            <p className="pt-3 text-[12px] italic" style={{ color: "var(--brass)" }}>&ldquo;{reading.question}&rdquo;</p>
-                          )}
-                          {/* Card list */}
-                          <div className="py-3 space-y-2">
-                            {reading.cards.map((card, i) => (
-                              <div key={i} className="flex items-start gap-2">
-                                {card.position && (
-                                  <span className="text-muted text-[10px] font-medium uppercase tracking-wider min-w-[60px] pt-0.5 flex-shrink-0">
-                                    {card.position}
-                                  </span>
-                                )}
-                                <div className="min-w-0">
-                                  <span className="text-foreground text-xs font-medium">
-                                    {card.name}{card.reversed ? " ↓" : ""}
-                                  </span>
-                                  {card.keywords && card.keywords.length > 0 && (
-                                    <p className="text-muted text-[10px] mt-0.5">
-                                      {card.keywords.slice(0, 3).join(" · ")}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-
-                          {/* Action buttons */}
-                          <div className="flex items-center gap-3 pt-2 border-t border-foreground/[0.06]">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const cardsSummary = reading.cards.map(c =>
-                                  `${c.position ? c.position + ": " : ""}${c.name}${c.reversed ? " (Reversed)" : ""}${c.keywords?.length ? " — " + c.keywords.slice(0, 3).join(", ") : ""}`
-                                ).join(". ");
-                                const dollyContext = `${reading.question ? `My question going in was: "${reading.question}"\n\n` : ""}I did a ${reading.spreadName} reading on ${new Date(reading.date).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Cards: ${cardsSummary}. Help me revisit this reading and understand what these cards were telling me.`;
-                                sessionStorage.setItem("dolly-context", dollyContext);
-                                router.push("/dolly");
-                              }}
-                              className="flex items-center gap-1.5 text-muted text-[10px] font-medium active:text-foreground transition-colors"
-                            >
-                              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" stroke="currentColor" strokeLinecap="round">
-                                <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
-                              </svg>
-                              Ask Dolly
-                            </button>
-                            <button
-                              onClick={async (e) => {
-                                e.stopPropagation();
-                                const dateStr = new Date(reading.date).toLocaleDateString("en-US", { month: "long", day: "numeric" });
-                                const cardLines = reading.cards.map(c =>
-                                  `${c.position ? c.position + ": " : ""}${c.name}${c.reversed ? " (Reversed)" : ""}`
-                                ).join("\n");
-                                const fallback = `My ${reading.spreadName} reading (${dateStr}):\n\n${reading.question ? `"${reading.question}"\n\n` : ""}${cardLines}\n\n— Mapped Astrology`;
-                                setCopiedShare(`history-${reading.id}`);
-                                await shareReadingAsImage(
-                                  { spreadName: reading.spreadName, date: dateStr, cards: reading.cards },
-                                  fallback
-                                );
-                                setTimeout(() => setCopiedShare(null), 2000);
-                              }}
-                              className="flex items-center gap-1.5 text-muted text-[10px] font-medium active:text-foreground transition-colors"
-                            >
-                              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
-                              </svg>
-                              {copiedShare === `history-${reading.id}` ? "Shared!" : "Share"}
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (confirm("Delete this reading?")) {
-                                  deleteReading(reading.id);
-                                  setExpandedReadingId(null);
-                                }
-                              }}
-                              className="flex items-center gap-1.5 text-muted text-[10px] font-medium active:text-red-400/80 transition-colors ml-auto"
-                            >
-                              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                                <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6" />
-                              </svg>
-                              Delete
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+        {/* ─── Your readings: calendar and list (hidden while browsing the store) ─── */}
+        {deckTab === "my-decks" && (
+          <ReadingsHub variant="phone" userId={currentUserId} birthday={birthday} onStartPull={startSpecialPull} />
         )}
       </main>
     );
@@ -1219,7 +1087,7 @@ export default function TarotTab() {
      ═══════════════════════════════════════════ */
   if (view === "intention" && pendingSpreadId) {
     const isFree = pendingSpreadId === "freestyle";
-    const spread = SPREADS.find((s) => s.id === pendingSpreadId);
+    const spread = spreadById(pendingSpreadId);
     const name = isFree ? "Fanned" : (spread?.name || "");
     const cardCount = isFree ? "" : `${spread?.cardCount ?? ""} ${spread?.cardCount === 1 ? "card" : "cards"} · `;
     const guide = isFree ? SPREAD_GUIDES["freestyle"] : (SPREAD_GUIDES[pendingSpreadId] || spread?.description || "");
@@ -1419,12 +1287,6 @@ export default function TarotTab() {
             <p className="text-center mx-auto -mt-2 mb-4" style={{ fontFamily: "var(--font-ui)", fontSize: 16, lineHeight: 1.45, maxWidth: 280, color: "var(--brass)" }}>&ldquo;{question}&rdquo;</p>
           )}
 
-          {showSavedBanner && (
-            <div className="text-center mb-3 py-1.5 px-4 rounded-full bg-sage/15 border border-sage/25 text-sage text-xs font-medium mx-auto" style={{ display: "flex", justifyContent: "center", width: "fit-content" }}>
-              Saved to Past Readings
-            </div>
-          )}
-
           <SpreadBoard
             spreadId={selectedSpread.id}
             cards={pickedOracleCards.map((oc, i) => {
@@ -1542,25 +1404,9 @@ export default function TarotTab() {
 
           {allRevealed && (
             <div className="mt-8 space-y-3">
-              {/* Save + Share row */}
+              {savedReadingId && <SavedPanel userId={currentUserId} readingId={savedReadingId} onDiscard={() => setReadingSaved(true)} />}
+              {/* Share row */}
               <div className="flex gap-3">
-                <button
-                  onClick={() => handleSaveReading()}
-                  disabled={readingSaved}
-                  className={`flex-1 py-3 rounded-full text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.97] transition-all ${
-                    readingSaved
-                      ? "bg-sage/15 border border-sage/25 text-sage"
-                      : "bg-terracotta/20 border border-terracotta/30 text-terracotta"
-                  }`}
-                >
-                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    {readingSaved
-                      ? <path d="M20 6L9 17l-5-5" />
-                      : <><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></>
-                    }
-                  </svg>
-                  {readingSaved ? "Saved" : "Save Reading"}
-                </button>
                 <button
                   onClick={async () => {
                     const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" });
@@ -1632,12 +1478,6 @@ export default function TarotTab() {
         </p>
         {question && (
           <p className="text-center mx-auto -mt-2 mb-4" style={{ fontFamily: "var(--font-ui)", fontSize: 16, lineHeight: 1.45, maxWidth: 280, color: "var(--brass)" }}>&ldquo;{question}&rdquo;</p>
-        )}
-
-        {showSavedBanner && (
-          <div className="text-center mb-3 py-1.5 px-4 rounded-full bg-sage/15 border border-sage/25 text-sage text-xs font-medium mx-auto" style={{ display: "flex", justifyContent: "center", width: "fit-content" }}>
-            Saved to Past Readings
-          </div>
         )}
 
         <SpreadBoard
@@ -1804,25 +1644,9 @@ export default function TarotTab() {
 
         {allRevealed && (
           <div className="mt-8 space-y-3">
-            {/* Save + Share row */}
+            {savedReadingId && <SavedPanel userId={currentUserId} readingId={savedReadingId} onDiscard={() => setReadingSaved(true)} />}
+            {/* Share row */}
             <div className="flex gap-3">
-              <button
-                onClick={() => handleSaveReading()}
-                disabled={readingSaved}
-                className={`flex-1 py-3 rounded-full text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.97] transition-all ${
-                  readingSaved
-                    ? "bg-sage/15 border border-sage/25 text-sage"
-                    : "bg-terracotta/20 border border-terracotta/30 text-terracotta"
-                }`}
-              >
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  {readingSaved
-                    ? <path d="M20 6L9 17l-5-5" />
-                    : <><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></>
-                  }
-                </svg>
-                {readingSaved ? "Saved" : "Save Reading"}
-              </button>
               <button
                 onClick={async () => {
                   const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" });
@@ -1904,11 +1728,6 @@ export default function TarotTab() {
         <p className="text-muted text-[10px] text-center mb-2">Swipe or drag through the deck · Tap cards that call to you · {totalPicked} picked</p>
         {question && (
           <p className="text-center mx-auto -mt-1 mb-2" style={{ fontFamily: "var(--font-ui)", fontSize: 16, lineHeight: 1.45, maxWidth: 280, color: "var(--brass)" }}>&ldquo;{question}&rdquo;</p>
-        )}
-        {showSavedBanner && (
-          <div className="text-center mb-2 py-1.5 px-4 rounded-full bg-sage/15 border border-sage/25 text-sage text-xs font-medium mx-auto" style={{ display: "flex", justifyContent: "center", width: "fit-content" }}>
-            Saved to Past Readings
-          </div>
         )}
 
         {/* Fan */}
@@ -2021,6 +1840,18 @@ export default function TarotTab() {
               ))}
             </div>
           </div>
+        )}
+
+        {/* A fanned reading has no last card, so it is saved when you say. */}
+        {(isOracleDeck ? pickedOracleCards.length : freestylePicks.length) > 0 && (
+          savedReadingId
+            ? <SavedPanel userId={currentUserId} readingId={savedReadingId} onDiscard={() => setReadingSaved(true)} />
+            : !readingSaved && (
+              <button onClick={() => handleSaveReading()} className="w-full mt-4 py-3 rounded-full text-sm font-medium"
+                style={{ background: "#7A3028", color: "#fbf3e6", fontFamily: "var(--font-ui)" }}>
+                Save these cards to your readings
+              </button>
+            )
         )}
       </main>
     );

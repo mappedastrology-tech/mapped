@@ -23,7 +23,8 @@ test("phone tarot gives Free the same one-card-a-day limit as desktop", () => {
 });
 
 test("deleting a saved reading deletes the account copy and it is not pulled back", () => {
-  assert.match(page, /deleteReadingFromSupabase\(id\)/);
+  // Deleting goes through the shared readings store (Readings list and save panel).
+  assert.match(read("src/components/tarot/journalStore.ts"), /deleteReadingFromSupabase\(id\)/);
   assert.match(sync, /export async function deleteReadingFromSupabase/);
   assert.match(sync, /\.filter\(\(r\) => !deleted\.has\(r\.id as string\)\)/);
 });
