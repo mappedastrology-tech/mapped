@@ -506,7 +506,7 @@ function LogReading({ onClose, onSave, usedTags, today }: { onClose: () => void;
               <input className="rj-input" list={other ? undefined : "rj-card-names"} value={c.name} placeholder={`Card ${i + 1}`} aria-label={`Card ${i + 1}`} onChange={(e) => setCard(i, { name: e.target.value })} style={{ marginBottom: 6 }} />
               <input className="rj-input" value={c.position} placeholder="What this card stood for (you can leave this empty)" aria-label={`What card ${i + 1} stood for`} onChange={(e) => setCard(i, { position: e.target.value })} style={{ marginBottom: 6, fontSize: 13 }} />
               <div className="rj-row">
-                {reversible && <label className="rj-meta"><input type="checkbox" checked={c.reversed} onChange={(e) => setCard(i, { reversed: e.target.checked })} /> It came up upside down</label>}
+                {reversible && <button type="button" className="rj-chip" aria-pressed={c.reversed} onClick={() => setCard(i, { reversed: !c.reversed })}>{c.reversed ? "✓ It came up upside down" : "It came up upside down"}</button>}
                 {cards.length > 1 && <button type="button" className="rj-link" onClick={() => setCards(cards.filter((_, j) => j !== i))}>Remove</button>}
               </div>
             </div>

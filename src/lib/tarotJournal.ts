@@ -238,7 +238,7 @@ export function defaultName(r: JournalReading): string {
     case "daily": return `Daily pull, ${monthDay(d)}`;
     case "monthly": return `${monthName(d)} pull`;
     case "new-year": return `New Year ${d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear()}`;
-    case "own-deck": return `${r.deckLabel || deckLabel(r.deck)}, ${monthDay(d)}`;
+    case "own-deck": return `${r.deckLabel || "Own deck"}, ${monthDay(d)}`;
     case "full-moon":
     case "new-moon":
     case "solstice":
