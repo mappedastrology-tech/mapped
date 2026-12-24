@@ -33,7 +33,7 @@ export const READINGS_CSS = `
 .rj-btn.ghost{background:transparent;color:var(--rj-ox)}
 .rj-btn.quiet{background:transparent;color:var(--rj-muted);border-color:var(--rj-line);font-weight:500}
 .rj-link{background:none;border:none;padding:0;color:var(--rj-ox);text-decoration:underline;cursor:pointer;font-size:12.5px;font-family:var(--rj-ui)}
-.rj-cards{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.rj-cards{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
 .rj-card{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:96px}
 .rj-card img{display:block;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
 .rj-card .rev{transform:rotate(180deg)}
@@ -51,7 +51,7 @@ textarea.rj-input{min-height:74px;resize:vertical;line-height:1.45}
 .rj-search{display:flex;align-items:center;gap:8px;background:var(--rj-card);border:1px solid var(--rj-line);border-radius:99px;padding:0 14px;margin-bottom:8px}
 .rj-search input{flex:1;border:none;background:transparent;color:var(--rj-ink);font-size:14px;padding:10px 0;font-family:var(--rj-ui);min-width:0}
 .rj-search input:focus{outline:none}
-.rj-scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.rj-scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 28px 2px 0;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
 .rj-scroll::-webkit-scrollbar{display:none}
 .rj-seg{display:flex;background:var(--rj-tile);border-radius:99px;padding:3px;margin-bottom:8px}
 .rj-seg button{flex:1;text-align:center;font-size:13.5px;padding:8px 0;border-radius:99px;color:var(--rj-muted);background:none;border:none;cursor:pointer;font-family:var(--rj-ui)}

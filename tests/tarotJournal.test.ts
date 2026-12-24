@@ -162,4 +162,8 @@ test("usability fixes stay in place", () => {
   assert.doesNotMatch(phone, /if \(view === "decks"\) \{\n\s+return \(\n\s+(\/\/[^\n]*\n\s+)*<main className="[^"]*overflow-y-auto/);
   assert.match(phone, /Go to your saved readings/);
   assert.match(desk, /: today\.toDateString\(\);/);
+  const ui = readFileSync("src/components/tarot/readingsUi.tsx", "utf8");
+  // Cards line up along their tops, so a two-line label doesn't lift one card.
+  assert.match(ui, /\.rj-cards\{[^}]*align-items:flex-start/);
+  assert.match(ui, /\.rj-scroll\{[^}]*mask-image/);
 });
