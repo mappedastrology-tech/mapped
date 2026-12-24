@@ -11,7 +11,8 @@
   --cs-band: #d9cbef; --cs-band-ink: #1c1533; --cs-on: #f0b49c; --cs-on-ink: #2a120c; --cs-mid: #231f3a; --cs-lead: #f0b49c;
   --cs-close: #322b57; --cs-ruler: #463c74; --cs-win: #8a4b36;
   --cs-panel: #d98f72; --cs-panel-ink: #24100a; --cs-panel-line: #b56c50; --cs-panel-lead: #3d190c; }
-.cs { color: var(--cs-ink); font-family: var(--font-body); }
+/* Clipped sideways: the wheel starts larger when it zooms back out, which would widen a phone's page for a moment. */
+.cs { color: var(--cs-ink); font-family: var(--font-body); overflow-x: clip; }
 .cs svg { display: block; width: 100%; height: auto; }
 .cs svg text { font-family: var(--font-body); }
 .cs-tap { cursor: pointer; }
