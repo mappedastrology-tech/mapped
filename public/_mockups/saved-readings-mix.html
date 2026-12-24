@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Saved readings: Journal + Month</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Instrument Serif";src:url(/fonts/instrument-serif-400.woff2) format("woff2")}
+@font-face{font-family:"Instrument Serif";font-style:italic;src:url(/fonts/instrument-serif-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Le Jour Serif";src:url(/fonts/le-jour-serif.woff2) format("woff2")}
+:root{--cream:#EDE6D6;--card:#FBF7EE;--tile:#F1E7CF;--ink:#1a1815;--muted:#655e4e;--brass:#7c6325;--brass-lt:#c9a961;--ox:#7A3028;--rose:#F5E3DC;--navy:#1a2548;--line:rgba(124,99,37,.25)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e4dcc9;font-family:"DM Sans",sans-serif;color:var(--ink);padding:40px;width:1680px}
+h1{font-family:"Instrument Serif";font-weight:400;font-size:54px}
+.sub{color:var(--muted);font-size:18px;margin:6px 0 30px}
+.opt{background:var(--cream);border:1px solid var(--line);border-radius:28px;padding:28px 32px 34px;margin-bottom:34px;box-shadow:0 10px 30px rgba(40,28,10,.12)}
+.opt>header{display:flex;align-items:baseline;gap:18px;margin-bottom:22px}
+.num{font-family:"Instrument Serif";font-size:64px;line-height:1;color:var(--ox)}
+.opt h2{font-family:"Instrument Serif";font-weight:400;font-size:38px}
+.opt header p{color:var(--muted);font-size:16px;max-width:900px}
+.row{display:flex;gap:34px;align-items:flex-start}
+.phone{width:390px;height:844px;flex:none;border-radius:46px;background:var(--cream) url(/backgrounds/parchment-bg.webp) center/cover;border:10px solid #1a1815;overflow:hidden;position:relative;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.screen{position:absolute;inset:0;padding:54px 16px 90px;overflow:hidden}
+.nav{position:absolute;left:0;right:0;bottom:0;height:74px;background:#14110E;display:flex;justify-content:space-around;align-items:center;color:#988b78;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.nav b{color:var(--brass-lt);font-weight:500}
+.caps{font-family:"Le Jour Serif",serif;letter-spacing:.22em;text-transform:uppercase;font-size:11px;color:var(--brass)}
+.title{font-family:"Instrument Serif";font-size:34px;line-height:1.05;margin:4px 0 12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 14px;color:var(--muted);font-size:13px;margin-bottom:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:11.5px;background:var(--card);color:var(--ink)}
+.chip.on{background:var(--ox);color:#fbf3e6;border-color:var(--ox)}
+.cards{display:flex;gap:6px}
+.cards img{width:46px;height:80px;object-fit:cover;border-radius:6px;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.rev{transform:rotate(180deg)}
+.q{font-family:"Instrument Serif";font-style:italic;font-size:19px;line-height:1.2}
+.meta{font-size:11.5px;color:var(--muted)}
+.note{font-size:12.5px;line-height:1.45;color:var(--ink);background:var(--rose);border-radius:12px;padding:8px 10px;margin-top:8px}
+.tag{font-size:10.5px;background:var(--tile);border-radius:99px;padding:2px 8px;color:var(--brass)}
+.mood{font-size:10.5px;background:#e7d3cc;border-radius:99px;padding:2px 8px;color:var(--ox)}
+.btn{display:inline-block;border-radius:99px;background:var(--ox);color:#fbf3e6;font-size:13px;padding:10px 16px}
+.btn.ghost{background:transparent;color:var(--ox);border:1px solid var(--ox)}
+.desk{width:1120px;height:700px;flex:none;border-radius:16px;background:var(--cream) url(/backgrounds/parchment-bg.webp) center/cover;border:1px solid var(--line);overflow:hidden;position:relative;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.dbar{height:52px;background:rgba(251,247,238,.9);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:26px;padding:0 34px;font-size:13.5px;color:var(--muted)}
+.dbar .logo{font-family:"Instrument Serif";font-style:italic;font-size:24px;color:var(--ink);margin-right:20px}
+.dbar b{color:var(--ink);font-weight:500}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal div{aspect-ratio:.72;border-radius:7px;background:var(--card);border:1px solid var(--line);font-size:9.5px;color:var(--muted);padding:2px 3px;position:relative;overflow:hidden}
+.cal div img{position:absolute;inset:14px 4px 4px;width:calc(100% - 8px);height:calc(100% - 18px);object-fit:cover;border-radius:4px}
+.cal .hd{aspect-ratio:auto;background:none;border:none;text-align:center;font-size:9px;letter-spacing:.12em}
+.cal .today{outline:2px solid var(--ox)}
+.stat{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.stat:last-child{border:none}
+.bar{height:8px;border-radius:99px;background:var(--tile);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ox)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tilecard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;}
+.fan{position:relative;height:122px;margin-bottom:6px}
+.fan img{position:absolute;width:64px;height:112px;object-fit:cover;border-radius:7px;box-shadow:0 4px 10px rgba(0,0,0,.28);top:4px}
+.legend{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 26px;margin-bottom:34px;font-size:15px;line-height:1.55}
+.legend b{color:var(--ox)}
+.lab{font-size:13px;color:var(--muted);margin-top:10px;text-align:center;width:390px}
+
+/* every card shown whole, upright, in its own shape */
+.cards img,.cal img,.cimg{object-fit:contain!important;background:transparent;box-shadow:none!important;border-radius:0!important;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+.cards img{width:auto!important;height:84px!important}
+.mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mcal .hd{text-align:center;font-size:9px;letter-spacing:.12em;color:var(--muted);padding-bottom:2px}
+.mcal .d{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 3px 4px;font-size:9.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.mcal .d span{align-self:flex-start;line-height:1}
+.mcal .d img{height:64px;width:auto;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.mcal .d .ph{height:64px}
+.mcal .d.out{opacity:.35}
+.mcal .d.today{outline:2px solid var(--ox)}
+.mcal .d em{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:8.5px;background:var(--ox);color:#fbf3e6;border-radius:99px;padding:0 4px}
+.big .d img,.big .d .ph{height:92px}
+.big .d{font-size:11px;padding:5px}
+.key{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:8px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ox);vertical-align:-1px;margin-right:4px}
+</style></head><body>
+<h1>Saved readings: The Journal and The Month together</h1>
+<p class="sub">Your daily pulls sit on the month calendar, one card a day. Spreads and readings you log from your own deck are journal entries underneath, with your question, your note, tags and mood. Every card shows whole and upright.</p>
+<section class="opt"><div class="row"><div><div class="phone"><div class="screen" style="padding-top:48px">
+<p class="caps">Your readings</p><div style="display:flex;justify-content:space-between;align-items:baseline"><p class="title" style="margin-bottom:8px">December</p><span class="meta">⌕ &nbsp; ‹ ›</span></div>
+<div class="panel" style="padding:8px"><div class="mcal "><div class="hd">S</div><div class="hd">M</div><div class="hd">T</div><div class="hd">W</div><div class="hd">T</div><div class="hd">F</div><div class="hd">S</div><div class="d out"><span>29</span><div class="ph"></div></div><div class="d out"><span>30</span><div class="ph"></div></div><div class="d"><span>1</span><img src="/tarot/classic/major-17.webp"></div><div class="d"><span>2</span><img src="/oracle/city/12.webp"></div><div class="d"><span>3</span><img src="/oracle/ordinary-dogs/12.webp"></div><div class="d"><span>4</span><div class="ph"></div></div><div class="d"><span>5</span><img src="/tarot/classic/cups-2.webp"></div><div class="d"><span>6</span><img src="/oracle/aesthetics/12.webp"></div><div class="d"><span>7</span><img src="/oracle/bird/5.webp"></div><div class="d"><span>8</span><img src="/tarot/classic/major-9.webp"></div><div class="d"><span>9</span><div class="ph"></div></div><div class="d"><span>10</span><img src="/oracle/stitched-animal/3.webp"></div><div class="d"><span>11</span><img src="/tarot/classic/pentacles-3.webp"></div><div class="d"><span>12</span><img src="/oracle/city/20.webp"></div><div class="d"><span>13</span><div class="ph"></div></div><div class="d"><span>14</span><img src="/tarot/classic/major-19.webp"></div><div class="d"><span>15</span><img src="/oracle/ordinary-dogs/7.webp"></div><div class="d"><span>16</span><img src="/tarot/classic/cups-9.webp"></div><div class="d"><span>17</span><img src="/tarot/classic/major-9.webp"></div><div class="d"><span>18</span><img src="/oracle/aesthetics/5.webp"><em>+1</em></div><div class="d"><span>19</span><img src="/oracle/bird/12.webp"></div><div class="d"><span>20</span><img src="/oracle/city/12.webp"></div><div class="d"><span>21</span><img src="/tarot/classic/swords-1.webp"></div><div class="d"><span>22</span><img src="/tarot/classic/wands-6.webp"><em>+2</em></div><div class="d today"><span>23</span><img src="/oracle/stitched-animal/8.webp"></div><div class="d"><span>24</span><div class="ph"></div></div><div class="d"><span>25</span><div class="ph"></div></div><div class="d"><span>26</span><div class="ph"></div></div><div class="d"><span>27</span><div class="ph"></div></div><div class="d"><span>28</span><div class="ph"></div></div><div class="d"><span>29</span><div class="ph"></div></div><div class="d"><span>30</span><div class="ph"></div></div><div class="d"><span>31</span><div class="ph"></div></div><div class="d out"><span>1</span><div class="ph"></div></div><div class="d out"><span>2</span><div class="ph"></div></div></div><div class="key"><span>One card = that day's pull</span><span><i></i>+ more cards = a spread</span></div></div>
+<div class="panel" style="display:flex;gap:12px;align-items:center"><img class="cimg" src="/oracle/stitched-animal/8.webp" style="height:96px;width:auto"><div><p class="caps">Today's pull · Wed · Dec 23</p><p class="q" style="margin:4px 0">Stitched Animal deck</p><div class="note" style="background:var(--tile);margin-top:4px">Add a note…</div></div></div><div class="panel"><div style="display:flex;justify-content:space-between"><span class="caps">Tue · Dec 22</span><span class="meta">Classic Tarot · Past · Present · Future</span></div>
+<p class="q" style="margin:6px 0 8px">“What do I need to know about the launch?”</p>
+<div class="cards"><img src="/tarot/classic/wands-6.webp"><img src="/tarot/classic/major-9.webp"><img src="/tarot/classic/cups-1.webp"></div>
+<div class="note">The Hermit again. I think this is telling me to stop checking the numbers every hour.</div>
+<div style="display:flex;gap:6px;margin-top:8px"><span class="tag">#launch</span><span class="mood">Hopeful</span></div></div>
+</div><div class="nav"><span>Home</span><span>Almanac</span><span>Chart</span><b>Tarot</b><span>Connections</span><span>Dolly</span></div></div><p class="lab">Phone</p></div><div><div class="desk" style="height:980px"><div class="dbar"><span class="logo">mapped.</span><span>Today</span><span>Almanac</span><span>Your chart</span><span>Connections</span><b>Tarot</b><span>Ask Dolly</span></div>
+<div style="display:grid;grid-template-columns:600px 1fr;gap:22px;padding:22px 30px">
+<div><div class="panel" style="padding:14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><p class="title" style="font-size:36px;margin:0 0 8px">December</p><span class="meta">‹ &nbsp; ›</span></div><div class="mcal big"><div class="hd">SUN</div><div class="hd">MON</div><div class="hd">TUE</div><div class="hd">WED</div><div class="hd">THU</div><div class="hd">FRI</div><div class="hd">SAT</div><div class="d out"><span>29</span><div class="ph"></div></div><div class="d out"><span>30</span><div class="ph"></div></div><div class="d"><span>1</span><img src="/tarot/classic/major-17.webp"></div><div class="d"><span>2</span><img src="/oracle/city/12.webp"></div><div class="d"><span>3</span><img src="/oracle/ordinary-dogs/12.webp"></div><div class="d"><span>4</span><div class="ph"></div></div><div class="d"><span>5</span><img src="/tarot/classic/cups-2.webp"></div><div class="d"><span>6</span><img src="/oracle/aesthetics/12.webp"></div><div class="d"><span>7</span><img src="/oracle/bird/5.webp"></div><div class="d"><span>8</span><img src="/tarot/classic/major-9.webp"></div><div class="d"><span>9</span><div class="ph"></div></div><div class="d"><span>10</span><img src="/oracle/stitched-animal/3.webp"></div><div class="d"><span>11</span><img src="/tarot/classic/pentacles-3.webp"></div><div class="d"><span>12</span><img src="/oracle/city/20.webp"></div><div class="d"><span>13</span><div class="ph"></div></div><div class="d"><span>14</span><img src="/tarot/classic/major-19.webp"></div><div class="d"><span>15</span><img src="/oracle/ordinary-dogs/7.webp"></div><div class="d"><span>16</span><img src="/tarot/classic/cups-9.webp"></div><div class="d"><span>17</span><img src="/tarot/classic/major-9.webp"></div><div class="d"><span>18</span><img src="/oracle/aesthetics/5.webp"><em>+1</em></div><div class="d"><span>19</span><img src="/oracle/bird/12.webp"></div><div class="d"><span>20</span><img src="/oracle/city/12.webp"></div><div class="d"><span>21</span><img src="/tarot/classic/swords-1.webp"></div><div class="d"><span>22</span><img src="/tarot/classic/wands-6.webp"><em>+2</em></div><div class="d today"><span>23</span><img src="/oracle/stitched-animal/8.webp"></div><div class="d"><span>24</span><div class="ph"></div></div><div class="d"><span>25</span><div class="ph"></div></div><div class="d"><span>26</span><div class="ph"></div></div><div class="d"><span>27</span><div class="ph"></div></div><div class="d"><span>28</span><div class="ph"></div></div><div class="d"><span>29</span><div class="ph"></div></div><div class="d"><span>30</span><div class="ph"></div></div><div class="d"><span>31</span><div class="ph"></div></div><div class="d out"><span>1</span><div class="ph"></div></div><div class="d out"><span>2</span><div class="ph"></div></div></div><div class="key"><span>One card = that day's pull</span><span><i></i>+ more cards = a spread</span></div></div><div class="panel" style="background:var(--rose)"><p class="caps" style="color:var(--ox)">December patterns</p><div class="stat"><span>Most pulled</span><b>The Hermit · 3×</b></div><div class="stat"><span>Top suit · number</span><b>Cups · Twos</b></div><div class="stat"><span>Upside down</span><b>18%</b></div></div></div>
+<div><div class="search">⌕ Search cards, questions, notes</div><div class="chips"><span class="chip on">All decks</span><span class="chip">Spreads</span><span class="chip">Daily pulls</span><span class="chip">#launch</span><span class="chip">Hopeful</span><span class="chip">＋ Log my own deck</span></div>
+<p class="caps" style="margin:6px 0 8px">Journal</p><div class="panel" style="display:flex;gap:12px;align-items:center"><img class="cimg" src="/oracle/stitched-animal/8.webp" style="height:96px;width:auto"><div><p class="caps">Today's pull · Wed · Dec 23</p><p class="q" style="margin:4px 0">Stitched Animal deck</p><div class="note" style="background:var(--tile);margin-top:4px">Add a note…</div></div></div><div class="panel"><div style="display:flex;justify-content:space-between"><span class="caps">Tue · Dec 22</span><span class="meta">Classic Tarot · Past · Present · Future</span></div>
+<p class="q" style="margin:6px 0 8px">“What do I need to know about the launch?”</p>
+<div class="cards"><img src="/tarot/classic/wands-6.webp"><img src="/tarot/classic/major-9.webp"><img src="/tarot/classic/cups-1.webp"></div>
+<div class="note">The Hermit again. I think this is telling me to stop checking the numbers every hour.</div>
+<div style="display:flex;gap:6px;margin-top:8px"><span class="tag">#launch</span><span class="mood">Hopeful</span></div></div><div class="panel"><div style="display:flex;justify-content:space-between"><span class="caps">Fri · Dec 18</span><span class="meta">The Home Oracle · 2 cards</span></div>
+<p class="q" style="margin:6px 0 8px">“The new house”</p>
+<div class="cards"><img src="/oracle/aesthetics/5.webp"><img src="/oracle/aesthetics/21.webp"></div>
+<div style="display:flex;gap:6px;margin-top:8px"><span class="tag">#home</span><span class="mood">Calm</span></div></div><div class="panel"><div style="display:flex;justify-content:space-between"><span class="caps">Tue · Dec 15</span><span class="meta">My own deck · logged</span></div>
+<p class="q" style="margin:6px 0 4px">“John and the holidays”</p><p class="meta">Two of Cups · Four of Wands</p>
+<div class="note">Pulled with my Rider-Waite deck at the kitchen table.</div></div></div>
+</div></div><p class="lab" style="width:1120px">Desktop</p></div></div></section></body></html>
