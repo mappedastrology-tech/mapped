@@ -19,7 +19,7 @@ import {
   SIGN_ORDER, mod360, openMiddle, packSlice, polar, sectorPath, signKeyOf, sliceIndexOf, slicesOf, spanDeg, spreadBodies, turnDeg, wordArc,
   type Slice, type WheelBody, type WheelCusp,
 } from "@/lib/chartWheel/geometry";
-import { HOUSE_TITLE, HOUSE_WORD, ORDINAL, getsAlong, houseReading, planetReading, signReading } from "@/lib/chartWheel/words";
+import { HOUSE_TITLE, HOUSE_WORD, ORDINAL, aboutThem, getsAlong, houseReading, planetReading, signReading } from "@/lib/chartWheel/words";
 import "./chartSlices.css";
 
 interface Aspect { p1Name: string; p2Name: string; aspect: string }
@@ -74,7 +74,7 @@ const tap = (label: string, go: () => void) => ({
   onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } },
 });
 
-export default function ChartSlices({ planets, houses, ascendant, points, aspects, onReadMore }: {
+export default function ChartSlices({ planets, houses, ascendant, points, aspects, onReadMore, someoneElse = false }: {
   planets: WheelBody[];
   /** Twelve cusps, or empty when the birth time is unknown. */
   houses: WheelCusp[];
@@ -85,7 +85,11 @@ export default function ChartSlices({ planets, houses, ascendant, points, aspect
   aspects?: Aspect[];
   /** Opens the longer reading for a planet, where the page has one. */
   onReadMore?: (planet: string) => void;
+  /** A chart in Connections: the words say "their" instead of "your". */
+  someoneElse?: boolean;
 }) {
+  const say = (text: string) => (someoneElse ? aboutThem(text) : text);
+  const wordOf = (house: number) => (someoneElse && house === 1 ? "Them" : HOUSE_WORD[house]);
   const uid = useId().replace(/:/g, "");
   const [open, setOpen] = useState<number | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -135,10 +139,10 @@ export default function ChartSlices({ planets, houses, ascendant, points, aspect
   };
   const step = (by: number) => { if (open != null) goTo((open + by + 12) % 12); };
 
-  const sliceWord = (s: Slice) => (s.house ? HOUSE_WORD[s.house] : SIGN_NAMES[s.key]);
+  const sliceWord = (s: Slice) => (s.house ? wordOf(s.house) : SIGN_NAMES[s.key]);
   const sliceLabel = (i: number) => {
     const s = slices[i], names = inSlice(i).map((b) => b.name);
-    const what = s.house ? `${ORDINAL[s.house]} house, ${HOUSE_TITLE[s.house]}` : SIGN_NAMES[s.key];
+    const what = s.house ? `${ORDINAL[s.house]} house, ${say(HOUSE_TITLE[s.house])}` : SIGN_NAMES[s.key];
     return `${what}. ${names.length ? names.join(", ") : "No planets"}`;
   };
 
@@ -164,7 +168,7 @@ export default function ChartSlices({ planets, houses, ascendant, points, aspect
           const w = spanDeg(s.start, s.end), mid = s.start + w / 2;
           const fill = on ? "--cs-on" : own ? (i % 2 ? "--cs-b" : "--cs-a") : i % 2 ? "--cs-b0" : "--cs-a0";
           const ink = on ? "var(--cs-on-ink)" : "var(--cs-ink)";
-          const word = s.house ? HOUSE_WORD[s.house] : "";
+          const word = s.house ? wordOf(s.house) : "";
           const room = ((w * Math.PI) / 180) * 150 - 6;
           const size = Math.min(12.5, (room / Math.max(1, word.length)) * 1.75);
           const packed = packSlice(s.start, s.end, list.length, s.house ? undefined : { outer: 158, inner: 60, max: 32, min: 9 });
@@ -339,7 +343,7 @@ export default function ChartSlices({ planets, houses, ascendant, points, aspect
 
       {open == null && (
         <p className="text-center text-[14px] leading-snug mt-3" style={{ color: "var(--foreground-secondary)" }}>
-          {timed ? "Each slice is a part of your life. Tap one to look closer." : "Each slice is a sign. Tap one to look closer."}
+          {timed ? say("Each slice is a part of your life. Tap one to look closer.") : "Each slice is a sign. Tap one to look closer."}
         </p>
       )}
 
@@ -348,7 +352,7 @@ export default function ChartSlices({ planets, houses, ascendant, points, aspect
           <>
             <p className="cs-lead text-[13px] font-bold">{slice.house ? `${ORDINAL[slice.house]} house · ` : ""}{degreeOf(body.absPosition)} {signName(body.absPosition)} {signIcon(body.absPosition)}</p>
             <h3 ref={title} tabIndex={-1} className="cs-title mt-1 mb-1.5">{body.name} in {signName(body.absPosition)}</h3>
-            <p className="text-[15px] leading-[1.45]">{planetReading(body.name, signKeyOf(body.absPosition), signName(body.absPosition), slice.house, !!body.retrograde)}</p>
+            <p className="text-[15px] leading-[1.45]">{say(planetReading(body.name, signKeyOf(body.absPosition), signName(body.absPosition), slice.house, !!body.retrograde))}</p>
             {links.length > 0 && (
               <ul className="mt-3">
                 {links.map((l) => (
@@ -370,10 +374,10 @@ export default function ChartSlices({ planets, houses, ascendant, points, aspect
           </>
         ) : (
           <>
-            <p className="cs-lead text-[13px] font-bold">{slice.house ? `${ORDINAL[slice.house]} house` : "Your planets"}{open == null ? " · your busiest slice" : ""}</p>
-            <h3 ref={title} tabIndex={-1} className="cs-title mt-1 mb-1.5">{slice.house ? HOUSE_TITLE[slice.house] : <>{SIGN_NAMES[slice.key]}</>}</h3>
+            <p className="cs-lead text-[13px] font-bold">{slice.house ? `${ORDINAL[slice.house]} house` : say("Your planets")}{open == null ? say(" · your busiest slice") : ""}</p>
+            <h3 ref={title} tabIndex={-1} className="cs-title mt-1 mb-1.5">{slice.house ? say(HOUSE_TITLE[slice.house]) : SIGN_NAMES[slice.key]}</h3>
             <p className="text-[15px] leading-[1.45]">
-              {slice.house ? houseReading(slice.house, inSlice(at, main).length) : signReading(SIGN_NAMES[slice.key], slice.key, inSlice(at, main).length)}
+              {say(slice.house ? houseReading(slice.house, inSlice(at, main).length) : signReading(SIGN_NAMES[slice.key], slice.key, inSlice(at, main).length))}
             </p>
             {list.length > 0 && (
               <ul className="mt-3">

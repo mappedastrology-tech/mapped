@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import Module from "node:module";
 import { calculateChart } from "../src/lib/astro/calculateChart";
 import { mod360, packSlice, polar, slicesOf, sliceIndexOf, spanDeg, spreadBodies, turnDeg, openMiddle, type WheelBody } from "../src/lib/chartWheel/geometry";
-import { HOUSE_TITLE, HOUSE_WORD, planetReading, houseReading } from "../src/lib/chartWheel/words";
+import { aboutThem, HOUSE_TITLE, HOUSE_WORD, planetReading, houseReading } from "../src/lib/chartWheel/words";
 
 // Styles don't matter here, and node can't load a .css file.
 (Module as unknown as { _extensions: Record<string, () => void> })._extensions[".css"] = () => {};
@@ -100,4 +100,14 @@ test("a sign's name moves clear of the rising line", () => {
   assert.equal(openMiddle(330, 0, 340), 350);
   assert.equal(openMiddle(330, 0, 355), 342.5);
   assert.equal(openMiddle(330, 0, 100), 345);
+});
+
+test("someone else's chart never says you", () => {
+  const names = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
+  for (let h = 1; h <= 12; h++) {
+    const all = [HOUSE_TITLE[h], houseReading(h, 0), houseReading(h, 4), ...names.map((n) => planetReading(n, "Aqu", "Aquarius", h, true))].map(aboutThem).join(" ");
+    assert.doesNotMatch(all, /\byou/i);
+    assert.doesNotMatch(all, /comforts they|for they|about they/);
+  }
+  assert.equal(aboutThem("The Moon is how you feel and what comforts you."), "The Moon is how they feel and what comforts them.");
 });

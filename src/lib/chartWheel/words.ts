@@ -65,3 +65,12 @@ export function getsAlong(aspect: string): { word: string; easy: boolean | null 
     default: return null;
   }
 }
+
+/** Turns wording about "you" into wording about someone else, for a chart in Connections. */
+export function aboutThem(text: string): string {
+  return text
+    .replace(/\bYou and\b/g, "Them and").replace(/\babout you,/g, "about them,")
+    .replace(/\b(for|comforts) you\b/g, "$1 them")
+    .replace(/\byours\b/g, "theirs").replace(/\byour\b/g, "their").replace(/\bYour\b/g, "Their")
+    .replace(/\byou\b/g, "they").replace(/\bYou\b/g, "They");
+}
