@@ -187,7 +187,7 @@ export default function HumanDesignPageContent() {
 
   if (status === "failed") {
     return (
-      <Notice title="Your chart didn't load" button="Try again" onClick={() => { setStatus("loading"); setAttempt((n) => n + 1); }}>
+      <Notice title="Your chart did not load" button="Try again" onClick={() => { setStatus("loading"); setAttempt((n) => n + 1); }}>
         <p>Your birth details are safe. Check your connection and try again.</p>
       </Notice>
     );
@@ -223,7 +223,13 @@ export default function HumanDesignPageContent() {
   );
 }
 
-const PAGE = "flex-1 flex flex-col px-5 pt-5 lg:pt-8 pb-8 max-w-lg lg:max-w-2xl mx-auto w-full";
+/** Some readings open by repeating their own title. The title is already above. */
+function withoutLead(title: string, body?: string): string | undefined {
+  return body?.startsWith(`${title}. `) ? body.slice(title.length + 2) : body;
+}
+
+// `relative` keeps the screen-reader-only labels inside the page's scroller.
+const PAGE = "relative flex-1 flex flex-col px-5 pt-5 lg:pt-8 pb-8 max-w-lg lg:max-w-2xl mx-auto w-full";
 
 // ── The reading ─────────────────────────────────────────────────────────────
 
@@ -307,7 +313,7 @@ function Reading({ hd, name, birthLine, estimatedTime }: { hd: HumanDesignProfil
       </section>
 
       {/* The pinned row */}
-      <div ref={tabRow} className="sticky z-[30] py-2 mt-4 mb-3 -mx-5 px-5" style={{ top: headerHeight, background: "var(--background)" }}>
+      <div ref={tabRow} className="sticky z-[30] py-2 mt-4 mb-3 -mx-5 px-5 bg-[var(--background)] lg:bg-transparent" style={{ top: headerHeight }}>
         <div role="tablist" aria-label="Parts of your human design" onKeyDown={onTabKey} className="flex gap-[5px] p-1 rounded-[13px]" style={CARD}>
           {TABS.map((t) => {
             const active = tab === t;
@@ -330,7 +336,7 @@ function Reading({ hd, name, birthLine, estimatedTime }: { hd: HumanDesignProfil
         </div>
       </div>
 
-      <div ref={panel} id="hd-panel" role="tabpanel" aria-labelledby={`hd-tab-${tab}`} tabIndex={-1} className="outline-none" style={{ scrollMarginTop: headerHeight + 68 }}>
+      <div ref={panel} id="hd-panel" role="tabpanel" aria-labelledby={`hd-tab-${tab}`} style={{ scrollMarginTop: headerHeight + 78 }}>
         {tab === "type" && <TypeTab hd={hd} />}
         {tab === "centers" && <CentersTab hd={hd} onPick={openPick} />}
         {tab === "gates" && <GatesTab hd={hd} onPick={openPick} />}
@@ -356,7 +362,7 @@ function PageHeader({ name, birthLine }: { name: string; birthLine: string }) {
         <span className="block text-[12px] font-semibold" style={{ color: "var(--brass)" }}>
           {name ? "Human design for" : "Human design"}
         </span>
-        <span className="block mt-1.5" style={{ fontFamily: "var(--font-script)", fontWeight: 400, fontSize: 50, lineHeight: 1, color: "var(--foreground)" }}>
+        <span className="block mt-3.5" style={{ fontFamily: "var(--font-script)", fontWeight: 400, fontSize: 50, lineHeight: 1, color: "var(--foreground)" }}>
           {name || "You"}
         </span>
       </h1>
@@ -392,15 +398,15 @@ function TypeTab({ hd }: { hd: HumanDesignProfile }) {
     <div className="flex flex-col gap-3">
       <ReadingCard about="Your type is how your energy meets the world." title={hd.type} body={tc?.description}
         more={[tc && { label: "How to practice it", text: tc.application }]} />
-      <ReadingCard about="Your strategy is the best way for your type to begin things." title={hd.strategy} body={tc?.strategyDetail} />
+      <ReadingCard about="Your strategy is the best way for your type to begin things." title={hd.strategy} body={withoutLead(hd.strategy, tc?.strategyDetail)} />
       <ReadingCard about="Your authority is the part of you to trust when you decide." title={ac?.name ?? hd.authorityName} body={ac?.description}
         more={[ac && { label: "How to decide", text: ac.howToDecide }]} />
       <ReadingCard about="Your profile is how you learn and how you relate to people." title={`${hd.profile} ${hd.profileName}`} body={pc?.description}
         more={[pc && { label: "How to live it", text: pc.application }, line(conscious, "conscious"), line(unconscious, "unconscious")]} />
 
       <div className="flex flex-col gap-2.5 mt-1">
-        <MechCard about="Your signature is the feeling that says you are on track." title={hd.signature} body={tc?.signatureDetail ?? ""} />
-        <MechCard about="Your not-self theme is the feeling that says something is off." title={hd.notSelf} body={tc?.notSelfDetail ?? ""} />
+        <MechCard about="Your signature is the feeling that says you are on track." title={hd.signature} body={withoutLead(hd.signature, tc?.signatureDetail) ?? ""} />
+        <MechCard about="Your not-self theme is the feeling that says something is off." title={hd.notSelf} body={withoutLead(hd.notSelf, tc?.notSelfDetail) ?? ""} />
         <MechCard about="Your definition is how your colored centers connect to each other." title={hd.definitionName} body={definitionBlurb(hd.definition)} />
         <MechCard about="Your incarnation cross is the larger theme of your life." title={`${hd.incarnationCross.angle} Cross`} meta={`Gates ${hd.incarnationCross.gates.join(", ")}`} body={crossBlurb(hd)} />
       </div>

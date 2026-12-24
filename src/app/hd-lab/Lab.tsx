@@ -31,6 +31,10 @@ export default function Lab() {
     if (p.get("who") === "none") sessionStorage.removeItem("chartResult");
     else sessionStorage.setItem("chartResult", JSON.stringify(PEOPLE[p.get("who") ?? "mg"]));
     if (p.get("fail")) supabase.auth.getSession = (() => Promise.reject(new Error("offline"))) as never;
+    const bars = document.createElement("style");
+    bars.textContent = "*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}";
+    document.head.appendChild(bars);
+    if (p.get("y")) setTimeout(() => document.querySelector(".overscroll-contain")?.scrollTo(0, Number(p.get("y"))), 2500);
     setQ(p);
   }, []);
   if (!q) return null;
@@ -41,7 +45,7 @@ export default function Lab() {
     return (
       <div style={{ display: "flex", gap: 24, padding: 16, background: "#8b8577" }}>
         {frames.split(",").map((f) => (
-          <iframe key={f} title={f} src={`/hd-lab?view=${f}&who=${q.get("who") ?? "mg"}&theme=${q.get("theme") ?? "light"}${q.get("fail") ? "&fail=1" : ""}`} style={{ width: Number(q.get("w") ?? 390), height: h, border: 0, flexShrink: 0, borderRadius: 18 }} />
+          <iframe key={f} title={f} src={`/hd-lab?view=${f}&who=${q.get("who") ?? "mg"}&theme=${q.get("theme") ?? "light"}${q.get("fail") ? "&fail=1" : ""}${q.get("y") ? `&y=${q.get("y")}` : ""}`} style={{ width: Number(q.get("w") ?? 390), height: h, border: 0, flexShrink: 0, borderRadius: 18 }} />
         ))}
       </div>
     );
