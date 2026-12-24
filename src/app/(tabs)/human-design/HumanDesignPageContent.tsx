@@ -524,10 +524,10 @@ function GatesTab({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick) 
   const cross = [...new Set<number>(hd.incarnationCross.gates)];
   const rest = hd.activeGates.filter((g) => !cross.includes(g));
   return (
-    <div className="grid lg:grid-cols-2 lg:grid-rows-[auto_1fr_auto] gap-3 items-start">
+    <div className="flex flex-col gap-3">
       <Panel tone="peach" label="Your strongest gates" title="The ones that lead your chart">
         <p>A gate is one trait that is switched on in you. These come from the Sun and the Earth, which count for the most.</p>
-        <div>
+        <div className="lg:grid lg:grid-cols-2 lg:gap-x-8 lg:items-start">
           {cross.map((num) => (
             <ExpandRow
               key={num}
@@ -544,11 +544,12 @@ function GatesTab({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick) 
         </div>
       </Panel>
 
-      <Panel tone="clay" label="Your channels" title="Where two gates connect" className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
+      <Panel tone="clay" label="Your channels" title="Where two gates connect">
         <p>A channel joins two of your centers, and it is a talent that stays with you.</p>
         {hd.definedChannels.length === 0 && (
           <p>You have no complete channels, which is what makes you a Reflector. You take in the people around you and reflect them back.</p>
         )}
+        <div className={`grid gap-2.5 lg:gap-x-8 ${hd.definedChannels.length > 2 ? "lg:grid-cols-3" : hd.definedChannels.length === 2 ? "lg:grid-cols-2" : ""}`}>
         {hd.definedChannels.map((ch) => {
           const cc = getChannel(ch.gates[0], ch.gates[1]);
           return (
@@ -561,11 +562,12 @@ function GatesTab({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPick) 
             </div>
           );
         })}
+        </div>
       </Panel>
 
-      <Panel tone="paper" label="Your other gates" title="More traits switched on in you" className="lg:col-start-1 lg:row-start-2">
+      <Panel tone="paper" label="Your other gates" title="More traits switched on in you">
         <p>Tap one to read it.</p>
-        <ul className="grid grid-cols-2 gap-2">
+        <ul className="grid grid-cols-2 lg:grid-cols-4 gap-2">
           {rest.map((num) => (
             <li key={num} className="min-w-0">
               <button onClick={() => onPick({ kind: "gate", gate: num })} className="w-full h-full flex items-center gap-2 rounded-[13px] p-2 min-h-[52px] text-left" style={{ border: "1px solid var(--hd-line)" }}>
@@ -630,7 +632,7 @@ function PlanetTable({ hd, onPick }: { hd: HumanDesignProfile; onPick: (p: HdPic
     </button>
   );
   return (
-    <Panel tone="plum" label="Where your gates come from" title="Two moments make your chart" className="lg:col-span-2">
+    <Panel tone="plum" label="Where your gates come from" title="Two moments make your chart">
       <p>
         The day you were born gives your conscious side, which you know about. About three months earlier gives your unconscious side, which other people often see first. Tap a number to read its gate.
       </p>
