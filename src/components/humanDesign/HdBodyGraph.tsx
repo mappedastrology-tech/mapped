@@ -59,16 +59,17 @@ function channelPath(gates: [number, number]): string {
   return bend ? `M${x1} ${y1}Q${bend[0]} ${bend[1]} ${x2} ${y2}` : `M${x1} ${y1}L${x2} ${y2}`;
 }
 
-const CENTERS: { id: CenterId; d: string; color: string; label: string; at: [number, number]; anchor: "start" | "middle" | "end" }[] = [
-  { id: "head", d: "M150 2L204 66H96Z", color: "#d4a13a", label: "Head", at: [200, 40], anchor: "start" },
-  { id: "ajna", d: "M94 74H206L150 158Z", color: "#8aa055", label: "Ajna", at: [200, 104], anchor: "start" },
-  { id: "throat", d: "M115 169H185V275H115Z", color: "#c9a961", label: "Throat", at: [110, 182], anchor: "end" },
-  { id: "g", d: "M150 290L204 344L150 398L96 344Z", color: "#d4a13a", label: "Identity", at: [150, 344], anchor: "middle" },
-  { id: "heart", d: "M258 334V419L204 377Z", color: "#c07a52", label: "Heart", at: [250, 324], anchor: "middle" },
-  { id: "sacral", d: "M115 423H185V509H115Z", color: "#c07a52", label: "Sacral", at: [157, 457], anchor: "middle" },
-  { id: "spleen", d: "M7 398V520L96 459Z", color: "#8aa055", label: "Spleen", at: [7, 533], anchor: "start" },
-  { id: "solarPlexus", d: "M293 398V520L204 459Z", color: "#9d8fd0", label: "Solar Plexus", at: [293, 533], anchor: "end" },
-  { id: "root", d: "M115 531H185V617H115Z", color: "#8aa055", label: "Root", at: [150, 575], anchor: "middle" },
+/** Clay and lavender, so neighbours differ. Used by the page's center list too. */
+export const CENTERS: { id: CenterId; d: string; color: string; label: string; at: [number, number]; anchor: "start" | "middle" | "end" }[] = [
+  { id: "head", d: "M150 2L204 66H96Z", color: "#e8a88c", label: "Head", at: [200, 40], anchor: "start" },
+  { id: "ajna", d: "M94 74H206L150 158Z", color: "#b7a5dc", label: "Ajna", at: [200, 104], anchor: "start" },
+  { id: "throat", d: "M115 169H185V275H115Z", color: "#e8a88c", label: "Throat", at: [110, 182], anchor: "end" },
+  { id: "g", d: "M150 290L204 344L150 398L96 344Z", color: "#e8a88c", label: "Identity", at: [150, 344], anchor: "middle" },
+  { id: "heart", d: "M258 334V419L204 377Z", color: "#d97f5e", label: "Heart", at: [250, 324], anchor: "middle" },
+  { id: "sacral", d: "M115 423H185V509H115Z", color: "#d97f5e", label: "Sacral", at: [157, 457], anchor: "middle" },
+  { id: "spleen", d: "M7 398V520L96 459Z", color: "#b7a5dc", label: "Spleen", at: [7, 533], anchor: "start" },
+  { id: "solarPlexus", d: "M293 398V520L204 459Z", color: "#b7a5dc", label: "Solar Plexus", at: [293, 533], anchor: "end" },
+  { id: "root", d: "M115 531H185V617H115Z", color: "#b7a5dc", label: "Root", at: [150, 575], anchor: "middle" },
 ];
 
 export type HdPick = { kind: "center"; id: CenterId } | { kind: "gate"; gate: number };
@@ -91,7 +92,7 @@ export default function HdBodyGraph({
   const names = (on: boolean) => CENTERS.filter((c) => defined.has(c.id) === on).map((c) => CENTER_NAMES[c.id]).join(", ") || "none";
   const label = `Your body graph. Colored centers: ${names(true)}. Open centers: ${names(false)}. Every center and gate is explained in the lists on this page.`;
 
-  const svg = (
+  return (
     <svg
       viewBox="0 0 300 622"
       style={{ width: "100%", height: "auto", display: "block" }}
@@ -99,20 +100,20 @@ export default function HdBodyGraph({
       {...(mini ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
     >
       {/* body silhouette */}
-      <g fill="rgba(233,224,196,0.09)">
+      <g fill="rgba(180,185,205,0.07)">
         <ellipse cx="150" cy="56" rx="62" ry="62" />
         <path d="M44 214C52 170 104 152 150 150C196 152 248 170 256 214L262 340C284 390 298 440 292 520C262 590 210 620 150 621C90 620 38 590 8 520C2 440 16 390 38 340Z" />
       </g>
 
       {/* all 36 channels, faint */}
-      <g stroke="rgba(232,236,251,0.2)" strokeWidth={mini ? 3 : 1.4} fill="none" strokeLinecap="round">
+      <g stroke="rgba(200,205,220,0.32)" strokeWidth={mini ? 1.6 : 1.4} fill="none" strokeLinecap="round">
         {CHANNELS.map((ch) => <path key={ch.gates.join("-")} d={channelPath(ch.gates)} />)}
       </g>
 
       {/* the person's own channels */}
       <g fill="none" strokeLinecap="round">
-        {definedChannels.map((ch) => <path key={`g${ch.gates.join("-")}`} d={channelPath(ch.gates)} stroke="#d4a13a" strokeOpacity="0.28" strokeWidth={mini ? 14 : 10} />)}
-        {definedChannels.map((ch) => <path key={ch.gates.join("-")} d={channelPath(ch.gates)} stroke="#d4a13a" strokeWidth={mini ? 7 : 4.5} />)}
+        {definedChannels.map((ch) => <path key={`g${ch.gates.join("-")}`} d={channelPath(ch.gates)} stroke="#f0b49c" strokeOpacity="0.3" strokeWidth={mini ? 13 : 10} />)}
+        {definedChannels.map((ch) => <path key={ch.gates.join("-")} d={channelPath(ch.gates)} stroke="#f0b49c" strokeWidth={mini ? 5.5 : 4.5} />)}
       </g>
 
       {CENTERS.map((c) => {
@@ -122,10 +123,9 @@ export default function HdBodyGraph({
             key={c.id}
             d={c.d}
             strokeLinejoin="round"
-            fill={on ? c.color : "#2C2216"}
-            fillOpacity={on ? 0.92 : 0.7}
-            stroke={on ? "#f3ead0" : "rgba(232,236,251,0.55)"}
-            strokeWidth={mini ? 3 : 1.5}
+            fill={on ? c.color : "#0f0d20"}
+            stroke={on ? "#fff3d6" : "rgba(200,205,220,0.75)"}
+            strokeWidth={mini ? 2 : 1.5}
             onClick={onPick && (() => onPick({ kind: "center", id: c.id }))}
             style={onPick && { cursor: "pointer" }}
           />
@@ -134,7 +134,7 @@ export default function HdBodyGraph({
 
       {!mini && (
         <>
-          <g fontSize="9" fontWeight="600" fill="#f3ead0" stroke="#2C2216" strokeWidth="2.6" paintOrder="stroke" style={{ pointerEvents: "none" }}>
+          <g fontSize="9" fontWeight="600" fill="#f7efe6" stroke="#17132b" strokeWidth="2.6" paintOrder="stroke" style={{ pointerEvents: "none" }}>
             {CENTERS.map((c) => {
               const inside = c.anchor === "middle" && c.id !== "heart";
               return (
@@ -159,11 +159,11 @@ export default function HdBodyGraph({
                   <circle r={10.5} fill="transparent" />
                   <circle
                     r={8.6}
-                    fill={on ? "#f0c566" : "#171d30"}
-                    stroke={on ? "#fff6df" : "rgba(232,236,251,0.35)"}
-                    strokeWidth={on ? 1.2 : 0.7}
+                    fill={on ? "#fff4ea" : "#1f1a38"}
+                    stroke={on ? "#d97f5e" : "rgba(232,236,251,0.35)"}
+                    strokeWidth={on ? 1.4 : 0.7}
                   />
-                  <text y={3.4} fontWeight={on ? 700 : 500} fill={on ? "#12203a" : "#e8ecfb"}>{num}</text>
+                  <text y={3.4} fontWeight={on ? 700 : 500} fill={on ? "#2a120c" : "#e8ecfb"}>{num}</text>
                 </g>
               );
             })}
@@ -171,26 +171,5 @@ export default function HdBodyGraph({
         </>
       )}
     </svg>
-  );
-
-  if (mini) return svg;
-
-  return (
-    <div
-      className="relative mx-auto w-full"
-      style={{ maxWidth: 430, borderRadius: 24, padding: "16px 10px 16px", background: "#2C2216", border: "0.5px solid rgba(201,169,97,0.16)" }}
-    >
-      {svg}
-      <div className="flex justify-center flex-wrap gap-x-5 gap-y-1.5 mt-3 text-[12px]" style={{ color: "#e8ecfb" }}>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" style={{ width: 11, height: 11, borderRadius: 2, background: "#d4a13a" }} />
-          Colored: always on
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" style={{ width: 11, height: 11, borderRadius: 2, border: "1.4px solid rgba(232,236,251,0.6)" }} />
-          Open: picks up other people
-        </span>
-      </div>
-    </div>
   );
 }
