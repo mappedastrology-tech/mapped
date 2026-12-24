@@ -229,7 +229,7 @@ export function HistoryStrip({
 export default function LibraryHome() {
   const router = useRouter();
   const { theme } = useTheme();
-  const { dueCount, weakCount, eng, target: pathTarget, inProgress, brandNew, failed, reload } = useLearnHome();
+  const { dueCount, weakCount, eng, target: pathTarget, inProgress, brandNew, failed, loaded, reload } = useLearnHome();
 
   /** "Jump back in" shows the in-progress courses OTHER than the hero's. */
   const alsoInProgress = useMemo(
@@ -304,7 +304,18 @@ export default function LibraryHome() {
               nextLevel={s.level + 1}
             />
 
-            {pathTarget && !brandNew ? (
+            {!loaded ? (
+              <p
+                className="text-center"
+                role="status"
+                style={{
+                  fontFamily: "var(--font-body)", fontSize: 12.5, fontWeight: 500,
+                  color: "rgba(245,239,224,0.72)", marginTop: 18, lineHeight: 1.5,
+                }}
+              >
+                Loading your progress…
+              </p>
+            ) : pathTarget && !brandNew ? (
               <>
                 <Link
                   href={pathTarget.href}
@@ -373,7 +384,9 @@ export default function LibraryHome() {
               )}
             </section>
           ) : (
-            <>
+            // Kept in the layout while progress loads, so nothing jumps, but
+            // hidden: its counts would read 0 until the record arrives.
+            <div style={{ visibility: loaded ? "visible" : "hidden" }} aria-hidden={!loaded}>
           {/* 4 — History strip. This was a flame and a "day streak" count;
               Learn keeps the history but no longer asks for an unbroken run
               (see lib/activityHistory). */}
@@ -405,7 +418,7 @@ export default function LibraryHome() {
               />
             </div>
 
-            </>
+            </div>
           )}
 
           {/* 6/7 — Topic grid */}

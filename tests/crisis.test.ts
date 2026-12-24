@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { detectCrisis, mightNeedSupport, CRISIS_RESOURCES, CRISIS_MESSAGE, crisisAnnouncement } from "../src/lib/crisis";
+import { detectCrisis, mightNeedSupport, CRISIS_RESOURCES, CRISIS_MESSAGE, crisisAnnouncement, withoutCrisisTurns } from "../src/lib/crisis";
 
 /**
  * The detector exists because every other path can refuse first.
@@ -133,4 +133,39 @@ test("the broader support check covers struggling without a crisis phrase", () =
   for (const m of ["I'm dying to know about Venus", "when will I meet my person", "what does pluto in the 8th mean about death"]) {
     assert.equal(mightNeedSupport(m), false, `false positive: ${m}`);
   }
+});
+
+test("the support card lists domestic-violence and eating-disorder help", () => {
+  const labels = CRISIS_RESOURCES.map((r) => r.label);
+  assert.ok(labels.includes("National Domestic Violence Hotline"));
+  assert.ok(labels.includes("National Alliance for Eating Disorders"));
+  // NEDA's helpline has closed; it must not come back.
+  assert.ok(!CRISIS_RESOURCES.some((r) => /NEDA|nationaleatingdisorders/i.test(`${r.label} ${r.detail} ${r.href ?? ""}`)));
+  const dv = CRISIS_RESOURCES.find((r) => r.label === "National Domestic Violence Hotline")!;
+  assert.equal(dv.href, "tel:18007997233");
+  assert.match(dv.detail, /START to 88788/);
+  const ed = CRISIS_RESOURCES.find((r) => r.label === "National Alliance for Eating Disorders")!;
+  assert.equal(ed.href, "tel:18666621235");
+  assert.match(ed.detail, /988/);
+  // 988 stays first: it is the one line open to everything, any hour.
+  assert.equal(CRISIS_RESOURCES[0].href, "tel:988");
+});
+
+test("crisis messages and their replies never reach Dolly's memory", () => {
+  const kept = withoutCrisisTurns([
+    { role: "user", content: "I'm a Scorpio sun, what does that mean for work?" },
+    { role: "assistant", content: "Scorpio at work digs deep." },
+    { role: "user", content: "i keep thinking about taking all my pills" },
+    { role: "assistant", content: "I'm really glad you told me. Please call or text 988." },
+    { role: "user", content: "I don't feel safe at home" },
+    { role: "assistant", content: "That matters. The hotline is there any time." },
+    { role: "user", content: "My sister Courtney is visiting next week" },
+    { role: "assistant", content: "That sounds lovely." },
+  ]);
+  assert.deepEqual(kept.map((t) => t.content), [
+    "I'm a Scorpio sun, what does that mean for work?",
+    "Scorpio at work digs deep.",
+    "My sister Courtney is visiting next week",
+    "That sounds lovely.",
+  ]);
 });

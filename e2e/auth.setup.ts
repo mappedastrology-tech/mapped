@@ -23,7 +23,7 @@ setup("sign in with the test account", async ({ page }) => {
   await page.goto("/welcome?next=/home");
   await page.getByRole("button", { name: "I already have an account" }).click();
   await page.getByLabel("Email").fill(email!);
-  await page.getByLabel("Password").fill(password!);
+  await page.getByLabel("Password", { exact: true }).fill(password!);
   await page.getByRole("button", { name: "Sign in" }).click();
 
   // A wrong password shows an alert and stays put; say so plainly.

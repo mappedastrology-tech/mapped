@@ -24,3 +24,6 @@
 .hd-sky { background-image: linear-gradient(rgba(74, 61, 110, 0.42), rgba(74, 61, 110, 0.42)), url('/night-sky.webp'); background-color: #1a1630; background-size: cover; background-position: center top; background-repeat: no-repeat; }
 .hd-panel :focus-visible, .hd-sky :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .hd-tabs :focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+/* A panel reached from "How it all fits together" stops under the pinned row. */
+.hd-panel[id] { scroll-margin-top: var(--hd-jump, 140px); }
+.hd-panel[id]:focus { outline: none; }

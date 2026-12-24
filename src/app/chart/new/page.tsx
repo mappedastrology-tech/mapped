@@ -12,6 +12,7 @@ import { saveChart, updateChart } from "@/lib/saveChart";
 import { loadChartSystemPreference } from "@/lib/chartSystemSync";
 import { chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { goBack } from "@/lib/goBack";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function NewChartWrapper() {
   return (
@@ -198,7 +199,9 @@ function NewChart() {
             // Email confirmation required — save chart to sessionStorage for now
             sessionStorage.setItem("chartResult", JSON.stringify(chartData));
             sessionStorage.setItem("pendingSave", "true");
-            router.push("/home");
+            // Not signed in until they open that email, so /home would bounce
+            // them to /welcome. Show the chart, which also says to check it.
+            router.push("/chart/result");
             return;
           }
         }
@@ -218,7 +221,11 @@ function NewChart() {
 
       // No save — just store in sessionStorage
       sessionStorage.setItem("chartResult", JSON.stringify(chartData));
-      router.push("/home");
+      sessionStorage.removeItem("pendingSave");
+      // /home needs an account: it sent signed-out people to /welcome, so they
+      // made a chart and never saw it. They get the chart page instead.
+      const { data: { session } } = await supabase.auth.getSession();
+      router.push(session?.user ? "/home" : "/chart/result");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -467,8 +474,7 @@ function NewChart() {
                 aria-label="Email"
                 className={inputClass}
               />
-              <input
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password (6+ characters)"

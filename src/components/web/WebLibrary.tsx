@@ -277,7 +277,7 @@ export default function WebLibrary() {
  * it, so there was no resume button and no way to see what was due.
  */
 function LearnProgressBlock() {
-  const { dueCount, weakCount, eng, target, brandNew, inProgress, failed, reload } = useLearnHome();
+  const { dueCount, weakCount, eng, target, brandNew, inProgress, failed, loaded, reload } = useLearnHome();
   // "Jump back in": the other courses you've started, as on the phone.
   const alsoInProgress = useMemo(
     () => inProgress.filter(({ course }) => course.id !== target?.course.id).slice(0, 3),
@@ -311,7 +311,11 @@ function LearnProgressBlock() {
           progress={s.xpForLevel > 0 ? s.xpIntoLevel / s.xpForLevel : 0}
           nextLevel={s.level + 1}
         />
-        {target && nextLabel ? (
+        {!loaded ? (
+          <p role="status" style={{ textAlign: "center", fontFamily: "var(--font-body)", fontSize: 14, color: "rgba(245,239,224,0.72)", margin: "18px 0 0", lineHeight: 1.5 }}>
+            Loading your progress…
+          </p>
+        ) : target && nextLabel ? (
           <>
             <Link
               href={target.href}
@@ -344,7 +348,7 @@ function LearnProgressBlock() {
             </p>
           </div>
         ) : (
-          <>
+          <div style={{ visibility: loaded ? "visible" : "hidden" }} aria-hidden={!loaded}>
             <HistoryStrip lessonsDone={eng.ctx.lessonsCompleted} daysThisMonth={activeDaysThisMonth(active)} active={active} />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
               <StatBlock
@@ -356,7 +360,7 @@ function LearnProgressBlock() {
                 caption="topics to shore up" background="var(--oxblood-deep)" border="1px solid rgba(181,101,74,0.42)"
               />
             </div>
-          </>
+          </div>
         )}
         <Link href="/library/progress" style={{ marginTop: 14, fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--brass)", alignSelf: "flex-start" }}>
           All your progress →

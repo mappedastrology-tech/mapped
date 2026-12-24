@@ -44,7 +44,7 @@ test.describe("welcome and onboarding", () => {
     await page.getByRole("button", { name: "I already have an account" }).click();
     await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
-    await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
     await expectHealthy(page, w, "welcome sign-in view");
   });
 
@@ -123,6 +123,32 @@ test.describe("onboarding copy and the no-birth-time screens", () => {
     await expect(page.getByText(/read Scorpio\. If later, read Sagittarius/)).toBeVisible();
     // Stops here on purpose: the next screen is the account step.
     await expectHealthy(page, w, "no-time reading");
+  });
+});
+
+test.describe("a chart without an account", () => {
+  test("birth form → their own chart, from the top", async ({ page }) => {
+    // The one outside service on the way: the city search.
+    await page.route("**/api/geocode**", (route) =>
+      route.fulfill({ json: { places: [{ display_name: "Galveston, Texas, United States", lat: "29.30", lon: "-94.79" }] } }));
+    const w = watch(page);
+    await page.goto("/chart/new");
+    await page.getByLabel("Full name").fill("Test Visitor");
+    await page.getByLabel("Birth date").fill("1990-03-03");
+    await page.getByLabel("Birth time").fill("06:42");
+    await page.getByRole("combobox", { name: "Search cities" }).pressSequentially("Galveston");
+    await page.getByRole("option", { name: /Galveston/ }).click();
+    await page.getByRole("button", { name: "Calculate my chart" }).click();
+
+    // It used to end on /welcome, with the chart made and never shown.
+    await page.waitForURL(/\/chart\/result/);
+    await expect(page.getByRole("heading", { name: "Test Visitor" })).toBeInViewport();
+    await expect(page.getByRole("img", { name: "Birth chart wheel" })).toBeInViewport();
+    await expect(page.getByRole("heading", { name: "Save your chart" })).toBeAttached();
+    // The save form below took focus on load and dragged the page down to it.
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // Stops here on purpose: saving creates a real account.
+    await expectHealthy(page, w, "chart result, signed out");
   });
 });
 
