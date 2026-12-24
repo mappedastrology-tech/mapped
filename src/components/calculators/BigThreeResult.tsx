@@ -7,13 +7,16 @@ import type { BigThree, DaySign } from "@/lib/calculators/bigThree";
 export const signArt = (s: Sign) => `/images/learn/zodiac-${s.toLowerCase()}.webp`;
 const a = (s: string) => (/^[AEIOU]/.test(s) ? `an ${s}` : `a ${s}`);
 
+/** “Scorpio”, or “Scorpio or Sagittarius” on a day it changed. */
+const either = (v: DaySign) => ("then" in v ? `${v.sign} or ${v.then}` : v.sign);
+
 function SignCard({ tone, eyebrow, part, value, field }: { tone: string; eyebrow: string; part: string; value: DaySign; field: "sun" | "moon" | "rising" }) {
   const two = "then" in value;
   return (
     <section className={`calc-panel ${tone} calc-sign`} id={field}>
       <p className="mh-eb">{eyebrow}</p>
       <div className="calc-sign-top">
-        <h2>{two ? `${value.sign} or ${value.then} ${part}` : `${value.sign} ${part}`}</h2>
+        <h2>{`${either(value)} ${part}`}</h2>
         <span><img src={signArt(value.sign)} alt="" width={96} height={160} />{two && <img src={signArt(value.then)} alt="" width={96} height={160} />}</span>
       </div>
       {two ? (
@@ -31,7 +34,6 @@ export default function BigThreeResult({ result, signedIn, clockNote, onSignup }
   const exact = result.kind === "exact";
   const sun: DaySign = exact ? { sign: result.sun } : result.sun;
   const moon: DaySign = exact ? { sign: result.moon } : result.moon;
-  const sunSure = !("then" in sun), moonSure = !("then" in moon);
 
   return (
     <div className="calc-result">
@@ -39,10 +41,7 @@ export default function BigThreeResult({ result, signedIn, clockNote, onSignup }
         <p className="mh-eb">Your Sun, Moon and rising signs</p>
         <h2>{exact
           ? `You’re ${a(result.sun)} Sun, ${a(result.moon)} Moon and ${a(result.rising)} rising.`
-          : sunSure && moonSure ? `You’re ${a(sun.sign)} Sun and ${a(moon.sign)} Moon.`
-          : sunSure ? `You’re ${a(sun.sign)} Sun.`
-          : moonSure ? `You’re ${a(moon.sign)} Moon.`
-          : "Two of your signs changed the day you were born."}</h2>
+          : `You’re ${a(either(sun))} Sun and ${a(either(moon))} Moon.`}</h2>
         {exact ? (
           <p className="calc-line">New people meet {SIGN_COPY[result.rising].meet}. The ones closest to you know {SIGN_COPY[result.moon].need}. Under both of those, {SIGN_COPY[result.sun].drive}.</p>
         ) : (
