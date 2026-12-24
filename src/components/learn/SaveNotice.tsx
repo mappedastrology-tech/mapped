@@ -50,13 +50,13 @@ export function NotSaved({ what, retrying, onRetry, kept = true }: { what: strin
   );
 }
 
-/** Finished while signed out. */
-export function SignedOutNotice({ title, what }: { title: string; what: string }) {
+/** Finished, or opened, while signed out. `why` is the first sentence. */
+export function SignedOutNotice({ title, why }: { title: string; why: string }) {
   const here = usePathname() ?? "/library";
   return (
     <Notice title={title} border="var(--brass)">
       <p className="text-[14px] leading-relaxed mt-2 mb-4" style={BODY}>
-        You&rsquo;re not signed in, so {what} wasn&rsquo;t saved. A free account keeps your lessons, XP and certificates.
+        {`${why} A free account keeps your lessons, XP and certificates.`}
       </p>
       <PrimaryPill full href="/onboarding">Make a free account</PrimaryPill>
       <Link href={`/welcome?mode=signin&next=${encodeURIComponent(here)}`} className="inline-flex items-center justify-center w-full text-[14px] font-semibold" style={{ minHeight: 44, marginTop: 4, color: "var(--brass)" }}>

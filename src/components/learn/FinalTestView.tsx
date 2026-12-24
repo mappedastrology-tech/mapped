@@ -158,7 +158,7 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
                   ) : save.status === "failed" ? (
                     <NotSaved what={passed ? "result and certificate" : "result"} retrying={retrying} onRetry={tryAgain} />
                   ) : save.status === "signed-out" ? (
-                    <SignedOutNotice title={passed ? "Keep your certificate" : "Keep your progress"} what={passed ? "this result, and the certificate that goes with it," : "this result"} />
+                    <SignedOutNotice title={passed ? "Keep your certificate" : "Keep your progress"} why={`You’re not signed in, so this result${passed ? " and its certificate weren’t" : " wasn’t"} saved.`} />
                   ) : null}
                 </div>
 

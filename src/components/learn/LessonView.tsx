@@ -172,7 +172,7 @@ export default function LessonView({ courseId, lessonId }: { courseId: string; l
               ) : save.status === "failed" ? (
                 <NotSaved what="lesson" retrying={retrying} onRetry={tryAgain} />
               ) : save.status === "signed-out" ? (
-                <SignedOutNotice title="Lesson finished" what="this lesson" />
+                <SignedOutNotice title="Lesson finished" why="You’re not signed in, so this lesson wasn’t saved." />
               ) : summary ? (
                 <LessonComplete summary={summary} achievements={fresh} accent={accent} isNew={save.isNewCompletion} xpSaved={save.xpSaved} />
               ) : (

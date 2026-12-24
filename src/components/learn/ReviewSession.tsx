@@ -203,7 +203,7 @@ export default function ReviewSession() {
 
         {phase === "signed-out" && (
           <div style={{ padding: "40px 24px 0" }}>
-            <SignedOutNotice title="Your review lives in your account" what="anything you finish here" />
+            <SignedOutNotice title="Your review lives in your account" why="Sign in to see the cards that are due for you." />
           </div>
         )}
 

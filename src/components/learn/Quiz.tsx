@@ -98,6 +98,16 @@ export default function Quiz({
     promptRef.current?.focus();
   }, [index]);
 
+  // On a phone the note and the way on usually land below the fold, behind the
+  // tab bar. Bring them up, no further than it takes to show them.
+  const afterRef = useRef<HTMLDivElement>(null);
+  const answered = revealed || !!lastWrong || typedTries > 0;
+  useEffect(() => {
+    if (!answered) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    afterRef.current?.scrollIntoView?.({ block: "nearest", behavior: still ? "auto" : "smooth" });
+  }, [answered, revealed, wrongPicks, index]);
+
   function advance() {
     if (isLast) {
       setDone(true);
@@ -304,17 +314,19 @@ export default function Quiz({
         </>
       )}
 
-      <div role="status">{feedback}</div>
+      <div ref={afterRef} style={{ scrollMarginBottom: 24 }}>
+        <div role="status">{feedback}</div>
 
-      {revealed ? (
-        <div className="mt-4">
-          <PrimaryPill full onClick={advance}>{isLast ? "See result" : "Next question"}</PrimaryPill>
-        </div>
-      ) : isRecall ? (
-        <div className="mt-4">
-          <PrimaryPill full arrow={false} disabled={!typed.trim()} onClick={submitRecall}>Check</PrimaryPill>
-        </div>
-      ) : null}
+        {revealed ? (
+          <div className="mt-4">
+            <PrimaryPill full onClick={advance}>{isLast ? "See result" : "Next question"}</PrimaryPill>
+          </div>
+        ) : isRecall ? (
+          <div className="mt-4">
+            <PrimaryPill full arrow={false} disabled={!typed.trim()} onClick={submitRecall}>Check</PrimaryPill>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
