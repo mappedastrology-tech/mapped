@@ -25,7 +25,7 @@ import { supabase } from "@/lib/supabase";
 import { ensureAccountIsolation } from "@/lib/accountIsolation";
 import { isInstalledApp } from "@/lib/isNativeApp";
 import { signedOutHref } from "@/lib/returnPath";
-import { useIsDesktop } from "@/lib/useIsDesktop";
+import { useIsDesktop, useLayoutKnown } from "@/lib/useIsDesktop";
 import { tabsGatePassed, tabsGatePassedFor, markTabsGatePassed, resetSessionGate } from "@/lib/sessionGate";
 import dynamic from "next/dynamic";
 // The laptop screens load only on a laptop. Imported directly, every phone
@@ -84,6 +84,13 @@ export default function TabsLayout({
   // (NEXT_PUBLIC_FORCE_MOBILE=1 forces the mobile layout everywhere — see useIsDesktop.)
   const isDesktop = useIsDesktop();
   const showWeb = !!WebPage && isDesktop;
+  // On the first frame of a page load the breakpoint isn't known yet, and
+  // useIsDesktop answers "phone" to match the server. When the gate has
+  // already passed in this tab (a reload, or coming back from /account), that
+  // frame used to draw the whole phone layout on a laptop before swapping to
+  // the desktop page: the flicker Taylor saw (Dec 23 2026). Hold a plain
+  // background for that one frame instead.
+  const layoutKnown = useLayoutKnown();
   // Routes that manage their own scroll region instead of scrolling the page.
   const ownsScroll = pathname === "/dolly";
 
@@ -155,6 +162,10 @@ export default function TabsLayout({
   const handleTourComplete = useCallback(() => {
     setShowTour(false);
   }, []);
+
+  if (ready && WebPage && !layoutKnown) {
+    return <div className="h-dvh bg-background" aria-hidden="true" />;
+  }
 
   // Show a loading spinner while checking onboarding status
   if (!ready) {

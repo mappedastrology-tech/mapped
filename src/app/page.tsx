@@ -36,8 +36,13 @@ const ORG_LD = {
  * they read the page as before. HomeRedirect takes the mark off if the session
  * turns out not to be valid, and home.css shows the page anyway after four
  * seconds in case scripts never run.
+ *
+ * A sign-in that comes back to "/" (Google or Apple returning here with the
+ * new session still in the address) has nothing saved yet, so the address
+ * itself counts as signed in. Without that the marketing page showed for a
+ * few seconds straight after signing in (Taylor, Dec 23 2026).
  */
-const SIGNED_IN_MARK = `(function(){try{var s=window.localStorage;for(var i=0;i<s.length;i++){var k=s.key(i);if(k&&/^sb-.+-auth-token$/.test(k)&&(s.getItem(k)||"").indexOf("refresh_token")>-1){document.documentElement.classList.add("mh-signed-in");return}}}catch(e){}})();`;
+const SIGNED_IN_MARK = `(function(){try{var h=location.hash||"",q=location.search||"";if(h.indexOf("access_token=")>-1||h.indexOf("refresh_token=")>-1||/[?&]code=/.test(q)){document.documentElement.classList.add("mh-signed-in");return}var s=window.localStorage;for(var i=0;i<s.length;i++){var k=s.key(i);if(k&&/^sb-.+-auth-token$/.test(k)&&(s.getItem(k)||"").indexOf("refresh_token")>-1){document.documentElement.classList.add("mh-signed-in");return}}}catch(e){}})();`;
 
 export default function Home() {
   if (process.env.APP_BUILD === "1") return <AppFrontDoor />;

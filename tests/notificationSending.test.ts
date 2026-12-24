@@ -440,3 +440,19 @@ test("the eight witchy holidays land on the right local days", () => {
   const cats = candidatesFor(new Date(2026, 9, 31, 12), effectivePreferences({}), CHART, undefined, CHI).map((c) => c.category);
   assert.ok(cats.includes("witchy_holidays"));
 });
+
+test("the tarot pull reminder comes at its hour, only when it is turned on", () => {
+  // Thursday 17 Dec 2026, 9:00 AM in Chicago is 15:00 UTC.
+  const at = new Date("2026-12-17T15:00:04Z");
+  assert.equal(dueNotification(at, localNow(at, CHI), effectivePreferences({}), [], [], CHART), null);
+  const daily = effectivePreferences({ tarot_reminder: true, tarot_reminder_hour: 9 });
+  assert.equal(dueNotification(at, localNow(at, CHI), daily, [], [], CHART)?.category, "tarot_reminder");
+  const log = [{ category: "tarot_reminder" as const, sent_at: at.toISOString() }];
+  const later = new Date("2026-12-17T15:30:04Z");
+  assert.equal(dueNotification(later, localNow(later, CHI), daily, [], log, CHART), null);
+  // Weekly on Sunday: not on a Thursday.
+  const weekly = effectivePreferences({ tarot_reminder: true, tarot_reminder_every: "week", tarot_reminder_weekday: 0, tarot_reminder_hour: 9 });
+  assert.equal(dueNotification(at, localNow(at, CHI), weekly, [], [], CHART), null);
+  // It never counts against the alert budget.
+  assert.equal(exceedsCaps(log, later, "few", CHI), false);
+});
