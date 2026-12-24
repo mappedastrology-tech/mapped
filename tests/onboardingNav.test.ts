@@ -170,15 +170,13 @@ test("Learn is the courses and Library is the reference, on every surface", () =
   assert.doesNotMatch(web, /\{ label: "Library", href: "\/library" \}/);
 });
 
-test("the secondary systems are grouped under More systems", () => {
+test("the phone menu shows every destination with nothing to open first", () => {
   const top = read("src/components/TopBar.tsx");
-  const primary = top.slice(top.indexOf("const MENU_ITEMS"), top.indexOf("const MORE_SYSTEMS"));
-  const more = top.slice(top.indexOf("const MORE_SYSTEMS"), top.indexOf("export default function TopBar"));
-  for (const name of ["Palmistry", "Human Design", "Numerology"]) {
-    assert.ok(!primary.includes(`label: "${name}"`), `${name} is still in the main drawer list`);
-    assert.ok(more.includes(`label: "${name}"`), `${name} is missing from More systems`);
+  const know = top.slice(top.indexOf("const KNOW_YOURSELF"), top.indexOf("const ACCOUNT"));
+  for (const name of ["Human Design", "Numerology", "Palmistry"]) {
+    assert.ok(know.includes(`label: "${name}"`), `${name} is missing from the phone menu`);
   }
-  assert.match(top, /aria-expanded=\{systemsOpen\}/);
+  assert.doesNotMatch(strip(top), /aria-expanded|More systems/);
   assert.match(read("src/components/SideNav.tsx"), /More systems/);
   assert.match(read("src/components/web/WebShell.tsx"), /More systems/);
 });
