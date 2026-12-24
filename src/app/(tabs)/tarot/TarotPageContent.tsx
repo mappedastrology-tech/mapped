@@ -304,6 +304,17 @@ export default function TarotTab() {
     return true;
   }, [unlimitedPulls, gate, specialPull, currentUserId]);
 
+  /** Scrolls the deck page down to Your readings. */
+  const goToReadings = useCallback(() => {
+    document.getElementById("your-readings")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+  /** From a finished reading: back to the deck page, at Your readings. */
+  const showReadings = useCallback(() => {
+    setView("decks");
+    setDeckTab("my-decks");
+    window.setTimeout(() => document.getElementById("your-readings")?.scrollIntoView({ block: "start" }), 80);
+  }, []);
+
   /** The pull banner and the calendar start a special pull here. */
   const startSpecialPull = useCallback((pull: SpecialPull) => {
     const id = `special-${pull.kind}`;
@@ -890,7 +901,9 @@ export default function TarotTab() {
      ═══════════════════════════════════════════ */
   if (view === "decks") {
     return (
-      <main className="flex-1 flex flex-col px-5 pt-5 pb-8 max-w-lg mx-auto w-full overflow-y-auto">
+      // No overflow here: the page scroller owns scrolling, so the search bar
+      // in Your readings can stay pinned under the top bar.
+      <main className="flex-1 flex flex-col px-5 pt-5 pb-8 max-w-lg mx-auto w-full">
         <div className="text-center pt-1 pb-1">
           <p style={{ fontFamily: "var(--font-heading)", fontSize: 30, fontWeight: 400, letterSpacing: "0.16em", textTransform: "uppercase", lineHeight: 1.1, color: "var(--foreground)" }}>Tarot</p>
           <p style={{ fontFamily: "var(--font-script)", fontSize: 38, lineHeight: 1, marginTop: -2, color: "var(--brass)" }}>
@@ -933,6 +946,13 @@ export default function TarotTab() {
             </button>
           ))}
         </div>
+        {deckTab === "my-decks" && (
+          <button type="button" onClick={goToReadings}
+            className="mx-auto mt-2 underline underline-offset-4"
+            style={{ fontFamily: "var(--font-ui)", fontSize: 13, minHeight: 40, color: "var(--foreground-muted)" }}>
+            Go to your saved readings ↓
+          </button>
+        )}
 
         {/* A full moon, the monthly pull and other special days. */}
         {deckTab === "my-decks" && (
@@ -1008,7 +1028,7 @@ export default function TarotTab() {
 
         {/* ─── Your readings: calendar and list (hidden while browsing the store) ─── */}
         {deckTab === "my-decks" && (
-          <ReadingsHub variant="phone" userId={currentUserId} birthday={birthday} onStartPull={startSpecialPull} />
+          <ReadingsHub variant="phone" userId={currentUserId} birthday={birthday} onStartPull={startSpecialPull} locked={(p) => !unlimitedPulls && !isFreeSpecialKind(p.kind)} stickyTop="var(--rj-bar, 69px)" />
         )}
       </main>
     );
@@ -1411,7 +1431,7 @@ export default function TarotTab() {
 
           {allRevealed && (
             <div className="mt-8 space-y-3">
-              {savedReadingId && <SavedPanel userId={currentUserId} readingId={savedReadingId} onDiscard={() => setReadingSaved(true)} />}
+              {savedReadingId && <SavedPanel userId={currentUserId} readingId={savedReadingId} onDiscard={() => setReadingSaved(true)} onSeeReadings={showReadings} />}
               {/* Share row */}
               <div className="flex gap-3">
                 <button
@@ -1651,7 +1671,7 @@ export default function TarotTab() {
 
         {allRevealed && (
           <div className="mt-8 space-y-3">
-            {savedReadingId && <SavedPanel userId={currentUserId} readingId={savedReadingId} onDiscard={() => setReadingSaved(true)} />}
+            {savedReadingId && <SavedPanel userId={currentUserId} readingId={savedReadingId} onDiscard={() => setReadingSaved(true)} onSeeReadings={showReadings} />}
             {/* Share row */}
             <div className="flex gap-3">
               <button
@@ -1852,7 +1872,7 @@ export default function TarotTab() {
         {/* A fanned reading has no last card, so it is saved when you say. */}
         {(isOracleDeck ? pickedOracleCards.length : freestylePicks.length) > 0 && (
           savedReadingId
-            ? <SavedPanel userId={currentUserId} readingId={savedReadingId} onDiscard={() => setReadingSaved(true)} />
+            ? <SavedPanel userId={currentUserId} readingId={savedReadingId} onDiscard={() => setReadingSaved(true)} onSeeReadings={showReadings} />
             : !readingSaved && (
               <button onClick={() => handleSaveReading()} className="w-full mt-4 py-3 rounded-full text-sm font-medium"
                 style={{ background: "#7A3028", color: "#fbf3e6", fontFamily: "var(--font-ui)" }}>
