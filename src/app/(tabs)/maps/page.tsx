@@ -5281,7 +5281,7 @@ export default function MapsTab() {
           <>
             {personPlanets.length > 0 && (
                   <div className="mb-6">
-                    <ChartSlices planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} />
+                    <ChartSlices planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} aspects={(selected.aspects || []) as { p1Name: string; p2Name: string; aspect: string }[]} />
                   </div>
                 )}
 
