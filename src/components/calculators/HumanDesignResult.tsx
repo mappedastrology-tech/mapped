@@ -90,15 +90,20 @@ export default function HumanDesignResult({ result, signedIn, clockNote, onSignu
           </section>
         </div>
       )}
-      {result.kind === "day" && (
+      {result.kind === "day" && (result.authorities.length === 1 ? (
+        <section className="calc-panel brass" id="decide">
+          <p className="mh-eb">How you decide</p>
+          <h2>{AUTHORITY_COPY[result.authorities[0]].title}</h2>
+          <p>{AUTHORITY_COPY[result.authorities[0]].text}</p>
+          <p className="calc-term">This is the same at any time on the day you were born. Your profile and your body chart need a birth time.</p>
+        </section>
+      ) : (
         <section className="calc-panel brass" id="decide">
           <p className="mh-eb">What needs your birth time</p>
-          <h2>How you decide and your profile</h2>
-          <p>{result.authorities.length === 1
-            ? `The way you make decisions is the same all day: ${AUTHORITY_COPY[result.authorities[0]].text}`
-            : "These parts of your chart changed during the day you were born, so we leave them out until you have a birth time."}</p>
+          <h2>How you decide, your profile and your chart</h2>
+          <p>These parts of your design changed during the day you were born, so we leave them out until you have a birth time.</p>
         </section>
-      )}
+      ))}
 
       <section className="calc-panel join" id="account">
         <div>
