@@ -27,19 +27,22 @@ import { isInstalledApp } from "@/lib/isNativeApp";
 import { signedOutHref } from "@/lib/returnPath";
 import { useIsDesktop } from "@/lib/useIsDesktop";
 import { tabsGatePassed, tabsGatePassedFor, markTabsGatePassed, resetSessionGate } from "@/lib/sessionGate";
-import WebToday from "@/components/web/WebToday";
-import WebAlmanac from "@/components/web/WebAlmanac";
-import WebTarot from "@/components/web/WebTarot";
-import WebJournal from "@/components/web/WebJournal";
-import WebMaps from "@/components/web/WebMaps";
-import WebDolly from "@/components/web/WebDolly";
-import WebLibrary from "@/components/web/WebLibrary";
-import WebNumerology from "@/components/web/WebNumerology";
-import WebChart from "@/components/web/WebChart";
-import WebHumanDesign from "@/components/web/WebHumanDesign";
-import WebPalmistry from "@/components/web/WebPalmistry";
-import WebRitual from "@/components/web/WebRitual";
-import WebProfile from "@/components/web/WebProfile";
+import dynamic from "next/dynamic";
+// The laptop screens load only on a laptop. Imported directly, every phone
+// downloaded all thirteen of them (about 2 MB of code) before any page showed.
+const WebToday = dynamic(() => import("@/components/web/WebToday"), { ssr: false });
+const WebAlmanac = dynamic(() => import("@/components/web/WebAlmanac"), { ssr: false });
+const WebTarot = dynamic(() => import("@/components/web/WebTarot"), { ssr: false });
+const WebJournal = dynamic(() => import("@/components/web/WebJournal"), { ssr: false });
+const WebMaps = dynamic(() => import("@/components/web/WebMaps"), { ssr: false });
+const WebDolly = dynamic(() => import("@/components/web/WebDolly"), { ssr: false });
+const WebLibrary = dynamic(() => import("@/components/web/WebLibrary"), { ssr: false });
+const WebNumerology = dynamic(() => import("@/components/web/WebNumerology"), { ssr: false });
+const WebChart = dynamic(() => import("@/components/web/WebChart"), { ssr: false });
+const WebHumanDesign = dynamic(() => import("@/components/web/WebHumanDesign"), { ssr: false });
+const WebPalmistry = dynamic(() => import("@/components/web/WebPalmistry"), { ssr: false });
+const WebRitual = dynamic(() => import("@/components/web/WebRitual"), { ssr: false });
+const WebProfile = dynamic(() => import("@/components/web/WebProfile"), { ssr: false });
 
 // Routes (inside this group) with a desktop "web" experience
 // (design_handoff_mapped_web). On lg+ these render the web page and the mobile

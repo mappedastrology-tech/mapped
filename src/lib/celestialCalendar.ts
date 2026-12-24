@@ -43,6 +43,10 @@ export interface MoonPhaseInfo {
   description: string;
   energy: string;
   almanac: AlmanacInfo;
+  /** True while the lit part is growing (before the exact Full Moon). */
+  waxing?: boolean;
+  /** Phase fraction 0–1 (0 new, 0.5 full). */
+  fraction?: number;
 }
 
 export interface AlmanacLifeTip {
@@ -793,33 +797,74 @@ export const FULL_ALMANAC: AlmanacPhaseEntry[] = [
 // ─── MOON PHASE CALCULATION ──────────────────────────────────────────────────
 // Uses astronomy-engine for accurate phase fraction and illumination
 
+/**
+ * The phase in the old eight-equal-slices sense: each named phase spans an
+ * eighth of the cycle (about 3.7 days). Kept for the places where a broad
+ * window is the point (a Full Moon ritual is still a Full Moon ritual a day
+ * later), but never for what the Moon is CALLED on a given day.
+ */
+export function broadPhaseKey(fraction: number): MoonPhaseInfo["phase"] {
+  if (fraction < 0.0625) return "new";
+  if (fraction < 0.1875) return "waxing-crescent";
+  if (fraction < 0.3125) return "first-quarter";
+  if (fraction < 0.4375) return "waxing-gibbous";
+  if (fraction < 0.5625) return "full";
+  if (fraction < 0.6875) return "waning-gibbous";
+  if (fraction < 0.8125) return "last-quarter";
+  if (fraction < 0.9375) return "waning-crescent";
+  return "new";
+}
+
+const QUARTER_KEYS: MoonPhaseInfo["phase"][] = ["new", "first-quarter", "full", "last-quarter"];
+const principalCache = new Map<string, MoonPhaseInfo["phase"] | null>();
+
+/**
+ * The principal phase (New, First Quarter, Full, Last Quarter) whose exact
+ * moment falls on this local calendar day, or null. Published calendars name
+ * the phase on that one day only; the days between are crescent or gibbous.
+ */
+export function principalPhaseOnDay(date: Date): MoonPhaseInfo["phase"] | null {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  const key = `${start.getTime()}`;
+  if (principalCache.has(key)) return principalCache.get(key)!;
+  let found: MoonPhaseInfo["phase"] | null = null;
+  try {
+    const q = Astronomy.SearchMoonQuarter(start);
+    if (q.time.date.getTime() < end.getTime()) found = QUARTER_KEYS[q.quarter];
+  } catch { found = null; }
+  if (principalCache.size > 2000) principalCache.clear();
+  principalCache.set(key, found);
+  return found;
+}
+
+const PHASE_TEXT: Record<MoonPhaseInfo["phase"], { label: string; emoji: string; description: string; energy: string }> = {
+  "new": { label: "New Moon", emoji: "🌑", description: "The sky is dark and the moon is hidden. A blank page.", energy: "Plant seeds of intention. This is the most powerful time for setting new goals, starting fresh, and dreaming into existence." },
+  "waxing-crescent": { label: "Waxing Crescent", emoji: "🌒", description: "A sliver of light appears. Momentum is building.", energy: "Take the first small step. Your intentions from the new moon need action now — even tiny ones count." },
+  "first-quarter": { label: "First Quarter", emoji: "🌓", description: "Half-lit, half-dark. A crossroads of commitment.", energy: "Make decisions and push through resistance. Challenges that arise are testing your commitment to what you started." },
+  "waxing-gibbous": { label: "Waxing Gibbous", emoji: "🌔", description: "Almost full. Refinement and adjustment.", energy: "Fine-tune and adjust. You can see what's working and what isn't. Edit, revise, and prepare for the culmination." },
+  "full": { label: "Full Moon", emoji: "🌕", description: "Maximum illumination. Everything is visible.", energy: "Celebrate, release, and let go. What no longer serves you becomes obvious under the full moon's light. Gratitude and release rituals are powerful." },
+  "waning-gibbous": { label: "Waning Gibbous", emoji: "🌖", description: "The light begins to retreat. Gratitude and sharing.", energy: "Share what you've learned and give back. This is a generous, reflective phase for teaching and mentoring." },
+  "last-quarter": { label: "Last Quarter", emoji: "🌗", description: "Half-lit again. Release and forgiveness.", energy: "Let go of grudges, habits, and clutter. Clear out what's blocking you before the next cycle begins." },
+  "waning-crescent": { label: "Waning Crescent", emoji: "🌘", description: "The final sliver. Rest before renewal.", energy: "Rest, reflect, and surrender. The old cycle is ending. Sleep more, journal, dream. The new moon is coming." },
+};
+
 export function getMoonPhase(date: Date): MoonPhaseInfo {
   // Use astronomy-engine for accurate phase fraction and illumination
   const fraction = getMoonPhaseFraction(date);
   const illumination = getMoonIllumination(date);
 
-  // Determine phase key based on fraction, then pull almanac from FULL_ALMANAC
-  type PhaseKey = MoonPhaseInfo["phase"];
-  let phaseKey: PhaseKey;
-  let label: string;
-  let emoji: string;
-  let description: string;
-  let energy: string;
-
-  // 8 equal phases, each spanning 1/8 of the cycle
-  if (fraction < 0.0625)       { phaseKey = "new"; label = "New Moon"; emoji = "🌑"; description = "The sky is dark and the moon is hidden. A blank page."; energy = "Plant seeds of intention. This is the most powerful time for setting new goals, starting fresh, and dreaming into existence."; }
-  else if (fraction < 0.1875)  { phaseKey = "waxing-crescent"; label = "Waxing Crescent"; emoji = "🌒"; description = "A sliver of light appears. Momentum is building."; energy = "Take the first small step. Your intentions from the new moon need action now — even tiny ones count."; }
-  else if (fraction < 0.3125)  { phaseKey = "first-quarter"; label = "First Quarter"; emoji = "🌓"; description = "Half-lit, half-dark. A crossroads of commitment."; energy = "Make decisions and push through resistance. Challenges that arise are testing your commitment to what you started."; }
-  else if (fraction < 0.4375)  { phaseKey = "waxing-gibbous"; label = "Waxing Gibbous"; emoji = "🌔"; description = "Almost full. Refinement and adjustment."; energy = "Fine-tune and adjust. You can see what's working and what isn't. Edit, revise, and prepare for the culmination."; }
-  else if (fraction < 0.5625)  { phaseKey = "full"; label = "Full Moon"; emoji = "🌕"; description = "Maximum illumination. Everything is visible."; energy = "Celebrate, release, and let go. What no longer serves you becomes obvious under the full moon's light. Gratitude and release rituals are powerful."; }
-  else if (fraction < 0.6875)  { phaseKey = "waning-gibbous"; label = "Waning Gibbous"; emoji = "🌖"; description = "The light begins to retreat. Gratitude and sharing."; energy = "Share what you've learned and give back. This is a generous, reflective phase for teaching and mentoring."; }
-  else if (fraction < 0.8125)  { phaseKey = "last-quarter"; label = "Last Quarter"; emoji = "🌗"; description = "Half-lit again. Release and forgiveness."; energy = "Let go of grudges, habits, and clutter. Clear out what's blocking you before the next cycle begins."; }
-  else if (fraction < 0.9375)  { phaseKey = "waning-crescent"; label = "Waning Crescent"; emoji = "🌘"; description = "The final sliver. Rest before renewal."; energy = "Rest, reflect, and surrender. The old cycle is ending. Sleep more, journal, dream. The new moon is coming."; }
-  else                         { phaseKey = "new"; label = "New Moon"; emoji = "🌑"; description = "The sky is dark and the moon is hidden. A blank page."; energy = "Plant seeds of intention. This is the most powerful time for setting new goals, starting fresh, and dreaming into existence."; }
+  // A principal phase is named only on the local day its exact moment falls
+  // on, as published calendars do. Eight equal slices used to keep "Full
+  // Moon" up for about 3.7 days (Christmas 2026 read Full Moon at 96%).
+  const waxing = fraction < 0.5;
+  const phaseKey: MoonPhaseInfo["phase"] = principalPhaseOnDay(date)
+    ?? (fraction < 0.25 ? "waxing-crescent" : fraction < 0.5 ? "waxing-gibbous" : fraction < 0.75 ? "waning-gibbous" : "waning-crescent");
+  const { label, emoji, description, energy } = PHASE_TEXT[phaseKey];
 
   const almanacEntry = FULL_ALMANAC.find(a => a.phase === phaseKey)!;
 
-  return { phase: phaseKey, label, illumination, emoji, description, energy, almanac: almanacEntry.almanac };
+  return { phase: phaseKey, label, illumination, emoji, description, energy, almanac: almanacEntry.almanac, waxing, fraction };
 }
 
 /**
@@ -1486,7 +1531,7 @@ export const MOON_LORE: Record<string, MoonNameLore> = {
     story:
       "December's full moon. Named for the biting cold of deep winter. It's the Long Night Moon because it rises high and lingers — the darkest nights of the year have the most moonlight.",
     energy:
-      "Endurance and inner fire. The darkest night is also the longest moonlight. Whatever you've been carrying, you've almost made it through.",
+      "Tonight asks you to notice the strength it took to get through this year. The darkest night is also the longest moonlight. Whatever you've been carrying, you've almost made it through.",
     emoji: "❄️",
   },
   "Blue Moon": {
@@ -1749,7 +1794,8 @@ export function getTodaysMoonEvent(date: Date, timeZone?: string | null): Todays
   const ref = timeZone
     ? new Date(localDayWindow(date, timeZone).start.getTime() + 12 * 60 * 60 * 1000)
     : date;
-  const phase = getMoonPhase(ref).phase;
+  // The broad window ("these few nights"), not the one-day phase name.
+  const phase = broadPhaseKey(getMoonPhaseFraction(ref));
   if (phase !== "new" && phase !== "full") return null;
 
   // Look back far enough to catch an instant a day or two behind us: the phase

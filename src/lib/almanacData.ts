@@ -653,7 +653,7 @@ export function getGoodForToday(date: Date): GoodForResult {
   const picked = shuffled.slice(0, 3);
 
   // Add one waxing or waning bonus
-  const isWaxing = moonPhase.phase.startsWith("waxing") || moonPhase.phase === "new" || moonPhase.phase === "first-quarter";
+  const isWaxing = !isWaningMoon(moonPhase);
   const bonus = isWaxing && !holdLaunches ? WAXING_BONUS : WANING_BONUS;
   const bonusPick = bonus[Math.floor(seededRandom(seed + 99) * bonus.length)];
 
@@ -792,7 +792,7 @@ export function getHoldOffToday(date: Date): HoldOffResult {
     });
   }
 
-  const isWaning = moonPhase.phase.startsWith("waning") || moonPhase.phase === "full" || moonPhase.phase === "last-quarter";
+  const isWaning = isWaningMoon(moonPhase);
   const phaseNote = isWaning ? " The waning moon also favors releasing over beginning." : "";
 
   const reason = voc
@@ -1264,12 +1264,12 @@ export function getActivityDetail(
   activity: string,
   type: "good" | "skip",
   date: Date,
-  _moonSign?: string,
+  moonSign?: string,
   _sky?: TodaySky,
   timeZone?: string | null,
 ): ActivityDetail {
   const kind = getActivityCategory(activity) as keyof typeof ACTIVITY_PROFILE;
-  const reading = readActivityForDay(activity, kind, type, date, timeZone);
+  const reading = readActivityForDay(activity, kind, type, date, timeZone, moonSign);
   const icon = (k: CategoryReason["kind"]): ActivityFactor["icon"] =>
     k === "moon" || k === "phase" ? "moon" : k === "motion" ? "retrograde" : k === "void" ? "void" : "planet";
   const word = reading.word.toLowerCase();
@@ -1304,7 +1304,7 @@ export function getGardenTips(date: Date, lat?: number | null): GardenTips {
   const bestDays: { activity: string; dates: string }[] = [];
 
   // Phase-based guidance
-  const isWaxing = moonPhase.phase.startsWith("waxing") || moonPhase.phase === "new" || moonPhase.phase === "first-quarter";
+  const isWaxing = !isWaningMoon(moonPhase);
 
   if (isWaxing) {
     if (moonPhase.phase === "new" || moonPhase.phase === "waxing-crescent") {
@@ -1625,6 +1625,17 @@ function isWaningPhase(phase: string): boolean {
   return phase.includes("waning") || phase.includes("last") || phase.includes("third");
 }
 
+/**
+ * Whether the lit part is shrinking at this moment: from the exact Full Moon
+ * to the exact New Moon. Read from the phase fraction, not the phase name,
+ * because a Full or New Moon day is half one and half the other (the morning
+ * of a Full Moon is still filling; the day before a New Moon is still thinning).
+ */
+export function isWaningMoon(moonPhase: { phase: string; fraction?: number }): boolean {
+  if (typeof moonPhase.fraction === "number") return moonPhase.fraction >= 0.5;
+  return isWaningPhase(moonPhase.phase) || moonPhase.phase === "full";
+}
+
 /** Full display label for a moon phase enum value. */
 function phaseDisplayLabel(phase: string): string {
   const map: Record<string, string> = {
@@ -1811,7 +1822,7 @@ export function getWeekData(anchorDate: Date): WeekData {
       // U+FE0E (variation selector) forces monochrome text, not color-emoji, rendering
       signGlyph: SIGN_GLYPHS[moonSign] ? SIGN_GLYPHS[moonSign] + "\uFE0E" : "",
       illumination: sky.moonPhase.illumination,
-      waning: isWaningPhase(sky.moonPhase.phase),
+      waning: isWaningMoon(sky.moonPhase),
       phaseName: phaseDisplayLabel(sky.moonPhase.phase),
     });
   }
@@ -1974,6 +1985,26 @@ const MONTH_NAMES_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug
  * @param month - 0-indexed month
  * @param categoryFilter - optional category ID to score by (else overall day score)
  */
+/**
+ * The exact New Moon, First Quarter, Full Moon and Last Quarter moments in
+ * this local calendar month, with the local day each falls on and the Moon's
+ * sign at that moment. The month view used to guess these from which day's
+ * illumination peaked (a day late in 8 of 13 months) and named the sign at
+ * local midnight (a sign behind for about a third of them).
+ */
+export function moonQuartersInMonth(year: number, month: number): { quarter: 0 | 1 | 2 | 3; at: Date; day: Date; sign: string }[] {
+  const start = new Date(year, month, 1);
+  const end = new Date(year, month + 1, 1);
+  const out: { quarter: 0 | 1 | 2 | 3; at: Date; day: Date; sign: string }[] = [];
+  let q = Astronomy.SearchMoonQuarter(start);
+  while (q.time.date.getTime() < end.getTime()) {
+    const at = q.time.date;
+    out.push({ quarter: q.quarter as 0 | 1 | 2 | 3, at, day: new Date(at.getFullYear(), at.getMonth(), at.getDate()), sign: getCurrentMoonSign(at).full });
+    q = Astronomy.NextMoonQuarter(q);
+  }
+  return out;
+}
+
 export function getMonthData(year: number, month: number, categoryFilter?: string): MonthData {
   const todayStr = new Date().toDateString();
 
@@ -2044,7 +2075,7 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
         hasEvent,
         eventDotColor,
         illumination: sky.moonPhase.illumination,
-        waning: isWaningPhase(sky.moonPhase.phase),
+        waning: isWaningMoon(sky.moonPhase),
         isKeyPhase: false, // set in post-pass below
       });
 
@@ -2062,18 +2093,11 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
   }
 
   // ── Mark principal-phase days (New / First Qtr / Full / Last Qtr) ──
-  // Scan the current-month cells in date order and flag local extremes / 50% crossings.
+  // From the exact moments, read on the local calendar.
   const flat = weeks.flat().filter(c => c.isCurrentMonth);
-  for (let i = 0; i < flat.length; i++) {
-    const c = flat[i];
-    const prev = flat[i - 1];
-    const next = flat[i + 1];
-    // Full: local maximum of illumination near 100
-    if (c.illumination >= 97 && (!next || next.illumination <= c.illumination) && (!prev || prev.illumination <= c.illumination)) c.isKeyPhase = true;
-    // New: local minimum near 0
-    else if (c.illumination <= 3 && (!next || next.illumination >= c.illumination) && (!prev || prev.illumination >= c.illumination)) c.isKeyPhase = true;
-    // Quarters: first day at/above 50% after being below (either direction)
-    else if (prev && ((prev.illumination < 50 && c.illumination >= 50) || (prev.illumination >= 50 && c.illumination < 50))) c.isKeyPhase = true;
+  const quarters = moonQuartersInMonth(year, month);
+  for (const c of flat) {
+    if (quarters.some(q => q.day.toDateString() === c.date.toDateString())) c.isKeyPhase = true;
   }
 
   // Gather events for this month
@@ -2090,20 +2114,18 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
     }
   }
 
-  // Also add full/new moon events
-  const { nextFull, nextNew } = getNextMoonEvents(firstOfMonth);
-  const moonCandidates = [nextFull, nextNew].filter(Boolean) as { kind: "full" | "new"; date: Date }[];
-  for (const me of moonCandidates) {
-    if (me.date.getMonth() === month && me.date.getFullYear() === year) {
-      const isFull = me.kind === "full";
-      events.push({
-        date: me.date,
-        dateLabel: `${MONTH_NAMES_SHORT[month].toUpperCase()} ${me.date.getDate()}`,
-        name: isFull ? "Full Moon" : "New Moon",
-        detail: isFull ? `Full Moon in ${sky_for_moon(me.date)}. Culmination and release energy.` : `New Moon in ${sky_for_moon(me.date)}. Fresh intentions and new beginnings.`,
-        isMajor: true,
-      });
-    }
+  // Also add full/new moon events (every one in the month, so a second Full
+  // Moon is listed too), named by the sign at the exact moment.
+  for (const q of quarters) {
+    if (q.quarter !== 0 && q.quarter !== 2) continue;
+    const isFull = q.quarter === 2;
+    events.push({
+      date: q.day,
+      dateLabel: `${MONTH_NAMES_SHORT[month].toUpperCase()} ${q.day.getDate()}`,
+      name: isFull ? "Full Moon" : "New Moon",
+      detail: isFull ? `Full Moon in ${q.sign}. Culmination and release energy.` : `New Moon in ${q.sign}. Fresh intentions and new beginnings.`,
+      isMajor: true,
+    });
   }
 
   // Sort events by date
@@ -2120,8 +2142,10 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
   // ── Plum "at a glance" overview card ──
   const monthShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const fmtMd = (d: Date) => `${monthShort[d.getMonth()]} ${d.getDate()}`;
-  const fullMoonCell = flat.find(c => c.illumination >= 97 && c.isKeyPhase);
-  const newMoonCell = flat.find(c => c.illumination <= 3 && c.isKeyPhase);
+  const fullMoonQ = quarters.find(q => q.quarter === 2);
+  const newMoonQ = quarters.find(q => q.quarter === 0);
+  const fullMoonCell = fullMoonQ ? { date: fullMoonQ.day } : undefined;
+  const newMoonCell = newMoonQ ? { date: newMoonQ.day } : undefined;
   const fullMoonStr = fullMoonCell ? fmtMd(fullMoonCell.date) : "—";
   const newMoonStr = newMoonCell ? fmtMd(newMoonCell.date) : "—";
   // Best window: peak day ± 1 (clamped to the month)
@@ -2191,12 +2215,3 @@ function ordinal(n: number): string {
   return s[(v - 20) % 10] || s[v] || s[0];
 }
 
-/** Helper to get moon sign for a specific date (for moon event descriptions) */
-function sky_for_moon(date: Date): string {
-  try {
-    const sky = getTodaySky(date);
-    return sky.moonSign;
-  } catch {
-    return "the current sign";
-  }
-}

@@ -235,7 +235,7 @@ export const HOLIDAY_RITUALS: CatalogRitual[] = [
     difficulty: "Beginner",
     toolsNeeded: ["Two nuts in their shells, like hazelnuts", "A fire pit or fireplace, or an apple and a knife"],
     affirmation: "I'm curious about what's coming, and I'm not afraid of it.",
-    afterInstructions: "Never leave a fire alone, and let it burn down completely before bed.",
+    afterInstructions: "Never leave a fire alone, and put it out completely before you go to bed.",
     bestTiming: "The night of October 31",
     tone: "Grounded",
     eventType: "samhain",
