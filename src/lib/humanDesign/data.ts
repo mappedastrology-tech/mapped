@@ -157,13 +157,31 @@ export const TYPE_INFO: Record<HdType, TypeInfo> = {
   Manifestor: { strategy: "Inform before you act", signature: "Peace", notSelf: "Anger", aura: "Closed & repelling" },
   Generator: { strategy: "Wait to respond", signature: "Satisfaction", notSelf: "Frustration", aura: "Open & enveloping" },
   "Manifesting Generator": {
-    strategy: "Wait to respond, then inform",
-    signature: "Satisfaction & peace",
-    notSelf: "Frustration & anger",
+    // The founding school counts this as a kind of Generator, with the same
+    // strategy, signature and not-self theme. "Then inform" is a second step
+    // that many teachers add, so it lives in the description instead.
+    strategy: "Wait to respond",
+    signature: "Satisfaction",
+    notSelf: "Frustration",
     aura: "Open & enveloping",
   },
   Projector: { strategy: "Wait for the invitation", signature: "Success", notSelf: "Bitterness", aura: "Focused & absorbing" },
   Reflector: { strategy: "Wait a lunar cycle (~28 days)", signature: "Surprise", notSelf: "Disappointment", aura: "Resistant & sampling" },
+};
+
+/**
+ * About how many people out of 100 have each type. Jovian Archive puts both
+ * kinds of Generator together at about 70%, split roughly in half, with just
+ * over 20% Projectors and 9% Manifestors. Dolly quotes the same figures in
+ * lib/dolly/practiceKnowledge.ts, and tests/humanDesign.test.ts keeps the two
+ * in step.
+ */
+export const TYPE_SHARE_PERCENT: Record<HdType, number> = {
+  Generator: 37,
+  "Manifesting Generator": 33,
+  Projector: 20,
+  Manifestor: 9,
+  Reflector: 1,
 };
 
 export type AuthorityId =

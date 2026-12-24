@@ -4,6 +4,7 @@ import FlipBlock from "./blocks/FlipBlock";
 import MatchBlock from "./blocks/MatchBlock";
 import ExploreBlock from "./blocks/ExploreBlock";
 import AnnotatedBlock from "./blocks/AnnotatedBlock";
+import CaseBlock from "./blocks/CaseBlock";
 
 const TONE: Record<CalloutTone, { label: string; color: string; bg: string; icon: string }> = {
   evidence: { label: "What the evidence says", color: "var(--lib-note-evidence)", bg: "rgba(26,37,72,0.12)", icon: "🔬" },
@@ -120,6 +121,8 @@ export default function LessonBlocks({ blocks }: { blocks: LessonBlock[] }) {
             return <ExploreBlock key={i} prompt={b.prompt} instructions={b.instructions} image={b.image} items={b.items} />;
           case "annotated":
             return <AnnotatedBlock key={i} prompt={b.prompt} instructions={b.instructions} image={b.image} pins={b.pins} />;
+          case "case":
+            return <CaseBlock key={i} title={b.title} eyebrow={b.eyebrow} />;
           default:
             return null;
         }

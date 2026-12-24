@@ -86,6 +86,14 @@ export type LessonBlock =
       image: string;
       /** Pin positions as percentages (0–100) of the diagram box. */
       pins: { x: number; y: number; title: string; body: string }[];
+    }
+  /** A lesson told as a small mystery to solve. The story lives in CaseBlock. */
+  | {
+      kind: "case";
+      title: string;
+      eyebrow: string;
+      /** What the case teaches, in sentences: for search, reading time and Dolly. */
+      teaches: string[];
     };
 
 export type QuizQuestionType = "mcq" | "true-false" | "recall";
