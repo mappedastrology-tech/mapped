@@ -1,5 +1,5 @@
 /**
- * The free calculators' short addresses, as said and shown in Taylor's videos.
+ * The free calculators' short addresses, as said and shown in the videos.
  * People type them by hand, so capitals, spaces and dashes all have to work.
  * "/human-design" itself is the signed-in app page and is left alone.
  */

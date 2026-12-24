@@ -1,7 +1,7 @@
 /**
  * /humandesign: the free human design calculator, for anyone, no account.
  *
- * Taylor's videos say and show this exact address. The signed-in app's own
+ * The videos say and show this exact address. The signed-in app's own
  * page is /human-design; someone signed in who lands here still gets the
  * calculator, and its last panel opens their page in the app instead of
  * offering an account. Website only: parked out of the app build.
