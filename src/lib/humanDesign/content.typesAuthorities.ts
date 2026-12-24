@@ -42,11 +42,11 @@ export const TYPE_CONTENT: Record<string, TypeContent> = {
     description:
       "You are a Generator with a Manifestor's speed woven in — built to respond, then move fast, skip steps, and do several things at once. Your aura is open and enveloping, and your gift is efficiency: finding the shortcut, multitasking with ease, and course-correcting on the fly toward what truly lights you up.",
     strategyDetail:
-      "Wait to respond, then inform. First feel the gut lift toward something, exactly as a Generator does. Then, because you move quickly and skip ahead, tell the people around you before you launch — so your speed carries them along rather than leaving them behind.",
+      "Wait to respond. Feel the gut lift toward something first, exactly as a Generator does. Many teachers add a second step for you: because you move quickly and skip ahead, tell the people around you before you launch, so your speed carries them along.",
     signatureDetail:
       "Satisfaction. When you respond to what excites you and let yourself move at your natural pace, you feel a deep, energized fulfillment that many varied things brought together.",
     notSelfDetail:
-      "Frustration, often edged with anger. When you commit without a real gut yes, or force yourself to go slow and single-track, both signals rise to redirect you.",
+      "Frustration. When you commit without a real gut yes, or force yourself to go slow and stick to one thing, frustration rises to redirect you. It often comes with a flash of anger.",
     application:
       "Trust your gut yes, then move fast and inform as you go. Let yourself juggle several passions at once instead of forcing a single lane. Expect to revisit steps you skipped — that's not failure, it's how you find the most efficient path.",
   },

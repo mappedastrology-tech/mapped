@@ -225,7 +225,7 @@ export default function TopBar() {
 
   return (
     <>
-      <header className="lg:hidden sticky top-0 z-40 bg-background/90 backdrop-blur-sm
+      <header data-app-header className="lg:hidden sticky top-0 z-40 bg-background/90 backdrop-blur-sm
                          border-b border-foreground/15">
         <div className="relative flex items-center justify-between max-w-lg mx-auto px-5 py-3">
           {/* Hamburger menu button */}
