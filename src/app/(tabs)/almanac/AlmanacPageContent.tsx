@@ -49,6 +49,7 @@ import type { OnThisDayEvent } from "@/lib/onThisDay";
 // weatherLore removed — kept in celestialCalendar only
 import { getFishingForecast, getUniversalBiteForecast, searchWaterBodies } from "@/lib/fishingForecast";
 import { getBodyTiming } from "@/lib/bodyTiming";
+import { moonGlyphPath } from "@/lib/moonGlyphPath";
 import { getDailyEnergy, eventSpanDay, eventPrepDue } from "@/lib/celestialCalendar";
 import Link from "next/link";
 import { MOON_SIGN_DAY, moonDirectionSentence } from "@/lib/almanacVoice";
@@ -154,17 +155,7 @@ function StarIcon() {
  */
 function MoonPhaseGlyph({ illum, waning, size = 22 }: { illum: number; waning: boolean; size?: number }) {
   const k = Math.max(0, Math.min(1, illum / 100));
-  let path: string | null = null;
-  if (k > 0.015 && k < 0.985) {
-    const rx = Math.abs(10 * (1 - 2 * k)).toFixed(2);
-    if (!waning) {
-      const sweep = k < 0.5 ? 1 : 0;
-      path = `M11 1 A 10 10 0 0 1 11 21 A ${rx} 10 0 0 ${sweep} 11 1 Z`;
-    } else {
-      const sweep = k < 0.5 ? 0 : 1;
-      path = `M11 1 A 10 10 0 0 0 11 21 A ${rx} 10 0 0 ${sweep} 11 1 Z`;
-    }
-  }
+  const path = moonGlyphPath(illum, waning);
   return (
     <svg viewBox="0 0 22 22" width={size} height={size} style={{ display: "block", flex: "0 0 auto" }} aria-hidden="true">
       <circle cx="11" cy="11" r="10" fill="var(--moon-shadow)" />
