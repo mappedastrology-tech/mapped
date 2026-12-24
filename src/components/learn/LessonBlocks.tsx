@@ -4,14 +4,15 @@ import FlipBlock from "./blocks/FlipBlock";
 import MatchBlock from "./blocks/MatchBlock";
 import ExploreBlock from "./blocks/ExploreBlock";
 import AnnotatedBlock from "./blocks/AnnotatedBlock";
+import CaseBlock from "./blocks/CaseBlock";
 
 const TONE: Record<CalloutTone, { label: string; color: string; bg: string; icon: string }> = {
-  evidence: { label: "What the evidence says", color: "var(--navy)", bg: "rgba(26,37,72,0.12)", icon: "🔬" },
-  safety: { label: "Safety", color: "var(--oxblood-light)", bg: "rgba(122,48,40,0.14)", icon: "⚠️" },
-  tradition: { label: "Tradition", color: "var(--plum-light)", bg: "rgba(122,92,58,0.14)", icon: "🕯️" },
-  history: { label: "History", color: "var(--brass)", bg: "rgba(201,169,97,0.12)", icon: "📜" },
-  culture: { label: "Cultural note", color: "var(--sage-light)", bg: "rgba(46,59,94,0.18)", icon: "🌍" },
-  tip: { label: "Tip", color: "var(--brass-light)", bg: "rgba(201,169,97,0.10)", icon: "💡" },
+  evidence: { label: "What the evidence says", color: "var(--lib-note-evidence)", bg: "rgba(26,37,72,0.12)", icon: "🔬" },
+  safety: { label: "Safety", color: "var(--lib-note-safety)", bg: "rgba(122,48,40,0.14)", icon: "⚠️" },
+  tradition: { label: "Tradition", color: "var(--lib-note-tradition)", bg: "rgba(122,92,58,0.14)", icon: "🕯️" },
+  history: { label: "History", color: "var(--lib-note-history)", bg: "rgba(201,169,97,0.12)", icon: "📜" },
+  culture: { label: "Cultural note", color: "var(--lib-note-culture)", bg: "rgba(46,59,94,0.18)", icon: "🌍" },
+  tip: { label: "Tip", color: "var(--lib-note-tip)", bg: "rgba(201,169,97,0.10)", icon: "💡" },
 };
 
 /** Renders simple bold markdown (**text**) inline. */
@@ -37,9 +38,9 @@ export default function LessonBlocks({ blocks }: { blocks: LessonBlock[] }) {
         switch (b.kind) {
           case "heading":
             return (
-              <h3 key={i} className="text-[16px] font-semibold mt-2" style={{ color: "var(--foreground)", fontFamily: "var(--font-serif-lib)" }}>
+              <h2 key={i} className="text-[16px] font-semibold mt-2" style={{ color: "var(--foreground)", fontFamily: "var(--font-serif-lib)" }}>
                 {b.text}
-              </h3>
+              </h2>
             );
           case "text":
             return (
@@ -64,7 +65,7 @@ export default function LessonBlocks({ blocks }: { blocks: LessonBlock[] }) {
           case "keyfacts":
             return (
               <div key={i} className="rounded-xl px-4 py-3" style={{ backgroundColor: "var(--tag-bg)", border: "1px solid var(--border-card)" }}>
-                <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: "var(--brass)" }}>Key facts</p>
+                <p className="text-[11px] uppercase tracking-widest mb-2" style={{ color: "var(--brass)" }}>Key facts</p>
                 <ul className="flex flex-col gap-1.5">
                   {b.items.map((it, j) => (
                     <li key={j} className="text-[13px] leading-relaxed flex gap-2" style={{ color: "var(--foreground-secondary)" }}>
@@ -78,7 +79,7 @@ export default function LessonBlocks({ blocks }: { blocks: LessonBlock[] }) {
             const t = TONE[b.tone];
             return (
               <div key={i} className="rounded-xl px-4 py-3" style={{ backgroundColor: t.bg, borderLeft: `3px solid ${t.color}` }}>
-                <p className="text-[10px] uppercase tracking-widest mb-1 font-semibold flex items-center gap-1.5" style={{ color: t.color }}>
+                <p className="text-[11px] uppercase tracking-widest mb-1 font-semibold flex items-center gap-1.5" style={{ color: t.color }}>
                   <span aria-hidden="true" className="text-[12px]">{t.icon}</span>{b.title || t.label}
                 </p>
                 <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}><RichText text={b.text} /></p>
@@ -120,6 +121,8 @@ export default function LessonBlocks({ blocks }: { blocks: LessonBlock[] }) {
             return <ExploreBlock key={i} prompt={b.prompt} instructions={b.instructions} image={b.image} items={b.items} />;
           case "annotated":
             return <AnnotatedBlock key={i} prompt={b.prompt} instructions={b.instructions} image={b.image} pins={b.pins} />;
+          case "case":
+            return <CaseBlock key={i} title={b.title} eyebrow={b.eyebrow} />;
           default:
             return null;
         }

@@ -264,7 +264,7 @@ export default function WebShell({
           clickable through a modal and the top of every sheet (its Back or
           close button) was hidden. In-page sticky bars are z 30 or lower and
           still slide under the header. */}
-      <header style={{ position: "sticky", top: 0, zIndex: 35, backdropFilter: "blur(14px)", background: "var(--topbar)", borderBottom: "1px solid var(--hair)" }}>
+      <header style={{ position: "sticky", top: 0, zIndex: 35, backdropFilter: "blur(14px)", background: "var(--topbar)", borderBottom: "1px solid var(--hair)" }} data-app-header>
         <div className="mp-top-row">
           <Wordmark initial={variant === "app" ? "/home" : "/"} />
           <nav aria-label="Main">

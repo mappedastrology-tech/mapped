@@ -45,7 +45,7 @@ export const crystalsFoundations: Course = {
               "A **crystal** is a solid whose atoms are arranged in that repeating, ordered lattice — which is what gives many of them their flat faces and geometric shapes.",
               "A **rock** is an aggregate — a mixture of one or more minerals stuck together (granite, for example, is mostly quartz, feldspar, and mica).",
             ] },
-            { kind: "text", text: "Geologists use five tests to decide whether something even counts as a mineral. A diamond passes all five; a sugar crystal, an icicle, and a pearl each fail at least one. The strict checklist is what keeps the term meaningful." },
+            { kind: "text", text: "Geologists use five tests to decide whether something even counts as a mineral. A diamond passes all five; a sugar crystal, a pearl, and a piece of glass each fail at least one. The strict checklist is what keeps the term meaningful." },
             { kind: "keyfacts", items: [
               "Naturally occurring — not made in a factory (lab-grown gems are 'synthetic').",
               "Inorganic — not produced by a living process (so pearl and amber are technically not minerals).",
@@ -260,7 +260,7 @@ export const crystalsFoundations: Course = {
           estMinutes: 5,
           blocks: [
             { kind: "text", text: "Humans have prized stones for millennia — but it's worth separating what's historically documented from what's recent. Doing so respects the genuine history and keeps us honest about the modern claims." },
-            { kind: "callout", tone: "history", title: "What's actually old", text: "Ancient Egyptians, Greeks, Chinese, and Sumerians used stones like lapis lazuli, turquoise, and carnelian as ornaments, amulets, status symbols, and cosmetics. Cleopatra-era Egyptians ground lapis lazuli into eyeshadow; Romans wore carnelian signet rings. That's well-documented archaeology." },
+            { kind: "callout", tone: "history", title: "What's actually old", text: "Ancient Egyptians, Greeks, Chinese, and Sumerians used stones like lapis lazuli, turquoise, and carnelian as ornaments, amulets, and status symbols. Egyptian eye paint was usually ground from green malachite or dark galena, rather than the lapis of popular stories; Romans wore carnelian signet rings. That's well-documented archaeology." },
             { kind: "text", text: "The lore did carry medical and protective claims in the past, too. Medieval European 'lapidaries' (books cataloguing stones and their supposed powers) advised amethyst against drunkenness — the Greek 'amethystos' literally means 'not intoxicated' — and bloodstone to staunch bleeding. These were sincere beliefs, but they were pre-scientific folk medicine, not evidence of efficacy." },
             { kind: "callout", tone: "history", title: "What's actually recent", text: "Crystal *healing* as practiced today — placing stones to channel 'energy,' align 'chakras,' and treat ailments — is largely a 20th-century New Age phenomenon that gathered momentum in the 1970s–80s. It borrows vocabulary from older traditions but is not an unbroken ancient medical lineage." },
             { kind: "callout", tone: "culture", title: "Borrowed vocabulary", text: "Words like 'chakra' come from Indian yogic and tantric traditions, where they have specific spiritual meanings unrelated to placing gemstones on the body. The modern crystal-healing blend repackages such terms; it's worth knowing their actual origins rather than assuming one seamless 'ancient wisdom.'" },
@@ -544,6 +544,7 @@ export const crystalsFoundations: Course = {
               ["Moonlight", "Gentle recharge", "Harmless to the stone (a safe ritual choice)"],
               ["Sound / smoke", "Clears the field", "Harmless to the stone"],
             ] },
+            { kind: "callout", tone: "safety", title: "Keep crystal balls out of the sun", text: "A clear sphere or a polished quartz ball can focus sunlight like a magnifying glass and start a fire. Fire services have traced house fires to crystal balls on windowsills. Cover it or keep it away from windows, and charge it by moonlight instead." },
             { kind: "keyfacts", items: [
               "**Water** dissolves or damages soft/soluble stones (selenite, halite) — and is unsafe on toxic ones.",
               "**Sunlight** fades amethyst, rose quartz, citrine, and fluorite over time.",
@@ -756,7 +757,7 @@ export const crystalsFoundations: Course = {
             { kind: "callout", tone: "tip", title: "Quartz and real physics", text: "Some crystals (notably quartz) are genuinely piezoelectric — squeeze them and they produce a tiny voltage, which is why quartz keeps time in watches. It's a lovely reminder that these are remarkable natural objects with real, beautiful properties, quite apart from how you choose to work with them ritually." },
             { kind: "callout", tone: "tip", title: "Ritual and attention shape experience", text: "Expectation, ritual, and focused attention genuinely change subjective experience like calm and perceived sense of ease. That's exactly why a crystal makes such a good ritual or mindfulness anchor — a reminder to slow down, breathe, and set an intention. The benefit is in the practice you build around the stone." },
             { kind: "callout", tone: "safety", title: "The one firm line", text: "Never use a crystal in place of medical or mental-health care. The real danger isn't the stone — it's delay: choosing a gem over a doctor for a treatable condition. Enjoy crystals as ritual and as beautiful natural objects; see a professional for anything medical." },
-            { kind: "callout", tone: "culture", title: "A respect note", text: "'Smudging' with white sage and palo santo is rooted in Indigenous North American ceremony and faces over-harvesting and appropriation concerns. Source respectfully, or use alternatives like incense or sound." },
+            { kind: "callout", tone: "culture", title: "A respect note", text: "'Smudging' with white sage is rooted in Indigenous North American ceremony, and burning palo santo comes from Indigenous and folk traditions in South America. Both raise over-harvesting and appropriation concerns. Source respectfully, or use alternatives like incense or sound." },
             { kind: "keyfacts", items: [
               "Crystal work is a practice of intention, focus, and ritual.",
               "The stone is an anchor for your attention — the practice is where the value lives.",

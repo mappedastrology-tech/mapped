@@ -1,11 +1,16 @@
-import { getActivity } from "./activityStore";
-import { getAllProgress, getCertificates } from "./progress";
+import { readActivity } from "./activityStore";
+import { readAllProgress, readCertificates } from "./progress";
 import { computeStats, type LearningStats } from "./stats";
 import type { AchievementContext } from "./achievements";
 
 export interface Engagement {
   stats: LearningStats;
   ctx: AchievementContext;
+  /**
+   * Set when something could not be read, so the numbers may be too low. A
+   * screen should say so rather than show a returning learner Level 1.
+   */
+  failed?: true;
 }
 
 /**
@@ -24,12 +29,14 @@ export function emptyEngagement(now: Date = new Date()): Engagement {
 
 /** Load everything the progress dashboard / home strip need in one call. */
 export async function loadEngagement(now: Date = new Date()): Promise<Engagement> {
-  const [activity, progress, certs] = await Promise.all([getActivity(), getAllProgress(), getCertificates()]);
-  const stats = computeStats(activity, now);
-  const lessonsCompleted = Object.values(progress).reduce((s, p) => s + (p.completedLessonIds?.length ?? 0), 0);
-  const coursesCompleted = Object.values(progress).filter((p) => p.completedAt).length;
+  const [activity, saved, certs] = await Promise.all([readActivity(), readAllProgress(), readCertificates()]);
+  const stats = computeStats(activity.days, now);
+  const progress = Object.values(saved.progress);
+  const lessonsCompleted = progress.reduce((s, p) => s + (p.completedLessonIds?.length ?? 0), 0);
+  const coursesCompleted = progress.filter((p) => p.completedAt).length;
   return {
     stats,
-    ctx: { stats, lessonsCompleted, certificates: certs.length, coursesCompleted },
+    ctx: { stats, lessonsCompleted, certificates: certs.certificates.length, coursesCompleted },
+    ...(activity.ok && saved.ok && certs.ok ? {} : { failed: true as const }),
   };
 }

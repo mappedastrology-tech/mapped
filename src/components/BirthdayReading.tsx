@@ -313,7 +313,6 @@ function Overview({ r, onClose }: { r: Reading; onClose: () => void }) {
           src={`/moons/${r.moons.birthday.image}.webp`}
           alt=""
           className="w-[240px] h-[240px] lg:w-[300px] lg:h-[300px] object-contain -mb-3"
-          style={{ transform: r.moons.birthday.image === "waning-crescent" ? "scaleX(-1)" : undefined }}
         />
         <h2 className="flex flex-col items-center">
           <span className="text-[29px] lg:text-[36px] leading-[1.1] tracking-[0.14em] uppercase" style={{ fontFamily: "var(--font-greeting)", fontWeight: 400, color: "var(--r-fg)" }}>Happy birthday.</span>
@@ -374,7 +373,7 @@ function Slides({ r, onDone, onClose }: { r: Reading; onDone: () => void; onClos
             width={120}
             height={120}
             className="mb-5"
-            style={{ width: 120, height: 120, objectFit: "contain", transform: r.moons.birthday.image === "waning-crescent" ? "scaleX(-1)" : undefined }}
+            style={{ width: 120, height: 120, objectFit: "contain" }}
           />
           <Eyebrow>Your {ordinal(r.age)} birthday</Eyebrow>
           <h2 className="mt-3 leading-[1.15]" style={{ fontFamily: "var(--font-script)", color: brass, fontSize: 46, fontWeight: 400 }}>

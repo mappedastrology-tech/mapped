@@ -7,6 +7,7 @@ import { DOMAINS, ALL_COURSES, courseLessons } from "@/lib/learn/registry";
 import { activeDaySet, activeDaysThisMonth, recentDays } from "@/lib/activityHistory";
 import { useTheme } from "@/components/ThemeProvider";
 import { PrimaryPill } from "./LessonChrome";
+import LoadFailed from "./LoadFailed";
 import { useLearnHome } from "./useLearnHome";
 
 /**
@@ -228,7 +229,7 @@ export function HistoryStrip({
 export default function LibraryHome() {
   const router = useRouter();
   const { theme } = useTheme();
-  const { dueCount, weakCount, eng, target: pathTarget, inProgress, brandNew } = useLearnHome();
+  const { dueCount, weakCount, eng, target: pathTarget, inProgress, brandNew, failed, reload } = useLearnHome();
 
   /** "Jump back in" shows the in-progress courses OTHER than the hero's. */
   const alsoInProgress = useMemo(
@@ -286,6 +287,8 @@ export default function LibraryHome() {
             </span>
             <span style={{ width: 16, height: 1, background: "var(--lib-wordmark-rule)" }} />
           </div>
+
+          {failed && <LoadFailed onRetry={reload} />}
 
           {/* 3 — Plum hero: gauge + resume */}
           <section

@@ -48,6 +48,7 @@ function blockText(b: LessonBlock): string {
     case "match": return `${b.prompt} ${b.pairs.map((p) => `${p.cue} ${p.match}`).join(" ")}`;
     case "explore": return `${b.prompt} ${b.items.map((i) => `${i.name} ${i.blurb}`).join(" ")}`;
     case "annotated": return `${b.prompt} ${b.pins.map((p) => `${p.title} ${p.body}`).join(" ")}`;
+    case "case": return `${b.title} ${b.teaches.join(" ")}`;
     default: return "";
   }
 }

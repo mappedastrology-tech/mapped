@@ -239,7 +239,9 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
   const labels = spread === SPECIAL ? specialLabels : [past, ["Today"], cross, months(today)][spread];
   const info = spread === SPECIAL && special ? { title: special.pullName, desc: special.purpose } : SPREADS[spread];
   const storage = spread === SPECIAL && special ? `mapped:web-tarot:${spread}:${special.kind}:${special.key}:${deckId}` : `mapped:web-tarot:${spread}:${deckId}`;
-  const period = daily ? today.toDateString() : spread === 3 ? labels[0] : spread === SPECIAL ? special?.key ?? "" : "";
+  // An unfinished spread starts fresh the next day instead of sitting on the
+  // table for days. Year Ahead and special pulls keep their own period.
+  const period = daily ? today.toDateString() : spread === 3 ? labels[0] : spread === SPECIAL ? special?.key ?? "" : today.toDateString();
   const [savedId, setSavedId] = useState<string | null>(null);
   // A free moon pull is drawn like a Mapped+ spread: it never claims or waits
   // on the free daily card.
@@ -505,12 +507,12 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
               {reading.map((r, i) => <ReadingRow key={r.label} card={r.card} label={r.label} index={i} />)}
             </div>
             <p style={{ fontSize: 13, lineHeight: 1.5, color: "var(--muted)", margin: "20px 0 0", textAlign: "center" }}>{TAROT_REFLECTION_NOTE}</p>
-            {savedId && drawn === slots.length && <div style={{ maxWidth: 640, margin: "0 auto" }}><SavedPanel userId={uid} readingId={savedId} /></div>}
+            {savedId && drawn === slots.length && <div style={{ maxWidth: 640, margin: "0 auto" }}><SavedPanel userId={uid} readingId={savedId} onSeeReadings={() => document.getElementById("your-readings")?.scrollIntoView({ behavior: "smooth", block: "start" })} /></div>}
           </div>
         )}
 
         {/* Your readings: the calendar and the list, side by side */}
-        <ReadingsHub variant="desktop" userId={uid} birthday={birthday} onStartPull={startSpecial} stickyTop={72} />
+        <ReadingsHub variant="desktop" userId={uid} birthday={birthday} onStartPull={startSpecial} locked={(p) => !unlimited && !isFreeSpecialKind(p.kind)} stickyTop={72} />
 
         {/* spreads */}
         <div style={{ margin: "64px 0 20px" }}>

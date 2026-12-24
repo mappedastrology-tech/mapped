@@ -33,7 +33,7 @@ export const HD_CONCEPTS: Record<string, string> = {
   variables:
     "The four Variables (the arrows at the top of the chart) are an advanced layer describing how you best take in food, environment, motivation, and perspective. Left arrows point to a focused/active mode, right arrows to a receptive/open one.",
   personalityDesign:
-    "Every chart is calculated twice. The Personality (conscious, black) is your birth moment — the you that you're aware of. The Design (unconscious, red) is ~88 days before birth — the body and traits you live out without noticing.",
+    "Every chart is calculated twice. The Personality (conscious, black on traditional charts and white in Mapped) is your birth moment — the you that you're aware of. The Design (unconscious, red on traditional charts and gold in Mapped) is about three months before birth — the body and traits you live out without noticing.",
   aura:
     "Each Type carries a distinct aura — the energetic field around you that others feel before a word is spoken. It's why the same advice lands differently for a Projector than a Generator.",
 };

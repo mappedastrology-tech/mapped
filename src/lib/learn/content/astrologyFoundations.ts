@@ -51,25 +51,28 @@ export const astrologyFoundations: Course = {
             ] },
           ],
           quiz: [
-            { id: "q1", type: "mcq", prompt: "A natal chart is best described as…", options: [
-              { id: "a", text: "A map of the sky at your exact birth moment and place", correct: true, explanation: "Exactly — it's a snapshot of planetary positions from your birth time and location." },
-              { id: "b", text: "A force that controls your future", correct: false, explanation: "Astrology treats the chart as symbolic, not as a physical force acting on you." },
-              { id: "c", text: "A medical diagnosis", correct: false, explanation: "Astrology makes no medical claims and isn't diagnostic." },
-              { id: "d", text: "A randomly generated personality quiz", correct: false, explanation: "It's calculated from real astronomical positions, not random." },
+            // Answers here are kept to about the same length, and each wrong one is
+            // something a beginner could believe. The right one used to be the
+            // longest in most questions, so you could pass without reading.
+            { id: "q1", type: "mcq", prompt: "What does a natal chart show?", options: [
+              { id: "a", text: "The sky at the time and place you were born", correct: true, explanation: "Exactly — it's a map of where the Sun, Moon and planets were at that moment, seen from that spot." },
+              { id: "b", text: "The sky over your home on your birthday each year", correct: false, explanation: "A natal chart never changes. It is drawn once, for the day and place you were born." },
+              { id: "c", text: "The stars that shone brightest on the night of your birth", correct: false, explanation: "Brightness doesn't come into it. The chart records where the Sun, Moon and planets were." },
+              { id: "d", text: "The star pattern your family was born under", correct: false, explanation: "A natal chart belongs to one person. It comes from your own birth moment and place, not your family's." },
             ] },
-            { id: "q2", type: "true-false", prompt: "Astrology is best approached as a reflective tool rather than a way to predict the future.", options: [
-              { id: "t", text: "True", correct: true, explanation: "Yes — its real value is as a mirror for self-reflection and meaning, not forecasting." },
-              { id: "f", text: "False", correct: false, explanation: "Astrology isn't a reliable predictor; it shines as a reflective, symbolic language." },
+            { id: "q2", type: "true-false", prompt: "In this course, the planets are treated as a force that acts on you.", options: [
+              { id: "t", text: "True", correct: false, explanation: "The lesson says the opposite. The planets don't do anything to you; their positions are a vocabulary you can think with." },
+              { id: "f", text: "False", correct: true, explanation: "Right — the chart is read as a set of symbols to reflect with, not as something pushing you around." },
             ] },
-            { id: "q3", type: "mcq", prompt: "Treating the chart as 'a vocabulary you think with' means…", options: [
-              { id: "a", text: "Using its symbols as prompts to reflect on your life", correct: true, explanation: "Right — that's astrology as a symbolic language and mirror." },
-              { id: "b", text: "Believing the planets physically control your day", correct: false, explanation: "The chart is symbolic, not a force acting on you." },
-              { id: "c", text: "Calculating the gravitational pull of the Moon", correct: false, explanation: "That's astronomy, not how astrology's symbols are used." },
+            { id: "q3", type: "mcq", prompt: "A friend says their chart reading felt uncannily personal. How does this lesson explain that?", options: [
+              { id: "a", text: "It gave them words for things they were already living", correct: true, explanation: "Yes — a good reading offers precise language for what you already feel, and that is why it lands." },
+              { id: "b", text: "The planets shaped their personality when they were born", correct: false, explanation: "That treats the chart as a force. This lesson treats it as a mirror: it describes, it doesn't cause." },
+              { id: "c", text: "The astrologer could see what was going to happen to them", correct: false, explanation: "Prediction isn't the point here. A reading helps someone reflect on what is already going on." },
             ] },
-            { id: "q4", type: "mcq", prompt: "Which system fixes the zodiac to the seasons rather than the constellations?", options: [
-              { id: "a", text: "Western (tropical) astrology", correct: true, explanation: "Tropical astrology anchors 0° Aries to the spring equinox." },
-              { id: "b", text: "Vedic (sidereal) astrology", correct: false, explanation: "Vedic astrology uses a sidereal zodiac tied to the constellations." },
-              { id: "c", text: "Chinese astrology", correct: false, explanation: "Chinese astrology uses a twelve-year animal cycle, not the tropical zodiac." },
+            { id: "q4", type: "mcq", prompt: "Which zodiac is tied to the seasons rather than to the constellations?", options: [
+              { id: "a", text: "The tropical zodiac, used in Western astrology", correct: true, explanation: "Correct — it starts Aries at the spring equinox, so the signs follow the seasons." },
+              { id: "b", text: "The sidereal zodiac, used in Vedic astrology in India", correct: false, explanation: "The sidereal zodiac is the one fixed to the constellations." },
+              { id: "c", text: "The animal zodiac, used in Chinese astrology", correct: false, explanation: "Chinese astrology runs on a twelve-year cycle of animals, one for each year." },
             ] },
             { id: "q5", type: "recall", prompt: "Astrology is often described as a symbolic language and a ______ for self-reflection. Fill in the one word.", options: [], answer: "mirror", accept: ["mirror", "a mirror"], explanation: "A mirror — the chart reflects you back to yourself, a prompt for reflection rather than a forecast." },
           ],
@@ -80,22 +83,27 @@ export const astrologyFoundations: Course = {
           objective: "Identify the three pieces of information a chart needs and why birth time matters.",
           estMinutes: 5,
           blocks: [
-            { kind: "text", text: "To calculate a chart you need three things: the date, the exact time, and the place of birth. Date and place are usually easy. Birth time is the tricky one — and it matters more than people expect." },
-            { kind: "text", text: "Why three? The date fixes where the Sun and slow planets sit in the zodiac. The place fixes your spot on a spinning Earth. The exact time fixes which slice of the sky was rising on the eastern horizon — and the whole house framework hangs off that horizon." },
-            { kind: "annotated", prompt: "Anatomy of the chart wheel", instructions: "Tap each marker to learn the part", image: "/images/learn/chart-wheel-diagram.svg", pins: [
-              { x: 50, y: 8, title: "The zodiac rim", body: "The twelve signs ring the outer wheel — the zodiac backdrop the Sun, Moon and planets move across." },
-              { x: 77, y: 43, title: "The twelve houses", body: "Spokes divide the wheel into twelve houses, numbered from the 1st around to the 12th — each one a different area of life." },
-              { x: 50, y: 50, title: "The center — you", body: "At the hub is your point of view: the chart is the whole sky captured from your exact time and place of birth." },
+            { kind: "case", eyebrow: "The birth chart", title: "The case of the missing hour", teaches: [
+              "To draw a birth chart you need three things: the date, the place and the exact time of birth.",
+              "A chart puts east on the left, where everything in the sky comes up. The sign on that left edge at birth is the rising sign, also called the Ascendant.",
+              "A new sign comes up about every two hours, so a wrong birth time can change the rising sign and the houses, which are counted from it.",
+              "The sun and the planets keep their signs for days, weeks or years, so their signs hardly mind a wrong hour.",
+              "Working back to a missing birth time from clues is called rectification.",
             ] },
-            { kind: "text", text: "The fast-moving angles of the chart — the Ascendant (Rising sign) and the houses — shift roughly one degree every four minutes. Get the time wrong by an hour and your Rising sign and house placements can be completely different. The Sun, Moon, and planets by sign are far more forgiving." },
-            { kind: "callout", tone: "history", title: "The four angles", text: "Four points anchor every chart: the Ascendant (eastern horizon, the 'I am'), the Descendant opposite it (relationships), the Midheaven or MC (highest point, career and public role), and the Imum Coeli or IC opposite it (home and roots). These angles are the most personal, time-sensitive points in the whole chart." },
-            { kind: "callout", tone: "tip", title: "No birth time?", text: "You can still learn a lot from a chart without a birth time — the Sun, Moon (usually), and planetary signs are reliable. But the Rising sign, houses, and angles can't be calculated accurately, so a good app will hide them rather than guess. If your time is uncertain, an astrologer can sometimes narrow it down through a process called rectification." },
+            { kind: "heading", text: "The same sky, with its names on" },
+            { kind: "annotated", prompt: "The parts of a birth chart", instructions: "Tap each marker to learn the part", image: "/images/learn/chart-wheel-diagram.svg", pins: [
+              { x: 7, y: 50, title: "The Ascendant", body: "This is the left edge of the chart, where the eastern horizon is. The sign here is your rising sign, and it says how you meet the world." },
+              { x: 50, y: 7, title: "The Midheaven", body: "This is the point near the top, often marked MC. It is about your work, your reputation and what you are known for." },
+              { x: 93, y: 50, title: "The Descendant", body: "This is the right edge, straight across from the Ascendant. It is about the people you pair up with." },
+              { x: 50, y: 93, title: "The Imum Coeli", body: "This is the lowest point, often marked IC. It is about home, family and where you come from." },
+              { x: 28, y: 60, title: "The twelve houses", body: "The lines cut the chart into twelve slices, and each one is a part of life. The first house starts at the Ascendant, and the count runs counterclockwise from there." },
+            ] },
+            { kind: "callout", tone: "tip", title: "No birth time?", text: "You can still learn a lot. Your sun sign, your planets' signs and usually your moon sign only need your birthday. The rising sign and the houses need the hour, so Mapped leaves them out until you have it." },
             { kind: "keyfacts", items: [
-              "A chart needs: date, exact time, and place of birth.",
-              "Rising sign + houses depend on an accurate birth time.",
-              "Planetary signs are far less sensitive to time errors.",
-              "The four angles are the Ascendant, Descendant, Midheaven (MC), and IC.",
-              "The angles and houses move ~1° every 4 minutes.",
+              "A chart needs the date, the exact time and the place of birth.",
+              "The Ascendant is the left edge, and the sign on it is the rising sign.",
+              "The left edge moves about 1° every 4 minutes, so an hour can change the rising sign and the houses.",
+              "The four angles are the Ascendant, Descendant, Midheaven (MC) and Imum Coeli (IC).",
             ] },
           ],
           quiz: [

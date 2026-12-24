@@ -438,6 +438,15 @@
   --lib-right-bg: rgba(156, 196, 106, 0.14);
   --lib-wrong: #e0957f;
   --lib-wrong-bg: rgba(224, 149, 127, 0.14);
+  /* Lesson callout titles. They borrowed --navy, --oxblood-light and
+     --plum-light, which are fills: on the dark page the word "Safety" was
+     1.92:1. Each is at least 6.8:1 on its own box here, 4.7:1 in light. */
+  --lib-note-evidence: #9AA6C8;
+  --lib-note-safety: #e0957f;
+  --lib-note-tradition: #c9ab86;
+  --lib-note-history: #c9a961;
+  --lib-note-culture: #9AA6C8;
+  --lib-note-tip: #d4b878;
 
   /* Hold-off accent — warm red "hold off" marker (almanac) */
   --hold: #b5654a;
@@ -594,6 +603,12 @@
   --lib-right-bg: rgba(76, 107, 38, 0.10);
   --lib-wrong: #9a3a2e;
   --lib-wrong-bg: rgba(154, 58, 46, 0.09);
+  --lib-note-evidence: #1a2548;
+  --lib-note-safety: #7a3028;
+  --lib-note-tradition: #5a4630;
+  --lib-note-history: #7c6325;
+  --lib-note-culture: #34467A;
+  --lib-note-tip: #7c6325;
   --lib-gauge-from: #c9a961;
   --lib-wordmark-rule: rgba(168, 132, 44, 0.5);
   /* Pinned: the gold CTA does not change between themes. */
@@ -1595,6 +1610,19 @@ input, select, textarea {
    - the reading column widens from 32rem to 40rem, a comfortable line length
      for lesson text, and the lesson progress bar follows it. */
 .mp-web .lib-subheader { top: 76px; }
+/* On the phone it sits under the app's own top bar. Both stuck to the same
+   edge, so a scrolled page hid "Back" behind the menu button. */
+.lib-scroll .lib-subheader { top: var(--lib-topbar, 57px); }
+/* Focus is moved to a heading or question so a screen reader starts there.
+   It isn't a control, so it doesn't get the focus ring. */
+.lib-felt [tabindex="-1"]:focus { outline: none; }
+/* The clock in a lesson case: a track that shows on navy and a thumb big enough to drag. */
+.case-clock { -webkit-appearance: none; appearance: none; height: 44px; background: transparent; cursor: pointer; }
+.case-clock::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #6b5a38; }
+.case-clock::-moz-range-track { height: 6px; border-radius: 3px; background: #6b5a38; }
+.case-clock::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: #c9a961; border: 3px solid #1a2548; }
+.case-clock::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #c9a961; border: 3px solid #1a2548; }
+.case-clock:focus-visible { outline: 2px solid #e6cf8c; outline-offset: 2px; border-radius: 8px; }
 .mp-web main.lib-felt { min-height: 0; border-radius: 22px; margin-top: 18px; }
 .mp-web .lib-felt .max-w-lg { max-width: 40rem; }
 

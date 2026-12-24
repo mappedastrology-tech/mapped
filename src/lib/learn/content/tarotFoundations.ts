@@ -86,7 +86,7 @@ export const tarotFoundations: Course = {
             { kind: "text", text: "Divinatory use is first recorded in the 1700s (a Bologna sheet of card meanings from around 1750) and was popularized in the 1780s by figures like Antoine Court de Gébelin and the cartomancer 'Etteilla.' The famous deck most people picture — the Rider–Waite–Smith — was published in 1909, illustrated by Pamela Colman Smith and conceived by A. E. Waite." },
             { kind: "callout", tone: "history", title: "Busting the Egyptian myth", text: "The popular claim that tarot is an ancient Egyptian 'Book of Thoth' is a myth, invented in the 18th century. There's no evidence linking tarot to ancient Egypt." },
             { kind: "callout", tone: "tradition", title: "Why the RWS deck took over", text: "Before 1909, most decks drew only abstract pips for the Minor Arcana — just ten cups, ten coins, and so on, like a poker deck. Smith's innovation was a unique illustrated scene on every one of the 56 Minors. (One Renaissance deck, the Sola Busca of the 1490s, had done it before, and Smith studied it, but hers was the first to reach a wide audience.) Those little pictures made the deck learnable from the images alone, which is why the Rider–Waite–Smith pattern became the worldwide standard." },
-            { kind: "callout", tone: "culture", title: "Credit where it's due", text: "For decades the deck was called simply 'Rider–Waite' after its publisher and author, leaving out the artist who drew every card. Pamela Colman Smith — a working illustrator of Afro-Caribbean and English heritage — was paid a flat fee and largely forgotten. Many readers now say 'Rider–Waite–Smith' (or 'Waite–Smith') to restore her name." },
+            { kind: "callout", tone: "culture", title: "Credit where it's due", text: "For decades the deck was called simply 'Rider–Waite' after its publisher and author, leaving out the artist who drew every card. Pamela Colman Smith — a working illustrator who grew up between England, New York and Jamaica — was paid a flat fee and largely forgotten. Many readers now say 'Rider–Waite–Smith' (or 'Waite–Smith') to restore her name." },
             { kind: "table", headers: ["Era", "What tarot was"], rows: [
               ["~1440s Italy", "Hand-painted decks; a noble trick-taking game (tarocchi)"],
               ["1500s–1700s", "A popular card game across Italy and France"],
@@ -302,7 +302,7 @@ export const tarotFoundations: Course = {
               { id: "t", text: "True", correct: false, explanation: "No — they're a symbolic association framework, not physics." },
               { id: "f", text: "False", correct: true, explanation: "Correct — the elements are a memory and meaning system." },
             ] },
-            { id: "q6", type: "recall", prompt: "Type the suit (and modern element) of the material/money suit: 'Pentacles, the suit of ___.'", options: [], answer: "earth", accept: ["earth element"], explanation: "Pentacles = Earth = money, work, the body, the material world." },
+            { id: "q6", type: "recall", prompt: "Type the suit (and modern element) of the material/money suit: 'Pentacles, the suit of ___.'", options: [], answer: "earth", accept: ["earth element", "money", "coins", "coin", "work", "wealth", "the material world", "material world", "the body"], explanation: "Pentacles = Earth = money, work, the body, the material world." },
           ],
         },
         {

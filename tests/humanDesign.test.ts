@@ -1,8 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { longitudeToGate, computeHumanDesign } from "@/lib/humanDesign/engine";
-import { CENTER_GATES, CHANNELS, GATE_TO_CENTER, GATE_WHEEL, CENTER_ORDER } from "@/lib/humanDesign/data";
+import {
+  CENTER_GATES, CHANNELS, GATE_TO_CENTER, GATE_WHEEL, CENTER_ORDER, TYPE_INFO, TYPE_SHARE_PERCENT, HD_BODIES,
+} from "@/lib/humanDesign/data";
+import { DECIDING_STEP, HD_INTRO, STRATEGY_STEP, TYPE_IN_ONE_LINE } from "@/lib/humanDesign/howToUse";
+import { PRACTICE_NOTES } from "@/lib/dolly/practiceKnowledge";
+import { buildHumanDesignSection } from "@/lib/dollyUserData";
 
 test("gate wheel maps known validation longitudes", () => {
   // Anchor: Gate 41 begins at 302° (2° Aquarius).
@@ -98,7 +104,12 @@ test("derivations are internally consistent", () => {
 // your chart"), December 2026, for made-up births. Values are gate.line in
 // HD_BODIES order: Sun, Earth, North Node, South Node, Moon, Mercury, Venus,
 // Mars, Jupiter, Saturn, Uranus, Neptune, Pluto.
-const OFFICIAL_CHARTS = [
+const OFFICIAL_CHARTS: {
+  label: string;
+  birth: Parameters<typeof computeHumanDesign>[0];
+  type: string; authority: string; profile?: string; definition?: string;
+  personality: Record<string, string>; design: Record<string, string>;
+}[] = [
   {
     label: "Generator, London (mean node would say Manifestor)",
     birth: { birthDate: "1996-09-04", birthTime: "14:46", latitude: 51.5074, longitude: -0.1278, timezone: "Europe/London" },
@@ -127,13 +138,33 @@ const OFFICIAL_CHARTS = [
     personality: { "North Node": "50.1", "South Node": "3.1" },
     design: { "North Node": "50.4", "South Node": "3.4" },
   },
+  {
+    label: "Manifesting Generator, Chicago, all 26 activations",
+    birth: { birthDate: "1994-04-16", birthTime: "23:40", latitude: 41.8781, longitude: -87.6298, timezone: "America/Chicago" },
+    type: "Manifesting Generator", authority: "sacral", profile: "1/3", definition: "Single Definition",
+    personality: chart("3.1 50.1 43.6 23.6 52.1 21.4 23.1 25.4 44.5 37.4 61.6 61.3 14.4"),
+    design: chart("60.3 56.3 34.2 20.2 42.2 19.2 60.4 61.3 44.5 30.5 61.3 61.1 14.4"),
+  },
+  {
+    label: "Manifestor, Chicago, all 26 activations",
+    birth: { birthDate: "1981-10-06", birthTime: "02:51", latitude: 41.8781, longitude: -87.6298, timezone: "America/Chicago" },
+    type: "Manifestor", authority: "splenic", profile: "4/6", definition: "Split Definition",
+    personality: chart("48.4 21.4 56.3 60.3 38.4 28.2 14.3 4.3 57.5 48.4 14.4 26.6 32.4"),
+    design: chart("39.6 38.6 56.6 60.6 6.1 12.5 33.2 45.6 46.5 46.6 14.3 11.1 32.1"),
+  },
 ];
+
+function chart(values: string): Record<string, string> {
+  return Object.fromEntries(values.split(" ").map((v, i) => [HD_BODIES[i], v]));
+}
 
 for (const c of OFFICIAL_CHARTS) {
   test(`matches the official chart: ${c.label}`, () => {
     const hd = computeHumanDesign(c.birth)!;
     assert.equal(hd.type, c.type);
     assert.equal(hd.authority, c.authority);
+    if (c.profile) assert.equal(hd.profile, c.profile);
+    if (c.definition) assert.equal(hd.definitionName, c.definition);
     for (const side of ["personality", "design"] as const) {
       for (const [body, expected] of Object.entries(c[side])) {
         const a = hd[side].find((x) => x.body === body)!;
@@ -142,3 +173,33 @@ for (const c of OFFICIAL_CHARTS) {
     }
   });
 }
+
+test("the page and Dolly give the same share for every type, and the shares add up to 100", () => {
+  const dolly = PRACTICE_NOTES.find((k) => k.id === "hd-types-summary")!.text;
+  for (const [type, pct] of Object.entries(TYPE_SHARE_PERCENT)) {
+    assert.match(dolly, new RegExp(`${type} \\([^)]*about ${pct}%`), `${type} ${pct}%`);
+  }
+  assert.equal(Object.values(TYPE_SHARE_PERCENT).reduce((a, b) => a + b, 0), 100);
+});
+
+test("a Manifesting Generator has the founding school's strategy, signature and not-self theme", () => {
+  const { strategy, signature, notSelf } = TYPE_INFO["Manifesting Generator"];
+  assert.deepEqual([strategy, signature, notSelf], ["Wait to respond", "Satisfaction", "Frustration"]);
+});
+
+test("every type and authority has first-visit wording, in whole sentences", () => {
+  const all = [HD_INTRO, ...Object.values(TYPE_IN_ONE_LINE), ...Object.values(STRATEGY_STEP), ...Object.values(DECIDING_STEP)];
+  assert.equal(Object.keys(TYPE_IN_ONE_LINE).length, 5);
+  assert.equal(Object.keys(DECIDING_STEP).length, 7);
+  for (const line of all) {
+    assert.match(line, /\.$/, line);
+    assert.doesNotMatch(line, /[–—]/, line);
+  }
+});
+
+test("no birth time means no reading, on the page and from Dolly", () => {
+  const page = readFileSync(new URL("../src/app/(tabs)/human-design/HumanDesignPageContent.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /"12:00"/, "no noon stand-in");
+  assert.match(page, /if \(!row \|\| row\.unknownTime \|\|/);
+  assert.match(buildHumanDesignSection(null, true), /Not available/);
+});
