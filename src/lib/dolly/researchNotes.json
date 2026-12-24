@@ -2699,5 +2699,85 @@
 "solar return location",
 "relocated solar return"
 ]
+},
+{
+"id": "hd-reading-order",
+"domain": "human-design",
+"title": "How to read a Human Design chart, in order",
+"text": "Start with Type, which says what kind of energy you have. Next is Strategy, how your type begins things, and then Authority, how you decide. Those three are the working part of the chart, and most teachers say to live with them before reading further. After them come Profile (how you learn and meet people), Definition (how your centers connect), the defined and open Centers, then Channels and Gates, which add detail. The Incarnation Cross is the overall theme. The four arrows, called variables, are the last and most advanced layer. Teachers place the cross and the arrows in different spots, but nearly all of them begin with Type, Strategy and Authority.",
+"keywords": [
+"how to read a human design chart",
+"read my human design",
+"where do i start with human design",
+"human design for beginners",
+"what order",
+"what matters most in human design",
+"chart reading order"
+]
+},
+{
+"id": "hd-parts-fit",
+"domain": "human-design",
+"title": "How the parts of a Human Design chart fit together",
+"text": "A chart is built from the bottom up. The planets switch on gates at two moments, your birth and about three months before. Two active gates facing each other make a channel, and a channel colors in the two centers it joins. Which centers are colored, and how they connect, gives your Type, Strategy, Authority and Definition. Your Sun and Earth gates give your Incarnation Cross, and the lines of your two Suns give your Profile. So a gate is one trait, a channel is a lasting talent, a colored center is steady energy, and an open center is where other people reach you. Your Type and Authority tell you how to use all of it.",
+"keywords": [
+"how human design fits together",
+"how does human design work",
+"gates channels centers type",
+"parts of the chart",
+"big picture human design",
+"how is type decided",
+"what decides my type"
+]
+},
+{
+"id": "hd-try-it",
+"domain": "human-design",
+"title": "Living your design as an experiment",
+"text": "The founder's best-known advice was not to believe any of it and to try it for yourself. Choose one real, small decision. Make it with your Strategy and Authority, then notice afterward whether you feel your signature (peace, satisfaction, success or surprise) or your not-self theme (anger, frustration, bitterness or disappointment). Repeat with another small one before you trust it with something big. Some people say they notice a difference within weeks, while the system describes deeper change as taking about seven years. Going back to old habits under stress is normal and is no failure. Your own results count for more than anything a chart says.",
+"keywords": [
+"how do i live my design",
+"human design experiment",
+"how to use human design",
+"apply human design",
+"start living my design",
+"practice strategy and authority",
+"don't believe me"
+]
+},
+{
+"id": "hd-variables-care",
+"domain": "human-design",
+"title": "The four arrows, and when to look at them",
+"text": "The four arrows beside the head on some charts are called variables. Top left is determination, often called digestion, and bottom left is environment; both come from the unconscious side and are about the body. Top right is motivation and bottom right is perspective; both come from the conscious side and are about the mind. A left arrow is read as active and focused, a right arrow as receptive. Teachers treat this as the last, most experimental layer, for after Strategy and Authority feel natural. An arrow can change when a birth time is off by less than an hour. The digestion part is not nutrition or medical advice: nobody should restrict food, skip meals or ignore a doctor because of it.",
+"keywords": [
+"four arrows",
+"human design arrows",
+"variables",
+"determination",
+"digestion type",
+"phs",
+"primary health system",
+"human design diet",
+"human design environment",
+"motivation",
+"perspective",
+"what do the arrows mean"
+]
+},
+{
+"id": "hd-quarters",
+"domain": "human-design",
+"title": "The four quarters of the wheel",
+"text": "Human Design splits its wheel of 64 gates into four quarters, and says each fulfills its purpose in a different way. Initiation works through the mind: gates 13, 49, 30, 55, 37, 63, 22, 36, 25, 17, 21, 51, 42, 3, 27 and 24. Civilization works through form, meaning making real things: gates 2, 23, 8, 20, 16, 35, 45, 12, 15, 52, 39, 53, 62, 56, 31 and 33. Duality works through bonding: gates 7, 4, 29, 59, 40, 64, 47, 6, 46, 18, 48, 57, 32, 50, 28 and 44. Mutation works through transformation: gates 1, 43, 14, 34, 9, 5, 26, 11, 10, 58, 38, 54, 61, 60, 41 and 19.",
+"keywords": [
+"quarters",
+"four quarters",
+"quarter of initiation",
+"quarter of civilization",
+"quarter of duality",
+"quarter of mutation",
+"which quarter am i"
+]
 }
 ]

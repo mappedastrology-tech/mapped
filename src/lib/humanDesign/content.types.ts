@@ -29,6 +29,7 @@ export interface CenterContent {
   open: string; // what it means when OPEN/undefined (wisdom + not-self), ~30–45 words
   whenDefinedApp: string; // how to live it well when defined, ~25–35 words
   whenOpenApp: string; // how to live it well when open, ~25–35 words
+  openQuestion: string; // the question to ask yourself when it is open
 }
 
 export interface TypeContent {

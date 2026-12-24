@@ -1848,6 +1848,51 @@ Internal record, not shown to users. Dolly is told never to cite sources; this f
 - own computation (PyEphem, stations 2018-2030)
 - own computation: Keplerian ephemeris from JPL approximate planetary elements (Standish), tropical of date
 
+### Human Design additions, Dec 24 2026
+
+Added after the first round: reading order, how the parts fit together, living it as an experiment, the four arrows and their care note, the four quarters, a question for each open center, every channel's circuit, and all 192 cross names. Dolly was also given each person's own gates. Every fact below was read in at least two independent lists or explanations, most in three or four, and then re-checked by a second reviewer.
+
+#### How to read a chart, how the parts fit, living it as an experiment (`hd-reading-order`, `hd-parts-fit`, `hd-try-it`)
+- https://jovianarchive.com/blogs/chart-interpretations-components/how-to-read-your-human-design-chart-a-step-by-step-intro
+- https://jovianarchive.com/blogs/human-design-basics/don-t-believe-me
+- https://humandesignchart.org/blog/human-design-system
+- https://www.gethumandesign.com/docs/living-your-design/
+
+#### Incarnation Cross names (`src/lib/humanDesign/crossNames.ts`)
+- https://manifestinghumandesign.com/human-design-incarnation-cross/ (all 192)
+- https://humandesign.so/incarnation-crosses (all 192)
+- https://bonniesorsby.com/incarnation-cross/ (Right and Left Angle)
+- https://loveyourhumandesign.com/incarnation-crosses/ (gates 1 to 33 read)
+- tests/humanDesign.test.ts also checks the names against the wheel
+
+#### Circuits and their channels (`src/lib/humanDesign/circuits.ts`)
+- https://jovianarchive.com/pages/what-is-circuitry-in-human-design
+- https://chrysalis-herring-27dp.squarespace.com/blog/hd101-the-human-design-circuits
+- https://www.humdes.com/en/kb/circuitry/
+- https://manifestinghumandesign.com/human-design-circuitry/
+- https://humandesign.so/circuits/knowing
+- One list (humandesignhub.app) leaves out channels 9-52 and 13-33 and puts 11-56 under Logic. The other four agree with each other, so we follow them.
+
+#### Open center questions (`openQuestion` in content.centers.ts)
+- http://humandesignsystem.blogspot.com/2005/08/human-design-system-understanding.html (Lynda Bunnell's questions)
+- https://jennifer-gage-kesc.squarespace.com/blog/2022/2/11/human-design-101-the-not-self-themes-of-the-energy-centers
+- https://jovianarchive.com/pages/the-nine-centers-of-the-bodygraph-in-human-design
+- https://www.gethumandesign.com/docs/centers/defined-vs-open/
+
+#### The four arrows (`hd-variables-care`, `src/lib/humanDesign/variableTypes.ts`)
+- https://www.gethumandesign.com/docs/variable/color-tone-base/
+- https://humandesignredefined.com/human-design-variables/
+- https://thehumandesign.com/learn/variables.html
+- https://humandesign.zone/variable-determination
+- https://www.kellyharringtonrd.com/post/human-design-determination
+- Corrected: for Touch, calm is the left arrow and nervous the right. We had them swapped. Sound is now named High and Low, as the sources do.
+- Mapped does not show anyone their arrows, and Dolly says so. They have not been checked against official charts, and a time that is off by under an hour can change one.
+
+#### The four quarters (`hd-quarters`)
+- https://thehumandesignsystem.com/blog/human-design-quarters-and-godheads
+- https://humandesignredefined.com/human-design-quarters-meaning/
+- tests/humanDesign.test.ts checks each list against the wheel
+
 ## Points where sources disagree
 
 - **witchcraft:** The athame represents fire and the wand air (or the reverse). — Golden Dawn-derived and many Wiccan sources assign the athame to air and the wand to fire; Gardnerian and other sources often reverse this. Traditions differ.

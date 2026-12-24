@@ -40,15 +40,15 @@ export const DIGESTION: Record<number, VariantType> = {
   },
   4: {
     name: "Touch",
-    left: "Nervous",
-    right: "Calm",
+    left: "Calm",
+    right: "Nervous",
     description:
-      "How contact affects your intake — you eat best with stimulation and company, or with quiet and space around you.",
+      "How the setting affects your intake — you eat best somewhere calm and settled, or with movement and company around you.",
   },
   5: {
     name: "Sound",
-    left: "Noisy",
-    right: "Quiet",
+    left: "High",
+    right: "Low",
     description:
       "The sound around meals matters — conversation and background sound support your digestion, or silence does.",
   },

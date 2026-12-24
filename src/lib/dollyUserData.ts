@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeNumerology, type NumerologyProfile } from "@/lib/numerology";
 import { computeChineseZodiac } from "@/lib/chineseZodiac";
 import { currentZodiacYear, relationsToYear, elementToYear, formatZodiacDate } from "@/lib/chineseZodiacGuide";
-import { computeHumanDesign, CENTER_NAMES, type HumanDesignProfile } from "@/lib/humanDesign";
+import { computeHumanDesign, CENTER_GATES, CENTER_NAMES, type Activation, type CenterId, type HumanDesignProfile } from "@/lib/humanDesign";
+import { circuitOf } from "@/lib/humanDesign/circuits";
+import { getChannel, getGate } from "@/lib/humanDesign/content";
 import { buildJournalContext } from "@/lib/dollyCrossFeature";
 import { daysSinceBirthday } from "@/lib/birthday";
 
@@ -346,7 +348,12 @@ export function buildHumanDesignSection(hd: HumanDesignProfile | null, unknownTi
     return "### Human Design\nNot available: Human Design needs an exact birth time and theirs is unknown. Say so plainly if they ask, rather than guessing a type.";
   }
   if (!hd) return "";
-  const centers = (ids: string[]) => ids.map((c) => (CENTER_NAMES as Record<string, string>)[c] || c).join(", ") || "none";
+  const centers = (ids: CenterId[]) => ids.map((c) => CENTER_NAMES[c]).join(", ") || "none";
+  const side = (acts: Activation[]) => acts.map((a) => `${a.body} ${a.gate}.${a.line}`).join(", ");
+  const gate = (n: number) => `${n} ${(getGate(n)?.name ?? "").replace(/^Gate \d+ — /, "")}`.trim();
+  // Open with an active gate and open with none are read differently.
+  const hasGate = (c: CenterId) => CENTER_GATES[c].some((g) => hd.activeGates.includes(g));
+  const [sun, earth, designSun, designEarth] = hd.incarnationCross.gates;
   const lines = [
     "### Human Design",
     `- Type: ${hd.type}. Strategy: ${hd.strategy}. Signature: ${hd.signature}. Not-self theme: ${hd.notSelf}.`,
@@ -354,12 +361,16 @@ export function buildHumanDesignSection(hd: HumanDesignProfile | null, unknownTi
     `- Profile: ${hd.profile} (${hd.profileName})`,
     `- Definition: ${hd.definitionName}`,
     `- Defined centers: ${centers(hd.definedCenters)}`,
-    `- Open centers: ${centers(hd.openCenters)}`,
+    `- Open centers with at least one active gate: ${centers(hd.openCenters.filter(hasGate))}`,
+    `- Completely open centers (no active gates): ${centers(hd.openCenters.filter((c) => !hasGate(c)))}`,
+    `- Defined channels: ${hd.definedChannels.map(({ gates: [a, b] }) =>
+      `${a}-${b} ${(getChannel(a, b)?.name ?? "").replace(/^The Channel of /, "")} (${circuitOf(a, b).group})`).join(", ") || "none"}`,
+    `- Strongest gates: ${gate(sun)} (conscious Sun), ${gate(earth)} (conscious Earth), ${gate(designSun)} (unconscious Sun), ${gate(designEarth)} (unconscious Earth)`,
+    `- Incarnation Cross, from those four gates: ${hd.incarnationCross.angle} ${hd.incarnationCross.name}`,
+    `- Every conscious gate, as gate.line: ${side(hd.personality)}`,
+    `- Every unconscious gate, as gate.line: ${side(hd.design)}`,
+    "- These are all their active gates. Any other gate is not active in their chart. Mapped does not work out the four arrows (variables) for anyone, so say that if they ask for theirs and don't guess.",
   ];
-  if (hd.definedChannels.length) {
-    lines.push(`- Defined channels: ${hd.definedChannels.map((c) => `${c.gates[0]}-${c.gates[1]}`).join(", ")}`);
-  }
-  lines.push(`- Incarnation Cross: ${hd.incarnationCross.label}`);
   return lines.join("\n");
 }
 
