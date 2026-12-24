@@ -108,6 +108,7 @@ import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
 import { fetchSetting, saveSetting } from "@/lib/syncedSettings";
 import { getDailyEnergy, eventSpanDay, eventPrepDue, getCelestialEvents } from "@/lib/celestialCalendar";
 import { ritualsForEvent } from "@/lib/ritualCatalog";
+import { getGoodForToday, getHoldOffToday } from "@/lib/almanacData";
 import FolderCard from "@/components/FolderCard";
 import RitualRecipe from "@/components/rituals/RitualRecipe";
 import PanchangGrid from "@/components/PanchangGrid";
@@ -576,6 +577,17 @@ export default function HomeTab() {
   }, [isLoading, hasChart, router]);
 
   // Today's horoscope — shared with the desktop Today page (useDailyHoroscope).
+  // Today's "good for" and "hold off on" lines, the same ones the Almanac
+  // shows. Worked out after mount so the server and phone never disagree.
+  const [almanacToday, setAlmanacToday] = useState<{ good: string[]; hold: string[] } | null>(null);
+  useEffect(() => {
+    const now = new Date();
+    setAlmanacToday({
+      good: getGoodForToday(now).activities.slice(0, 3).map((a) => a.activity),
+      hold: getHoldOffToday(now).items.slice(0, 3).map((a) => a.activity),
+    });
+  }, []);
+
   const { horoscope, status: horoscopeStatus, upgrading: horoscopeUpgrading } = useDailyHoroscope({
     enabled: hasChart,
     userId: currentUserId,
@@ -1049,41 +1061,42 @@ export default function HomeTab() {
           )}
         </div>
 
-        {/* ─── Do / Don't blocks ─── */}
-        {horoscope && horoscopeStatus === "done" && (
+        {/* ─── Do / Don't blocks ───
+            The same lists, from the same sky, as the Almanac's "Good for
+            today" and "Hold off on", so the two screens never disagree.
+            (They used to come from the horoscope, which picked its own.) */}
+        {almanacToday && (
           <div className="desk-dodont grid grid-cols-2 gap-3 mb-8 lg:mb-0 lg:col-span-2 lg:row-start-2">
-            {/* Lean in */}
-            <div className="desk-lean rounded-2xl px-4 py-5" style={{ backgroundColor: "#1E2740" }}>
+            <Link href="/almanac" className="desk-lean block rounded-2xl px-4 py-5" style={{ backgroundColor: "#1E2740" }}>
               <p
                 className="text-[9px] tracking-[0.25em] uppercase font-medium mb-3"
                 style={{ color: "#c9a961" }}
               >
-                Lean in
+                Good for today
               </p>
               <div className="space-y-2">
-                {horoscope.vibes.map((v, i) => (
+                {almanacToday.good.map((v, i) => (
                   <p key={i} className="text-[12px] leading-snug" style={{ color: "#f0e6d2" }}>
                     <span style={{ color: "#c9a961", marginRight: 6 }}>+</span>{v}
                   </p>
                 ))}
               </div>
-            </div>
-            {/* Avoid */}
-            <div className="desk-avoid rounded-2xl px-4 py-5" style={{ backgroundColor: "#5a1f1a" }}>
+            </Link>
+            <Link href="/almanac" className="desk-avoid block rounded-2xl px-4 py-5" style={{ backgroundColor: "#5a1f1a" }}>
               <p
                 className="text-[9px] tracking-[0.25em] uppercase font-medium mb-3"
                 style={{ color: "#c9a961" }}
               >
-                Avoid
+                Hold off on
               </p>
               <div className="space-y-2">
-                {horoscope.avoid.map((a, i) => (
+                {almanacToday.hold.map((a, i) => (
                   <p key={i} className="text-[12px] leading-snug" style={{ color: "#f0e6d2" }}>
                     <span style={{ color: "#c9a961", marginRight: 6 }}>&ndash;</span>{a}
                   </p>
                 ))}
               </div>
-            </div>
+            </Link>
           </div>
         )}
 

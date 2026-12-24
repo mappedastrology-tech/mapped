@@ -1,0 +1,38 @@
+/*
+ * The phone menu (components/TopBar): one list in clay and lavender (Taylor's
+ * pick, Dec 24 2026). Sizes are in rem so larger text settings carry through,
+ * and rows grow with their text. Every text and background pair, the current
+ * page's tint included, is at least 4.5 to 1.
+ */
+.tm { --tm-here: rgba(255, 255, 255, 0.45); width: 100%; max-width: 430px; padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); }
+[data-theme="dark"] .tm { --tm-here: rgba(255, 255, 255, 0.12); }
+.tm-head { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 14px 16px 10px 24px; }
+.tm-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px calc(16px + env(safe-area-inset-bottom)); }
+
+.tm-panel { border-radius: 20px; padding: 14px 8px 8px; margin-bottom: 12px; background: var(--tm-bg); color: var(--tm-ink); }
+.tm-clay { --tm-bg: #f3c9b3; --tm-ink: #3a1c10; --tm-sub: #6b2e18; }
+.tm-lavender { --tm-bg: #ddd0ea; --tm-ink: #2f2450; --tm-sub: #5b4a7a; }
+.tm-account { --tm-ink: var(--foreground); --tm-sub: #655e4e; color: var(--tm-ink); padding: 0 8px; }
+[data-theme="dark"] .tm-clay { --tm-bg: #8a4128; --tm-ink: #fff3ec; --tm-sub: #ffd9c4; }
+[data-theme="dark"] .tm-lavender { --tm-bg: #322b57; --tm-ink: #efe8f6; --tm-sub: #cdbcf0; }
+[data-theme="dark"] .tm-account { --tm-sub: #c4b8a0; }
+
+.tm-title { font-family: var(--font-serif); font-size: 1.4375rem; font-weight: 400; line-height: 1.15; padding: 0 10px 6px; }
+
+.tm-row { position: relative; display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 8px 12px; border-radius: 14px; color: inherit; -webkit-tap-highlight-color: transparent; }
+.tm-row > svg { width: 23px; height: 23px; flex: none; }
+.tm-row + .tm-row::before { content: ""; position: absolute; top: 0; left: 6px; right: 6px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.tm-text { min-width: 0; }
+.tm-name, .tm-sub { display: block; font-family: var(--font-ui); overflow-wrap: anywhere; }
+.tm-name { font-size: 1.03125rem; font-weight: 500; line-height: 1.3; }
+.tm-sub { font-size: 0.8125rem; line-height: 1.3; color: var(--tm-sub); }
+
+.tm-row:active { background: color-mix(in srgb, currentColor 7%, transparent); }
+@media (hover: hover) { .tm-row:hover { background: color-mix(in srgb, currentColor 5%, transparent); } }
+/* The page you are on: a lighter row, bold, with a dot, so color is not the only sign. */
+.tm-row[aria-current="page"] { background: var(--tm-here); }
+.tm-row[aria-current="page"]::after { content: ""; width: 8px; height: 8px; flex: none; margin-left: auto; border-radius: 50%; background: currentColor; }
+.tm-row[aria-current="page"] .tm-name { font-weight: 700; }
+.tm-row[aria-current="page"] .tm-sub { color: var(--tm-ink); }
+.tm-row[aria-current="page"]::before, .tm-row[aria-current="page"] + .tm-row::before { display: none; }
+.tm-row:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

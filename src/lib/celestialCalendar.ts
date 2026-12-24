@@ -864,7 +864,11 @@ export function getMoonPhase(date: Date): MoonPhaseInfo {
 
   const almanacEntry = FULL_ALMANAC.find(a => a.phase === phaseKey)!;
 
-  return { phase: phaseKey, label, illumination, emoji, description, energy, almanac: almanacEntry.almanac, waxing, fraction };
+  // Rounding put "Waning Gibbous · 100%" on the day after a Full Moon. Only the
+  // Full Moon's own day reads 100%, and only the New Moon's own day reads 0%.
+  const shown = phaseKey === "full" || phaseKey === "new" ? illumination : Math.min(99, Math.max(1, illumination));
+
+  return { phase: phaseKey, label, illumination: shown, emoji, description, energy, almanac: almanacEntry.almanac, waxing, fraction };
 }
 
 /**

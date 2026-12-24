@@ -1947,3 +1947,4 @@ html:not([data-theme="light"]) .person-night {
   opacity: 0;
   animation: spin 1s linear infinite, mapped-spinner-in 0s linear 0.4s forwards;
 }
+
