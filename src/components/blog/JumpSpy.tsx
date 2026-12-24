@@ -29,14 +29,25 @@ export default function JumpSpy() {
       const h = toc?.getBoundingClientRect().height ?? 0;
       if (root && h > 0) root.style.setProperty("--mw-toc-h", `${Math.ceil(h) + 16}px`);
     };
+    // On laptops several sections share a row, so a section only takes over
+    // when it starts lower than the one before it, and a tapped link stays
+    // marked while the page scrolls to it.
+    const mark = (cur: HTMLAnchorElement | null) => links.forEach((a) => a.setAttribute("aria-current", String(a === cur)));
+    let hold = 0;
     const onScroll = () => {
+      if (Date.now() < hold) return;
       let cur: HTMLAnchorElement | null = null;
+      let curTop = -Infinity;
       for (const a of links) {
         const t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
-        if (t && t.getBoundingClientRect().top < line()) cur = a;
+        if (!t) continue;
+        const top = t.getBoundingClientRect().top;
+        if (top < line() && top > curTop + 4) { cur = a; curTop = top; }
       }
-      links.forEach((a) => a.setAttribute("aria-current", String(a === cur)));
+      mark(cur);
     };
+    const onClick = (e: Event) => { hold = Date.now() + 900; mark(e.currentTarget as HTMLAnchorElement); };
+    links.forEach((a) => a.addEventListener("click", onClick));
     measure();
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -44,6 +55,7 @@ export default function JumpSpy() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", measure);
+      links.forEach((a) => a.removeEventListener("click", onClick));
     };
   }, []);
   return null;
