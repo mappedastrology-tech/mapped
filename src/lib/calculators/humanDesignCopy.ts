@@ -3,7 +3,7 @@
  *
  * Written for someone who has never heard of human design. Whole sentences,
  * no unexplained terms, and every result says what it means for the reader.
- * The shares match the signed-in page's (HumanDesignPageContent TYPE_CHIPS).
+ * The shares match the signed-in page's (TYPE_SHARE_PERCENT).
  */
 import type { AuthorityId, HdType } from "@/lib/humanDesign/data";
 
@@ -36,10 +36,10 @@ export const TYPE_COPY: Record<HdType, TypeCopy> = {
     share: "Generators and Manifesting Generators together are about 70% of people.",
     line: "You have steady energy, and you move faster than most of the people around you.",
     means: "You can care about several things at once and find the short way through each of them. You may skip a step and have to go back for it, and that is a normal part of how you work.",
-    doTitle: "Respond first, then tell people",
-    doText: "Wait until something in front of you gets a clear yes from your body. Then let the people it affects know before you start, so they can keep up with you.",
+    doTitle: "Wait for something to respond to",
+    doText: "Let your first move be an answer to something in front of you, like a question or an offer, and check for a clear yes from your body before you jump in. It also helps to tell the people it affects, so they can keep up with you.",
     offWord: "Frustration",
-    offText: "Frustration, often with some anger in it, is your sign that you’ve been slowed down or that you said yes without meaning it.",
+    offText: "Frustration is your sign that you jumped in too soon or said yes without meaning it.",
     tryIt: "Pick one thing you’ve kept doing out of habit, ask yourself if you’d say yes to it today, and drop it if the answer is no.",
   },
   Projector: {
@@ -95,7 +95,7 @@ export const LINE_COPY: Record<number, { name: string; self: string; seen: strin
 };
 
 export const HD_QUESTIONS: { q: string; a: string }[] = [
-  { q: "What is human design?", a: "Human design is a system that sorts people into five types, using the exact date, time and place they were born. Each type comes with a way of making decisions and using your energy. Ra Uru Hu introduced it in 1987, and it blends astrology with the I Ching, the Kabbalah and the chakras." },
+  { q: "What is human design?", a: "Human design is a system that sorts people into five types, using the exact date, time and place they were born. Each type comes with a way of making decisions and using your energy. Some guides list four types, because the founding school counts Manifesting Generators as a kind of Generator. Ra Uru Hu introduced it in 1987, and it blends astrology with the I Ching, the Kabbalah and the chakras." },
   { q: "Do I need my exact birth time?", a: "An exact time gives you a full answer, because parts of the chart change every few hours. If you don’t know it, this calculator checks every half hour of your birth day and tells you which types are possible. Your birth certificate usually has the time." },
   { q: "What is the rarest human design type?", a: "Reflectors are the rarest, at about 1% of people. Manifestors are about 9%, Projectors are about 20%, and Generators and Manifesting Generators together are about 70%." },
   { q: "Is human design the same as astrology?", a: "The two use the same planet positions and answer different questions. Astrology reads the signs and houses your planets are in. Human design turns those positions into a body chart that describes your energy and how you decide." },

@@ -38,7 +38,7 @@ export default function Page() {
     ],
   };
   return (
-    <CalcShell jumps={JUMPS}>
+    <CalcShell jumps={JUMPS} look="clay">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <HumanDesignCalculator intro={<HumanDesignIntro />} />
       <HumanDesignGuide />

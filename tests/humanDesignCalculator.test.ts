@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { humanDesignFor } from "@/lib/calculators/humanDesign";
 import { AUTHORITY_COPY, HD_QUESTIONS, HD_TYPES, LINE_COPY, TYPE_COPY } from "@/lib/calculators/humanDesignCopy";
 import { calculatorAddressFor } from "@/lib/calculators/shortAddresses";
+import { computeHumanDesign } from "@/lib/humanDesign/engine";
+import { TYPE_INFO, TYPE_SHARE_PERCENT } from "@/lib/humanDesign/data";
 import { realDate, clock24 } from "@/components/calculators/BirthForm";
 
 const HOUSTON = { latitude: 29.7604, longitude: -95.3698, timezone: "America/Chicago" };
@@ -76,4 +78,29 @@ test("dates and times are checked", () => {
   assert.equal(clock24("12", "05", "AM"), "00:05");
   assert.equal(clock24("12", "05", "PM"), "12:05");
   assert.equal(clock24("13", "05", "PM"), null);
+});
+
+test("the calculator says what the signed-in page says, for made-up births", () => {
+  // The page calls computeHumanDesign on the saved birthday; the calculator goes through humanDesignFor.
+  const births = [
+    ["1996-09-04", "14:46", 51.5074, -0.1278, "Europe/London", "Generator"],
+    ["1994-04-16", "23:40", 41.8781, -87.6298, "America/Chicago", "Manifesting Generator"],
+    ["1997-02-11", "09:20", 36.1627, -86.7816, "America/Chicago", "Projector"],
+    ["1981-10-06", "02:51", 41.8781, -87.6298, "America/Chicago", "Manifestor"],
+    ["1993-09-13", "00:29", 40.7128, -74.006, "America/New_York", "Reflector"],
+  ] as const;
+  for (const [birthDate, birthTime, latitude, longitude, timezone, type] of births) {
+    const b = { birthDate, birthTime, latitude, longitude, timezone };
+    const calc = humanDesignFor(b)!;
+    assert.equal(calc.kind, "exact");
+    if (calc.kind !== "exact") continue;
+    const page = computeHumanDesign(b)!;
+    assert.equal(page.type, type, birthDate);
+    assert.deepEqual([calc.profile.type, calc.profile.authority, calc.profile.profile, calc.profile.activeGates], [page.type, page.authority, page.profile, page.activeGates]);
+  }
+});
+
+test("shares and warning signs match the signed-in page's", () => {
+  assert.deepEqual(TYPE_SHARE_PERCENT, { Generator: 37, "Manifesting Generator": 33, Projector: 20, Manifestor: 9, Reflector: 1 });
+  for (const t of HD_TYPES) assert.ok(TYPE_INFO[t].notSelf.startsWith(TYPE_COPY[t].offWord), t);
 });

@@ -9,9 +9,9 @@ import SiteHeader from "@/components/SiteHeader";
 import "@/components/home/home.css";
 import "./calc.css";
 
-export default function CalcShell({ jumps, children }: { jumps: { href: string; label: string }[]; children: React.ReactNode }) {
+export default function CalcShell({ jumps, look, children }: { jumps: { href: string; label: string }[]; look?: "clay"; children: React.ReactNode }) {
   return (
-    <div className="mh calc">
+    <div className={look ? `mh calc calc-${look}` : "mh calc"}>
       <div className="mh-sky" aria-hidden><div className="photo" /><div className="tex" /></div>
       <div className="mh-page">
         <SiteHeader />

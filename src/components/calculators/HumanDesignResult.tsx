@@ -58,8 +58,8 @@ export default function HumanDesignResult({ result, signedIn, clockNote, onSignu
         </div>
         {exact ? (
           <figure>
-            <HdBodyGraph definedCenters={exact.definedCenters} definedChannels={exact.definedChannels} activeGates={exact.activeGates} />
-            <figcaption>This is your body chart. The colored shapes are the parts of you that stay steady, and the outlined ones are where you pick up on other people.</figcaption>
+            <div className="chart"><HdBodyGraph definedCenters={exact.definedCenters} definedChannels={exact.definedChannels} activeGates={exact.activeGates} /></div>
+            <figcaption>This is your body chart. The colored shapes are the parts of you that stay steady, and the dark ones are where you pick up on other people. The bright numbers are the traits switched on in you.</figcaption>
           </figure>
         ) : (
           <figure className="art"><img src={TYPE_ART[top]} alt="" width={260} height={260} /></figure>
