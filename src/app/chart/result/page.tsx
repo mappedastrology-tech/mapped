@@ -19,7 +19,7 @@ import ChartSlices from "@/components/chart/ChartSlices";
 import SignPlate from "@/components/SignPlate";
 import Interpretations from "@/components/Interpretations";
 import AuthModal from "@/components/AuthModal";
-import { saveChart } from "@/lib/saveChart";
+import { OTHER_CHART_KEY, saveChart, saveChartIfNone } from "@/lib/saveChart";
 import { supabase } from "@/lib/supabase";
 import { degreeInSign } from "@/lib/astro/degrees";
 
@@ -114,6 +114,8 @@ export default function ChartResult() {
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  // Their account already has a chart. It was kept, and this one is not saved.
+  const [keptOther, setKeptOther] = useState(false);
   // They asked to save on the birth form, and the account waits on an email.
   const [confirmEmail, setConfirmEmail] = useState(false);
 
@@ -124,10 +126,12 @@ export default function ChartResult() {
 
   // Load chart data from sessionStorage
   useEffect(() => {
-    const stored = sessionStorage.getItem("chartResult");
+    const other = sessionStorage.getItem(OTHER_CHART_KEY);
+    const stored = other ?? sessionStorage.getItem("chartResult");
     if (stored) {
       setChartData(JSON.parse(stored));
       setConfirmEmail(sessionStorage.getItem("pendingSave") === "true");
+      setKeptOther(!!other);
     } else {
       router.push("/chart/new");
     }
@@ -142,18 +146,29 @@ export default function ChartResult() {
     });
   }, []);
 
-  // Save chart after authentication
-  const handleSave = useCallback(async (uid: string) => {
+  // Save chart after authentication. Never over a chart they already have,
+  // unless they press the button that says so (replace).
+  const handleSave = useCallback(async (uid: string, replace = false) => {
     if (!chartData || isSaving || isSaved) return;
 
     setIsSaving(true);
     setSaveError("");
 
     try {
-      await saveChart(uid, chartData, interpretations);
+      if (replace) {
+        await saveChart(uid, chartData, interpretations);
+      } else if (!(await saveChartIfNone(uid, chartData, interpretations))) {
+        sessionStorage.setItem(OTHER_CHART_KEY, JSON.stringify(chartData));
+        sessionStorage.removeItem("chartResult");
+        sessionStorage.removeItem("pendingSave");
+        setKeptOther(true);
+        return;
+      }
+      setKeptOther(false);
       setIsSaved(true);
       // Clean up sessionStorage since it's now in the database
       sessionStorage.removeItem("chartResult");
+      sessionStorage.removeItem(OTHER_CHART_KEY);
       sessionStorage.removeItem("pendingSave");
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Failed to save.");
@@ -308,6 +323,37 @@ export default function ChartResult() {
           >
             Go to Today
           </Link>
+        </div>
+      ) : userId && keptOther ? (
+        // They have a chart of their own: say it was kept, and let them choose
+        <div role="status" className="text-center py-6 px-5 rounded-2xl bg-surface border border-foreground/15">
+          <p className="text-foreground text-lg mb-1" style={{ fontFamily: "var(--font-display)" }}>
+            Your own chart is still saved
+          </p>
+          <p className="text-muted text-sm mb-5">
+            This one, for {name}, hasn&apos;t been saved.
+          </p>
+          {saveError && (
+            <p role="alert" className="text-terracotta text-sm mb-3">{saveError}</p>
+          )}
+          <div className="flex flex-col items-center gap-3">
+            <Link
+              href="/home"
+              onClick={() => sessionStorage.removeItem(OTHER_CHART_KEY)}
+              className="inline-flex items-center justify-center px-8 py-3 rounded-full bg-terracotta font-semibold text-sm tracking-wide"
+              style={{ color: "var(--on-brass)", minHeight: 44 }}
+            >
+              Keep my own chart
+            </Link>
+            <button
+              onClick={() => handleSave(userId, true)}
+              disabled={isSaving}
+              className="text-terracotta text-sm underline underline-offset-2 disabled:opacity-50"
+              style={{ minHeight: 44 }}
+            >
+              {isSaving ? "Saving..." : "Use this one as my chart instead"}
+            </button>
+          </div>
         </div>
       ) : userId ? (
         // Already logged in — just show a save button

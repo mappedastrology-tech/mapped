@@ -2452,8 +2452,8 @@ function AccountPage() {
           const stored = sessionStorage.getItem("chartResult");
           if (stored) {
             const chartData = JSON.parse(stored);
-            const { saveChart } = await import("@/lib/saveChart");
-            await saveChart(data.user.id, chartData);
+            const { saveChartIfNone } = await import("@/lib/saveChart");
+            await saveChartIfNone(data.user.id, chartData);
             sessionStorage.removeItem("chartResult");
           }
         } else if (data.user && !data.session) {
@@ -2475,8 +2475,8 @@ function AccountPage() {
           const stored = sessionStorage.getItem("chartResult");
           if (stored) {
             const chartData = JSON.parse(stored);
-            const { saveChart } = await import("@/lib/saveChart");
-            await saveChart(data.user.id, chartData);
+            const { saveChartIfNone } = await import("@/lib/saveChart");
+            await saveChartIfNone(data.user.id, chartData);
             sessionStorage.removeItem("chartResult");
           }
           router.push("/home");

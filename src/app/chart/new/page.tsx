@@ -8,7 +8,7 @@ import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CitySearch, { LocationResult } from "@/components/CitySearch";
 import { supabase } from "@/lib/supabase";
-import { saveChart, updateChart } from "@/lib/saveChart";
+import { OTHER_CHART_KEY, saveChartIfNone, updateChart } from "@/lib/saveChart";
 import { loadChartSystemPreference } from "@/lib/chartSystemSync";
 import { chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { goBack } from "@/lib/goBack";
@@ -152,8 +152,6 @@ function NewChart() {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user) {
           await updateChart(session.user.id, chartData);
-          try { sessionStorage.removeItem(`horoscope-v3-${new Date().toISOString().slice(0, 10)}`); } catch {}
-          sessionStorage.removeItem("chartResult");
           router.push("/home");
           return;
         }
@@ -198,6 +196,7 @@ function NewChart() {
           } else if (data.user && !data.session) {
             // Email confirmation required — save chart to sessionStorage for now
             sessionStorage.setItem("chartResult", JSON.stringify(chartData));
+            sessionStorage.removeItem(OTHER_CHART_KEY);
             sessionStorage.setItem("pendingSave", "true");
             // Not signed in until they open that email, so /home would bounce
             // them to /welcome. Show the chart, which also says to check it.
@@ -209,11 +208,15 @@ function NewChart() {
         if (userId) {
           if (isEdit) {
             await updateChart(userId, chartData);
-          } else {
-            await saveChart(userId, chartData);
+          } else if (!(await saveChartIfNone(userId, chartData))) {
+            // The account they signed in to already has a chart. Keep it, and
+            // let the chart page ask which one should be theirs.
+            sessionStorage.setItem(OTHER_CHART_KEY, JSON.stringify(chartData));
+            sessionStorage.removeItem("chartResult");
+            sessionStorage.removeItem("pendingSave");
+            router.push("/chart/result");
+            return;
           }
-          // Clear cached horoscope so it regenerates with new chart
-          try { sessionStorage.removeItem(`horoscope-v3-${new Date().toISOString().slice(0, 10)}`); } catch {}
           router.push("/home");
           return;
         }
@@ -221,6 +224,7 @@ function NewChart() {
 
       // No save — just store in sessionStorage
       sessionStorage.setItem("chartResult", JSON.stringify(chartData));
+      sessionStorage.removeItem(OTHER_CHART_KEY);
       sessionStorage.removeItem("pendingSave");
       // /home needs an account: it sent signed-out people to /welcome, so they
       // made a chart and never saw it. They get the chart page instead.

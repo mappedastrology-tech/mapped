@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { isMissingColumnError, saveChartSystemPreference } from "./chartSystemSync";
+import { clearCachedChartCopies, isMissingColumnError, saveChartSystemPreference } from "./chartSystemSync";
 import { chartSystemFromChart } from "./astro/vedic/system";
 
 /**
@@ -106,20 +106,57 @@ export async function saveChart(
 }
 
 /**
+ * Where a chart waits when the account already has its own (sessionStorage).
+ * Not "chartResult": most screens read that key as the person's own chart.
+ */
+export const OTHER_CHART_KEY = "otherChart";
+
+/** Does this account already have a chart? Throws when it can't be checked. */
+export async function hasSavedChart(userId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("charts").select("id").eq("user_id", userId).limit(1);
+  if (error) throw new Error(error.message || "Couldn't check your saved chart. Please try again.");
+  return !!data?.length;
+}
+
+/**
+ * Save a chart made before signing in, but never over one they already have.
+ *
+ * Screens read the newest chart as "yours". Someone who made a friend's chart
+ * signed out, then signed in, found the friend's chart in place of their own.
+ *
+ * Returns the new chart's ID, or null when their own chart was kept.
+ */
+export async function saveChartIfNone(
+  userId: string,
+  chartData: ChartData,
+  interpretations?: Interpretations | null
+): Promise<string | null> {
+  if (await hasSavedChart(userId)) return null;
+  return saveChart(userId, chartData, interpretations);
+}
+
+/**
  * Update (replace) a user's existing chart.
- * Deletes all old charts for the user and inserts the new one.
+ *
+ * Saves the new one first and only then removes the old. The other way round,
+ * a connection that dropped in between left the person with no chart at all.
+ * If the removal fails nothing is lost: every screen reads the newest chart.
  */
 export async function updateChart(
   userId: string,
   chartData: ChartData,
   interpretations?: Interpretations | null
 ): Promise<string> {
-  // Delete old charts for this user
-  await supabase
+  const id = await saveChart(userId, chartData, interpretations);
+
+  const { error } = await supabase
     .from("charts")
     .delete()
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .neq("id", id);
+  if (error) console.warn("[updateChart] old chart not removed:", error.message);
 
-  // Insert the new one
-  return saveChart(userId, chartData, interpretations);
+  // Today's horoscope and the other copies in this browser describe the old one.
+  clearCachedChartCopies(userId);
+  return id;
 }
