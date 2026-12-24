@@ -1,0 +1,310 @@
+/* ━━━ Almanac day panels: clay and lavender ━━━
+   Kept beside the Almanac, like the human design page's own colors, rather
+   than in the app-wide theme in globals.css.
+   Taylor picked version 1 (Dec 23 2026) so each section of the day has its
+   own color instead of one brown by night and one white by day. Every text
+   colour here was checked at 4.5:1 or better on its panel. */
+[data-theme="light"] [data-panel="hero"] { background: #2f2650 !important; }
+[data-theme="light"] [data-panel="foryou"] {
+  background: #efe8f8 !important;
+  border-color: #d6cbeb !important;
+  color: #2a2340;
+  --background-card: #efe8f8;
+  --foreground-on-card: #2a2340;
+  --foreground-on-card-muted: #4f4669;
+  --foreground-on-card-faint: #4f4669;
+  --border-card: #d6cbeb;
+  --foreground: #2a2340;
+  --foreground-muted: #4f4669;
+  --foreground-secondary: #4f4669;
+  --foreground-faint: #4f4669;
+  --brass: #4b3c80;
+  --brass-light: #4b3c80;
+  --sage: #4b3c80;
+  --hold: #4b3c80;
+}
+[data-theme="light"] [data-panel="good"] {
+  background: #f6d3bd !important;
+  border-color: #e8b496 !important;
+  color: #3d2415;
+  --background-card: #f6d3bd;
+  --foreground-on-card: #3d2415;
+  --foreground-on-card-muted: #653f2c;
+  --foreground-on-card-faint: #653f2c;
+  --border-card: #e8b496;
+  --foreground: #3d2415;
+  --foreground-muted: #653f2c;
+  --foreground-secondary: #653f2c;
+  --foreground-faint: #653f2c;
+  --brass: #7e4024;
+  --brass-light: #7e4024;
+  --sage: #7e4024;
+  --hold: #7e4024;
+}
+[data-theme="light"] [data-panel="hold"] {
+  background: #9c4a2e !important;
+  border-color: #9c4a2e !important;
+  color: #fff5ee;
+  --background-card: #9c4a2e;
+  --foreground-on-card: #fff5ee;
+  --foreground-on-card-muted: #f6dccf;
+  --foreground-on-card-faint: #f6dccf;
+  --border-card: #9c4a2e;
+  --foreground: #fff5ee;
+  --foreground-muted: #f6dccf;
+  --foreground-secondary: #f6dccf;
+  --foreground-faint: #f6dccf;
+  --brass: #fff5ee;
+  --brass-light: #fff5ee;
+  --sage: #fff5ee;
+  --hold: #fff5ee;
+}
+[data-theme="light"] [data-panel="heavy"] {
+  background: #ddd2f1 !important;
+  border-color: #c9bce6 !important;
+  color: #241d3a;
+  --background-card: #ddd2f1;
+  --foreground-on-card: #241d3a;
+  --foreground-on-card-muted: #463d60;
+  --foreground-on-card-faint: #463d60;
+  --border-card: #c9bce6;
+  --foreground: #241d3a;
+  --foreground-muted: #463d60;
+  --foreground-secondary: #463d60;
+  --foreground-faint: #463d60;
+  --brass: #4b3c80;
+  --brass-light: #4b3c80;
+  --sage: #4b3c80;
+  --hold: #4b3c80;
+  --plum: #3d2f6b;
+  --plum-on: #f6efdc;
+}
+[data-theme="light"] [data-panel="heavy"] [data-panel-inner="crisis"] { background: #fffaf3 !important; --foreground: #241d3a; --foreground-secondary: #463d60; }
+[data-theme="light"] [data-panel="yourday"] {
+  background: #fffaf3 !important;
+  border-color: #ecdcca !important;
+  color: #3d2415;
+  --background-card: #fffaf3;
+  --foreground-on-card: #3d2415;
+  --foreground-on-card-muted: #634f40;
+  --foreground-on-card-faint: #634f40;
+  --border-card: #ecdcca;
+  --foreground: #3d2415;
+  --foreground-muted: #634f40;
+  --foreground-secondary: #634f40;
+  --foreground-faint: #634f40;
+  --brass: #7e4024;
+  --brass-light: #7e4024;
+  --sage: #7e4024;
+  --hold: #7e4024;
+}
+[data-theme="light"] [data-panel="week"] {
+  background: #c9bce6 !important;
+  border-color: #b8a9da !important;
+  color: #211a38;
+  --background-card: #c9bce6;
+  --foreground-on-card: #211a38;
+  --foreground-on-card-muted: #3c335a;
+  --foreground-on-card-faint: #3c335a;
+  --border-card: #b8a9da;
+  --foreground: #211a38;
+  --foreground-muted: #3c335a;
+  --foreground-secondary: #3c335a;
+  --foreground-faint: #3c335a;
+  --brass: #2f2458;
+  --brass-light: #2f2458;
+  --sage: #2f2458;
+  --hold: #2f2458;
+  --plum: #3d2f6b;
+  --plum-on: #f6efdc;
+  --moon-lit: #fffaf0;
+  --moon-shadow: color-mix(in srgb, #211a38 28%, transparent);
+  --moon-ring: color-mix(in srgb, #211a38 40%, transparent);
+}
+[data-theme="light"] [data-panel="tonight"] {
+  background: #2a2346 !important;
+  border-color: #2a2346 !important;
+  color: #efe8fb;
+  --background-card: #2a2346;
+  --foreground-on-card: #efe8fb;
+  --foreground-on-card-muted: #cfc7e8;
+  --foreground-on-card-faint: #cfc7e8;
+  --border-card: #2a2346;
+  --foreground: #efe8fb;
+  --foreground-muted: #cfc7e8;
+  --foreground-secondary: #cfc7e8;
+  --foreground-faint: #cfc7e8;
+  --brass: #f0bd99;
+  --brass-light: #f0bd99;
+  --sage: #f0bd99;
+  --hold: #f0bd99;
+}
+[data-theme="light"] [data-panel="more"] {
+  background: #fbf1e8 !important;
+  border-color: #ecd4c2 !important;
+  color: #3d2415;
+  --background-card: #fbf1e8;
+  --foreground-on-card: #3d2415;
+  --foreground-on-card-muted: #634330;
+  --foreground-on-card-faint: #634330;
+  --border-card: #ecd4c2;
+  --foreground: #3d2415;
+  --foreground-muted: #634330;
+  --foreground-secondary: #634330;
+  --foreground-faint: #634330;
+  --brass: #7e4024;
+  --brass-light: #7e4024;
+}
+:root:not([data-theme="light"]) [data-panel="hero"] { background: #2a2346 !important; }
+:root:not([data-theme="light"]) [data-panel="foryou"] {
+  background: #2f2750 !important;
+  border-color: #3e3466 !important;
+  color: #eee8fb;
+  --background-card: #2f2750;
+  --foreground-on-card: #eee8fb;
+  --foreground-on-card-muted: #cdc5e6;
+  --foreground-on-card-faint: #cdc5e6;
+  --border-card: #3e3466;
+  --foreground: #eee8fb;
+  --foreground-muted: #cdc5e6;
+  --foreground-secondary: #cdc5e6;
+  --foreground-faint: #cdc5e6;
+  --brass: #d2c4f5;
+  --brass-light: #d2c4f5;
+  --sage: #d2c4f5;
+  --hold: #d2c4f5;
+}
+:root:not([data-theme="light"]) [data-panel="good"] {
+  background: #d98a66 !important;
+  border-color: #d98a66 !important;
+  color: #241309;
+  --background-card: #d98a66;
+  --foreground-on-card: #241309;
+  --foreground-on-card-muted: #3f2416;
+  --foreground-on-card-faint: #3f2416;
+  --border-card: #d98a66;
+  --foreground: #241309;
+  --foreground-muted: #3f2416;
+  --foreground-secondary: #3f2416;
+  --foreground-faint: #3f2416;
+  --brass: #241309;
+  --brass-light: #241309;
+  --sage: #241309;
+  --hold: #241309;
+}
+:root:not([data-theme="light"]) [data-panel="hold"] {
+  background: #8e3f26 !important;
+  border-color: #8e3f26 !important;
+  color: #fff3ea;
+  --background-card: #8e3f26;
+  --foreground-on-card: #fff3ea;
+  --foreground-on-card-muted: #f3d3c4;
+  --foreground-on-card-faint: #f3d3c4;
+  --border-card: #8e3f26;
+  --foreground: #fff3ea;
+  --foreground-muted: #f3d3c4;
+  --foreground-secondary: #f3d3c4;
+  --foreground-faint: #f3d3c4;
+  --brass: #fff3ea;
+  --brass-light: #fff3ea;
+  --sage: #fff3ea;
+  --hold: #fff3ea;
+}
+:root:not([data-theme="light"]) [data-panel="heavy"] {
+  background: #33295a !important;
+  border-color: #43386e !important;
+  color: #eee8fb;
+  --background-card: #33295a;
+  --foreground-on-card: #eee8fb;
+  --foreground-on-card-muted: #cfc7e8;
+  --foreground-on-card-faint: #cfc7e8;
+  --border-card: #43386e;
+  --foreground: #eee8fb;
+  --foreground-muted: #cfc7e8;
+  --foreground-secondary: #cfc7e8;
+  --foreground-faint: #cfc7e8;
+  --brass: #f0bd99;
+  --brass-light: #f0bd99;
+  --sage: #f0bd99;
+  --hold: #f0bd99;
+  --plum: #d98a66;
+  --plum-on: #241309;
+}
+:root:not([data-theme="light"]) [data-panel="heavy"] [data-panel-inner="crisis"] { background: #221b3d !important; --foreground: #eee8fb; --foreground-secondary: #cfc7e8; }
+:root:not([data-theme="light"]) [data-panel="yourday"] {
+  background: #2a2244 !important;
+  border-color: #3a3060 !important;
+  color: #eee8fb;
+  --background-card: #2a2244;
+  --foreground-on-card: #eee8fb;
+  --foreground-on-card-muted: #cdc5e6;
+  --foreground-on-card-faint: #cdc5e6;
+  --border-card: #3a3060;
+  --foreground: #eee8fb;
+  --foreground-muted: #cdc5e6;
+  --foreground-secondary: #cdc5e6;
+  --foreground-faint: #cdc5e6;
+  --brass: #f0bd99;
+  --brass-light: #f0bd99;
+  --sage: #f0bd99;
+  --hold: #f0bd99;
+}
+:root:not([data-theme="light"]) [data-panel="week"] {
+  background: #4a3d80 !important;
+  border-color: #4a3d80 !important;
+  color: #f5f1ff;
+  --background-card: #4a3d80;
+  --foreground-on-card: #f5f1ff;
+  --foreground-on-card-muted: #ddd5f3;
+  --foreground-on-card-faint: #ddd5f3;
+  --border-card: #4a3d80;
+  --foreground: #f5f1ff;
+  --foreground-muted: #ddd5f3;
+  --foreground-secondary: #ddd5f3;
+  --foreground-faint: #ddd5f3;
+  --brass: #f4c9ab;
+  --brass-light: #f4c9ab;
+  --sage: #f4c9ab;
+  --hold: #f4c9ab;
+  --plum: #d98a66;
+  --plum-on: #241309;
+  --moon-lit: #fffaf0;
+  --moon-shadow: color-mix(in srgb, #f5f1ff 28%, transparent);
+  --moon-ring: color-mix(in srgb, #f5f1ff 40%, transparent);
+}
+:root:not([data-theme="light"]) [data-panel="tonight"] {
+  background: #1c1733 !important;
+  border-color: #2a2348 !important;
+  color: #eee8fb;
+  --background-card: #1c1733;
+  --foreground-on-card: #eee8fb;
+  --foreground-on-card-muted: #c6bde0;
+  --foreground-on-card-faint: #c6bde0;
+  --border-card: #2a2348;
+  --foreground: #eee8fb;
+  --foreground-muted: #c6bde0;
+  --foreground-secondary: #c6bde0;
+  --foreground-faint: #c6bde0;
+  --brass: #f0bd99;
+  --brass-light: #f0bd99;
+  --sage: #f0bd99;
+  --hold: #f0bd99;
+}
+:root:not([data-theme="light"]) [data-panel="more"] {
+  background: #2c2134 !important;
+  border-color: #3e2f44 !important;
+  color: #f6e9df;
+  --background-card: #2c2134;
+  --foreground-on-card: #f6e9df;
+  --foreground-on-card-muted: #d6c2b4;
+  --foreground-on-card-faint: #d6c2b4;
+  --border-card: #3e2f44;
+  --foreground: #f6e9df;
+  --foreground-muted: #d6c2b4;
+  --foreground-secondary: #d6c2b4;
+  --foreground-faint: #d6c2b4;
+  --brass: #f0bd99;
+  --brass-light: #f0bd99;
+}
+/* The garden's day tiles use --sage; the lighter one keeps them readable on the night panel. */
+:root:not([data-theme="light"]) [data-panel="more"] { --sage: #9AA6C8; }

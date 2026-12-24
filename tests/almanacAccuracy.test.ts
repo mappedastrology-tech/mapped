@@ -114,3 +114,48 @@ test("quarters in a month are in order and inside it", () => {
   for (const q of qs) assert.equal(q.day.getMonth(), 7);
   assert.equal(qs.filter((q) => q.quarter === 0).length, 2, "August 2027 has two New Moons");
 });
+
+test("the month's best window never starts on a day that has already passed", async () => {
+  const { getMonthData } = await import("../src/lib/almanacData");
+  for (const day of [5, 15, 23, 30]) {
+    const now = new Date(2026, 11, day, 12);
+    const m = getMonthData(2026, 11, undefined, now);
+    const first = Number(m.overview.bestWindow.match(/(\d+)/)![1]);
+    assert.ok(first >= day, `on Dec ${day} the window was ${m.overview.bestWindow}`);
+    if (day > 8) assert.match(m.overview.body, /the next New Moon/);
+  }
+  // Looking at a later month, the whole month counts.
+  const jan = getMonthData(2027, 0, undefined, new Date(2026, 11, 23, 12));
+  assert.ok(jan.overview.bestWindow.length > 0);
+});
+
+test("on the Full and New Moon days the words name the phase, not which side of the exact moment it is", async () => {
+  const { moonDaySentence } = await import("../src/lib/almanacVoice");
+  const { getGoodForToday, getHoldOffToday } = await import("../src/lib/almanacData");
+  const { getMoonPhase } = await import("../src/lib/celestialCalendar");
+  for (const [iso, phase, wrong] of [
+    ["2026-12-23T09:00:00", "full", /thinner|fuller|waxing|waning/i],
+    ["2026-12-23T21:00:00", "full", /thinner|fuller|waxing|waning/i],
+    ["2027-01-07T09:00:00", "new", /thinner|fuller|waxing|waning/i],
+    ["2027-01-07T21:00:00", "new", /thinner|fuller|waxing|waning/i],
+  ] as const) {
+    const d = new Date(iso);
+    const ph = getMoonPhase(d);
+    assert.equal(ph.phase, phase, iso);
+    assert.doesNotMatch(moonDaySentence(ph.phase, ph.fraction! < 0.5), wrong, iso);
+    assert.doesNotMatch(getGoodForToday(d).why, wrong, iso);
+    assert.doesNotMatch(getHoldOffToday(d).reason ?? "", wrong, iso);
+  }
+  assert.match(moonDaySentence("waxing-gibbous", true), /fuller/);
+  assert.match(moonDaySentence("waning-crescent", false), /thinner/);
+});
+
+test("only the Full Moon's own day reads 100% and only the New Moon's own day reads 0%", async () => {
+  const { getMoonPhase } = await import("../src/lib/celestialCalendar");
+  for (let h = 0; h < 24 * 400; h += 7) {
+    const d = new Date(2026, 11, 1, 0, 0, 0); d.setHours(h);
+    const m = getMoonPhase(d);
+    if (m.illumination === 100) assert.equal(m.phase, "full", d.toString());
+    if (m.illumination === 0) assert.equal(m.phase, "new", d.toString());
+  }
+});

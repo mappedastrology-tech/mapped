@@ -45,6 +45,8 @@ import { getZoneFromZip } from "@/lib/zipToZone";
 import { fetchSetting, saveSetting, clearSetting } from "@/lib/syncedSettings";
 import { getSabianSymbolForDate } from "@/lib/sabianSymbols";
 import HappeningNow from "@/components/almanac/HappeningNow";
+import HeavyDay from "@/components/almanac/HeavyDay";
+import "@/components/almanac/almanacPanels.css";
 import type { OnThisDayEvent } from "@/lib/onThisDay";
 // weatherLore removed — kept in celestialCalendar only
 import { getFishingForecast, getUniversalBiteForecast, searchWaterBodies } from "@/lib/fishingForecast";
@@ -52,7 +54,7 @@ import { getBodyTiming } from "@/lib/bodyTiming";
 import { moonGlyphPath } from "@/lib/moonGlyphPath";
 import { getDailyEnergy, eventSpanDay, eventPrepDue } from "@/lib/celestialCalendar";
 import Link from "next/link";
-import { MOON_SIGN_DAY, moonDirectionSentence } from "@/lib/almanacVoice";
+import { MOON_SIGN_DAY, moonDaySentence } from "@/lib/almanacVoice";
 import { loadPersonalAspects, headlineAspect, aspectForPlanet, aspectSentence, type PersonalAspect } from "@/lib/almanacPersonal";
 
 // ─── CONSTANTS ──────────────────────────────────────────────────────────────
@@ -1132,8 +1134,9 @@ export default function AlmanacPageContent() {
   // (It used to fall back to "today is Saturn's day", which says nothing.)
   const heroLine = useMemo(() => {
     const waxing = !isWaningMoon(sky.moonPhase);
-    return `${MOON_SIGN_DAY[sky.moonSign] ?? ""} ${moonDirectionSentence(waxing)}`.trim();
+    return `${MOON_SIGN_DAY[sky.moonSign] ?? ""} ${moonDaySentence(sky.moonPhase.phase, waxing)}`.trim();
   }, [sky]);
+  const moonWaning = isWaningMoon(sky.moonPhase);
   // The one way today's sky touches the reader's own chart, when there is one.
   const chartToday = useMemo(() => {
     const a = headlineAspect(personalAspects);
@@ -1177,7 +1180,7 @@ export default function AlmanacPageContent() {
     >
       <div className="max-w-lg lg:max-w-5xl mx-auto w-full px-5 py-5 lg:pt-8 pb-4 flex flex-col gap-5">
         {/* ━━━ Header ━━━ */}
-        <header className="pt-1">
+        <header id="almanac-top" className="pt-1" style={{ scrollMarginTop: 80 }}>
           <p
             className="mb-0.5"
             style={{
@@ -1216,7 +1219,10 @@ export default function AlmanacPageContent() {
             see components/almanac/HappeningNow. */}
         <HappeningNow />
 
-        {/* ━━━ View Mode Tabs ━━━ */}
+        {/* ━━━ View Mode Tabs ━━━ pinned while scrolling, so the week and
+            month are one tap away from anywhere on the page (Taylor's rule
+            for any row that jumps around a page). */}
+        <div className="sticky top-[68px] lg:top-[77px] z-[6] -mx-5 px-5 py-2" style={{ background: "var(--background)" }}>
         <div
           className="flex rounded-lg overflow-hidden"
           style={{
@@ -1238,6 +1244,7 @@ export default function AlmanacPageContent() {
               {mode.charAt(0).toUpperCase() + mode.slice(1)}
             </button>
           ))}
+        </div>
         </div>
 
         {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
@@ -1309,14 +1316,18 @@ export default function AlmanacPageContent() {
                     >
                       {wd.signGlyph}
                     </span>
+                    {/* Month over day on two set lines, so every date sits the
+                        same way ("Dec 21" fit on one line and the rest wrapped). */}
                     <span
+                      className="flex flex-col items-center whitespace-nowrap tabular-nums"
                       style={{
-                        fontFamily: "var(--font-ui)", fontSize: 11.5,
+                        fontFamily: "var(--font-ui)", lineHeight: 1.15,
                         color: wd.isToday ? "var(--foreground)" : "var(--foreground-faint)",
                         fontWeight: wd.isToday ? 700 : 400,
                       }}
                     >
-                      {wd.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      <span style={{ fontSize: 10.5, letterSpacing: "0.04em" }}>{wd.date.toLocaleDateString("en-US", { month: "short" })}</span>
+                      <span style={{ fontSize: 13 }}>{wd.date.getDate()}</span>
                     </span>
                   </div>
                 ))}
@@ -1859,11 +1870,14 @@ export default function AlmanacPageContent() {
         {viewMode === "day" && <>
 
         {/* ════════════════════════════════════════════════════════════════════
-            ALWAYS VISIBLE — the day's essential snapshot
+            The day, in the order someone needs it: what today is, what it
+            means for you, what to do, help if it is a hard day, the week
+            ahead, tonight, and everything else behind a tap.
            ════════════════════════════════════════════════════════════════════ */}
 
         {/* ━━━ MOON HERO — the day led by the Moon ━━━ */}
         <div
+          data-panel="hero"
           className="relative overflow-hidden"
           style={{
             borderRadius: 22,
@@ -1923,39 +1937,6 @@ export default function AlmanacPageContent() {
           </div>
         </div>
 
-        {/* ━━━ WHERE THE TIMES ARE FOR ━━━ Austin was used without a word when
-            there was no location, and a birthplace stood in for home. */}
-        {locationChecked && (!userLocation || userLocation.source === "birth") && (
-          <p className="text-[13px] -mt-2 px-1" style={{ lineHeight: 1.5, color: "var(--foreground-muted)" }}>
-            {userLocation
-              ? `Sunrise, sunset and tonight's sky are for ${userLocation.label.startsWith("Your ") ? "your birthplace" : `${userLocation.label.split(",")[0]}, where you were born`}. `
-              : "Sunrise, sunset and tonight's sky are for Austin, Texas, because there's no location on your account yet. "}
-            {placeClockNote ? `The times are in ${placeClockNote}. ` : ""}
-            <Link href="/account#location" className="font-semibold underline underline-offset-2" style={{ color: "var(--brass)" }}>
-              {userLocation ? "Use where you live now" : "Add where you live"}
-            </Link>
-          </p>
-        )}
-        {locationChecked && userLocation?.source === "profile" && placeClockNote && (
-          <p className="text-[13px] -mt-2 px-1" style={{ lineHeight: 1.5, color: "var(--foreground-muted)" }}>
-            {`Sunrise and sunset are in ${placeClockNote}, the time where your saved location is.`}
-          </p>
-        )}
-
-        {/* ━━━ FOR YOUR CHART ━━━ how today's sky touches the reader's own chart */}
-        {chartToday && (
-          <div
-            className="px-[18px] py-4"
-            style={{ borderRadius: 18, background: "color-mix(in srgb, var(--sage) 8%, var(--background-card))", border: "0.5px solid color-mix(in srgb, var(--sage) 30%, var(--border-card))" }}
-          >
-            <p className="text-[12px] uppercase font-bold mb-1.5" style={{ letterSpacing: "0.14em", color: "var(--sage)" }}>
-              For your chart today
-              <InfoTip text="Your birth chart is a map of where the planets were when you were born. This line is about how today's planets line up with yours, so it's yours alone." />
-            </p>
-            <p className="text-[14px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-on-card)" }}>{chartToday}</p>
-          </div>
-        )}
-
         {/* ━━━ V/C NOTE ━━━ */}
         {liveVoc && (
           <div
@@ -1979,32 +1960,54 @@ export default function AlmanacPageContent() {
           </div>
         )}
 
-        {/* On a laptop the day reads in two columns; on a phone the two
-            columns stack in the same order as before. */}
+        {/* ━━━ WHERE THE TIMES ARE FOR ━━━ Austin was used without a word when
+            there was no location, and a birthplace stood in for home. */}
+        {locationChecked && (!userLocation || userLocation.source === "birth") && (
+          <p className="text-[13px] -mt-2 px-1" style={{ lineHeight: 1.5, color: "var(--foreground-muted)" }}>
+            {userLocation
+              ? `Sunrise, sunset and tonight's sky are for ${userLocation.label.startsWith("Your ") ? "your birthplace" : `${userLocation.label.split(",")[0]}, where you were born`}. `
+              : "Sunrise, sunset and tonight's sky are for Austin, Texas, because there's no location on your account yet. "}
+            {placeClockNote ? `The times are in ${placeClockNote}. ` : ""}
+            <Link href="/account#location" className="font-semibold underline underline-offset-2" style={{ color: "var(--brass)" }}>
+              {userLocation ? "Use where you live now" : "Add where you live"}
+            </Link>
+          </p>
+        )}
+        {locationChecked && userLocation?.source === "profile" && placeClockNote && (
+          <p className="text-[13px] -mt-2 px-1" style={{ lineHeight: 1.5, color: "var(--foreground-muted)" }}>
+            {`Sunrise and sunset are in ${placeClockNote}, the time where your saved location is.`}
+          </p>
+        )}
+
+        {/* ━━━ FOR YOUR CHART ━━━ how today's sky touches the reader's own chart */}
+        {chartToday && (
+          <div
+            data-panel="foryou"
+            className="px-[18px] py-4"
+            style={{ borderRadius: 18, background: "color-mix(in srgb, var(--sage) 8%, var(--background-card))", border: "0.5px solid color-mix(in srgb, var(--sage) 30%, var(--border-card))" }}
+          >
+            <p className="text-[12px] uppercase font-bold mb-1.5" style={{ letterSpacing: "0.14em", color: "var(--sage)" }}>
+              For you today
+              <InfoTip text="Your birth chart is a map of where the planets were when you were born. This line is about how today's planets line up with yours, so it's yours alone." />
+            </p>
+            <p className="text-[14px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-on-card)" }}>{chartToday}</p>
+            <Link href="/you" className="inline-block mt-2 text-[12.5px] font-semibold" style={{ color: "var(--sage)" }}>See your chart →</Link>
+          </div>
+        )}
+        {!chartToday && (
+          <div data-panel="foryou" className="px-[18px] py-4" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
+            <p className="text-[12px] uppercase font-bold mb-1.5" style={{ letterSpacing: "0.14em", color: "var(--sage)" }}>For you today</p>
+            <p className="text-[14px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-on-card)" }}>
+              Add your birth date and this space will show how today&apos;s sky lines up with your own chart, so the day reads for you and not for everyone.
+            </p>
+            <Link href="/you" className="inline-block mt-2 text-[12.5px] font-semibold" style={{ color: "var(--sage)" }}>Add your birth details →</Link>
+          </div>
+        )}
+
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
         <div className="flex flex-col gap-5">
-        {/* ━━━ DEGREE IMAGE — today's image (written for Mapped; not the Sabian set) ━━━ */}
-        <div
-          className="px-[22px] py-[22px]"
-          style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}
-        >
-          <p className="text-[11px] uppercase font-bold mb-3" style={{ letterSpacing: "0.14em", color: "var(--brass)" }}>
-            {sabianSymbol.sign} {sabianSymbol.degree}&deg; · Today&apos;s image
-            <InfoTip text="The zodiac is a circle of 360 degrees, and the Sun moves about one degree a day. Each degree has an image to reflect on, an idea from the Sabian Symbols tradition. These images are written for Mapped." />
-          </p>
-          <p
-            className="text-[19px] mb-3"
-            style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", lineHeight: 1.4, color: "var(--foreground-on-card)" }}
-          >
-            &ldquo;{sabianSymbol.symbol}&rdquo;
-          </p>
-          <p className="text-[12.5px]" style={{ lineHeight: 1.6, color: "var(--foreground-on-card-muted)" }}>
-            {sabianSymbol.keynote}
-          </p>
-        </div>
-
         {/* ━━━ GOOD FOR TODAY ━━━ (on a card: on the bare background it was hard to read, Taylor, Dec 16 2026) */}
-        <div className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
+        <div data-panel="good" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
           <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground-on-card)" }}>
             Good for today
             <InfoTip text="Things the Moon's sign and phase support today. Tap a line to see why, the best hours for it, and, when your chart is saved, how it touches your own chart." />
@@ -2029,7 +2032,7 @@ export default function AlmanacPageContent() {
         </div>
 
         {/* ━━━ HOLD OFF ON ━━━ */}
-        <div className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
+        <div data-panel="hold" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
           <h3 className="mb-1.5" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: "0 0 6px", color: "var(--foreground-on-card)" }}>
             Hold off on
             <InfoTip text="Things that go less smoothly under today's sky, so they're worth waiting on if you can. Tap a line to see why." />
@@ -2050,10 +2053,12 @@ export default function AlmanacPageContent() {
           </div>
         </div>
 
+        <HeavyDay waning={moonWaning} phase={sky.moonPhase.phase} />
+
         </div>
         <div className="flex flex-col gap-5">
         {/* ━━━ YOUR DAY — the categories this person tracks, read from the real sky ━━━ */}
-        <section aria-labelledby="your-day-heading" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
+        <section data-panel="yourday" aria-labelledby="your-day-heading" className="almanac-list-card" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", padding: "18px 18px 8px" }}>
           <div className="flex items-baseline justify-between gap-3">
             <h3 id="your-day-heading" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: 0, color: "var(--foreground-on-card)" }}>
               Your day
@@ -2130,20 +2135,117 @@ export default function AlmanacPageContent() {
           </button>
         </section>
 
-        {/* ════════════════════════════════════════════════════════════════════
-            DRAWERS — tap-to-expand, grouped by theme
-           ════════════════════════════════════════════════════════════════════ */}
+        {/* ━━━ The week ahead — the bridge to the week and month views ━━━ */}
+        {weekData && (
+        <section
+          data-panel="week"
+          aria-labelledby="week-ahead-heading"
+          className="rounded-[18px] p-[18px]"
+          style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}
+        >
+          <h3 id="week-ahead-heading" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: "0 0 12px", color: "var(--foreground-on-card)" }}>
+            The week ahead
+          </h3>
+          <div className="flex justify-between">
+            {weekData.days.map((d, i) => {
+              const isToday = d.eventTag === "TODAY";
+              return (
+                <div key={i} className="flex flex-col items-center gap-1.5" style={{ opacity: isToday ? 1 : 0.72 }}>
+                  <span className="text-[11px] font-bold uppercase" style={{ color: isToday ? "var(--brass)" : "var(--foreground-on-card-muted)" }}>{d.dayLabel[0]}</span>
+                  <MoonPhaseGlyph illum={d.illumination} waning={d.waning} size={19} />
+                  <span className="text-[12px] font-semibold leading-none" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-on-card)" }}>{d.dayNum}</span>
+                  <span className="w-1 h-1 rounded-full" style={{ background: isToday ? "var(--brass)" : "transparent" }} />
+                </div>
+              );
+            })}
+          </div>
+          {weekData.headline?.body && (
+            <p className="text-[13px] leading-relaxed mt-3" style={{ color: "var(--foreground-on-card-muted)" }}>{weekData.headline.body}</p>
+          )}
+          <div className="grid grid-cols-2 gap-2 mt-4">
+            <button
+              type="button"
+              onClick={() => { setViewMode("week"); requestAnimationFrame(() => document.getElementById("almanac-top")?.scrollIntoView({ block: "start" })); }}
+              className="rounded-full px-4 py-2.5 text-[13px] font-semibold"
+              style={{ background: "var(--plum)", color: "var(--plum-on, #f3ecd8)", border: "none" }}
+            >
+              Find a good day
+            </button>
+            <button
+              type="button"
+              onClick={() => { setViewMode("month"); requestAnimationFrame(() => document.getElementById("almanac-top")?.scrollIntoView({ block: "start" })); }}
+              className="rounded-full px-4 py-2.5 text-[13px] font-semibold"
+              style={{ background: "transparent", border: "1px solid var(--border-card)", color: "var(--foreground-on-card)" }}
+            >
+              See the month
+            </button>
+          </div>
+        </section>
+        )}
+
+        {/* ━━━ Tonight's sky ━━━ */}
+        <section
+          data-panel="tonight"
+          aria-labelledby="tonight-heading"
+          className="rounded-[18px] p-[18px]"
+          style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}
+        >
+          <h3 id="tonight-heading" style={{ fontFamily: "var(--font-heading)", fontSize: 21, fontWeight: 400, letterSpacing: "0.06em", margin: "0 0 6px", color: "var(--foreground-on-card)" }}>
+            Tonight&apos;s sky
+          </h3>
+          <p className="text-[13px] mb-3" style={{ lineHeight: 1.5, color: "var(--foreground-on-card-muted)" }}>
+            {`The Moon is ${moonIllumination}% lit${sunTimesReady && celestial.moonrise ? ` and rises at ${celestial.moonrise}` : ""}.`}
+            {celestial.visiblePlanets.length === 0 && !celestial.meteorShower ? " No bright planets are up tonight, so it's a night for the Moon and the stars." : ""}
+          </p>
+          {(celestial.visiblePlanets.length > 0 || celestial.meteorShower) && (
+            <div>
+            <p className="text-[11px] leading-relaxed mb-3" style={{ color: "var(--foreground-muted)" }}>
+              Planets you can see tonight without a telescope. Face the direction listed just after sunset or just before sunrise. A planet looks like a bright star that doesn't twinkle.
+            </p>
+            <div className="flex flex-col gap-2">
+              {celestial.visiblePlanets.map((planet, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <span className="text-[15px] w-5 text-center shrink-0">
+                    {/* \uFE0E keeps these as plain symbols: iPhones drew ♀ and ♂ as colored emoji. */}
+                    {(planet.name === "Venus" ? "♀" : planet.name === "Mars" ? "♂" : planet.name === "Jupiter" ? "♃" : planet.name === "Saturn" ? "♄" : "☿") + "\uFE0E"}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[12px] font-semibold" style={{ color: "var(--foreground-on-card)" }}>{planet.name}</p>
+                    <p className="text-[11px]" style={{ color: "var(--foreground-on-card-muted)" }}>
+                      {planet.direction} · {planet.brightness}{planet.note ? ` · ${planet.note}` : ""}
+                    </p>
+                  </div>
+                </div>
+              ))}
+              {celestial.meteorShower && (
+                <div className="flex items-center gap-3 mt-1">
+                  <span className="w-5 flex justify-center shrink-0" style={{ color: "var(--brass)" }}>{ALMANAC_ICONS.visible}</span>
+                  <div>
+                    <p className="text-[12px] font-semibold" style={{ color: "var(--foreground-on-card)" }}>{celestial.meteorShower.name}</p>
+                    <p className="text-[11px]" style={{ color: "var(--foreground-on-card-muted)" }}>
+                      Peak: {celestial.meteorShower.peakDate} · ~{celestial.meteorShower.zhr}/hr
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+            </div>
+          )}
+        </section>
+
+        </div>
+        </div>{/* end the two laptop columns */}
 
         {/* Divider */}
         <div className="flex items-center gap-3 py-1">
           <span className="text-[12px] uppercase tracking-[0.2em] font-bold" style={{ color: "var(--foreground-secondary)" }}>
-            Explore the day
+            More for today
           </span>
           <div className="flex-1 h-px" style={{ background: "var(--border-card)" }} />
         </div>
 
         {/* ── Explore the day — one grouped accordion card ── */}
-        <div className="overflow-hidden" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", boxShadow: "0 2px 14px rgba(0,0,0,0.08)" }}>
+        <div data-panel="more" className="overflow-hidden" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)", boxShadow: "0 2px 14px rgba(0,0,0,0.08)" }}>
 
         {/* Planting Calendar */}
         <AlmanacDrawer
@@ -3063,45 +3165,28 @@ export default function AlmanacPageContent() {
           </div>
         </AlmanacDrawer>
 
-        {/* Visible Tonight */}
-        {(celestial.visiblePlanets.length > 0 || celestial.meteorShower) && (
-          <AlmanacDrawer
-            title="Visible tonight"
-            icon={ALMANAC_ICONS.visible}
-            preview={celestial.visiblePlanets.map(p => p.name).join(", ") || "Meteor shower active"}
+        {/* Today's image — was a full card near the top; it's for reflection, so it waits behind a tap. */}
+        <AlmanacDrawer
+          title="Today's image"
+          icon={ALMANAC_ICONS.upcoming}
+          preview={`${sabianSymbol.sign} ${sabianSymbol.degree}°`}
+        >
+          <div>
+          <p className="text-[11px] uppercase font-bold mb-3" style={{ letterSpacing: "0.14em", color: "var(--brass)" }}>
+            {sabianSymbol.sign} {sabianSymbol.degree}&deg; · Today&apos;s image
+            <InfoTip text="The zodiac is a circle of 360 degrees, and the Sun moves about one degree a day. Each degree has an image to reflect on, an idea from the Sabian Symbols tradition. These images are written for Mapped." />
+          </p>
+          <p
+            className="text-[19px] mb-3"
+            style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", lineHeight: 1.4, color: "var(--foreground-on-card)" }}
           >
-            <p className="text-[11px] leading-relaxed mb-3" style={{ color: "var(--foreground-muted)" }}>
-              Planets you can see tonight without a telescope. Face the direction listed just after sunset or just before sunrise. A planet looks like a bright star that doesn't twinkle.
-            </p>
-            <div className="flex flex-col gap-2">
-              {celestial.visiblePlanets.map((planet, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <span className="text-[15px] w-5 text-center shrink-0">
-                    {/* \uFE0E keeps these as plain symbols: iPhones drew ♀ and ♂ as colored emoji. */}
-                    {(planet.name === "Venus" ? "♀" : planet.name === "Mars" ? "♂" : planet.name === "Jupiter" ? "♃" : planet.name === "Saturn" ? "♄" : "☿") + "\uFE0E"}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[12px] font-semibold" style={{ color: "var(--foreground-on-card)" }}>{planet.name}</p>
-                    <p className="text-[11px]" style={{ color: "var(--foreground-on-card-muted)" }}>
-                      {planet.direction} · {planet.brightness}{planet.note ? ` · ${planet.note}` : ""}
-                    </p>
-                  </div>
-                </div>
-              ))}
-              {celestial.meteorShower && (
-                <div className="flex items-center gap-3 mt-1">
-                  <span className="w-5 flex justify-center shrink-0" style={{ color: "var(--brass)" }}>{ALMANAC_ICONS.visible}</span>
-                  <div>
-                    <p className="text-[12px] font-semibold" style={{ color: "var(--foreground-on-card)" }}>{celestial.meteorShower.name}</p>
-                    <p className="text-[11px]" style={{ color: "var(--foreground-on-card-muted)" }}>
-                      Peak: {celestial.meteorShower.peakDate} · ~{celestial.meteorShower.zhr}/hr
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </AlmanacDrawer>
-        )}
+            &ldquo;{sabianSymbol.symbol}&rdquo;
+          </p>
+          <p className="text-[12.5px]" style={{ lineHeight: 1.6, color: "var(--foreground-on-card-muted)" }}>
+            {sabianSymbol.keynote}
+          </p>
+        </div>
+        </AlmanacDrawer>
 
         {/* On This Day — loads when opened */}
         <AlmanacDrawer
@@ -3191,41 +3276,7 @@ export default function AlmanacPageContent() {
           </AlmanacDrawer>
         )}
 
-        </div>{/* end Explore the day card */}
-        </div>
-        </div>{/* end the two laptop columns */}
-
-        {/* ━━━ The Moon's week — a bridge to the week view ━━━ */}
-        {weekData && (
-        <button
-          onClick={() => setViewMode("week")}
-          className="w-full mt-5 rounded-2xl p-4 text-left active:scale-[0.99] transition-transform"
-          style={{ background: "var(--background-card)", border: "1px solid var(--border-card)", boxShadow: "var(--card-shadow)" }}
-        >
-          <div className="flex items-center justify-between mb-3.5">
-            <p className="text-[11px] uppercase tracking-[0.15em] font-bold" style={{ color: "var(--brass)" }}>The Moon&rsquo;s week</p>
-            <span className="text-[12px] font-medium" style={{ color: "var(--brass-light)" }}>The week ahead →</span>
-          </div>
-          <div className="flex justify-between">
-            {weekData.days.map((d, i) => {
-              const isToday = d.eventTag === "TODAY";
-              return (
-                <div key={i} className="flex flex-col items-center gap-1.5" style={{ opacity: isToday ? 1 : 0.68 }}>
-                  <span className="text-[11px] font-bold uppercase" style={{ color: isToday ? "var(--brass)" : "var(--foreground-muted)" }}>{d.dayLabel[0]}</span>
-                  <MoonPhaseGlyph illum={d.illumination} waning={d.waning} size={17} />
-                  <span className="text-[12px] font-semibold leading-none" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground)" }}>{d.dayNum}</span>
-                  <span className="w-1 h-1 rounded-full" style={{ background: isToday ? "var(--brass)" : "transparent" }} />
-                </div>
-              );
-            })}
-          </div>
-          {/* The headline's body, not its title: the title alone ("THIS
-              WEEK'S ENERGY") read as a heading with nothing under it. */}
-          {weekData.headline?.body && (
-            <p className="text-[12px] leading-relaxed mt-3.5" style={{ color: "var(--foreground-muted)" }}>{weekData.headline.body}</p>
-          )}
-        </button>
-        )}
+        </div>{/* end More for today card */}
 
         {/* Closing line */}
         <p className="text-[12px] text-center px-2.5 mt-6" style={{ lineHeight: 1.6, color: "var(--foreground-faint)", textWrap: "pretty" }}>
