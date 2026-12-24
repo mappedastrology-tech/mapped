@@ -174,4 +174,4 @@
 .mw-toc a[aria-current="true"] { background: var(--mw-brass); color: var(--mw-btn-ink); border-color: var(--mw-brass); }
 .mw .mw-aside { top: calc(var(--mw-stick) + 16px); max-height: calc(100vh - var(--mw-stick) - 16px); overflow: auto; }
 .mw-aside nav a[aria-current="true"] { border-color: var(--mw-accent); color: var(--mw-fg); font-weight: 700; }
-.mw article [id] { scroll-margin-top: calc(var(--mw-stick) + 110px); }
+.mw article [id] { scroll-margin-top: calc(var(--mw-stick) + var(--mw-toc-h, 110px)); }
