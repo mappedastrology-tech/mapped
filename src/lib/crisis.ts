@@ -241,6 +241,19 @@ export const CRISIS_RESOURCES: readonly CrisisResource[] = [
     detail: "US — text HOME to 741741.",
     href: "sms:741741",
   },
+  // Checked on each service's own site on Dec 23, 2026.
+  {
+    label: "National Domestic Violence Hotline",
+    detail: "US — if someone is hurting or threatening you, call 1-800-799-7233 or text START to 88788, any time.",
+    href: "tel:18007997233",
+  },
+  {
+    // The National Alliance for Eating Disorders, not NEDA, whose helpline
+    // has closed. It is staffed weekdays and isn't a crisis line.
+    label: "National Alliance for Eating Disorders",
+    detail: "US — call 1-866-662-1235, weekdays 9 AM to 7 PM Eastern. It isn't a crisis line, so call or text 988 if you need someone right now.",
+    href: "tel:18666621235",
+  },
   {
     label: "Find a helpline",
     detail: "Outside the US — findahelpline.com lists free services by country.",
@@ -263,4 +276,32 @@ export const CRISIS_MESSAGE =
 /** For the screen-reader live region, which cannot read a card's layout. */
 export function crisisAnnouncement(): string {
   return `${CRISIS_MESSAGE} ${CRISIS_RESOURCES.map((r) => `${r.label}: ${r.detail}`).join(" ")}`;
+}
+
+/** A chat turn, as the memory fold receives it. */
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/**
+ * Drop every turn that could carry a crisis disclosure before anything is
+ * remembered: each user message that would show the support card, and the
+ * reply that answered it. What someone says when they are struggling is not a
+ * fact about them for Dolly to bring up later.
+ */
+export function withoutCrisisTurns<T extends ChatTurn>(turns: readonly T[]): T[] {
+  const kept: T[] = [];
+  let skipReply = false;
+  for (const t of turns) {
+    if (t.role === "user") {
+      skipReply = mightNeedSupport(t.content);
+      if (!skipReply) kept.push(t);
+    } else if (skipReply) {
+      skipReply = false;
+    } else {
+      kept.push(t);
+    }
+  }
+  return kept;
 }

@@ -32,6 +32,10 @@ export interface LearnHome {
   brandNew: boolean;
   /** Progress couldn't be read, so what's shown may be missing some. */
   failed: boolean;
+  /** False until saved progress and history have been read. Until then the
+   *  home shows neither "start here" nor a next lesson, because both would be
+   *  guesses from an empty record. */
+  loaded: boolean;
   reload: () => void;
 }
 
@@ -45,6 +49,7 @@ export function useLearnHome(): LearnHome {
   const [eng, setEng] = useState<Engagement>(() => emptyEngagement());
 
   const [progressFailed, setProgressFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [round, setRound] = useState(0);
   const reload = useCallback(() => setRound((n) => n + 1), []);
 
@@ -53,13 +58,14 @@ export function useLearnHome(): LearnHome {
     // Anything still waiting to be saved goes first, so it is counted.
     flushUnsaved().catch(() => 0).then(() => {
       if (!active) return;
-      readAllProgress().then((p) => {
+      const prog = readAllProgress().then((p) => {
         if (!active) return;
         setProgressFailed(!p.ok);
         if (p.ok) setProgress(p.progress);
       });
       getDueCardCount().then((n) => { if (active) setDueCount(n); });
-      loadEngagement().then((e) => { if (active) setEng(e); });
+      const hist = loadEngagement().then((e) => { if (active) setEng(e); });
+      Promise.allSettled([prog, hist]).then(() => { if (active) setLoaded(true); });
       getWeakTopics().then((w) => { if (active) setWeakCount(w.length); });
     });
     return () => { active = false; };
@@ -79,7 +85,7 @@ export function useLearnHome(): LearnHome {
   const target = useMemo(() => pathTarget(progress, ALL_COURSES, DOMAINS), [progress]);
 
   // "Start here" is for someone new, not for someone whose history didn't load.
-  const brandNew = !failed && eng.ctx.lessonsCompleted === 0 && inProgress.length === 0 && dueCount === 0;
+  const brandNew = loaded && !failed && eng.ctx.lessonsCompleted === 0 && inProgress.length === 0 && dueCount === 0;
 
-  return { progress, dueCount, weakCount, eng, target, inProgress, brandNew, failed, reload };
+  return { progress, dueCount, weakCount, eng, target: loaded ? target : null, inProgress, brandNew, failed, loaded, reload };
 }
