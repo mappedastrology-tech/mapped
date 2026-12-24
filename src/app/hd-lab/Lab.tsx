@@ -10,6 +10,9 @@ import WebEmbed from "@/components/web/WebEmbed";
 const views: Record<string, React.ComponentType> = {
   new: dynamic(() => import("@/app/(tabs)/human-design/HumanDesignPageContent"), { ssr: false }),
   old: dynamic(() => import("./OldPage"), { ssr: false }),
+  "1": dynamic(() => import("./Options").then((m) => m.Option1), { ssr: false }),
+  "2": dynamic(() => import("./Options").then((m) => m.Option2), { ssr: false }),
+  "3": dynamic(() => import("./Options").then((m) => m.Option3), { ssr: false }),
 };
 
 const PEOPLE: Record<string, object> = {
