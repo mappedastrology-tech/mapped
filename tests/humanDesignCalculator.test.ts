@@ -4,6 +4,7 @@ import { humanDesignFor, type HdPublicResult } from "@/lib/calculators/humanDesi
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import HumanDesignResult from "@/components/calculators/HumanDesignResult";
+import { showResult } from "@/components/calculators/shared";
 import { AUTHORITY_COPY, HD_QUESTIONS, HD_TYPES, LINE_COPY, TYPE_COPY, leadingType } from "@/lib/calculators/humanDesignCopy";
 import { calculatorAddressFor } from "@/lib/calculators/shortAddresses";
 import { computeHumanDesign } from "@/lib/humanDesign/engine";
@@ -146,4 +147,22 @@ test("an account is only said to keep the result when there is a birth time", ()
   const without = page(humanDesignFor({ ...b, birthTime: null })!);
   assert.ok(!without.includes("keeps this result"));
   assert.match(without, /needs your birth time before it shows your type/);
+});
+
+test("the page moves to the result even when it is drawn a few frames late", () => {
+  const g = globalThis as Record<string, unknown>;
+  const before = { raf: g.requestAnimationFrame, doc: g.document, win: g.window };
+  const did: string[] = [];
+  let frame = 0;
+  g.requestAnimationFrame = (f: () => void) => { frame++; f(); };
+  g.window = { matchMedia: () => ({ matches: true }) };
+  g.document = { getElementById: () => (frame < 4 ? null : { focus: () => did.push("focus"), scrollIntoView: () => did.push("scroll") }) };
+  try {
+    showResult();
+    assert.deepEqual(did, ["focus", "scroll"]);
+    did.length = 0;
+    g.document = { getElementById: () => null };
+    showResult(); // gives up quietly when there is nothing to show
+    assert.deepEqual(did, []);
+  } finally { g.requestAnimationFrame = before.raf; g.document = before.doc; g.window = before.win; }
 });

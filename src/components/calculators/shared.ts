@@ -13,12 +13,16 @@ export function useSignedIn(): boolean {
   return signedIn;
 }
 
-/** Move to the result, for eyes and for screen readers. */
-export function showResult(): void {
+/**
+ * Move to the result, for eyes and for screen readers. The browser can draw a
+ * frame before React has put the result on the page, so look again until it’s there.
+ */
+export function showResult(framesLeft = 60): void {
   requestAnimationFrame(() => {
     const el = document.getElementById("result");
-    el?.focus({ preventScroll: true });
-    el?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (!el) { if (framesLeft > 0) showResult(framesLeft - 1); return; }
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
 }
 
