@@ -31,7 +31,7 @@ const root = process.cwd();
  *                           export can't do, and the apps link to the website
  *                           for it instead.
  */
-const SERVER_ONLY = ["src/app/api", "src/app/auth/callback", "src/app/blog", "src/app/glossary", "src/app/llms.txt", "src/app/tarot-pull", "src/app/holidays", "src/app/astrology"];
+const SERVER_ONLY = ["src/app/api", "src/app/auth/callback", "src/app/blog", "src/app/glossary", "src/app/llms.txt", "src/app/tarot-pull", "src/app/holidays", "src/app/astrology", "src/app/humandesign", "src/app/lifepath", "src/app/zodiac"];
 const PARK_ROOT = resolve(root, ".app-build-parked");
 
 const apiBase = process.env.NEXT_PUBLIC_API_BASE;

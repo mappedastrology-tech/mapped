@@ -30,7 +30,9 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
   // instead of as "your city isn't in the list".
   const [status, setStatus] = useState<"ok" | "empty" | "error">("ok");
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const justSelected = useRef(false);
+  // A city that is already filled in when the field appears was chosen earlier
+  // (a saved chart, or a calculator handing it over), so don't open a list on it.
+  const justSelected = useRef(value.length >= 3);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

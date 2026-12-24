@@ -59,3 +59,38 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
+
+# The free calculators' addresses are shown in videos and typed by hand.
+# Any other spelling is caught by CalculatorAddress on the 404 page.
+[[redirects]]
+  from = "/HumanDesign"
+  to = "/humandesign"
+  status = 301
+[[redirects]]
+  from = "/Humandesign"
+  to = "/humandesign"
+  status = 301
+[[redirects]]
+  from = "/HUMANDESIGN"
+  to = "/humandesign"
+  status = 301
+[[redirects]]
+  from = "/LifePath"
+  to = "/lifepath"
+  status = 301
+[[redirects]]
+  from = "/Lifepath"
+  to = "/lifepath"
+  status = 301
+[[redirects]]
+  from = "/LIFEPATH"
+  to = "/lifepath"
+  status = 301
+[[redirects]]
+  from = "/Zodiac"
+  to = "/zodiac"
+  status = 301
+[[redirects]]
+  from = "/ZODIAC"
+  to = "/zodiac"
+  status = 301

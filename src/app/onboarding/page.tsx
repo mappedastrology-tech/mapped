@@ -23,6 +23,7 @@ import { useRouter } from "next/navigation";
 import { clearOnSignOut } from "@/lib/accountIsolation";
 import { invalidateProfile } from "@/lib/profileCache";
 import CitySearch, { LocationResult } from "@/components/CitySearch";
+import { takeBirthForSignup } from "@/lib/calculators/handoff";
 import SignPlate from "@/components/SignPlate";
 import { supabase } from "@/lib/supabase";
 import { saveChart } from "@/lib/saveChart";
@@ -233,6 +234,33 @@ export default function OnboardingPage() {
         restoreTarget.current = parsed;
         setStep(parsed);
       }
+    }
+  }, []);
+
+  /* The free calculators (/humandesign, /lifepath, /zodiac) pass along the
+     birthday someone just typed, so they don't type it twice. Runs after the
+     restore: a half-finished chart from an earlier visit gives way to it. */
+  useEffect(() => {
+    const b = takeBirthForSignup();
+    if (!b) return;
+    setBirthDate(b.birthDate);
+    if (b.birthTime) {
+      setBirthTime(b.birthTime);
+      setTimePrecision("exact");
+    } else if (b.from !== "numerology") {
+      // They ticked "I don't know my birth time". Numerology never asks.
+      setBirthTime("12:00");
+      setTimePrecision("unknown");
+      setUnknownTime(true);
+    }
+    if (b.place) {
+      setLocation(b.place);
+      setCityQuery(b.place.display_name);
+    }
+    const saved = restoreTarget.current;
+    if (saved !== null && saved > STEP.birth && saved <= STEP.account) {
+      restoreTarget.current = STEP.birth;
+      setStep(STEP.birth);
     }
   }, []);
 
