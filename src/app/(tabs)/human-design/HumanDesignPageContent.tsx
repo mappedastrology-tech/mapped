@@ -88,7 +88,7 @@ const SIDE = {
 
 /** A panel's color. The class sets the text, line and accent colors inside it. */
 type Tone = "paper" | "plum" | "peach" | "lilac" | "clay";
-const HEADING = { fontFamily: "var(--font-heading)", fontWeight: 400 } as const;
+const HEADING = { fontFamily: "var(--font-display)", fontWeight: 400 } as const;
 const BODY = "text-[14.5px] leading-[1.65]";
 
 /** "HH:MM:SS" and "HH:MM" both appear in stored charts. */

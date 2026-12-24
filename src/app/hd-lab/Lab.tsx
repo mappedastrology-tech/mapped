@@ -30,7 +30,7 @@ export default function Lab() {
     const bars = document.createElement("style");
     bars.textContent = "*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}";
     document.head.appendChild(bars);
-    if (p.get("y")) setTimeout(() => document.querySelector(".overscroll-contain")?.scrollTo(0, Number(p.get("y"))), 2500);
+    if (p.get("y")) setTimeout(() => document.querySelector(".overscroll-contain")?.scrollTo(0, Number(p.get("y"))), 3300);
     if (p.get("tap")) setTimeout(() => document.getElementById(`hd-tab-${p.get("tap")}`)?.click(), 2500);
     setQ(p);
   }, []);
@@ -39,12 +39,12 @@ export default function Lab() {
   // One tall page cut into side-by-side columns, so a whole page fits in a shot.
   const strip = Number(q.get("strip") ?? 0);
   if (strip) {
-    const col = 960, n = Number(q.get("n") ?? 3), w = Number(q.get("w") ?? 390);
+    const col = 960, n = Number(q.get("n") ?? 3), w = Number(q.get("w") ?? 390), from = Number(q.get("from") ?? 0);
     return (
       <div style={{ display: "flex", gap: 0, background: "#000" }}>
         {Array.from({ length: n }, (_, i) => (
           <div key={i} style={{ width: w, height: col, overflow: "hidden", position: "relative", flexShrink: 0 }}>
-            <iframe title={`part ${i}`} src={`/hd-lab?view=new&bare=1&who=${q.get("who") ?? "mg"}&tap=${q.get("tab") ?? "type"}&theme=${q.get("theme") ?? "light"}`} style={{ width: w, height: strip, border: 0, position: "absolute", top: -i * col, left: 0 }} />
+            <iframe title={`part ${i}`} src={`/hd-lab?view=new&bare=1&who=${q.get("who") ?? "mg"}&tap=${q.get("tab") ?? "type"}&theme=${q.get("theme") ?? "light"}`} style={{ width: w, height: strip, border: 0, position: "absolute", top: -(i + from) * col, left: 0 }} />
           </div>
         ))}
       </div>
@@ -57,7 +57,7 @@ export default function Lab() {
     return (
       <div style={{ display: "flex", gap: 24, padding: 16, background: "#8b8577" }}>
         {frames.split(",").map((f) => (
-          <iframe key={f} title={f} src={`/hd-lab?view=${f}&who=${q.get("who") ?? "mg"}&theme=${q.get("theme") ?? "light"}${q.get("fail") ? "&fail=1" : ""}${q.get("y") ? `&y=${q.get("y")}` : ""}`} style={{ width: Number(q.get("w") ?? 390), height: h, border: 0, flexShrink: 0, borderRadius: 18 }} />
+          <iframe key={f} title={f} src={`/hd-lab?view=${f}&who=${q.get("who") ?? "mg"}&theme=${q.get("theme") ?? "light"}${q.get("fail") ? "&fail=1" : ""}${q.get("tap") ? `&tap=${q.get("tap")}` : ""}${q.get("y") ? `&y=${q.get("y")}` : ""}`} style={{ width: Number(q.get("w") ?? 390), height: h, border: 0, flexShrink: 0, borderRadius: 18 }} />
         ))}
       </div>
     );
