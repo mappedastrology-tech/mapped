@@ -2005,8 +2005,13 @@ export function moonQuartersInMonth(year: number, month: number): { quarter: 0 |
   return out;
 }
 
-export function getMonthData(year: number, month: number, categoryFilter?: string): MonthData {
-  const todayStr = new Date().toDateString();
+export function getMonthData(year: number, month: number, categoryFilter?: string, now: Date = new Date()): MonthData {
+  const todayStr = now.toDateString();
+  // In the month being lived through, the "best" days only count from today
+  // on: a window that has already passed is no use to anyone planning.
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysStillAhead = (d: Date) =>
+    !(year === now.getFullYear() && month === now.getMonth()) || d >= startOfToday;
 
   // Build weeks grid: start on Sunday, include leading/trailing days from adjacent months
   const firstOfMonth = new Date(year, month, 1);
@@ -2080,7 +2085,7 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
       });
 
       // Track peak/low within current month
-      if (isCurrentMonth) {
+      if (isCurrentMonth && daysStillAhead(cellDate)) {
         if (score > peakDay.score) {
           peakDay = { label: "PEAK DAY", dateStr: `${MONTH_NAMES_SHORT[month]} ${cellDate.getDate()}`, score, reason: topReason };
         }
@@ -2149,10 +2154,14 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
   const fullMoonStr = fullMoonCell ? fmtMd(fullMoonCell.date) : "—";
   const newMoonStr = newMoonCell ? fmtMd(newMoonCell.date) : "—";
   // Best window: peak day ± 1 (clamped to the month)
-  const peakCell = flat.reduce<MonthDayCell | null>((best, c) => (!best || c.score > best.score ? c : best), null);
+  const peakCell = flat
+    .filter((c) => daysStillAhead(c.date))
+    .reduce<MonthDayCell | null>((best, c) => (!best || c.score > best.score ? c : best), null);
   let bestWindowStr = peakDay.dateStr;
   if (peakCell) {
     const lo = new Date(peakCell.date); lo.setDate(lo.getDate() - 1);
+    // Don't open the window on a day that has already gone.
+    if (!daysStillAhead(lo)) lo.setDate(lo.getDate() + 1);
     const hi = new Date(peakCell.date); hi.setDate(hi.getDate() + 1);
     bestWindowStr = lo.getMonth() === hi.getMonth()
       ? `${monthShort[lo.getMonth()]} ${lo.getDate()}–${hi.getDate()}`
@@ -2169,7 +2178,7 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
     eyebrow: `${MONTH_NAMES[month]} at a glance`,
     title: overviewTitle,
     body: newMoonCell
-      ? `${MONTH_NAMES[month]} carries the Moon toward ${firstWaning || firstIllum > 80 ? "the dark" : "fullness"} — a season for ${firstWaning || firstIllum > 80 ? "finishing, clearing, and making room" : "building and reaching"} before the new cycle begins on the ${newMoonCell.date.getDate()}${ordinal(newMoonCell.date.getDate())}.`
+      ? `${MONTH_NAMES[month]} carries the Moon toward ${firstWaning || firstIllum > 80 ? "the dark" : "fullness"} — a season for ${firstWaning || firstIllum > 80 ? "finishing, clearing, and making room" : "building and reaching"} before ${daysStillAhead(newMoonCell.date) ? `the new cycle begins on the ${newMoonCell.date.getDate()}${ordinal(newMoonCell.date.getDate())}` : "the next New Moon"}.`
       : `${MONTH_NAMES[month]} unfolds through the Moon's signs — follow the daily rhythm for its quieter turns.`,
     fullMoon: fullMoonStr,
     newMoon: newMoonStr,

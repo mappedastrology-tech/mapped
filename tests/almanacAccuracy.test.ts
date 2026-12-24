@@ -114,3 +114,17 @@ test("quarters in a month are in order and inside it", () => {
   for (const q of qs) assert.equal(q.day.getMonth(), 7);
   assert.equal(qs.filter((q) => q.quarter === 0).length, 2, "August 2027 has two New Moons");
 });
+
+test("the month's best window never starts on a day that has already passed", async () => {
+  const { getMonthData } = await import("../src/lib/almanacData");
+  for (const day of [5, 15, 23, 30]) {
+    const now = new Date(2026, 11, day, 12);
+    const m = getMonthData(2026, 11, undefined, now);
+    const first = Number(m.overview.bestWindow.match(/(\d+)/)![1]);
+    assert.ok(first >= day, `on Dec ${day} the window was ${m.overview.bestWindow}`);
+    if (day > 8) assert.match(m.overview.body, /the next New Moon/);
+  }
+  // Looking at a later month, the whole month counts.
+  const jan = getMonthData(2027, 0, undefined, new Date(2026, 11, 23, 12));
+  assert.ok(jan.overview.bestWindow.length > 0);
+});
