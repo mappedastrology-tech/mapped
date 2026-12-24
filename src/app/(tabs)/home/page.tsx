@@ -811,7 +811,17 @@ export default function HomeTab() {
 
               {/* Emoji + title */}
               <div className="flex items-center gap-3 mb-3">
-                <span className="text-[28px]">{lore?.emoji || (isNew ? "🌑" : "🌕")}</span>
+                {/* A painted Moon, not an emoji, matching the Almanac. The
+                    Cold Moon's snowflake read as a weather icon. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={isNew ? "/moons/new-moon.webp" : "/moons/full-moon.webp"}
+                  alt=""
+                  aria-hidden="true"
+                  width={36}
+                  height={36}
+                  style={{ width: 36, height: 36, borderRadius: "50%", flexShrink: 0 }}
+                />
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.12em] mb-0.5"
                      style={{ color: "rgba(255,255,255,0.4)", fontFamily: "var(--font-ui)" }}>

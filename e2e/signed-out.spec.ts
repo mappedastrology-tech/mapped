@@ -44,7 +44,7 @@ test.describe("welcome and onboarding", () => {
     await page.getByRole("button", { name: "I already have an account" }).click();
     await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
-    await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
     await expectHealthy(page, w, "welcome sign-in view");
   });
 

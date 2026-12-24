@@ -4,6 +4,7 @@ import { FALLBACK_MODEL, THINKING_OFF } from "@/lib/aiModel";
 import { getAuthedContext } from "@/lib/apiAuth";
 
 import { withCors, corsPreflight } from "@/lib/cors";
+import { withoutCrisisTurns } from "@/lib/crisis";
 export const runtime = "nodejs";
 
 /**
@@ -29,6 +30,8 @@ async function handlePOST(request: NextRequest) {
   try {
     const body = (await request.json()) as { recentMessages?: Turn[] };
     recent = Array.isArray(body.recentMessages) ? body.recentMessages.slice(-8) : [];
+    // Crisis messages never reach the memory, on any tier.
+    recent = withoutCrisisTurns(recent.filter((t) => t && typeof t.content === "string"));
   } catch {
     return new Response(JSON.stringify({ error: "Bad request" }), { status: 400 });
   }
@@ -48,7 +51,7 @@ async function handlePOST(request: NextRequest) {
 
   const transcript = recent.map((t) => `${t.role === "user" ? "User" : "Dolly"}: ${t.content}`).join("\n");
 
-  const prompt = `You maintain a compact memory of a person for their astrology guide, Dolly. Update the memory with anything durable and personal from the latest exchange — their situation, relationships (names/roles), work, ongoing struggles, goals, and preferences. Keep ONLY lasting facts and themes; drop small talk, one-off astrology questions, and anything ephemeral. Write it as a tight bulleted list, at most ~12 short bullets, newest context folded in. If nothing new and durable came up, return the existing memory unchanged.
+  const prompt = `You maintain a compact memory of a person for their astrology guide, Dolly. Update the memory with anything durable and personal from the latest exchange — their situation, relationships (names/roles), work, ongoing struggles, goals, and preferences. Keep ONLY lasting facts and themes; drop small talk, one-off astrology questions, and anything ephemeral. Never record anything about suicide, self-harm, wanting to die, abuse or feeling unsafe at home, eating or not eating, or any other crisis, and remove any such line already in the existing memory. Write it as a tight bulleted list, at most ~12 short bullets, newest context folded in. If nothing new and durable came up, return the existing memory unchanged.
 
 EXISTING MEMORY:
 ${existing || "(none yet)"}
