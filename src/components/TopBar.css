@@ -4,7 +4,8 @@
  * and rows grow with their text. Every text and background pair, the current
  * page's tint included, is at least 4.5 to 1.
  */
-.tm { width: 100%; max-width: 430px; padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); }
+.tm { --tm-here: rgba(255, 255, 255, 0.45); width: 100%; max-width: 430px; padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); }
+[data-theme="dark"] .tm { --tm-here: rgba(255, 255, 255, 0.12); }
 .tm-head { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 14px 16px 10px 24px; }
 .tm-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px calc(16px + env(safe-area-inset-bottom)); }
 
@@ -28,8 +29,9 @@
 
 .tm-row:active { background: color-mix(in srgb, currentColor 7%, transparent); }
 @media (hover: hover) { .tm-row:hover { background: color-mix(in srgb, currentColor 5%, transparent); } }
-/* The page you are on: tinted, with a bar at its side, so color is not the only sign. */
-.tm-row[aria-current="page"] { background: color-mix(in srgb, currentColor 12%, transparent); box-shadow: inset 4px 0 0 currentColor; }
+/* The page you are on: a lighter row, bold, with a dot, so color is not the only sign. */
+.tm-row[aria-current="page"] { background: var(--tm-here); }
+.tm-row[aria-current="page"]::after { content: ""; width: 8px; height: 8px; flex: none; margin-left: auto; border-radius: 50%; background: currentColor; }
 .tm-row[aria-current="page"] .tm-name { font-weight: 700; }
 .tm-row[aria-current="page"] .tm-sub { color: var(--tm-ink); }
 .tm-row[aria-current="page"]::before, .tm-row[aria-current="page"] + .tm-row::before { display: none; }
