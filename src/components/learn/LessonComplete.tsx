@@ -22,10 +22,16 @@ export default function LessonComplete({
   summary,
   achievements,
   accent,
+  isNew,
+  xpSaved,
 }: {
   summary: SessionSummary;
   achievements: Achievement[];
   accent: string;
+  /** False when this lesson had been finished before, which earns no XP. */
+  isNew: boolean;
+  /** False when the lesson saved but its XP is still waiting to be added. */
+  xpSaved: boolean;
 }) {
   // Confetti is rationed. If it fires for every lesson it stops meaning
   // anything, so it is kept for the three things that genuinely only happen
@@ -57,16 +63,29 @@ export default function LessonComplete({
         Lesson complete
       </p>
 
-      {/* XP — the headline */}
-      {/* The number and the unit are separate flex children rather than inline
-          siblings: JS Chanok's advance widths let the "XP" tuck under the last
-          digit when they share a line box. */}
-      <p className="relative flex items-baseline justify-center gap-2 mt-2">
-        <span className="text-[40px] leading-none font-bold" style={{ color: accent, fontFamily: "var(--font-serif-lib)" }}>
-          +{summary.xpEarned}
-        </span>
-        <span className="text-[15px] font-semibold" style={{ color: accent, fontFamily: "var(--font-ui)" }}>XP</span>
-      </p>
+      {isNew ? (
+        <>
+          {/* XP — the headline */}
+          {/* The number and the unit are separate flex children rather than inline
+              siblings: JS Chanok's advance widths let the "XP" tuck under the last
+              digit when they share a line box. */}
+          <p className="relative flex items-baseline justify-center gap-2 mt-2">
+            <span className="text-[40px] leading-none font-bold" style={{ color: accent, fontFamily: "var(--font-serif-lib)" }}>
+              +{summary.xpEarned}
+            </span>
+            <span className="text-[15px] font-semibold" style={{ color: accent, fontFamily: "var(--font-ui)" }}>XP</span>
+          </p>
+          {!xpSaved && (
+            <p className="relative text-center text-[13px] mt-2" style={{ color: "var(--foreground-secondary)" }}>
+              Your lesson is saved. The XP will be added when your connection is back.
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="relative text-center text-[14px] leading-relaxed mt-2" style={{ color: "var(--foreground-secondary)" }}>
+          You&rsquo;ve finished this one before, so there&rsquo;s no new XP. Going over it again still helps it stick.
+        </p>
+      )}
 
       {summary.perfect ? (
         <p className="relative text-center text-[12.5px] mt-2 font-semibold" style={{ color: "var(--correct)" }}>

@@ -1,4 +1,5 @@
 import { getCourse, getLesson } from "./registry";
+import { plainNote } from "./answerNotes";
 import type { LearnDomain, QuizQuestion } from "./types";
 
 /**
@@ -33,10 +34,30 @@ export function nextIntervalForGrade(current: number, grade: ReviewGrade): numbe
   return REVIEW_INTERVALS[Math.min(base + step, REVIEW_INTERVALS.length - 1)];
 }
 
+/** Which of two grades for the same lesson its schedule should follow. */
+const GRADE_RANK: Record<ReviewGrade, number> = { again: 0, good: 1, easy: 2 };
+export function worseGrade(a: ReviewGrade | undefined, b: ReviewGrade): ReviewGrade {
+  return a !== undefined && GRADE_RANK[a] < GRADE_RANK[b] ? a : b;
+}
+
+/** "Tomorrow", "3 days" — when a card rated this way really comes back. */
+export function returnLabel(current: number, grade: ReviewGrade): string {
+  const days = nextIntervalForGrade(current, grade);
+  return days === 1 ? "Tomorrow" : `${days} days`;
+}
+
 export interface DueReview {
   courseId: string;
   lessonId: string;
+  /** Days between its last two reviews; what the next interval is worked out from. */
+  intervalDays?: number;
 }
+
+export const lessonKey = (d: DueReview) => `${d.courseId}::${d.lessonId}`;
+
+/** Lessons drawn into one sitting, and cards from each. */
+export const SESSION_LESSONS = 6;
+export const CARDS_PER_LESSON = 2;
 
 export interface ReviewQuiz {
   questions: QuizQuestion[];
@@ -94,34 +115,54 @@ export interface ReviewCard {
   back: string;
   /** Why it's the answer (shown under the back). */
   detail?: string;
+  /** Where the lesson's next review should pick up once this card is rated. */
+  nextStart: number;
+}
+
+function cardFace(q: QuizQuestion): { back: string; detail?: string } | null {
+  if (q.type === "recall") return q.answer ? { back: q.answer, detail: q.explanation } : null;
+  const correct = q.options.find((o) => o.correct);
+  return correct ? { back: correct.text, detail: plainNote(correct.explanation) || undefined } : null;
 }
 
 /**
  * Build flip-and-rate flashcards from due lessons — front is the question,
- * back is its correct answer plus the rationale. Mirrors buildReviewQuiz's
- * selection so the two stay in sync.
+ * back is its correct answer plus the rationale.
+ *
+ * `startAt` says which of a lesson's questions to begin with. Without it every
+ * review of a lesson showed its first two questions, forever, and the other
+ * three or four were never reviewed at all.
  */
-export function buildReviewCards(due: DueReview[], maxLessons = 6, perLesson = 2): ReviewCard[] {
+export function buildReviewCards(
+  due: DueReview[],
+  maxLessons = SESSION_LESSONS,
+  perLesson = CARDS_PER_LESSON,
+  startAt: (d: DueReview) => number = () => 0,
+): ReviewCard[] {
   const cards: ReviewCard[] = [];
   for (const d of due.slice(0, maxLessons)) {
     const course = getCourse(d.courseId);
     if (!course) continue;
     const lesson = getLesson(course, d.lessonId);
     if (!lesson) continue;
-    for (const q of lesson.quiz.slice(0, perLesson)) {
-      const correct = q.options.find((o) => o.correct);
-      if (!correct) continue;
+    const faces = lesson.quiz.flatMap((q) => { const face = cardFace(q); return face ? [{ q, face }] : []; });
+    const n = faces.length;
+    const from = n > 0 ? Math.max(0, Math.trunc(startAt(d)) || 0) % n : 0;
+    for (let i = 0; i < Math.min(perLesson, n); i++) {
+      const at = (from + i) % n;
+      const { q, face } = faces[at];
       cards.push({
-        id: `${d.courseId}::${d.lessonId}::${q.id}`,
-        review: d,
-        domain: course.domain,
-        front: q.prompt,
-        back: correct.text,
-        detail: correct.explanation,
+        id: `${lessonKey(d)}::${q.id}`, review: d, domain: course.domain,
+        front: q.prompt, ...face, nextStart: (at + 1) % n,
       });
     }
   }
   return cards;
+}
+
+/** How many cards all of these lessons come to — not how many lessons. */
+export function countReviewCards(due: DueReview[]): number {
+  return buildReviewCards(due, due.length).length;
 }
 
 /** Lessons that still exist in shipped content (filters stale rows). */

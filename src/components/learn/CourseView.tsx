@@ -1,23 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { getCourse, courseLessons, passThresholdFor, domainAccent, DOMAINS } from "@/lib/learn/registry";
-import { getProgress } from "@/lib/learn/progress";
+import { readAllProgress } from "@/lib/learn/progress";
 import { domainsWithReference, referenceByDomain } from "@/lib/learn/reference";
 import type { CourseProgress } from "@/lib/learn/types";
 import { courseMinutes } from "@/lib/learn/lessonTime";
 import LibraryHeader from "./LibraryHeader";
+import LoadFailed from "./LoadFailed";
+import { onPlum } from "./LessonChrome";
 
 export default function CourseView({ courseId }: { courseId: string }) {
   const course = getCourse(courseId);
   const [progress, setProgress] = useState<CourseProgress | null>(null);
 
+  const [failed, setFailed] = useState(false);
+  const [round, setRound] = useState(0);
+  const reload = useCallback(() => setRound((n) => n + 1), []);
+
   useEffect(() => {
     let active = true;
-    getProgress(courseId).then((p) => { if (active) setProgress(p); });
+    readAllProgress().then((read) => {
+      if (!active) return;
+      setFailed(!read.ok);
+      if (read.ok) setProgress(read.progress[courseId] ?? null);
+    });
     return () => { active = false; };
-  }, [courseId]);
+  }, [courseId, round]);
 
   const lessons = useMemo(() => (course ? courseLessons(course) : []), [course]);
   const completedSet = useMemo(() => new Set(progress?.completedLessonIds ?? []), [progress]);
@@ -87,7 +97,7 @@ export default function CourseView({ courseId }: { courseId: string }) {
             )}
           </div>
 
-          <p className="uppercase" style={{ fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700, letterSpacing: "0.2em", color: "var(--brass)" }}>
+          <p className="uppercase" style={{ fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700, letterSpacing: "0.2em", color: onPlum(accent) }}>
             {domainTitle}{!isOutline ? ` · ${course.level}` : ""}
           </p>
 
@@ -118,11 +128,12 @@ export default function CourseView({ courseId }: { courseId: string }) {
           )}
         </section>
 
+        {failed && <LoadFailed onRetry={reload} />}
         <div className="mt-5" />
 
         {course.safetyNote && (
-          <div className="rounded-xl px-4 py-3 mb-4" style={{ backgroundColor: "rgba(122,48,40,0.14)", borderLeft: "3px solid var(--oxblood-light)" }}>
-            <p className="text-[10px] uppercase tracking-widest mb-1 font-semibold" style={{ color: "var(--oxblood-light)" }}>Safety first</p>
+          <div className="rounded-xl px-4 py-3 mb-4" style={{ backgroundColor: "rgba(122,48,40,0.14)", borderLeft: "3px solid var(--lib-note-safety)" }}>
+            <p className="text-[10px] uppercase tracking-widest mb-1 font-semibold" style={{ color: "var(--lib-note-safety)" }}>Safety first</p>
             <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>{course.safetyNote}</p>
           </div>
         )}
@@ -189,13 +200,10 @@ export default function CourseView({ courseId }: { courseId: string }) {
                       ) : current ? (
                         <span className="flex items-center justify-center text-[25px]" style={{ width: 60, height: 60, borderRadius: "50%", color: "var(--brass-light)", background: "var(--lib-card)", boxShadow: "0 0 0 3px var(--brass-light), 0 0 24px -2px rgba(201,169,97,0.6)" }} aria-hidden="true">{course.icon}</span>
                       ) : (
-                        <span className="flex items-center justify-center" style={{ width: 44, height: 44, borderRadius: "50%", background: "var(--lib-track)", border: "0.5px solid rgba(201,169,97,0.16)", color: "var(--lib-muted)" }} aria-hidden="true">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                            <rect x="4" y="11" width="16" height="9" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                          </svg>
-                        </span>
+                        // Its number, not a padlock: every lesson opens, in any order.
+                        <span className="flex items-center justify-center text-[15px]" style={{ width: 44, height: 44, borderRadius: "50%", background: "var(--lib-card)", border: "1px solid var(--lib-card-border)", color: "var(--lib-body)", fontFamily: "var(--font-serif-lib)" }} aria-hidden="true">{i + 1}</span>
                       )}
-                      <span className="text-center mt-2.5 leading-tight" style={{ fontFamily: "var(--font-serif-lib)", fontSize: 13, color: done ? "var(--lib-body)" : current ? "var(--lib-ink)" : "var(--lib-muted)" }}>
+                      <span className="text-center mt-2.5 leading-tight" style={{ fontFamily: "var(--font-serif-lib)", fontSize: 14, color: current ? "var(--lib-ink)" : "var(--lib-body)" }}>
                         {lesson.title}
                       </span>
                     </Link>
@@ -221,10 +229,10 @@ export default function CourseView({ courseId }: { courseId: string }) {
                     </span>
                     <span className="text-[9px] uppercase font-semibold mt-3" style={{ letterSpacing: "0.2em", color: "var(--foreground-muted)" }}>Checkpoint</span>
                     <span className="mt-0.5 text-[16px]" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--foreground-secondary)" }}>Final test</span>
-                    <span className="mt-0.5 text-[10px]" style={{ color: "var(--foreground-muted)" }}>Finish all {total} lessons to unlock</span>
+                    <span className="mt-0.5 text-[10px]" style={{ color: "var(--foreground-muted)" }}>Best after all {total} lessons</span>
                     {/* Test-out: already know the material? Skip ahead and prove it. */}
-                    <Link href={`/library/${course.id}/test`} className="mt-2.5 text-[11px] font-semibold active:opacity-70" style={{ color: "var(--brass)" }}>
-                      Already know this? Test out →
+                    <Link href={`/library/${course.id}/test`} className="mt-1 inline-flex items-center text-[13px] font-semibold active:opacity-70" style={{ minHeight: 44, color: "var(--brass)" }}>
+                      Already know this? Take the test now →
                     </Link>
                   </div>
                 )}
