@@ -21,8 +21,8 @@ export interface PullBannerProps {
   birthday?: Birthday | null;
   sky?: SkySource;
   onStart: (pull: SpecialPull) => void;
-  /** True when this plan doesn't include special pulls. */
-  locked?: boolean;
+  /** True when this plan doesn't include this pull. */
+  locked?: (pull: SpecialPull) => boolean;
 }
 
 function capsWhen(p: SpecialPull & { when: string }): string {
@@ -58,7 +58,7 @@ export default function PullBanner({ userId, demo, today: todayProp, birthday, s
           {isNow && (
             <>
               <button type="button" className="rj-btn" onClick={() => onStart(shown)}>{startLabel(shown)}</button>
-              {locked && <p style={{ marginTop: 6, fontSize: 12 }}>Included with Mapped+.</p>}
+              {locked?.(shown) && <p style={{ marginTop: 6, fontSize: 12 }}>Included with Mapped+.</p>}
             </>
           )}
         </div>

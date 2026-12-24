@@ -5,7 +5,7 @@ import {
   cardImage, filterReadings, tagsByUse, patterns, normalizeTag, TAROT_HISTORY_LIMIT, detailsOf,
   type JournalReading,
 } from "../src/lib/tarotJournal";
-import { specialDaysForMonth, bannerPull, parseBirthday, type SkySource } from "../src/lib/tarotSpecialDays";
+import { specialDaysForMonth, bannerPull, parseBirthday, FREE_SPECIAL_KINDS, isFreeSpecialId, type SkySource } from "../src/lib/tarotSpecialDays";
 
 const legacyPhone = { id: "1766500000000", date: "2026-12-23T14:00:00.000Z", deck: "classic-tarot", spreadName: "Daily Pull",
   cards: [{ name: "The Star", keywords: ["hope"], reversed: false, position: "Today" }] };
@@ -124,13 +124,19 @@ test("birthdays are read from the chart's birth date", () => {
 });
 
 import { readFileSync } from "node:fs";
-test("special pulls need Mapped+ on phone and desktop, like other spreads", () => {
+test("moon pulls are free once per moon; other special pulls need Mapped+", () => {
   const phone = readFileSync("src/app/(tabs)/tarot/TarotPageContent.tsx", "utf8");
   const desk = readFileSync("src/components/web/WebTarot.tsx", "utf8");
-  // Phone: a special pull id is never "single", so spreadOpen sends Free to the paywall.
-  assert.match(phone, /const id = `special-\$\{pull\.kind\}`;\n\s+if \(!spreadOpen\(id\)\) return;/);
-  // Desktop: Free sees the Mapped+ note instead of the pull.
-  assert.match(desk, /function startSpecial\(pull: SpecialPull\) \{\n\s+if \(!unlimited\) \{/);
+  assert.deepEqual(FREE_SPECIAL_KINDS, ["full-moon", "new-moon"]);
+  assert.ok(isFreeSpecialId("special-full-moon") && isFreeSpecialId("special-new-moon"));
+  assert.ok(!isFreeSpecialId("special-monthly") && !isFreeSpecialId("single"));
+  // Phone: a moon pull opens for Free and never counts the free daily card.
+  assert.match(phone, /spreadId === "single" \|\| isFreeSpecialId\(spreadId\)\) return true;/);
+  assert.match(phone, /if \(isFreeSpecialId\(spreadId\)\) \{\n\s+const done = !!specialPull && pullDone\(specialPull, loadReadings\(currentUserId\)\);\n\s+return done \? !gate\("unlimited_pulls"\) : true;\n\s+\}\n\s+if \(spreadId !== "single"\)/);
+  // Desktop: other special pulls show the Mapped+ note; a moon pull skips the daily-card claim.
+  assert.match(desk, /if \(!unlimited && !isFreeSpecialKind\(pull\.kind\)\) \{/);
+  assert.match(desk, /const limited = !unlimited && !freeMoon;/);
+  assert.match(desk, /if \(limited\) \{\n\s+if \(!daily \|\| pending\.current/);
   // A reading saves only once every card is drawn.
   assert.match(desk, /if \(s\.some\(\(ci\) => ci == null\)\) return;/);
   assert.match(phone, /=== selectedSpread\.cardCount;/);

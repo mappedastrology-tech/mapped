@@ -123,6 +123,21 @@ export const PULL_INFO: Record<SpecialKind, PullInfo> = {
   },
 };
 
+/**
+ * Special pulls open to Free accounts (her call, Dec 2026: "All moons free").
+ * One of each per moon; the other special pulls are part of Mapped+.
+ */
+export const FREE_SPECIAL_KINDS: SpecialKind[] = ["full-moon", "new-moon"];
+
+export function isFreeSpecialKind(kind: SpecialKind): boolean {
+  return FREE_SPECIAL_KINDS.includes(kind);
+}
+
+/** True for the spread id a free special pull is drawn as ("special-full-moon"). */
+export function isFreeSpecialId(id: string | null | undefined): boolean {
+  return FREE_SPECIAL_KINDS.some((k) => id === `special-${k}`);
+}
+
 /** The kinds in the order the "What each pull is for" panel lists them. */
 export const PULL_ORDER: SpecialKind[] = ["full-moon", "new-moon", "monthly", "solstice", "equinox", "eclipse", "birthday", "new-year"];
 

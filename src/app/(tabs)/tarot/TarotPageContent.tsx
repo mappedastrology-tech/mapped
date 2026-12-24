@@ -39,7 +39,8 @@ import PullBanner from "@/components/tarot/PullBanner";
 import SavedPanel from "@/components/tarot/SavedPanel";
 import { saveReading as saveToJournal } from "@/components/tarot/journalStore";
 import { type JournalReading, type PullKind } from "@/lib/tarotJournal";
-import { parseBirthday, type Birthday, type SpecialPull } from "@/lib/tarotSpecialDays";
+import { parseBirthday, isFreeSpecialId, isFreeSpecialKind, pullDone, type Birthday, type SpecialPull } from "@/lib/tarotSpecialDays";
+import { loadReadings } from "@/components/tarot/journalStore";
 
 /* ─── Types ─── */
 type View = "decks" | "spreads" | "intention" | "picking" | "spread-view" | "card-detail" | "freestyle-fan";
@@ -285,17 +286,23 @@ export default function TarotTab() {
   const unlimitedPulls = canAccess("unlimited_pulls");
   /** Only for opening a spread: true when the spread is open to this plan. */
   const spreadOpen = useCallback((spreadId: string): boolean => {
-    if (unlimitedPulls || spreadId === "single") return true;
+    if (unlimitedPulls || spreadId === "single" || isFreeSpecialId(spreadId)) return true;
     return !gate("unlimited_pulls");
   }, [unlimitedPulls, gate]);
   /** For a draw itself: true when it may go ahead. Counts a Free pull. */
   const allowDraw = useCallback((spreadId: string): boolean => {
     if (unlimitedPulls) return true;
+    // Full and new moon pulls are free, once per moon, and never touch the
+    // free daily card's count.
+    if (isFreeSpecialId(spreadId)) {
+      const done = !!specialPull && pullDone(specialPull, loadReadings(currentUserId));
+      return done ? !gate("unlimited_pulls") : true;
+    }
     if (spreadId !== "single") return !gate("unlimited_pulls");
     if (getPullUsageToday(TAROT_TAB_PULL_KEY) >= 1) return !gate("unlimited_pulls");
     incrementPullUsage(TAROT_TAB_PULL_KEY);
     return true;
-  }, [unlimitedPulls, gate]);
+  }, [unlimitedPulls, gate, specialPull, currentUserId]);
 
   /** The pull banner and the calendar start a special pull here. */
   const startSpecialPull = useCallback((pull: SpecialPull) => {
@@ -930,7 +937,7 @@ export default function TarotTab() {
         {/* A full moon, the monthly pull and other special days. */}
         {deckTab === "my-decks" && (
           <div className="mt-5">
-            <PullBanner userId={currentUserId} birthday={birthday} onStart={startSpecialPull} locked={!unlimitedPulls} />
+            <PullBanner userId={currentUserId} birthday={birthday} onStart={startSpecialPull} locked={(p) => !unlimitedPulls && !isFreeSpecialKind(p.kind)} />
           </div>
         )}
 

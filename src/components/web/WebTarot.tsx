@@ -24,7 +24,7 @@ import PullBanner from "@/components/tarot/PullBanner";
 import SavedPanel from "@/components/tarot/SavedPanel";
 import { saveReading as saveToJournal } from "@/components/tarot/journalStore";
 import type { JournalReading, PullKind } from "@/lib/tarotJournal";
-import { parseBirthday, type Birthday, type SpecialPull } from "@/lib/tarotSpecialDays";
+import { parseBirthday, isFreeSpecialKind, type Birthday, type SpecialPull } from "@/lib/tarotSpecialDays";
 import { TAROT_EXTRAS } from "@/lib/tarotExtras";
 
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
@@ -193,12 +193,13 @@ export default function WebTarot() {
   }
   /** The pull banner and the calendar start a special pull here. */
   function startSpecial(pull: SpecialPull) {
-    if (!unlimited) {
-      show(`The ${pull.pullName.replace(/^Your /, "")} is part of Mapped+, along with unlimited pulls and full spreads. Your daily card is always free.`);
+    // Full and new moon pulls are free (her call, Dec 2026); the rest are Mapped+.
+    if (!unlimited && !isFreeSpecialKind(pull.kind)) {
+      show(`The ${pull.pullName.replace(/^Your /, "")} is part of Mapped+, along with unlimited pulls and full spreads. Your daily card and the moon pulls are always free.`);
       return;
     }
     setSpecial(pull);
-    select(SPECIAL, deck);
+    setSpread(SPECIAL);
     window.scrollTo(0, 0);
   }
   if (store) return <WebShell current="tarot" theme={theme} onToggleTheme={toggle} footerTagline="Your decks">
@@ -208,7 +209,8 @@ export default function WebTarot() {
     </div>
   </WebShell>;
   if (!ready || loading) return <p role="status" style={{ padding: 40 }}>Loading your decks…</p>;
-  const active = !unlimited ? 1 : spread === SPECIAL && !special ? 0 : spread;
+  const freeMoon = spread === SPECIAL && !!special && isFreeSpecialKind(special.kind);
+  const active = !unlimited ? (freeMoon ? SPECIAL : 1) : spread === SPECIAL && !special ? 0 : spread;
   const current = canOpenDeck(deck, all, ent.owned) ? deck : "classic";
   const specialKey = active === SPECIAL && special ? `-${special.kind}-${special.key}` : "";
   return <>
@@ -239,6 +241,10 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
   const storage = spread === SPECIAL && special ? `mapped:web-tarot:${spread}:${special.kind}:${special.key}:${deckId}` : `mapped:web-tarot:${spread}:${deckId}`;
   const period = daily ? today.toDateString() : spread === 3 ? labels[0] : spread === SPECIAL ? special?.key ?? "" : "";
   const [savedId, setSavedId] = useState<string | null>(null);
+  // A free moon pull is drawn like a Mapped+ spread: it never claims or waits
+  // on the free daily card.
+  const freeMoon = spread === SPECIAL && !!special && isFreeSpecialKind(special.kind);
+  const limited = !unlimited && !freeMoon;
   const [birthday, setBirthday] = useState<Birthday | null>(null);
   const [uid, setUid] = useState<string | null>(null);
   useEffect(() => {
@@ -276,7 +282,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
       setUid(userIdRef.current);
       const first = mixDailySeed(today, salt) % cards.length;
       setOrder(daily ? [first] : shuffle(cards.length));
-      if (!unlimited) {
+      if (limited) {
         const uid = userIdRef.current;
         if (!uid) { setProblem("Sign in again to load your daily card."); return; }
         try {
@@ -307,7 +313,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
     }
     void restore();
     return () => { stopped = true; };
-  }, [cards, daily, deckId, labels.length, period, storage, today, unlimited]);
+  }, [cards, daily, deckId, labels.length, period, storage, today, limited]);
 
   useEffect(() => {
     if (!daily && spread !== 3) return;
@@ -347,7 +353,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
 
   const drawInto = async (idx: number) => {
     if (!ready || idx < 0 || idx >= slots.length || slots[idx] != null || drawn >= cards.length) { setOver(null); setDragging(false); return; }
-    if (!unlimited) {
+    if (limited) {
       if (!daily || pending.current || !userIdRef.current || dailyKey(today) !== dailyKey(new Date())) return;
       pending.current = true;
       setDragging(false); setOver(null);
@@ -390,7 +396,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
 
         {/* A full moon, the monthly pull and other special days. */}
         <div style={{ maxWidth: 980, margin: "0 auto 26px" }}>
-          <PullBanner userId={uid} birthday={birthday} onStart={startSpecial} locked={!unlimited} />
+          <PullBanner userId={uid} birthday={birthday} onStart={startSpecial} locked={(p) => !unlimited && !isFreeSpecialKind(p.kind)} />
         </div>
 
         {/* The free-deck pick, moved here from onboarding. Shows once. */}
@@ -452,8 +458,8 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
                 )}
               </div>
               <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: "var(--muted)", margin: "16px auto 0", maxWidth: 170 }}>{drawn === slots.length ? "Reading complete" : "Click the deck or choose an empty space."}</p>
-              {!unlimited && drawn === 1 && <button style={{ color: "#f3ecd8", marginTop: 14, textDecoration: "underline" }} onClick={() => show("You’ve drawn your card for today. Come back tomorrow or choose Mapped+ for unlimited pulls.")}>Draw more</button>}
-              {!daily && <button onClick={reshuffle} style={{ fontFamily: "var(--wbody)", fontSize: 13.5, fontWeight: 600, marginTop: 14, padding: "9px 18px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", color: "#f3ecd8" }}>Reshuffle</button>}
+              {limited && drawn === 1 && <button style={{ color: "#f3ecd8", marginTop: 14, textDecoration: "underline" }} onClick={() => show("You’ve drawn your card for today. Come back tomorrow or choose Mapped+ for unlimited pulls.")}>Draw more</button>}
+              {!daily && !(freeMoon && !unlimited) && <button onClick={reshuffle} style={{ fontFamily: "var(--wbody)", fontSize: 13.5, fontWeight: 600, marginTop: 14, padding: "9px 18px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", color: "#f3ecd8" }}>Reshuffle</button>}
             </div>
 
             {/* slots */}
