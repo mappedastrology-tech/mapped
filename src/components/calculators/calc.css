@@ -39,7 +39,14 @@
 .calc-form select:focus,.calc-form input:focus{outline:2px solid var(--acc);outline-offset:1px}
 .calc-form input::placeholder{color:var(--muted)}
 .calc-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--fg2);cursor:pointer}
-.calc-check input{width:20px;height:20px;accent-color:var(--acc)}
+/* globals.css strips the browser's own look off every input and select, which
+   leaves a tick box invisible and a dropdown without its arrow. */
+.calc-check input{flex:none;width:22px;height:22px;margin:0;border:1.5px solid var(--muted);border-radius:6px;background:var(--c-field);cursor:pointer}
+.calc-check input:checked{border-color:var(--acc);background:var(--acc)}
+.calc-check input:checked::after{content:"";display:block;width:6px;height:11px;margin:1px auto 0;border:solid var(--onacc);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.calc-check input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.calc-form select{padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(-45deg,transparent 50%,var(--muted) 50%);background-size:7px 7px;background-position:calc(100% - 21px) 53%,calc(100% - 14px) 53%;background-repeat:no-repeat}
+.calc-city p[role=status]:not(.sr-only){margin-top:9px;font-size:14.5px;line-height:1.45;color:var(--fg2)}
 .calc-form .btn{width:100%;padding:15px 24px;font-size:17px}
 .calc-form .btn:disabled{opacity:.7}
 .calc-private{font-size:14px;line-height:1.5;color:var(--muted)}

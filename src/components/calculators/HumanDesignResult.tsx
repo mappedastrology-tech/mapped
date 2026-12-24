@@ -7,7 +7,8 @@ import Link from "next/link";
 import HdBodyGraph from "@/components/humanDesign/HdBodyGraph";
 import { AUTHORITY_COPY, LINE_COPY, TYPE_COPY } from "@/lib/calculators/humanDesignCopy";
 import type { HdPublicResult } from "@/lib/calculators/humanDesign";
-import type { HdType } from "@/lib/humanDesign/data";
+import { CENTER_NAMES, CENTER_ORDER, type HdType } from "@/lib/humanDesign/data";
+import type { HumanDesignProfile } from "@/lib/humanDesign/engine";
 
 export const TYPE_ART: Record<HdType, string> = {
   Generator: "/images/learn/chakra-sacral.webp",
@@ -21,6 +22,9 @@ const an = (t: HdType) => `a ${t}`;
 
 /** “a”, “a and b”, “a, b and c” */
 const listOf = (x: string[]) => (x.length < 2 ? x.join("") : `${x.slice(0, -1).join(", ")} and ${x[x.length - 1]}`);
+
+const centersOf = (p: HumanDesignProfile, on: boolean) =>
+  listOf(CENTER_ORDER.filter((c) => p.definedCenters.includes(c) === on).map((c) => CENTER_NAMES[c])) || "none";
 
 function TypeMeaning({ type }: { type: HdType }) {
   const c = TYPE_COPY[type];
@@ -58,7 +62,9 @@ export default function HumanDesignResult({ result, signedIn, clockNote, onSignu
         </div>
         {exact ? (
           <figure>
-            <div className="chart"><HdBodyGraph definedCenters={exact.definedCenters} definedChannels={exact.definedChannels} activeGates={exact.activeGates} /></div>
+            <div className="chart" aria-hidden><HdBodyGraph definedCenters={exact.definedCenters} definedChannels={exact.definedChannels} activeGates={exact.activeGates} /></div>
+            {/* The drawing's own label points to lists that only the signed-in page has. */}
+            <p className="sr-only">Your body chart. Colored centers: {centersOf(exact, true)}. Open centers: {centersOf(exact, false)}.</p>
             <figcaption>This is your body chart. The colored shapes are the parts of you that stay steady, and the dark ones are where you pick up on other people. The bright numbers are the traits switched on in you.</figcaption>
           </figure>
         ) : (

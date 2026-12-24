@@ -5,7 +5,7 @@ import { AUTHORITY_COPY, HD_QUESTIONS, HD_TYPES, LINE_COPY, TYPE_COPY } from "@/
 import { calculatorAddressFor } from "@/lib/calculators/shortAddresses";
 import { computeHumanDesign } from "@/lib/humanDesign/engine";
 import { TYPE_INFO, TYPE_SHARE_PERCENT } from "@/lib/humanDesign/data";
-import { realDate, clock24 } from "@/components/calculators/BirthForm";
+import { realDate, clock24, dateProblem } from "@/components/calculators/BirthForm";
 
 const HOUSTON = { latitude: 29.7604, longitude: -95.3698, timezone: "America/Chicago" };
 
@@ -69,6 +69,13 @@ test("the address works however it is typed, and leaves the app's page alone", (
   for (const p of ["/HumanDesign", "/HUMANDESIGN", "/Human%20Design", "/human_design"]) assert.equal(calculatorAddressFor(p), "/humandesign");
   assert.equal(calculatorAddressFor("/humandesign"), null);
   assert.equal(calculatorAddressFor("/blog"), null);
+});
+
+test("a date that can't be right gets its own message", () => {
+  assert.match(dateProblem("1997", "2", "30"), /February 1997 has 28 days/);
+  assert.match(dateProblem("1997", "", "3"), /add the month/);
+  assert.match(dateProblem("1850", "2", "3"), /from 1900 on/);
+  assert.match(dateProblem("2090", "1", "1"), /hasn’t happened yet/);
 });
 
 test("dates and times are checked", () => {

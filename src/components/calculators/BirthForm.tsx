@@ -27,6 +27,16 @@ export function realDate(y: string, m: string, d: string, today = new Date()): s
   return `${y}-${String(M).padStart(2, "0")}-${String(D).padStart(2, "0")}`;
 }
 
+/** What to say about a date we can't use. */
+export function dateProblem(y: string, m: string, d: string, today = new Date()): string {
+  if (!m || !d || y.length < 4) return "Please add the month, the day and all four digits of the year you were born.";
+  const Y = Number(y), M = Number(m), D = Number(d);
+  if (Y < 1900) return "Please check the year. This calculator works for birthdays from 1900 on.";
+  const last = new Date(Date.UTC(Y, M, 0)).getUTCDate();
+  if (D < 1 || D > last) return `Please check the day, because ${MONTHS[M - 1]} ${Y} has ${last} days.`;
+  return Date.UTC(Y, M - 1, D) > today.getTime() ? "Please check your birth date, because that day hasn’t happened yet." : "Please check your birth date.";
+}
+
 /** 12-hour clock to "HH:MM", or null. */
 export function clock24(h: string, min: string, ap: string): string | null {
   const H = Number(h), N = Number(min);
@@ -44,13 +54,13 @@ export default function BirthForm({ button, busy, dateOnly = false, onSubmit }: 
 
   function fail(id: string, msg: string) {
     setError({ id, msg });
-    requestAnimationFrame(() => document.getElementById(id)?.focus());
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(id === "calc-city" ? "#calc-city input" : `#${id}`)?.focus());
   }
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const birthDate = realDate(y, m, d);
-    if (!birthDate) return fail("calc-month", "Please check your birth date. It needs a month, a day and a four-digit year.");
+    if (!birthDate) return fail(!m ? "calc-month" : !d || (y.length === 4 && dateProblem(y, m, d).includes("the day,")) ? "calc-day" : "calc-year", dateProblem(y, m, d));
     if (dateOnly) { setError(null); return onSubmit({ birthDate, birthTime: null, place: null }); }
     const birthTime = unknown ? null : clock24(h, min, ap);
     if (!unknown && !birthTime) return fail("calc-hour", "Please add your birth time, or tick the box if you don’t know it.");
@@ -68,8 +78,8 @@ export default function BirthForm({ button, busy, dateOnly = false, onSubmit }: 
             <option value="">Month</option>
             {MONTHS.map((x, i) => <option key={x} value={i + 1}>{x}</option>)}
           </select>
-          <input inputMode="numeric" aria-label="Day" placeholder="Day" maxLength={2} value={d} onChange={(e) => setD(e.target.value.replace(/\D/g, ""))} />
-          <input inputMode="numeric" aria-label="Year" placeholder="Year" maxLength={4} value={y} onChange={(e) => setY(e.target.value.replace(/\D/g, ""))} />
+          <input id="calc-day" inputMode="numeric" aria-label="Day" placeholder="Day" maxLength={2} value={d} onChange={(e) => setD(e.target.value.replace(/\D/g, ""))} />
+          <input id="calc-year" inputMode="numeric" aria-label="Year" placeholder="Year" maxLength={4} value={y} onChange={(e) => setY(e.target.value.replace(/\D/g, ""))} />
         </div>
       </fieldset>
       {!dateOnly && (<>
@@ -86,7 +96,7 @@ export default function BirthForm({ button, busy, dateOnly = false, onSubmit }: 
       </fieldset>
       <fieldset>
         <legend>Which city?</legend>
-        <div className="calc-city" id="calc-city" tabIndex={-1}>
+        <div className="calc-city" id="calc-city">
           <CitySearch value={cityText} onChange={(v) => { setCityText(v); setPlace((p) => (p && p.display_name === v ? p : null)); }} onSelect={setPlace} />
         </div>
       </fieldset>
