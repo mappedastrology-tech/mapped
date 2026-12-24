@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CalculatorAddress from "@/components/calculators/CalculatorAddress";
 
 /**
  * Custom 404 page — branded, warm, and helpful.
@@ -10,6 +11,7 @@ export default function NotFound() {
       className="min-h-dvh flex flex-col items-center justify-center px-6 text-center"
       style={{ background: "#f0e6d2", color: "#3d3328" }}
     >
+      <CalculatorAddress />
       <div className="mb-8">
         <h2 className="text-[42px] leading-none tracking-tight mb-1">
           <span style={{ fontFamily: "'Bodoni Moda', serif", fontStyle: "italic", fontWeight: 400 }}>mapp</span>

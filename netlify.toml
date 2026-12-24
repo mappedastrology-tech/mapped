@@ -59,3 +59,18 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
+
+# The human design calculator's address is shown in videos and typed by hand.
+# Any other spelling is caught by CalculatorAddress on the 404 page.
+[[redirects]]
+  from = "/HumanDesign"
+  to = "/humandesign"
+  status = 301
+[[redirects]]
+  from = "/Humandesign"
+  to = "/humandesign"
+  status = 301
+[[redirects]]
+  from = "/HUMANDESIGN"
+  to = "/humandesign"
+  status = 301

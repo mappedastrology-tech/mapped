@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { humanDesignFor } from "@/lib/calculators/humanDesign";
+import { AUTHORITY_COPY, HD_QUESTIONS, HD_TYPES, LINE_COPY, TYPE_COPY } from "@/lib/calculators/humanDesignCopy";
+import { calculatorAddressFor } from "@/lib/calculators/shortAddresses";
+import { realDate, clock24 } from "@/components/calculators/BirthForm";
+
+const HOUSTON = { latitude: 29.7604, longitude: -95.3698, timezone: "America/Chicago" };
+
+test("matches the official calculator, all 26 gates and lines", () => {
+  // jovianarchive.com, July 4 1990 14:30 Houston, read Dec 23 2026 (a made-up birthday).
+  const r = humanDesignFor({ birthDate: "1990-07-04", birthTime: "14:30", ...HOUSTON })!;
+  assert.equal(r.kind, "exact");
+  if (r.kind !== "exact") return;
+  const show = (a: { gate: number; line: number }[]) => a.map((x) => `${x.gate}.${x.line}`).join(" ");
+  assert.equal(show(r.profile.design), "21.6 48.6 13.2 7.2 33.4 3.5 30.4 13.5 15.6 61.5 38.1 38.6 1.5");
+  assert.equal(show(r.profile.personality), "39.4 38.4 41.6 31.6 9.1 39.6 35.1 42.5 53.6 61.3 58.4 38.4 1.2");
+  assert.deepEqual([r.profile.type, r.profile.authority, r.profile.profile, r.profile.definition], ["Generator", "emotional", "4/6", 2]);
+});
+
+test("matches four more official charts, node gates included", () => {
+  // jovianarchive.com, made-up birthdays, read by the human design review on Dec 23 2026.
+  // Nodes are personality north and south, then design north and south.
+  const NYC = { latitude: 40.7128, longitude: -74.006, timezone: "America/New_York" };
+  const LONDON = { latitude: 51.5074, longitude: -0.1278, timezone: "Europe/London" };
+  const CHICAGO = { latitude: 41.8781, longitude: -87.6298, timezone: "America/Chicago" };
+  const charts = [
+    ["1996-09-04", "14:46", LONDON, "Generator", "sacral", "18.5 17.5 57.1 51.1"],
+    ["1992-01-08", "20:42", CHICAGO, "Projector", "emotional", "38.1 39.1 38.5 39.5"],
+    ["1993-09-13", "00:29", NYC, "Reflector", null, "9.1 16.1"],
+    ["1995-10-29", "01:30", NYC, "Generator", "sacral", "50.1 3.1 50.4 3.4"], // the hour that happens twice
+  ] as const;
+  for (const [birthDate, birthTime, place, type, authority, nodes] of charts) {
+    const r = humanDesignFor({ birthDate, birthTime, ...place })!;
+    assert.equal(r.kind, "exact");
+    if (r.kind !== "exact") continue;
+    const at = (a: { body: string; gate: number; line: number }[], b: string) => { const x = a.find((y) => y.body === b)!; return `${x.gate}.${x.line}`; };
+    const { personality: p, design: d } = r.profile;
+    const got = [at(p, "North Node"), at(p, "South Node"), at(d, "North Node"), at(d, "South Node")].join(" ");
+    assert.equal(r.profile.type, type, birthDate);
+    if (authority) assert.equal(r.profile.authority, authority, birthDate);
+    assert.ok(got.startsWith(nodes), `${birthDate}: ${got}`);
+  }
+});
+
+test("with no birth time, the types cover the whole day and nothing is claimed as exact", () => {
+  for (const birthDate of ["1990-07-04", "1985-03-21", "1998-04-05"]) {
+    const r = humanDesignFor({ birthDate, birthTime: null, ...HOUSTON })!;
+    assert.equal(r.kind, "day");
+    if (r.kind === "day") assert.equal(r.types.reduce((a, t) => a + t.hours, 0), 24);
+  }
+});
+
+test("every type, authority and line has words", () => {
+  assert.equal(HD_TYPES.length, 5);
+  for (const t of HD_TYPES) for (const v of Object.values(TYPE_COPY[t])) assert.ok(v.length > 3);
+  assert.equal(Object.keys(AUTHORITY_COPY).length, 7);
+  for (let i = 1; i <= 6; i++) assert.ok(LINE_COPY[i].self && LINE_COPY[i].seen);
+});
+
+test("copy rules: no em dashes, no “plain words”", () => {
+  const all = JSON.stringify([TYPE_COPY, AUTHORITY_COPY, LINE_COPY, HD_QUESTIONS]);
+  assert.ok(!/—|plain words/i.test(all));
+});
+
+test("the address works however it is typed, and leaves the app's page alone", () => {
+  for (const p of ["/HumanDesign", "/HUMANDESIGN", "/Human%20Design", "/human_design"]) assert.equal(calculatorAddressFor(p), "/humandesign");
+  assert.equal(calculatorAddressFor("/humandesign"), null);
+  assert.equal(calculatorAddressFor("/blog"), null);
+});
+
+test("dates and times are checked", () => {
+  assert.equal(realDate("1992", "2", "29"), "1992-02-29");
+  assert.equal(realDate("1993", "2", "29"), null);
+  assert.equal(realDate("2090", "1", "1"), null);
+  assert.equal(clock24("12", "05", "AM"), "00:05");
+  assert.equal(clock24("12", "05", "PM"), "12:05");
+  assert.equal(clock24("13", "05", "PM"), null);
+});
