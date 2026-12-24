@@ -35,6 +35,8 @@ export interface ReadingsHubProps {
   today?: Date;
   birthday?: Birthday | null;
   onStartPull?: (pull: SpecialPull) => void;
+  /** True for a pull this account's plan doesn't include; its button says so. */
+  locked?: (pull: SpecialPull) => boolean;
   /** Distance from the top of the window to pin the search bar under. */
   /** How far below the top the search bar pins: a number of pixels or a CSS length. */
   stickyTop?: number | string;
@@ -43,7 +45,7 @@ export interface ReadingsHubProps {
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
-export default function ReadingsHub({ variant, userId, demo, today: todayProp, birthday, onStartPull, stickyTop = 0, sky = APP_SKY }: ReadingsHubProps) {
+export default function ReadingsHub({ variant, userId, demo, today: todayProp, birthday, onStartPull, locked, stickyTop = 0, sky = APP_SKY }: ReadingsHubProps) {
   const journal = useJournal(userId, demo);
   const { readings } = journal;
   const today = useMemo(() => todayProp ?? new Date(), [todayProp]);
@@ -146,7 +148,7 @@ export default function ReadingsHub({ variant, userId, demo, today: todayProp, b
                 {isThisMonth ? "Three cards for the month ahead. You haven't pulled them yet." : monthDay && monthDay.key > todayKey ? `This opens on ${monthName} 1.` : "There was no monthly pull this month."}
               </p>
               {isThisMonth && onStartPull && monthDay && !pullDone(monthDay, readings) && (
-                <button type="button" className="rj-btn" style={{ marginTop: 8, minHeight: 36, padding: "7px 14px", fontSize: 13 }} onClick={() => onStartPull(toPull(monthDay))}>{startLabel(toPull(monthDay))}</button>
+                <button type="button" className="rj-btn" style={{ marginTop: 8, minHeight: 36, padding: "7px 14px", fontSize: 13 }} onClick={() => onStartPull(toPull(monthDay))}>{startLabel(toPull(monthDay))}{locked?.(toPull(monthDay)) ? " · Mapped+" : ""}</button>
               )}
             </div>
           )}
@@ -246,7 +248,7 @@ export default function ReadingsHub({ variant, userId, demo, today: todayProp, b
               <div key={d.kind} className="rj-panel" style={{ marginTop: 10 }}>
                 <h3 className="rj-title" style={{ fontSize: 22 }}>{d.title}</h3>
                 <p style={{ fontSize: 14, lineHeight: 1.5, margin: "6px 0 0" }}>{pull.purpose}</p>
-                {canStart && <button type="button" className="rj-btn" style={{ marginTop: 10 }} onClick={() => { setOpenDay(null); onStartPull!(pull); }}>{startLabel(pull)}</button>}
+                {canStart && <button type="button" className="rj-btn" style={{ marginTop: 10 }} onClick={() => { setOpenDay(null); onStartPull!(pull); }}>{startLabel(pull)}{locked?.(pull) ? " · Mapped+" : ""}</button>}
               </div>
             );
           })}
