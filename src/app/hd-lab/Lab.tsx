@@ -48,7 +48,7 @@ export default function Lab() {
       <div style={{ display: "flex", gap: 0, background: "#000" }}>
         {Array.from({ length: n }, (_, i) => (
           <div key={i} style={{ width: 390, height: col, overflow: "hidden", position: "relative", flexShrink: 0 }}>
-            <iframe title={`part ${i}`} src={`/hd-lab?view=4&bare=1&tab=${q.get("tab") ?? "type"}&theme=${q.get("theme") ?? "light"}`} style={{ width: 390, height: strip, border: 0, position: "absolute", top: -i * col, left: 0 }} />
+            <iframe title={`part ${i}`} src={`/hd-lab?view=4&bare=1&c=${q.get("c") ?? 0}&tab=${q.get("tab") ?? "type"}&theme=${q.get("theme") ?? "light"}`} style={{ width: 390, height: strip, border: 0, position: "absolute", top: -i * col, left: 0 }} />
           </div>
         ))}
       </div>
