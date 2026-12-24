@@ -27,6 +27,7 @@ import {
   type Retrograde,
 } from "@/lib/knowledge";
 import { degreeInSign } from "@/lib/astro/degrees";
+import { useHeaderHeight } from "@/lib/useHeaderHeight";
 
 interface PlacementAccordionProps {
   planetName: string;
@@ -119,6 +120,7 @@ export default function PlacementAccordion({
   const [rxData, setRxData] = useState<Retrograde | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+  const headerHeight = useHeaderHeight();
 
   const signFull = SIGN_FULL[sign] || sign;
   const color = elementColor(sign);
@@ -161,6 +163,8 @@ export default function PlacementAccordion({
     <div
       ref={headerRef}
       className="placement-card transition-colors duration-200"
+      // Stops below the pinned header and tab row instead of underneath them.
+      style={{ scrollMarginTop: headerHeight + 76 }}
     >
       {/* Header row */}
       <button

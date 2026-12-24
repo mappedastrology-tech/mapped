@@ -14,13 +14,14 @@
 import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
-import ChartWheel, { SIGN_NAMES } from "@/components/ChartWheel";
-import ChartWheelStar from "@/components/ChartWheelStar";
+import { SIGN_NAMES } from "@/components/ChartWheel";
+import ChartSlices from "@/components/chart/ChartSlices";
 import SignPlate from "@/components/SignPlate";
 // Interpretations removed — Big 3 section no longer shown
 import PlacementAccordion from "@/components/PlacementAccordion";
 import ExtraPlacementCard, { degreeAndHouse, type ExtraPointKey } from "@/components/ExtraPlacementCard";
 import InfoTip from "@/components/InfoTip";
+import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import ShareCard from "@/components/ShareCard";
 import { getGlossaryEntry } from "@/lib/glossary";
 import { supabase } from "@/lib/supabase";
@@ -44,7 +45,6 @@ import { isResolvedZone, type BirthOffset } from "@/lib/astro/birthTimezone";
 import BirthTimezoneLine from "@/components/BirthTimezoneLine";
 import LocalDaylightNote from "@/components/LocalDaylightNote";
 import { localDaylightNote } from "@/lib/astro/localDaylightTime";
-import { useTheme } from "@/components/ThemeProvider";
 import { degreeInSign } from "@/lib/astro/degrees";
 
 interface Planet {
@@ -1191,12 +1191,7 @@ function elementBg(sign: string): string {
 
 export default function YouTab() {
   const router = useRouter();
-  const { theme } = useTheme();
-  // Aspect-line hues: the wheel's pastels sit on the plum disc in both themes,
-  // but the legend sits on the page background, so day mode needs darker inks.
-  const aspectLegend = theme === "light"
-    ? { harmonious: "#3a6ea8", challenging: "#b0503a", conjunction: "#9a7a2a" }
-    : { harmonious: "#79aee0", challenging: "#e08c7a", conjunction: "#e6cf8c" };
+  const headerHeight = useHeaderHeight();
   const [chartData, setChartData] = useState<ChartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [openPlanet, setOpenPlanet] = useState<string | null>(null);
@@ -1600,7 +1595,7 @@ export default function YouTab() {
   return (
     <main className="flex-1 flex flex-col lg:flex-row lg:gap-8 lg:items-start px-5 py-6 lg:pt-8 max-w-lg lg:max-w-6xl mx-auto w-full">
       {/* ── Desktop left column: chart hero (wheel + Big 3) ── */}
-      <div className="w-full lg:w-[380px] lg:shrink-0 lg:sticky lg:top-8">
+      <div className="w-full lg:w-[380px] lg:shrink-0">
       {/* Header */}
       <div className="text-center mb-1 pt-1">
         <p className="text-[9px] tracking-[0.28em] uppercase font-bold mb-1.5" style={{ color: "var(--brass)" }}>
@@ -1674,9 +1669,9 @@ export default function YouTab() {
         </button>
       </div>
 
-      {/* Chart Wheel — plum star-map */}
-      <div className="mt-4 mb-2">
-        <ChartWheelStar
+      {/* Chart wheel: twelve slices, and a close-up of the one you tap */}
+      <div className="mt-4 mb-6 -mx-3 lg:mx-0">
+        <ChartSlices
           planets={planets}
           points={[
             ...specialPoints,
@@ -1686,23 +1681,10 @@ export default function YouTab() {
           ]}
           houses={unknownTime ? [] : effectiveHouses}
           aspects={chartData.aspects || []}
-          // Whole-sign cusps sit at 0° of each sign, so orient on the real angles.
+          // Whole-sign cusps sit at 0° of each sign, so the rising line needs the exact degree.
           ascendant={chartData.system?.houseSystem === "whole_sign" && !unknownTime ? chartData.ascendant?.absPosition : null}
-          midheaven={chartData.system?.houseSystem === "whole_sign" && !unknownTime ? midheaven?.absPosition : null}
+          onReadMore={(name) => { setPageTab("placements"); setOpenPlanet(name); }}
         />
-      </div>
-
-      {/* Aspect legend */}
-      <div className="flex justify-center items-center flex-wrap gap-4 mt-2.5 mb-1">
-        <span className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.14em] uppercase" style={{ color: "var(--foreground-faint)" }}>
-          <span style={{ width: 16, borderTop: `2px solid ${aspectLegend.harmonious}` }} />Harmonious
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.14em] uppercase" style={{ color: "var(--foreground-faint)" }}>
-          <span style={{ width: 16, borderTop: `2px dashed ${aspectLegend.challenging}` }} />Challenging
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.14em] uppercase" style={{ color: "var(--foreground-faint)" }}>
-          <span style={{ width: 16, borderTop: `2px solid ${aspectLegend.conjunction}` }} />Conjunction
-        </span>
       </div>
 
       {/* Big 3 — Sun / Moon / Rising (Rising hidden when birth time is unknown) */}
@@ -1773,7 +1755,7 @@ export default function YouTab() {
       {/* ── Desktop right column: tabs + content ── */}
       <div className="w-full lg:flex-1 lg:min-w-0">
       {/* ═══ PAGE TAB SWITCHER ═══ */}
-      <div className="sticky top-0 z-[5] py-2 mb-4" style={{ background: "var(--background)" }}>
+      <div className="sticky z-[5] py-2 mb-4" style={{ top: headerHeight, background: "var(--background)" }}>
         <div className="flex gap-[5px] p-1 rounded-[13px]" style={{ background: "var(--background-card)" }}>
           {([
             { key: "placements" as const, label: "Placements" },
