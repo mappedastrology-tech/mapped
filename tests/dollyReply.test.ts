@@ -95,3 +95,9 @@ test("dollyBody strips meta and leaves plain replies untouched", () => {
   assert.equal(dollyBody(`${META}\n\nThe prose.`), "The prose.");
   assert.equal(dollyBody("Old conversation with no meta."), "Old conversation with no meta.");
 });
+
+test("bold marks never show as stars, even while the reply is still arriving", () => {
+  assert.equal(parseDollyReply("**16-48, the Wavelength**, is one.").body, "16-48, the Wavelength, is one.");
+  assert.equal(parseDollyReply("Start with **16-4").body, "Start with 16-4");
+  assert.equal(parseDollyReply("3 * 4 is 12").body, "3 * 4 is 12");
+});

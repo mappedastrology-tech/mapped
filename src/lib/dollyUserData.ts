@@ -2,8 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeNumerology, type NumerologyProfile } from "@/lib/numerology";
 import { computeChineseZodiac } from "@/lib/chineseZodiac";
 import { currentZodiacYear, relationsToYear, elementToYear, formatZodiacDate } from "@/lib/chineseZodiacGuide";
-import { computeHumanDesign, CENTER_GATES, CENTER_NAMES, type Activation, type CenterId, type HumanDesignProfile } from "@/lib/humanDesign";
-import { circuitOf } from "@/lib/humanDesign/circuits";
+import { computeHumanDesign, CENTER_GATES, CENTER_NAMES, GATE_TO_CENTER, type Activation, type CenterId, type HumanDesignProfile } from "@/lib/humanDesign";
+import { circuitOf, CIRCUIT_GROUPS } from "@/lib/humanDesign/circuits";
+import { DECIDING_STEP, STRATEGY_STEP } from "@/lib/humanDesign/howToUse";
 import { getChannel, getGate } from "@/lib/humanDesign/content";
 import { buildJournalContext } from "@/lib/dollyCrossFeature";
 import { daysSinceBirthday } from "@/lib/birthday";
@@ -356,15 +357,23 @@ export function buildHumanDesignSection(hd: HumanDesignProfile | null, unknownTi
   const [sun, earth, designSun, designEarth] = hd.incarnationCross.gates;
   const lines = [
     "### Human Design",
-    `- Type: ${hd.type}. Strategy: ${hd.strategy}. Signature: ${hd.signature}. Not-self theme: ${hd.notSelf}.`,
-    `- Authority: ${hd.authorityName}`,
+    `- Type: ${hd.type}. Strategy: ${hd.strategy}. ${STRATEGY_STEP[hd.type]} Signature: ${hd.signature}. Not-self theme: ${hd.notSelf}.`,
+    `- Authority: ${hd.authorityName}. How they decide: ${DECIDING_STEP[hd.authority]} Any advice you give on deciding must match this.${
+      hd.authority === "sacral" || hd.authority === "splenic" ? " Their answer comes in the moment, so never tell them to wait an hour, a day or overnight and check again. That is advice for Emotional authority." : ""}`,
     `- Profile: ${hd.profile} (${hd.profileName})`,
     `- Definition: ${hd.definitionName}`,
     `- Defined centers: ${centers(hd.definedCenters)}`,
     `- Open centers with at least one active gate: ${centers(hd.openCenters.filter(hasGate))}`,
     `- Completely open centers (no active gates): ${centers(hd.openCenters.filter((c) => !hasGate(c)))}`,
-    `- Defined channels: ${hd.definedChannels.map(({ gates: [a, b] }) =>
-      `${a}-${b} ${(getChannel(a, b)?.name ?? "").replace(/^The Channel of /, "")} (${circuitOf(a, b).group})`).join(", ") || "none"}`,
+    ...(hd.definedChannels.length
+      ? ["- Defined channels, each with its centers and the family (circuit group) it belongs to. Use these families exactly:",
+        ...hd.definedChannels.map(({ gates: [a, b] }) => {
+          const { group } = circuitOf(a, b);
+          return `  - ${a}-${b} ${(getChannel(a, b)?.name ?? "").replace(/^The Channel of /, "")}: gate ${a} in the ${CENTER_NAMES[GATE_TO_CENTER[a]]}, gate ${b} in the ${CENTER_NAMES[GATE_TO_CENTER[b]]}. ${group} family.`;
+        }),
+        ...[...new Set(hd.definedChannels.map(({ gates: [a, b] }) => circuitOf(a, b).group))]
+          .map((g) => `  - The ${g} family is about ${CIRCUIT_GROUPS[g].about}.`)]
+      : ["- Defined channels: none"]),
     `- Strongest gates: ${gate(sun)} (conscious Sun), ${gate(earth)} (conscious Earth), ${gate(designSun)} (unconscious Sun), ${gate(designEarth)} (unconscious Earth)`,
     `- Incarnation Cross, from those four gates: ${hd.incarnationCross.angle} ${hd.incarnationCross.name}`,
     `- Every conscious gate, as gate.line: ${side(hd.personality)}`,
