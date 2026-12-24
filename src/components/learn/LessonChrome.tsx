@@ -16,6 +16,7 @@
  * on the cream page too.
  */
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /* ── Progress header ────────────────────────────────────────────────────── */
@@ -62,7 +63,10 @@ export function LessonProgressHeader({
         </svg>
       </button>
 
-      <div className="flex-1 overflow-hidden" style={{ height: 6, borderRadius: 999, background: "var(--lib-track)" }}>
+      <div
+        role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={label}
+        className="flex-1 overflow-hidden" style={{ height: 6, borderRadius: 999, background: "var(--lib-track)" }}
+      >
         <div
           style={{
             height: "100%", width: `${pct}%`, borderRadius: 999,
@@ -75,8 +79,8 @@ export function LessonProgressHeader({
       <span
         className="uppercase shrink-0"
         style={{
-          fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 600,
-          letterSpacing: "0.14em", color: "var(--lib-muted)",
+          fontFamily: "var(--font-body)", fontSize: 11, fontWeight: 600,
+          letterSpacing: "0.1em", color: "var(--lib-muted)",
         }}
       >
         {label}
@@ -97,10 +101,13 @@ export function LessonTitle({
   eyebrow,
   title,
   size = 21,
+  as: Heading = "h2",
 }: {
   eyebrow?: string;
   title: string;
   size?: number;
+  /** "h1" on a screen that has no other page heading. */
+  as?: "h1" | "h2";
 }) {
   return (
     <div className="text-center" style={{ padding: "20px 26px 0" }}>
@@ -108,14 +115,14 @@ export function LessonTitle({
         <p
           className="uppercase"
           style={{
-            fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700,
-            letterSpacing: "0.2em", color: "var(--brass)",
+            fontFamily: "var(--font-body)", fontSize: 11, fontWeight: 700,
+            letterSpacing: "0.16em", color: "var(--brass)",
           }}
         >
           {eyebrow}
         </p>
       )}
-      <h2
+      <Heading
         className="uppercase"
         style={{
           fontFamily: "var(--font-display)", fontSize: size, fontWeight: 500,
@@ -124,7 +131,7 @@ export function LessonTitle({
         }}
       >
         {title}
-      </h2>
+      </Heading>
     </div>
   );
 }
@@ -157,8 +164,11 @@ export function PrimaryPill({
     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
     padding: full ? "14px 22px" : "11px 23px",
     borderRadius: 999,
-    background: disabled ? "rgba(201,169,97,0.22)" : "var(--lib-gold-cta)",
-    color: disabled ? "rgba(240,230,210,0.55)" : "#1a1815",
+    // Theme tokens, not a fixed cream: on the light page the disabled label was
+    // cream on cream (1.02:1), so "Check" looked like an empty bar.
+    background: disabled ? "var(--lib-track)" : "var(--lib-gold-cta)",
+    color: disabled ? "color-mix(in srgb, var(--lib-muted) 60%, var(--lib-body))" : "#1a1815",
+    boxShadow: disabled ? "inset 0 0 0 1px var(--lib-card-border)" : undefined,
     fontFamily: "var(--font-body)", fontSize: 11, fontWeight: 700,
     letterSpacing: "0.18em", textTransform: "uppercase",
     width: full ? "100%" : undefined,
@@ -176,7 +186,7 @@ export function PrimaryPill({
 
   if (href && !disabled) {
     return (
-      <a href={href} className="lib-press" style={style}>{inner}</a>
+      <Link href={href} className="lib-press" style={style}>{inner}</Link>
     );
   }
   return (
@@ -202,6 +212,12 @@ export function PrimaryPill({
  * why this uses --lib-plum-island: the design keeps these panels dark so the
  * accent eyebrow and cream body stay legible wherever they appear.
  */
+/** An accent lightened until it reads on the dark plum: every topic colour
+ *  comes out at 4.8:1 or better, where some were 2.7:1 as they are. */
+export function onPlum(accent: string): string {
+  return `color-mix(in srgb, ${accent} 70%, #f5efe0)`;
+}
+
 export function InfoPanel({
   eyebrow,
   accent = "var(--brass)",
@@ -227,14 +243,14 @@ export function InfoPanel({
         <p
           className="uppercase"
           style={{
-            fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700,
-            letterSpacing: "0.2em", color: accent, marginBottom: 7,
+            fontFamily: "var(--font-body)", fontSize: 11, fontWeight: 700,
+            letterSpacing: "0.16em", color: onPlum(accent), marginBottom: 7,
           }}
         >
           {eyebrow}
         </p>
       )}
-      <div style={{ color: "var(--lib-on-plum)", fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.55 }}>
+      <div style={{ color: "var(--lib-on-plum)", fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.55 }}>
         {children}
       </div>
     </div>
@@ -243,11 +259,16 @@ export function InfoPanel({
 
 /* ── Feedback ───────────────────────────────────────────────────────────── */
 
-/** The panel shown after answering. Right is --correct, wrong is --lib-wrong. */
-export function FeedbackPanel({ correct, children }: { correct: boolean; children: ReactNode }) {
+/**
+ * The panel shown after answering. Right is --correct, wrong is --lib-wrong.
+ *
+ * It doesn't announce itself: a live region has to be on the page before its
+ * words arrive to be read out reliably, so whoever shows this puts it inside
+ * one that is always there (see Quiz).
+ */
+export function FeedbackPanel({ correct, title, children }: { correct: boolean; title?: string; children?: ReactNode }) {
   return (
     <div
-      role="status"
       style={{
         marginTop: 17,
         padding: "14px 16px",
@@ -257,18 +278,18 @@ export function FeedbackPanel({ correct, children }: { correct: boolean; childre
       }}
     >
       <p
-        className="uppercase"
         style={{
-          fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700,
-          letterSpacing: "0.2em", color: correct ? "var(--correct)" : "var(--lib-wrong)",
-          marginBottom: 6,
+          fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 700,
+          color: correct ? "var(--correct)" : "var(--lib-wrong)",
         }}
       >
-        {correct ? "Correct" : "Not quite"}
+        <span aria-hidden="true">{correct ? "✓ " : "✕ "}</span>{title ?? (correct ? "Correct" : "Not quite")}
       </p>
-      <div style={{ fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.55, color: "var(--lib-ink)" }}>
-        {children}
-      </div>
+      {children && (
+        <div style={{ fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.55, color: "var(--lib-ink)", marginTop: 6 }}>
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -296,17 +317,21 @@ export function OptionRow({
     : state === "wrong" ? "1.5px solid var(--lib-wrong)"
     : "1.5px solid color-mix(in srgb, var(--brass) 12%, transparent)";
   const color = state === "idle" ? "var(--lib-body)" : "var(--lib-ink)";
+  const mark = state === "correct" ? "✓" : state === "wrong" ? "✕" : null;
 
   return (
     <button
       type="button"
       onClick={disabled ? undefined : onClick}
-      disabled={disabled}
-      className={disabled ? "flex items-center w-full text-left" : "lib-press flex items-center w-full text-left"}
+      // Not the disabled attribute: that throws keyboard focus back to the top
+      // of the page the moment an answer is picked.
+      aria-disabled={disabled || undefined}
+      className={disabled ? "relative flex items-center w-full text-left" : "lib-press relative flex items-center w-full text-left"}
       style={{
         gap: 13, padding: "15px 16px", borderRadius: 14, minHeight: 44,
         background: bg, border, color,
-        opacity: state === "dimmed" ? 0.45 : 1,
+        cursor: disabled ? "default" : undefined,
+        opacity: state === "dimmed" ? 0.6 : 1,
         transition: "all .2s ease",
       }}
     >
@@ -314,6 +339,10 @@ export function OptionRow({
         aria-hidden="true"
         style={{
           width: 21, height: 21, borderRadius: "50%", flexShrink: 0,
+          // Right and wrong differ by a mark, not only by green and red.
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontFamily: "var(--font-body)", fontSize: 12, fontWeight: 800, lineHeight: 1,
+          color: state === "correct" ? "var(--correct)" : "var(--lib-wrong)",
           border: `2px solid ${
             state === "correct" ? "var(--correct)"
             : state === "wrong" ? "var(--lib-wrong)"
@@ -322,8 +351,11 @@ export function OptionRow({
           }`,
           background: selected && state === "idle" ? "var(--brass)" : "transparent",
         }}
-      />
+      >
+        {mark}
+      </span>
       <span style={{ fontFamily: "var(--font-serif-lib)", fontSize: 16, lineHeight: 1.3 }}>{children}</span>
+      {mark && <span className="sr-only">{state === "correct" ? " (right answer)" : " (not the answer)"}</span>}
     </button>
   );
 }

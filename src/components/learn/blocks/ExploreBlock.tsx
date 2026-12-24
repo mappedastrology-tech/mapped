@@ -79,7 +79,7 @@ export default function ExploreBlock({ prompt, instructions, image, items }: { p
       </div>
 
       {/* detail */}
-      <div className="mt-4 p-4" style={{ borderRadius: 16, background: "var(--lib-plum-island)", boxShadow: `inset 0 0 0 0.5px color-mix(in srgb, ${accent} 40%, transparent)` }}>
+      <div aria-live="polite" className="mt-4 p-4" style={{ borderRadius: 16, background: "var(--lib-plum-island)", boxShadow: `inset 0 0 0 0.5px color-mix(in srgb, ${accent} 40%, transparent)` }}>
         <div className="flex items-center gap-3">
           <span className="flex items-center justify-center text-[22px]" style={{ width: 44, height: 44, borderRadius: 12, background: `${accent}26`, color: accent }} aria-hidden="true">{cur.glyph}</span>
           <div className="min-w-0">

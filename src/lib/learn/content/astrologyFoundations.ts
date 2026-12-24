@@ -51,25 +51,28 @@ export const astrologyFoundations: Course = {
             ] },
           ],
           quiz: [
-            { id: "q1", type: "mcq", prompt: "A natal chart is best described as…", options: [
-              { id: "a", text: "A map of the sky at your exact birth moment and place", correct: true, explanation: "Exactly — it's a snapshot of planetary positions from your birth time and location." },
-              { id: "b", text: "A force that controls your future", correct: false, explanation: "Astrology treats the chart as symbolic, not as a physical force acting on you." },
-              { id: "c", text: "A medical diagnosis", correct: false, explanation: "Astrology makes no medical claims and isn't diagnostic." },
-              { id: "d", text: "A randomly generated personality quiz", correct: false, explanation: "It's calculated from real astronomical positions, not random." },
+            // Answers here are kept to about the same length, and each wrong one is
+            // something a beginner could believe. The right one used to be the
+            // longest in most questions, so you could pass without reading.
+            { id: "q1", type: "mcq", prompt: "What does a natal chart show?", options: [
+              { id: "a", text: "The sky at the time and place you were born", correct: true, explanation: "Exactly — it's a map of where the Sun, Moon and planets were at that moment, seen from that spot." },
+              { id: "b", text: "The sky over your home on your birthday each year", correct: false, explanation: "A natal chart never changes. It is drawn once, for the day and place you were born." },
+              { id: "c", text: "The stars that shone brightest on the night of your birth", correct: false, explanation: "Brightness doesn't come into it. The chart records where the Sun, Moon and planets were." },
+              { id: "d", text: "The star pattern your family was born under", correct: false, explanation: "A natal chart belongs to one person. It comes from your own birth moment and place, not your family's." },
             ] },
-            { id: "q2", type: "true-false", prompt: "Astrology is best approached as a reflective tool rather than a way to predict the future.", options: [
-              { id: "t", text: "True", correct: true, explanation: "Yes — its real value is as a mirror for self-reflection and meaning, not forecasting." },
-              { id: "f", text: "False", correct: false, explanation: "Astrology isn't a reliable predictor; it shines as a reflective, symbolic language." },
+            { id: "q2", type: "true-false", prompt: "In this course, the planets are treated as a force that acts on you.", options: [
+              { id: "t", text: "True", correct: false, explanation: "The lesson says the opposite. The planets don't do anything to you; their positions are a vocabulary you can think with." },
+              { id: "f", text: "False", correct: true, explanation: "Right — the chart is read as a set of symbols to reflect with, not as something pushing you around." },
             ] },
-            { id: "q3", type: "mcq", prompt: "Treating the chart as 'a vocabulary you think with' means…", options: [
-              { id: "a", text: "Using its symbols as prompts to reflect on your life", correct: true, explanation: "Right — that's astrology as a symbolic language and mirror." },
-              { id: "b", text: "Believing the planets physically control your day", correct: false, explanation: "The chart is symbolic, not a force acting on you." },
-              { id: "c", text: "Calculating the gravitational pull of the Moon", correct: false, explanation: "That's astronomy, not how astrology's symbols are used." },
+            { id: "q3", type: "mcq", prompt: "A friend says their chart reading felt uncannily personal. How does this lesson explain that?", options: [
+              { id: "a", text: "It gave them words for things they were already living", correct: true, explanation: "Yes — a good reading offers precise language for what you already feel, and that is why it lands." },
+              { id: "b", text: "The planets shaped their personality when they were born", correct: false, explanation: "That treats the chart as a force. This lesson treats it as a mirror: it describes, it doesn't cause." },
+              { id: "c", text: "The astrologer could see what was going to happen to them", correct: false, explanation: "Prediction isn't the point here. A reading helps someone reflect on what is already going on." },
             ] },
-            { id: "q4", type: "mcq", prompt: "Which system fixes the zodiac to the seasons rather than the constellations?", options: [
-              { id: "a", text: "Western (tropical) astrology", correct: true, explanation: "Tropical astrology anchors 0° Aries to the spring equinox." },
-              { id: "b", text: "Vedic (sidereal) astrology", correct: false, explanation: "Vedic astrology uses a sidereal zodiac tied to the constellations." },
-              { id: "c", text: "Chinese astrology", correct: false, explanation: "Chinese astrology uses a twelve-year animal cycle, not the tropical zodiac." },
+            { id: "q4", type: "mcq", prompt: "Which zodiac is tied to the seasons rather than to the constellations?", options: [
+              { id: "a", text: "The tropical zodiac, used in Western astrology", correct: true, explanation: "Correct — it starts Aries at the spring equinox, so the signs follow the seasons." },
+              { id: "b", text: "The sidereal zodiac, used in Vedic astrology in India", correct: false, explanation: "The sidereal zodiac is the one fixed to the constellations." },
+              { id: "c", text: "The animal zodiac, used in Chinese astrology", correct: false, explanation: "Chinese astrology runs on a twelve-year cycle of animals, one for each year." },
             ] },
             { id: "q5", type: "recall", prompt: "Astrology is often described as a symbolic language and a ______ for self-reflection. Fill in the one word.", options: [], answer: "mirror", accept: ["mirror", "a mirror"], explanation: "A mirror — the chart reflects you back to yourself, a prompt for reflection rather than a forecast." },
           ],

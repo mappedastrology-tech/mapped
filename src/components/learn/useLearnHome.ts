@@ -9,10 +9,10 @@
  * because the loading lived inside the mobile component.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DOMAINS, ALL_COURSES, getCourse } from "@/lib/learn/registry";
-import { getAllProgress } from "@/lib/learn/progress";
-import { getDueReviewCount } from "@/lib/learn/reviewStore";
+import { flushUnsaved, readAllProgress } from "@/lib/learn/progress";
+import { getDueCardCount } from "@/lib/learn/reviewStore";
 import { loadEngagement, emptyEngagement, type Engagement } from "@/lib/learn/engagement";
 import { getWeakTopics } from "@/lib/learn/weakTopics";
 import { pathTarget, type PathTarget } from "@/lib/learn/path";
@@ -20,6 +20,7 @@ import type { Course, CourseProgress } from "@/lib/learn/types";
 
 export interface LearnHome {
   progress: Record<string, CourseProgress>;
+  /** Review cards due now (cards, not lessons). */
   dueCount: number;
   weakCount: number;
   /** Seeded with the zero state so the block renders on the first paint. */
@@ -29,6 +30,9 @@ export interface LearnHome {
   inProgress: { p: CourseProgress; course: Course }[];
   /** No history at all — the home shows one "start here" card instead. */
   brandNew: boolean;
+  /** Progress couldn't be read, so what's shown may be missing some. */
+  failed: boolean;
+  reload: () => void;
 }
 
 export function useLearnHome(): LearnHome {
@@ -40,14 +44,28 @@ export function useLearnHome(): LearnHome {
   // pushed the whole page down (a 0.38 CLS on its own).
   const [eng, setEng] = useState<Engagement>(() => emptyEngagement());
 
+  const [progressFailed, setProgressFailed] = useState(false);
+  const [round, setRound] = useState(0);
+  const reload = useCallback(() => setRound((n) => n + 1), []);
+
   useEffect(() => {
     let active = true;
-    getAllProgress().then((p) => { if (active) setProgress(p); });
-    getDueReviewCount().then((n) => { if (active) setDueCount(n); });
-    loadEngagement().then((e) => { if (active) setEng(e); });
-    getWeakTopics().then((w) => { if (active) setWeakCount(w.length); });
+    // Anything still waiting to be saved goes first, so it is counted.
+    flushUnsaved().catch(() => 0).then(() => {
+      if (!active) return;
+      readAllProgress().then((p) => {
+        if (!active) return;
+        setProgressFailed(!p.ok);
+        if (p.ok) setProgress(p.progress);
+      });
+      getDueCardCount().then((n) => { if (active) setDueCount(n); });
+      loadEngagement().then((e) => { if (active) setEng(e); });
+      getWeakTopics().then((w) => { if (active) setWeakCount(w.length); });
+    });
     return () => { active = false; };
-  }, []);
+  }, [round]);
+
+  const failed = progressFailed || !!eng.failed;
 
   const inProgress = useMemo(
     () =>
@@ -60,7 +78,8 @@ export function useLearnHome(): LearnHome {
 
   const target = useMemo(() => pathTarget(progress, ALL_COURSES, DOMAINS), [progress]);
 
-  const brandNew = eng.ctx.lessonsCompleted === 0 && inProgress.length === 0 && dueCount === 0;
+  // "Start here" is for someone new, not for someone whose history didn't load.
+  const brandNew = !failed && eng.ctx.lessonsCompleted === 0 && inProgress.length === 0 && dueCount === 0;
 
-  return { progress, dueCount, weakCount, eng, target, inProgress, brandNew };
+  return { progress, dueCount, weakCount, eng, target, inProgress, brandNew, failed, reload };
 }
