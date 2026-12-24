@@ -18,7 +18,7 @@
  */
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { ageOn, latestAdultBirthDate, MIN_AGE } from "@/lib/age";
+import { ageOn, latestAdultBirthDate, MIN_AGE, UNDER_AGE_MESSAGE } from "@/lib/age";
 import { useRouter } from "next/navigation";
 import { clearOnSignOut } from "@/lib/accountIsolation";
 import { invalidateProfile } from "@/lib/profileCache";
@@ -442,7 +442,7 @@ export default function OnboardingPage() {
     // build a chart and an account the terms then say they can't have.
     const age = ageOn(birthDate);
     if (age !== null && age < MIN_AGE) {
-      setError(`Mapped is made for adults ${MIN_AGE} and over, so we can\u2019t set up an account with this birth date. If the date is a typo, fix it and try again.`);
+      setError(UNDER_AGE_MESSAGE);
       requestAnimationFrame(() => { document.getElementById("signup-birthdate")?.focus(); });
       return;
     }

@@ -24,3 +24,20 @@ export function latestAdultBirthDate(today: Date = new Date()): string {
   const dd = String(today.getDate()).padStart(2, "0");
   return `${y}-${mm}-${dd}`;
 }
+
+/** Said to someone under MIN_AGE, on every screen that can make an account. */
+export const UNDER_AGE_MESSAGE =
+  `Mapped is made for adults ${MIN_AGE} and over, so we can\u2019t set up an account with this birth date. If the date is a typo, fix it and try again.`;
+
+/**
+ * Why this birth date can't open an account, or null when it can.
+ *
+ * One check for every sign-up form. The Terms and the Privacy Policy both say
+ * sign-up asks for a birth date and refuses anyone under MIN_AGE; only
+ * onboarding used to do it.
+ */
+export function signupAgeError(birthDate: string, today: Date = new Date()): string | null {
+  const age = ageOn(birthDate, today);
+  if (age === null) return "Please add your birth date.";
+  return age < MIN_AGE ? UNDER_AGE_MESSAGE : null;
+}

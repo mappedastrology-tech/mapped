@@ -13,6 +13,7 @@ import { loadChartSystemPreference } from "@/lib/chartSystemSync";
 import { chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { goBack } from "@/lib/goBack";
 import PasswordInput from "@/components/PasswordInput";
+import { signupAgeError } from "@/lib/age";
 
 export default function NewChartWrapper() {
   return (
@@ -114,6 +115,13 @@ function NewChart() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!isValid) return;
+
+    // This makes an account from "my chart", so its birth date is theirs.
+    const ageProblem = wantsSave && !hasAccount ? signupAgeError(birthDate) : null;
+    if (ageProblem) {
+      setError(ageProblem);
+      return;
+    }
 
     setIsSubmitting(true);
     setError("");
@@ -522,7 +530,7 @@ function NewChart() {
 
         {/* Error message */}
         {error && (
-          <p className="text-terracotta text-sm text-center">{error}</p>
+          <p role="alert" className="text-terracotta text-sm text-center">{error}</p>
         )}
 
         {/* Submit button */}

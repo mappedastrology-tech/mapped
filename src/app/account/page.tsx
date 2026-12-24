@@ -15,6 +15,8 @@ import { supabase } from "@/lib/supabase";
 import { signInWithProvider } from "@/lib/socialSignIn";
 import { signedOutLanding } from "@/lib/signedOutLanding";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
+import SignupBirthDate from "@/components/SignupBirthDate";
+import { signupAgeError } from "@/lib/age";
 import { authedFetch } from "@/lib/authedFetch";
 import { useTheme } from "@/components/ThemeProvider";
 import { useTier } from "@/components/TierProvider";
@@ -2304,6 +2306,9 @@ function AccountPage() {
   // Auth form state
   const [mode, setMode] = useState<"signup" | "signin">(initialMode);
   const [formName, setFormName] = useState("");
+  // Only checked, never saved (see SignupBirthDate).
+  const [ownBirthDate, setOwnBirthDate] = useState("");
+  const ageProblem = mode === "signup" ? signupAgeError(ownBirthDate) : null;
   const [formEmail, setFormEmail] = useState("");
   const [formPassword, setFormPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -2431,6 +2436,7 @@ function AccountPage() {
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (ageProblem) { setError(ageProblem); return; }
     setIsSubmitting(true);
     setError("");
     setSuccessMessage("");
@@ -2505,6 +2511,7 @@ function AccountPage() {
   }
 
   async function handleSocialLogin(provider: "google" | "apple") {
+    if (ageProblem) { setError(ageProblem); return; }
     setError("");
     try {
       const { error } = await signInWithProvider(provider);
@@ -3157,6 +3164,10 @@ function AccountPage() {
                 </p>
               )}
 
+              {mode === "signup" && (
+                <SignupBirthDate value={ownBirthDate} onChange={(v) => { setOwnBirthDate(v); setError(""); }} className={inputClass} />
+              )}
+
               {/* ─── Social login buttons ─── */}
               {/* Apple sits beside Google because App Store guideline 4.8
                   requires Sign in with Apple wherever a third-party login is
@@ -3165,7 +3176,9 @@ function AccountPage() {
                   app would have failed review over markup that was three lines
                   short. Apple goes first, which is the platform convention on
                   iOS. */}
-              <div className="flex flex-col gap-2.5 mb-5">
+              {/* Not pressable until the birth date is fine: Google draws its own
+                  button, so nothing here can check when it is pressed. */}
+              <div inert={!!ageProblem} className={`flex flex-col gap-2.5 mb-5 transition-opacity ${ageProblem ? "opacity-40" : ""}`}>
                 <button
                   onClick={() => handleSocialLogin("apple")}
                   className="w-full flex items-center justify-center gap-3 py-3 rounded-xl
@@ -3257,6 +3270,14 @@ function AccountPage() {
                     "Sign in"
                   )}
                 </button>
+                {mode === "signup" && (
+                  <p className="text-center text-secondary text-[11px] leading-relaxed mt-3">
+                    By creating an account, you agree to our{" "}
+                    <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-terracotta hover:text-terracotta-light transition-colors">Terms</a>{" "}
+                    and{" "}
+                    <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-terracotta hover:text-terracotta-light transition-colors">Privacy Policy</a>.
+                  </p>
+                )}
               </form>
 
               <p className="text-center text-muted text-xs mt-4">

@@ -15,12 +15,17 @@ import { supabase } from "@/lib/supabase";
 import { signInWithProvider } from "@/lib/socialSignIn";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import PasswordInput from "@/components/PasswordInput";
+import SignupBirthDate from "@/components/SignupBirthDate";
+import { signupAgeError } from "@/lib/age";
 
 interface AuthModalProps {
   // Called after successful auth, with the user's ID
   onAuthenticated: (userId: string) => void;
   // The person's name from their chart (pre-fills the name field)
   defaultName?: string;
+  // The birth date on that chart. Pre-filled like the name, since it is
+  // usually theirs; someone who charted a friend changes both.
+  defaultBirthDate?: string;
   // They already made an account on the birth form and have an email to open.
   confirmEmail?: boolean;
 }
@@ -35,17 +40,20 @@ function AppleIcon() {
   );
 }
 
-export default function AuthModal({ onAuthenticated, defaultName, confirmEmail = false }: AuthModalProps) {
+export default function AuthModal({ onAuthenticated, defaultName, defaultBirthDate, confirmEmail = false }: AuthModalProps) {
   const [mode, setMode] = useState<"signup" | "signin">(confirmEmail ? "signin" : "signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState(defaultName || "");
+  const [ownBirthDate, setOwnBirthDate] = useState(defaultBirthDate || "");
+  const ageProblem = mode === "signup" ? signupAgeError(ownBirthDate) : null;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState(confirmEmail ? CONFIRM_EMAIL : "");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (ageProblem) { setError(ageProblem); return; }
     setIsLoading(true);
     setError("");
     setSuccessMessage("");
@@ -102,6 +110,7 @@ export default function AuthModal({ onAuthenticated, defaultName, confirmEmail =
   }
 
   async function handleSocialLogin(provider: "google" | "apple") {
+    if (ageProblem) { setError(ageProblem); return; }
     setError("");
     try {
       // Store chart data before redirecting (OAuth will navigate away)
@@ -147,6 +156,10 @@ export default function AuthModal({ onAuthenticated, defaultName, confirmEmail =
         </p>
       )}
 
+      {mode === "signup" && (
+        <SignupBirthDate value={ownBirthDate} onChange={(v) => { setOwnBirthDate(v); setError(""); }} className={inputClass} />
+      )}
+
       {/* Social login buttons.
 
           Apple is here because Google is. Guideline 4.8 requires Sign in with
@@ -159,7 +172,9 @@ export default function AuthModal({ onAuthenticated, defaultName, confirmEmail =
 
           Apple first, which is the platform convention on iOS, and stacked
           rather than side by side so neither label truncates. */}
-      <div className="flex flex-col gap-2.5 mb-4">
+      {/* Google draws its own button, so nothing here can check the date when
+          it is pressed. Until the date is fine, neither can be pressed. */}
+      <div inert={!!ageProblem} className={`flex flex-col gap-2.5 mb-4 transition-opacity ${ageProblem ? "opacity-40" : ""}`}>
         <button
           onClick={() => handleSocialLogin("apple")}
           className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl

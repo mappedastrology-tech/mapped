@@ -385,6 +385,7 @@ export default function ChartResult() {
           key={confirmEmail ? "confirm" : "new"}
           onAuthenticated={handleAuthenticated}
           defaultName={name}
+          defaultBirthDate={chartData.birthDate}
           confirmEmail={confirmEmail}
         />
       )}
