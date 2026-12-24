@@ -62,14 +62,20 @@ export default async function BlogIndex() {
     { name: "Other systems", art: "/images/learn/crystal-ball.webp", href: "/glossary#group-other", n: inGroup("other") },
   ].filter((t) => t.n > 0);
 
+  // Today's date in Central time, as YYYY-MM-DD, to compare with a holiday's day.
+  const todayCentral = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
   const newest = [
-    ...weeks.map((p) => ({ key: p.id, kind: "This week's sky", href: `/blog/${p.slug}`, title: p.title, dek: p.dek, art: p.hero_image || "/moons/full-moon.webp", tone: "#6e4a3c", at: p.published_at ?? p.updated_at })),
+    ...weeks.map((p) => ({ key: p.id, kind: "This week's sky", href: `/blog/${p.slug}`, title: p.title, dek: p.dek, art: p.hero_image || "/moons/full-moon.webp", tone: "#6e4a3c", at: p.published_at ?? p.updated_at, past: false })),
     ...holidays.map((g) => {
       const h = holidayFromSlug(g.slug);
-      return { key: g.id, kind: "Holiday", href: `/holidays/${g.slug}`, title: g.title, dek: g.dek, art: h ? holidayArt(h.holiday).hero : "/rituals/pp-long-night.webp", tone: "#1a2548", at: g.published_at ?? g.updated_at };
+      return { key: g.id, kind: "Holiday", href: `/holidays/${g.slug}`, title: g.title, dek: g.dek, art: h ? holidayArt(h.holiday).hero : "/rituals/pp-long-night.webp", tone: "#1a2548", at: g.published_at ?? g.updated_at, past: !!g.occurs_on && g.occurs_on < todayCentral };
     }),
-    ...lessons.map((g) => ({ key: g.id, kind: "Chart lesson", href: `/astrology/${g.slug}`, title: g.title, dek: g.dek, art: lessonArt(g.slug), tone: "#2e3b5e", at: g.published_at ?? g.updated_at })),
-  ].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+    ...lessons.map((g) => ({ key: g.id, kind: "Chart lesson", href: `/astrology/${g.slug}`, title: g.title, dek: g.dek, art: lessonArt(g.slug), tone: "#2e3b5e", at: g.published_at ?? g.updated_at, past: false })),
+  ]
+    // A holiday whose day has passed drops behind everything else, so last
+    // week's Yule post doesn't sit at the top as if it were still coming
+    // (Dec 22 launch check). Otherwise newest first.
+    .sort((a, b) => Number(a.past) - Number(b.past) || (b.at ?? "").localeCompare(a.at ?? ""));
 
   const tz = "America/Chicago";
   const dayFmt = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: tz });
@@ -132,7 +138,7 @@ export default async function BlogIndex() {
 
           <section id="newest" className="pp-sec" aria-label="All posts, newest first">
             {newest.length === 0 ? (
-              <p>The first week ahead is on its way. Sign up for Mapped Weekly and it&rsquo;ll be in your inbox on Sunday.</p>
+              <p>The first week ahead is on its way. Sign up for Mapped Weekly and it&rsquo;ll come to your inbox when the first issue goes out.</p>
             ) : (
               <>
                 <Link href={newest[0].href} className="pp-feature">

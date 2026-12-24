@@ -30,6 +30,7 @@ import {
   getCelestialEvents,
   getMoonPhaseImage,
   type CelestialEvent,
+  broadPhaseKey,
 } from "@/lib/celestialCalendar";
 import Image from "next/image";
 import { ritualArtSrc } from "@/lib/ritualArt";
@@ -1096,7 +1097,7 @@ export default function RitualPageContent() {
   // On full/new moon days, use the same ritual from getDailyRituals() (matches home screen + practice page)
   // On other phases, pick a phase-appropriate catalog ritual
   const moonRitual = useMemo(() => {
-    const phase = energy.moonPhase.phase;
+    const phase = energy.moonPhase.fraction !== undefined ? broadPhaseKey(energy.moonPhase.fraction) : energy.moonPhase.phase;
 
     if (phase === "full" || phase === "new") {
       // Use the central moon ritual from rituals.ts — same one shown on MoonEventScreen
@@ -1879,7 +1880,7 @@ export default function RitualPageContent() {
         {/* Tonight's Moon (compact) */}
         <button
           onClick={() => {
-            const phase = energy.moonPhase.phase;
+            const phase = energy.moonPhase.fraction !== undefined ? broadPhaseKey(energy.moonPhase.fraction) : energy.moonPhase.phase;
             if (phase === "full" || phase === "new") {
               setShowMoonEvent(true);
             } else if (moonRitual) {

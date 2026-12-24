@@ -58,6 +58,8 @@ export type NotificationCategory =
   | "learning_reminder"
   // Daily
   | "daily_content"
+  /** The pull reminder the person sets on the Tarot screen. */
+  | "tarot_reminder"
   // Lifecycle
   | "re_engagement";
 
@@ -94,6 +96,7 @@ export const CATEGORY_GROUP: Record<NotificationCategory, NotificationGroup> = {
   learning_reminder: "practice",
 
   daily_content: "daily",
+  tarot_reminder: "daily",
   re_engagement: "lifecycle",
 };
 
@@ -131,6 +134,17 @@ export interface NotificationPreferences {
   learning_reminder: boolean;
 
   daily_content: boolean;
+  /**
+   * A reminder to pull your cards, set on the Tarot screen. Asked for (Dec
+   * 2026) as part of saved readings, and separate from the practice reminders
+   * that were taken out: it is off until the person turns it on there.
+   */
+  tarot_reminder: boolean;
+  tarot_reminder_every: "day" | "week";
+  /** 0 = Sunday, for a weekly reminder. */
+  tarot_reminder_weekday: number;
+  /** Hour in the person's own time zone. */
+  tarot_reminder_hour: number;
   re_engagement: boolean;
 
   /** Hour in the user's own timezone, 0–23. When the daily horoscope arrives. */
@@ -188,6 +202,10 @@ export const DEFAULT_PREFERENCES: NotificationPreferences = {
   learning_reminder: false,
 
   daily_content: false,        // opt-in; a daily push has to be asked for
+  tarot_reminder: false,       // opt-in, from the Tarot screen
+  tarot_reminder_every: "day",
+  tarot_reminder_weekday: 0,
+  tarot_reminder_hour: 9,
   re_engagement: false,        // see shouldSendReengagement
 
   preferred_hour: 19,
@@ -457,7 +475,7 @@ const SAME_DAY = 20 * HOUR;
  * budget and never sent.
  */
 function interruptions(log: SentNotification[]): SentNotification[] {
-  return log.filter((e) => e.category !== "daily_content");
+  return log.filter((e) => e.category !== "daily_content" && e.category !== "tarot_reminder");
 }
 
 /** The calendar date of an instant where this person is, as YYYY-MM-DD. */
@@ -507,6 +525,21 @@ export function dailyReadingBlocked(
   timeZone?: string | null,
 ): boolean {
   return sentToday(log.filter((e) => e.category === "daily_content"), now, timeZone);
+}
+
+/** Has today's pull reminder already gone out? */
+export function tarotReminderBlocked(
+  log: SentNotification[],
+  now: Date = new Date(),
+  timeZone?: string | null,
+): boolean {
+  return sentToday(log.filter((e) => e.category === "tarot_reminder"), now, timeZone);
+}
+
+/** Is a pull reminder due on this weekday? */
+export function isTarotReminderDay(prefs: NotificationPreferences, weekday: number): boolean {
+  if (!prefs.tarot_reminder) return false;
+  return prefs.tarot_reminder_every === "week" ? weekday === (prefs.tarot_reminder_weekday ?? 0) : true;
 }
 
 /**

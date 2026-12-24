@@ -15,11 +15,16 @@ import { fetchDeckEntitlements, NO_ENTITLEMENTS } from "@/lib/freeDeck";
 import DeckStore from "@/components/tarot/DeckStore";
 import WebShell, { useWebTheme } from "./WebShell";
 import { supabase } from "@/lib/supabase";
-import { getTarotHistoryKey } from "@/lib/completionSync";
 import { ORACLE_DECKS } from "@/lib/oracleDecks";
 import { ALL_CARDS, getCardImagePath, CARD_BACK_IMAGE, TAROT_REFLECTION_NOTE } from "@/lib/tarot";
 import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
 import ReadingRow from "./ReadingRow";
+import ReadingsHub from "@/components/tarot/ReadingsHub";
+import PullBanner from "@/components/tarot/PullBanner";
+import SavedPanel from "@/components/tarot/SavedPanel";
+import { saveReading as saveToJournal } from "@/components/tarot/journalStore";
+import type { JournalReading, PullKind } from "@/lib/tarotJournal";
+import { parseBirthday, isFreeSpecialKind, type Birthday, type SpecialPull } from "@/lib/tarotSpecialDays";
 import { TAROT_EXTRAS } from "@/lib/tarotExtras";
 
 import { getCardSalt, mixDailySeed } from "@/lib/dailyCardSeed";
@@ -124,9 +129,13 @@ async function dailyDeck(uid: string, date: Date, claim?: string): Promise<strin
   return data?.value ?? null;
 }
 
+/** Index of a special pull (full moon, monthly pull...) among the spreads. */
+const SPECIAL = 4;
+
 export default function WebTarot() {
   const [spread, setSpread] = useState(0);
   const [deck, setDeck] = useState("classic");
+  const [special, setSpecial] = useState<SpecialPull | null>(null);
   const [ready, setReady] = useState(false);
   const { loading, hasAccess } = useTier();
   const unlimited = hasAccess("unlimited_pulls");
@@ -179,7 +188,19 @@ export default function WebTarot() {
     }
     setSpread(next);
     setDeck(id);
+    if (next === SPECIAL) return;
     try { localStorage.setItem("mapped:web-tarot-view", JSON.stringify({ spread: next, deckId: id })); } catch { /* optional */ }
+  }
+  /** The pull banner and the calendar start a special pull here. */
+  function startSpecial(pull: SpecialPull) {
+    // Full and new moon pulls are free (her call, Dec 2026); the rest are Mapped+.
+    if (!unlimited && !isFreeSpecialKind(pull.kind)) {
+      show(`The ${pull.pullName.replace(/^Your /, "")} is part of Mapped+, along with unlimited pulls and full spreads. Your daily card and the moon pulls are always free.`);
+      return;
+    }
+    setSpecial(pull);
+    setSpread(SPECIAL);
+    window.scrollTo(0, 0);
   }
   if (store) return <WebShell current="tarot" theme={theme} onToggleTheme={toggle} footerTagline="Your decks">
     <div style={{ maxWidth: 780, margin: "32px auto", padding: 20 }}>
@@ -188,11 +209,14 @@ export default function WebTarot() {
     </div>
   </WebShell>;
   if (!ready || loading) return <p role="status" style={{ padding: 40 }}>Loading your decks…</p>;
-  const active = unlimited ? spread : 1;
+  const freeMoon = spread === SPECIAL && !!special && isFreeSpecialKind(special.kind);
+  const active = !unlimited ? (freeMoon ? SPECIAL : 1) : spread === SPECIAL && !special ? 0 : spread;
   const current = canOpenDeck(deck, all, ent.owned) ? deck : "classic";
+  const specialKey = active === SPECIAL && special ? `-${special.kind}-${special.key}` : "";
   return <>
-    <Table key={active + "-" + current + "-" + unlimited} spread={active} deckId={current} select={select}
-      unlimited={unlimited} owned={ent.owned} all={all} openStore={openStore} show={show} />
+    <Table key={active + "-" + current + "-" + unlimited + specialKey} spread={active} deckId={current} select={select}
+      unlimited={unlimited} owned={ent.owned} all={all} openStore={openStore} show={show}
+      special={active === SPECIAL ? special : null} startSpecial={startSpecial} />
     <dialog ref={prompt} aria-labelledby="plan-title" style={{ background: "var(--background, #faf5ea)", color: "var(--foreground, #30271f)", padding: 32, width: "min(430px, 90vw)", margin: "auto", borderRadius: 22, border: "1px solid #aa8956" }}>
       <h2 id="plan-title" style={{ fontFamily: "Georgia, serif", fontSize: 27, marginBottom: 12 }}>{offerStore ? "Explore the decks" : "Your daily card"}</h2>
       <p style={{ lineHeight: 1.6 }}>{notice}</p>
@@ -205,14 +229,32 @@ export default function WebTarot() {
   </>;
 }
 
-function Table({ spread, deckId, select, unlimited, owned, all, openStore, show }: {
+function Table({ spread, deckId, select, unlimited, owned, all, openStore, show, special, startSpecial }: {
   unlimited: boolean; owned: Set<string>; all: boolean; openStore: () => void; show: (message: string) => void;
-  spread: number; deckId: string; select: (n: number, id: string) => void }) {
+  spread: number; deckId: string; select: (n: number, id: string) => void;
+  special: SpecialPull | null; startSpecial: (pull: SpecialPull) => void }) {
   const daily = spread === 1;
   const [today, setToday] = useState(() => new Date());
-  const labels = [past, ["Today"], cross, months(today)][spread];
-  const storage = `mapped:web-tarot:${spread}:${deckId}`;
-  const period = daily ? today.toDateString() : spread === 3 ? labels[0] : "";
+  const specialLabels = useMemo(() => special?.positions.map((p) => p.name) ?? past, [special]);
+  const labels = spread === SPECIAL ? specialLabels : [past, ["Today"], cross, months(today)][spread];
+  const info = spread === SPECIAL && special ? { title: special.pullName, desc: special.purpose } : SPREADS[spread];
+  const storage = spread === SPECIAL && special ? `mapped:web-tarot:${spread}:${special.kind}:${special.key}:${deckId}` : `mapped:web-tarot:${spread}:${deckId}`;
+  const period = daily ? today.toDateString() : spread === 3 ? labels[0] : spread === SPECIAL ? special?.key ?? "" : "";
+  const [savedId, setSavedId] = useState<string | null>(null);
+  // A free moon pull is drawn like a Mapped+ spread: it never claims or waits
+  // on the free daily card.
+  const freeMoon = spread === SPECIAL && !!special && isFreeSpecialKind(special.kind);
+  const limited = !unlimited && !freeMoon;
+  const [birthday, setBirthday] = useState<Birthday | null>(null);
+  const [uid, setUid] = useState<string | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    let live = true;
+    void supabase.from("charts").select("birth_date").eq("user_id", uid)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => { if (live) setBirthday(parseBirthday((data as { birth_date?: string } | null)?.birth_date)); });
+    return () => { live = false; };
+  }, [uid]);
   const [ready, setReady] = useState(false);
   const { theme, toggle } = useWebTheme();
 
@@ -237,9 +279,10 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
       const salt = daily ? await getCardSalt().catch(() => 0) : 0;
       if (stopped) return;
       userIdRef.current = data.session?.user.id ?? null;
+      setUid(userIdRef.current);
       const first = mixDailySeed(today, salt) % cards.length;
       setOrder(daily ? [first] : shuffle(cards.length));
-      if (!unlimited) {
+      if (limited) {
         const uid = userIdRef.current;
         if (!uid) { setProblem("Sign in again to load your daily card."); return; }
         try {
@@ -263,13 +306,14 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
           setSlots(st.slots);
           setOrder(st.order);
           readingIdRef.current = st.readingId ?? null;
+          if (st.readingId && st.slots.every((x: number | null) => x !== null)) setSavedId(st.readingId);
         }
       } catch { /* use the fresh order */ }
       setReady(true);
     }
     void restore();
     return () => { stopped = true; };
-  }, [cards, daily, deckId, labels.length, period, storage, today, unlimited]);
+  }, [cards, daily, deckId, labels.length, period, storage, today, limited]);
 
   useEffect(() => {
     if (!daily && spread !== 3) return;
@@ -291,29 +335,25 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
     try { localStorage.setItem(storage, JSON.stringify({ deckId, period, slots: s, order: o, readingId: readingIdRef.current })); } catch { /* optional */ }
   };
 
-  // Write the current spread into the shared tarot history so Dolly sees it
-  // instantly — same key/shape the mobile Tarot page uses (newest-first).
+  // Save the finished spread to your readings (the same history Dolly reads,
+  // and the account copy). A spread stopped halfway is not saved.
   const recordPull = (s: (number | null)[]) => {
     try {
-      const picked = s
-        .map((ci, idx) => (ci == null ? null : { name: cards[ci].name, keywords: [cards[ci].keyword], reversed: false, position: labels[idx] }))
-        .filter(Boolean);
+      if (s.some((ci) => ci == null)) return;
+      const picked = s.map((ci, idx) => ({ name: cards[ci as number].name, keywords: [cards[ci as number].keyword], reversed: false, position: labels[idx] }));
       if (!picked.length) return;
-      const key = getTarotHistoryKey(userIdRef.current);
-      let hist: unknown[] = [];
-      try { const raw = localStorage.getItem(key); if (raw) hist = JSON.parse(raw) || []; } catch { /* */ }
-      if (!Array.isArray(hist)) hist = [];
       if (!readingIdRef.current) readingIdRef.current = newReadingId();
-      const spreadName = (deck.id === "classic" ? "" : deck.label + " — ") + SPREADS[spread].title;
-      const entry = { id: readingIdRef.current, date: nowIso(), deck: deck.id, spreadName, cards: picked };
-      const rest = (hist as Array<Record<string, unknown>>).filter((h) => h && h.id !== readingIdRef.current);
-      localStorage.setItem(key, JSON.stringify([entry, ...rest].slice(0, 50)));
-    } catch { /* non-fatal — Dolly just won't see this pull */ }
+      const spreadName = (deck.id === "classic" ? "" : deck.label + " — ") + info.title;
+      const kind: PullKind = spread === SPECIAL && special ? special.kind : daily ? "daily" : "spread";
+      const entry: JournalReading = { id: readingIdRef.current, date: nowIso(), deck: deck.id, spreadName, cards: picked, kind };
+      saveToJournal(userIdRef.current, entry);
+      setSavedId(entry.id);
+    } catch { /* non-fatal — the reading just isn't saved */ }
   };
 
   const drawInto = async (idx: number) => {
     if (!ready || idx < 0 || idx >= slots.length || slots[idx] != null || drawn >= cards.length) { setOver(null); setDragging(false); return; }
-    if (!unlimited) {
+    if (limited) {
       if (!daily || pending.current || !userIdRef.current || dailyKey(today) !== dailyKey(new Date())) return;
       pending.current = true;
       setDragging(false); setOver(null);
@@ -339,6 +379,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
     const o = shuffle(cards.length);
     const s = labels.map(() => null);
     readingIdRef.current = null;
+    setSavedId(null);
     setSlots(s); setOrder(o); setOver(null); setDragging(false); save(s, o);
   };
 
@@ -350,7 +391,12 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
         <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 36px" }}>
           <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 25, color: "var(--brass)", margin: "0 0 4px" }}>draw your day</p>
           <h1 style={{ fontFamily: "var(--deco)", fontWeight: 400, fontSize: 54, lineHeight: 1.05, margin: "0 0 14px", color: "var(--fg)" }}>Tarot</h1>
-          <p style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>{SPREADS[spread].desc}</p>
+          <p style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg2)", margin: 0 }}>{info.desc}</p>
+        </div>
+
+        {/* A full moon, the monthly pull and other special days. */}
+        <div style={{ maxWidth: 980, margin: "0 auto 26px" }}>
+          <PullBanner userId={uid} birthday={birthday} onStart={startSpecial} locked={(p) => !unlimited && !isFreeSpecialKind(p.kind)} />
         </div>
 
         {/* The free-deck pick, moved here from onboarding. Shows once. */}
@@ -412,12 +458,12 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
                 )}
               </div>
               <p style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: "var(--muted)", margin: "16px auto 0", maxWidth: 170 }}>{drawn === slots.length ? "Reading complete" : "Click the deck or choose an empty space."}</p>
-              {!unlimited && drawn === 1 && <button style={{ color: "#f3ecd8", marginTop: 14, textDecoration: "underline" }} onClick={() => show("You’ve drawn your card for today. Come back tomorrow or choose Mapped+ for unlimited pulls.")}>Draw more</button>}
-              {!daily && <button onClick={reshuffle} style={{ fontFamily: "var(--wbody)", fontSize: 13.5, fontWeight: 600, marginTop: 14, padding: "9px 18px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", color: "#f3ecd8" }}>Reshuffle</button>}
+              {limited && drawn === 1 && <button style={{ color: "#f3ecd8", marginTop: 14, textDecoration: "underline" }} onClick={() => show("You’ve drawn your card for today. Come back tomorrow or choose Mapped+ for unlimited pulls.")}>Draw more</button>}
+              {!daily && !(freeMoon && !unlimited) && <button onClick={reshuffle} style={{ fontFamily: "var(--wbody)", fontSize: 13.5, fontWeight: 600, marginTop: 14, padding: "9px 18px", borderRadius: 999, cursor: "pointer", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", color: "#f3ecd8" }}>Reshuffle</button>}
             </div>
 
             {/* slots */}
-            <div aria-live="polite" style={{ flex: "1 1 560px", display: "grid", gridTemplateColumns: `repeat(${[3,1,3,4][spread]}, minmax(0, 190px))`, gap: 18, justifyContent: "center" }}>
+            <div aria-live="polite" style={{ flex: "1 1 560px", display: "grid", gridTemplateColumns: `repeat(${spread === SPECIAL ? labels.length : [3,1,3,4][spread]}, minmax(0, 190px))`, gap: 18, justifyContent: "center" }}>
               {slots.map((ci, idx) => {
                 const filled = ci != null;
                 const card = filled ? cards[ci as number] : null;
@@ -459,8 +505,12 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show 
               {reading.map((r, i) => <ReadingRow key={r.label} card={r.card} label={r.label} index={i} />)}
             </div>
             <p style={{ fontSize: 13, lineHeight: 1.5, color: "var(--muted)", margin: "20px 0 0", textAlign: "center" }}>{TAROT_REFLECTION_NOTE}</p>
+            {savedId && drawn === slots.length && <div style={{ maxWidth: 640, margin: "0 auto" }}><SavedPanel userId={uid} readingId={savedId} /></div>}
           </div>
         )}
+
+        {/* Your readings: the calendar and the list, side by side */}
+        <ReadingsHub variant="desktop" userId={uid} birthday={birthday} onStartPull={startSpecial} stickyTop={72} />
 
         {/* spreads */}
         <div style={{ margin: "64px 0 20px" }}>

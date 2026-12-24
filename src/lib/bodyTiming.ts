@@ -68,11 +68,11 @@ function eclipseNote(date: Date): BodyTimingNote {
   const near = eclipsesBetween(new Date(start.getTime() - window), new Date(end.getTime() + window))[0];
   if (near) {
     const day = calendarDayIn(near.at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    return { label: "Eclipse season", detail: `${near.label} in ${near.sign}, ${day}`, icon: "🌑" };
+    return { label: "Eclipse season", detail: `${near.label} in ${near.sign}, ${day}`, icon: "\u25CF" };
   }
   const next = nextEclipseAfter(end);
   const day = calendarDayIn(next.at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  return { label: "Outside eclipse season", detail: `Next: ${next.label.toLowerCase()}, ${day}`, icon: "🌕" };
+  return { label: "Outside eclipse season", detail: `Next: ${next.label.toLowerCase()}, ${day}`, icon: "\u25CB" };
 }
 
 /**
@@ -102,7 +102,7 @@ export function getBodyTiming(date: Date): BodyTimingForecast {
     summaryLabel: `Moon in ${moonSign} · ${lore.area}, in almanac lore`,
     lore: `Old almanacs printed a "zodiac man" linking each sign to part of the body. With the Moon in ${moonSign}, tradition pointed to the ${lore.area} — ${lore.reflection}.`,
     notes: [
-      { label: mercury.label, detail: mercury.description, icon: "☿️" },
+      { label: mercury.label, detail: mercury.description, icon: "\u263F\uFE0E" },
       eclipseNote(date),
     ],
   };
