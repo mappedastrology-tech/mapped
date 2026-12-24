@@ -49,7 +49,8 @@ for (const [file, embed] of Object.entries(EMBEDS)) {
 
 test("every desktop screen in the tabs layout is one of these", () => {
   const layout = read("src/app/(tabs)/layout.tsx");
-  const used = [...layout.matchAll(/import (Web\w+) from "@\/components\/web\/\1"/g)].map((m) => `${m[1]}.tsx`);
+  const used = [...layout.matchAll(/(?:import (Web\w+) from|const (Web\w+) = dynamic\(\(\) => import\() ?"@\/components\/web\/(Web\w+)"/g)].map((m) => `${m[3]}.tsx`);
+  assert.ok(used.length >= 10, "the tabs layout's desktop screens weren't found");
   // WebLibrary is Learn's home: it shares its data with the phone through
   // useLearnHome and is checked below. WebTarot is its own desktop screen on
   // main (all four spreads, plan and deck checks); open PR #57 swaps it for the

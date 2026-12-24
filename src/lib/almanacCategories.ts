@@ -691,6 +691,17 @@ function phaseFactor(def: CategoryDefinition, F: DayFacts): CategoryReason {
   }
   const matched = (def.phase === "waxing") === F.waxing;
   const w = matched ? 0.75 : -0.5;
+  // On the Full or New Moon day itself the light turns around during the day,
+  // so "growing light" at noon reads wrong next to "Full Moon".
+  const turning = F.phase.phase === "full"
+    ? "The Moon turns full today. Tradition counts the light as growing until then and waning after, "
+    : F.phase.phase === "new"
+    ? "The Moon turns new today. Tradition counts the light as thinning until then and growing after, "
+    : null;
+  if (turning) {
+    const tail = def.phase === "waxing" ? "and keeps beginnings for the growing Moon." : "and keeps finishing and clearing for the waning Moon.";
+    return { label, note: turning + tail, weight: w, effect: effectOf(w), kind: "phase" };
+  }
   const note = F.waxing
     ? (def.phase === "waxing" ? "Growing light — tradition's time for beginnings and building." : "Growing light — tradition saves clearing and slowing down for the waning Moon.")
     : (def.phase === "waning" ? "Waning light — tradition's time for finishing, clearing and rest." : "Waning light — tradition saves beginnings for the growing Moon.");
@@ -960,19 +971,26 @@ export const ACTIVITY_PROFILE: Record<string, string> = {
  * the Moon factor says exactly that; every other factor is the real sky, read
  * through the profile for that kind of activity.
  */
-export function readActivityForDay(activity: string, kind: keyof typeof ACTIVITY_PROFILE, type: "good" | "skip", day: Date, timeZone?: string | null): CategoryReading {
+export function readActivityForDay(activity: string, kind: keyof typeof ACTIVITY_PROFILE, type: "good" | "skip", day: Date, timeZone?: string | null, listedSign?: string): CategoryReading {
   const def = DEFINITIONS.find((d) => d.id === ACTIVITY_PROFILE[kind]) ?? GENERAL;
   const F = dayFacts(day, timeZone ?? null);
+  // The list was built from the Moon's sign when the screen opened, which on
+  // a sign-change day can be the sign it moves INTO. Explain the line by that
+  // sign, not by the one at noon (a Cancer suggestion used to say "on
+  // tradition's list for a Gemini Moon").
+  const sign = listedSign && (listedSign === F.moonSign || listedSign === F.moonIngress?.sign) ? listedSign : F.moonSign;
   const listed: CategoryDefinition = {
     ...def,
-    moonSigns: type === "good" ? { favorable: [F.moonSign], unfavorable: [] } : { favorable: [], unfavorable: [F.moonSign] },
+    moonSigns: type === "good" ? { favorable: [sign], unfavorable: [] } : { favorable: [], unfavorable: [sign] },
   };
-  const reading = readProfile(listed, F);
+  const reading = readProfile(listed, { ...F, moonSign: sign });
   const moon = reading.factors.find((f) => f.kind === "moon");
   if (moon) {
+    if (sign !== F.moonSign && F.moonIngress) moon.label = `Moon in ${sign} from ${when(F.moonIngress.at, F)}`;
+    else if (F.moonIngress && sign === F.moonSign) moon.label = `Moon in ${sign} until ${when(F.moonIngress.at, F)}`;
     moon.note = type === "good"
-      ? `This is on tradition's list for a ${F.moonSign} Moon.`
-      : `Tradition lists this as an awkward fit for a ${F.moonSign} Moon.`;
+      ? `This is on tradition's list for a ${sign} Moon.`
+      : `Tradition lists this as an awkward fit for a ${sign} Moon.`;
   }
   return { id: activity, name: activity, readAs: def.name, ...reading };
 }
