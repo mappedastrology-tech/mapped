@@ -67,9 +67,9 @@ function skyRemark(hour: number): string {
   const rising = risingDegree(hour, SUN, LATITUDE);
   const height = sunHeight(rising, SUN);
   const east = sunInEast(rising, SUN);
-  if (height > 0.75) return "The sun is high, so this is the middle of the day. Her mother would have mentioned lunch.";
+  if (Math.abs(hour - 12) <= 2) return "The sun is high, so this is the middle of the day. Her mother would have mentioned lunch.";
   if (height > 0) return east ? "The sun is up already. You are close, so go back a little." : "The sun is on its way down the right side, so this is the afternoon. She arrived in the morning.";
-  if (height > -0.75) return east ? "It is still dark, and the sun is on its way. Go forward a little." : "The sun has gone down. Her mother said it was coming up, and she was there.";
+  if (hour >= 3 && hour < 21) return east ? "It is still dark, and the sun is on its way. Go forward a little." : "The sun has gone down. Her mother said it was coming up, and she was there.";
   return "This is the middle of the night, and everyone but her mother is asleep.";
 }
 
