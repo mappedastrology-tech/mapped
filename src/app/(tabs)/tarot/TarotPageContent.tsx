@@ -34,6 +34,7 @@ import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
 import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
 import { usePaywall } from "@/hooks/usePaywall";
 import { getPullUsageToday, incrementPullUsage, TAROT_TAB_PULL_KEY } from "@/lib/tier";
+import { getDailyPull, claimDailyPull, sameDeck, type DailyPull } from "@/lib/tarotDailyPull";
 import ReadingsHub from "@/components/tarot/ReadingsHub";
 import PullBanner from "@/components/tarot/PullBanner";
 import SavedPanel from "@/components/tarot/SavedPanel";
@@ -266,8 +267,11 @@ export default function TarotTab() {
   // is not saved.
   const spreadComplete = view === "spread-view" && !!selectedSpread
     && (isOracleDeck ? pickedOracleCards.length : pickedCards.length) === selectedSpread.cardCount;
+  // A daily card shown again from the server (drawn earlier today, maybe on
+  // another device) is already in Your readings, so it isn't saved twice.
+  const restoredPull = useRef(false);
   useEffect(() => {
-    if (spreadComplete && !readingSaved) handleSaveReading();
+    if (spreadComplete && !readingSaved && !restoredPull.current) handleSaveReading();
   }, [spreadComplete, readingSaved, handleSaveReading]);
 
   // Bring readings made on another device onto this one.
@@ -327,6 +331,7 @@ export default function TarotTab() {
 
   /* ─── Start a spread reading ─── */
   const handleStartSpread = useCallback((spread: TarotSpread) => {
+    restoredPull.current = false;
     setSelectedSpread(spread);
     if (isOracleDeck && activeOracleDeck) {
       const shuffled = shuffleArray(activeOracleDeck.cards);
@@ -343,14 +348,88 @@ export default function TarotTab() {
     setView("picking");
   }, [isOracleDeck, activeOracleDeck]);
 
+  /*
+   * Free daily card, counted by the server (lib/tarotDailyPull). serverDaily
+   * is true once the server has answered for this draw; when it can't, the
+   * old browser count in allowDraw still applies, so a dropped connection
+   * never costs anyone their card.
+   */
+  const serverDaily = useRef(false);
+  const dailyBusy = useRef(false);
+
+  /** Shows today's card again when it was drawn from this deck. False otherwise. */
+  const showDrawnPull = useCallback((p: DailyPull): boolean => {
+    const spread = spreadById("single");
+    if (!spread || !p.card || !sameDeck(p.deck, selectedDeck)) return false;
+    const reversed = !!p.reversed;
+    if (isOracleDeck) {
+      const card = activeOracleDeck?.cards.find(c => c.animal === p.card);
+      if (!card) return false;
+      restoredPull.current = true;
+      setSelectedSpread(spread);
+      setPickedCards([]);
+      setPickedOracleCards([{ card, revealed: true, positionIndex: 0, reversed: canReverse && reversed }]);
+    } else {
+      const card = ALL_CARDS.find(c => c.name === p.card);
+      if (!card) return false;
+      restoredPull.current = true;
+      setSelectedSpread(spread);
+      setPickedOracleCards([]);
+      setPickedCards([{ card, reversed, revealed: true, positionIndex: 0 }]);
+    }
+    setCurrentPickPos(0);
+    setExpandedReadingCard(null);
+    setView("spread-view");
+    return true;
+  }, [spreadById, selectedDeck, isOracleDeck, activeOracleDeck, canReverse]);
+
+  /**
+   * Before a Free account's daily card: "start" when it hasn't been drawn
+   * today, "blocked" when it has (today's card is shown again, or the plans
+   * page opens when it came from another deck), "fallback" when the server
+   * can't say.
+   */
+  const beginFreeDaily = useCallback(async (): Promise<"start" | "blocked" | "fallback"> => {
+    const p = currentUserId ? await getDailyPull() : null;
+    if (!p) { serverDaily.current = false; return "fallback"; }
+    serverDaily.current = true;
+    if (p.card) {
+      if (!showDrawnPull(p)) gate("unlimited_pulls");
+      return "blocked";
+    }
+    // Keep the old browser count in step, for older parts of the app.
+    incrementPullUsage(TAROT_TAB_PULL_KEY);
+    return "start";
+  }, [currentUserId, showDrawnPull, gate]);
+
   /* ─── Pick a card from the fan for current spread position ─── */
-  const pickCardForSpread = useCallback((deckIndex: number) => {
+  const pickRef = useRef<(deckIndex: number, claimedReversed?: boolean) => void>(() => {});
+  const pickCardForSpread = useCallback((deckIndex: number, claimedReversed?: boolean) => {
     if (!selectedSpread) return;
+
+    // A Free daily card is recorded on the server before it's shown. If
+    // another tab or device drew first, that card is shown instead.
+    if (claimedReversed === undefined && !unlimitedPulls && selectedSpread.id === "single" && serverDaily.current) {
+      if (dailyBusy.current) return;
+      const name = isOracleDeck ? shuffledOracleCards[deckIndex]?.animal : shuffledDeck[deckIndex]?.name;
+      if (!name) return;
+      const reversed = drawReversed(selectedSpread.id, isOracleDeck ? canReverse : true);
+      dailyBusy.current = true;
+      void claimDailyPull(selectedDeck, name, reversed).then((r) => {
+        dailyBusy.current = false;
+        if (r && r.card && !(sameDeck(r.deck, selectedDeck) && r.card === name)) {
+          if (!showDrawnPull(r)) { setView("spreads"); gate("unlimited_pulls"); }
+          return;
+        }
+        pickRef.current(deckIndex, r ? !!r.reversed : reversed);
+      });
+      return;
+    }
 
     if (isOracleDeck) {
       const oCard = shuffledOracleCards[deckIndex];
       if (!oCard || pickedOracleCards.some(p => p.card.id === oCard.id)) return;
-      const newPicked = [...pickedOracleCards, { card: oCard, revealed: false, positionIndex: currentPickPos, reversed: drawReversed(selectedSpread.id, canReverse) }];
+      const newPicked = [...pickedOracleCards, { card: oCard, revealed: false, positionIndex: currentPickPos, reversed: claimedReversed ?? drawReversed(selectedSpread.id, canReverse) }];
       setPickedOracleCards(newPicked);
       if (currentPickPos + 1 < selectedSpread.cardCount) {
         setCurrentPickPos(currentPickPos + 1);
@@ -367,7 +446,7 @@ export default function TarotTab() {
 
     const drawn: DrawnCard = {
       card,
-      reversed: drawReversed(selectedSpread.id, true),
+      reversed: claimedReversed ?? drawReversed(selectedSpread.id, true),
       revealed: false,
       positionIndex: currentPickPos,
     };
@@ -381,7 +460,8 @@ export default function TarotTab() {
     } else {
       setView("spread-view");
     }
-  }, [shuffledDeck, pickedCards, currentPickPos, selectedSpread, isOracleDeck, shuffledOracleCards, pickedOracleCards, canReverse]);
+  }, [shuffledDeck, pickedCards, currentPickPos, selectedSpread, isOracleDeck, shuffledOracleCards, pickedOracleCards, canReverse, unlimitedPulls, selectedDeck, showDrawnPull, gate]);
+  pickRef.current = pickCardForSpread;
 
   /* ─── Reveal a placed card ─── */
   const revealCard = useCallback((index: number) => {
@@ -406,8 +486,19 @@ export default function TarotTab() {
   }, [isOracleDeck, activeOracleDeck]);
 
   /* ─── Begin the reading (confirm step after selecting a spread) ─── */
-  const handleBeginReading = useCallback(() => {
+  const handleBeginReading = useCallback(async () => {
     if (!pendingSpreadId) return;
+    if (!unlimitedPulls && pendingSpreadId === "single") {
+      if (dailyBusy.current) return;
+      dailyBusy.current = true;
+      const r = await beginFreeDaily().finally(() => { dailyBusy.current = false; });
+      if (r === "blocked") return;
+      if (r === "start") {
+        const spread = spreadById("single");
+        if (spread) handleStartSpread(spread);
+        return;
+      }
+    }
     if (!allowDraw(pendingSpreadId)) return;
     if (pendingSpreadId === "freestyle") {
       handleStartFreestyle();
@@ -415,7 +506,19 @@ export default function TarotTab() {
     }
     const spread = spreadById(pendingSpreadId);
     if (spread) handleStartSpread(spread);
-  }, [pendingSpreadId, handleStartFreestyle, handleStartSpread, allowDraw, spreadById]);
+  }, [pendingSpreadId, handleStartFreestyle, handleStartSpread, allowDraw, spreadById, unlimitedPulls, beginFreeDaily]);
+
+  /** Reshuffle on a finished reading: the same daily-card check as starting one. */
+  const redraw = useCallback(async (spread: TarotSpread) => {
+    if (!unlimitedPulls && spread.id === "single") {
+      if (dailyBusy.current) return;
+      dailyBusy.current = true;
+      const r = await beginFreeDaily().finally(() => { dailyBusy.current = false; });
+      if (r === "blocked") return;
+      if (r === "start") { handleStartSpread(spread); return; }
+    }
+    if (allowDraw(spread.id)) handleStartSpread(spread);
+  }, [unlimitedPulls, beginFreeDaily, allowDraw, handleStartSpread]);
 
   const pickFreestyleCard = useCallback((deckIndex: number) => {
     const card = shuffledDeck[deckIndex];
@@ -1470,7 +1573,7 @@ export default function TarotTab() {
                 <button onClick={() => { setView("spreads"); setPickedOracleCards([]); }}
                   className="flex-1 py-3 rounded-full border border-foreground/18 text-muted text-sm active:bg-foreground/5"
                 >New Reading</button>
-                <button onClick={() => { if (allowDraw(selectedSpread.id)) handleStartSpread(selectedSpread); }}
+                <button onClick={() => { void redraw(selectedSpread); }}
                   className="flex-1 py-3 rounded-full bg-foreground/5 border border-foreground/10 text-muted text-sm active:bg-foreground/10"
                 >Reshuffle</button>
               </div>
@@ -1712,7 +1815,7 @@ export default function TarotTab() {
               <button onClick={() => { setView("spreads"); setPickedCards([]); }}
                 className="flex-1 py-3 rounded-full border border-foreground/18 text-muted text-sm active:bg-foreground/5"
               >New Reading</button>
-              <button onClick={() => { if (allowDraw(selectedSpread.id)) handleStartSpread(selectedSpread); }}
+              <button onClick={() => { void redraw(selectedSpread); }}
                 className="flex-1 py-3 rounded-full bg-foreground/5 border border-foreground/10 text-muted text-sm active:bg-foreground/10"
               >Reshuffle</button>
             </div>

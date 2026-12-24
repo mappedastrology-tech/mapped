@@ -45,6 +45,7 @@ import { firstTouch, trackLead } from "@/lib/tracking";
 import { useIsDesktop } from "@/lib/useIsDesktop";
 import DeskSignupPanel from "@/components/onboarding/DeskSignupPanel";
 import { DAILY_TIMES } from "@/lib/notifications/catalogue";
+import PasswordInput from "@/components/PasswordInput";
 
 /**
  * The account ask is its own screen (step 4), after the chart rather than
@@ -1505,8 +1506,7 @@ export default function OnboardingPage() {
                         aria-label="Email"
                         className={inputClass}
                       />
-                      <input
-                        type="password"
+                      <PasswordInput
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={hasAccount ? "Password" : "Password (6+ characters)"}

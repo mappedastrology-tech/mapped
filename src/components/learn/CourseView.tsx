@@ -16,6 +16,10 @@ export default function CourseView({ courseId }: { courseId: string }) {
   const [progress, setProgress] = useState<CourseProgress | null>(null);
 
   const [failed, setFailed] = useState(false);
+  // Until the saved progress is read, the page shows no counts or "START"
+  // badge: showing "0 of 14 complete" first made returning learners think
+  // their finished lessons were gone.
+  const [loaded, setLoaded] = useState(false);
   const [round, setRound] = useState(0);
   const reload = useCallback(() => setRound((n) => n + 1), []);
 
@@ -25,6 +29,7 @@ export default function CourseView({ courseId }: { courseId: string }) {
       if (!active) return;
       setFailed(!read.ok);
       if (read.ok) setProgress(read.progress[courseId] ?? null);
+      setLoaded(true);
     });
     return () => { active = false; };
   }, [courseId, round]);
@@ -64,7 +69,7 @@ export default function CourseView({ courseId }: { courseId: string }) {
   const total = lessons.length;
   const pct = total > 0 ? Math.round((Math.min(doneCount, total) / total) * 100) : 0;
   // First not-yet-done lesson = the "current" node on the path (unless certified).
-  const currentIndex = certified ? -1 : lessons.findIndex((l) => !completedSet.has(l.id));
+  const currentIndex = certified || !loaded ? -1 : lessons.findIndex((l) => !completedSet.has(l.id));
   // "In progress" only means something once the course has been started. A
   // never-opened lesson 1 used to be labelled "In progress".
   const courseStarted = doneCount > 0;
@@ -122,7 +127,7 @@ export default function CourseView({ courseId }: { courseId: string }) {
                 <div style={{ height: "100%", borderRadius: 999, width: `${pct}%`, background: "linear-gradient(90deg,#a88a40,#e2c785)", transition: "width .45s cubic-bezier(.34,1.56,.64,1)" }} />
               </div>
               <p style={{ fontFamily: "var(--font-body)", fontSize: 10, fontWeight: 600, color: "#e2c785", marginTop: 8 }}>
-                {doneCount} of {total} complete
+                {loaded ? `${doneCount} of ${total} complete` : "Loading your progress…"}
               </p>
             </>
           )}

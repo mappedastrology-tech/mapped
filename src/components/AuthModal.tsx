@@ -14,6 +14,7 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { signInWithProvider } from "@/lib/socialSignIn";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
+import PasswordInput from "@/components/PasswordInput";
 
 interface AuthModalProps {
   // Called after successful auth, with the user's ID
@@ -206,8 +207,7 @@ export default function AuthModal({ onAuthenticated, defaultName, confirmEmail =
           className={inputClass}
         />
 
-        <input
-          type="password"
+        <PasswordInput
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password (6+ characters)"

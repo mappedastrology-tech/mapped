@@ -36,6 +36,7 @@ import { TRIAL_DAYS } from "@/lib/tier";
 import { friendlyAuthError } from "@/lib/authErrors";
 import { ONBOARDING_STEP_KEY, STEP } from "@/lib/onboardingSteps";
 import { signedInBefore } from "@/lib/accountIsolation";
+import PasswordInput from "@/components/PasswordInput";
 
 /**
  * Onboarding opens on its own "Hi. We're Mapped" screen. This page already
@@ -275,7 +276,7 @@ function WelcomePage() {
 
             <form onSubmit={signIn} className="flex flex-col gap-3">
               <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" aria-label="Email" className={INPUT} />
-              <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" aria-label="Password" className={INPUT} />
+              <PasswordInput autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" aria-label="Password" className={INPUT} />
               <button type="button" onClick={() => { setView("forgot"); setError(""); setResetSent(false); }} className="text-xs text-terracotta/80 self-end -mt-1">
                 Forgot password?
               </button>
