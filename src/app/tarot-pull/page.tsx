@@ -17,6 +17,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
+import SiteHeader from "@/components/SiteHeader";
 import { ALL_CARDS, CARD_BACK_IMAGE, getCardImagePath, shuffleDeck, TAROT_REFLECTION_NOTE, type TarotCard } from "@/lib/tarot";
 import { tarotMeanings } from "@/lib/tarotMeanings";
 
@@ -34,13 +35,7 @@ export default function TarotPullPage() {
 
   return (
     <main className="min-h-dvh" style={{ background: "#14110E", color: "#EDE6D6" }}>
-      <header className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
-        <Link href="/" className="text-[24px]" style={{ fontFamily: "var(--font-almanac)" }}><i>mapp</i><b style={{ fontFamily: "var(--font-body)" }}>ed.</b></Link>
-        <nav className="flex gap-4 text-[14px]" style={{ color: "#c4b8a0" }}>
-          <Link href="/blog">Weekly outlook</Link>
-          <Link href="/glossary">Glossary</Link>
-        </nav>
-      </header>
+      <SiteHeader active="tarot" dark />
 
       <section className="max-w-3xl mx-auto px-5 pt-8 pb-10 text-center">
         <p className="text-[11px] uppercase tracking-[0.24em]" style={{ color: "#c9a961", fontFamily: "var(--font-editorial)" }}>Free tarot pull</p>

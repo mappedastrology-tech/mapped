@@ -7,33 +7,14 @@
  */
 import Link from "next/link";
 import "./paper.css";
-import HomeLink from "@/components/HomeLink";
+import SiteHeader from "@/components/SiteHeader";
 
-const NAV = [
-  { key: "blog", label: "Weekly outlook", href: "/blog" },
-  { key: "glossary", label: "Glossary", href: "/glossary" },
-  { key: "tarot", label: "Pull a tarot card", href: "/tarot-pull" },
-];
 
 export default function PaperShell({ active, children }: { active: "blog" | "glossary"; children: React.ReactNode }) {
   return (
     <div className="pp">
       <div className="pp-bg" aria-hidden="true" />
-      <header className="pp-top">
-        <nav className="pp-top-in" aria-label="Main">
-          <HomeLink className="pp-logo" aria-label="Mapped home">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="pp-logo-d" src="/logo-dark.webp" alt="mapped." width={108} height={30} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="pp-logo-l" src="/logo-light.webp" alt="" width={108} height={30} />
-          </HomeLink>
-          {NAV.map((n) => (
-            <Link key={n.key} href={n.href} className={`pp-lnk${n.key === active ? " on" : ""}`} aria-current={n.key === active ? "page" : undefined}>{n.label}</Link>
-          ))}
-          <Link className="pp-signin" href="/welcome?mode=signin">Sign in</Link>
-          <Link className="pp-btn" href="/onboarding">Make your free chart</Link>
-        </nav>
-      </header>
+      <SiteHeader active={active} />
       {children}
       <footer className="pp-foot">
         mapped. · <Link href="/blog">Weekly outlook</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/tarot-pull">Pull a tarot card</Link> · <Link href="/newsletter">Mapped Weekly</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
