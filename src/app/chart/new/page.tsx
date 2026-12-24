@@ -35,7 +35,9 @@ function NewChart() {
 
   const [name, setName] = useState("");
   const [birthDate, setBirthDate] = useState("");
-  const [birthTime, setBirthTime] = useState("12:00");
+  // Starts empty. It used to open on noon, and anyone who left it there got a
+  // noon rising sign as fact.
+  const [birthTime, setBirthTime] = useState("");
   const [unknownTime, setUnknownTime] = useState(false);
   const [cityQuery, setCityQuery] = useState("");
   const [location, setLocation] = useState<LocationResult | null>(null);
@@ -71,7 +73,8 @@ function NewChart() {
 
         setName(data.name || "");
         setBirthDate(data.birth_date || "");
-        setBirthTime(data.birth_time || "12:00");
+        // An unknown time is stored as a noon placeholder; don't show it as theirs.
+        setBirthTime(data.unknown_time ? "" : data.birth_time || "");
         setUnknownTime(data.unknown_time || false);
         if (data.city_name && data.latitude != null && data.longitude != null) {
           setCityQuery(data.city_name);
@@ -103,12 +106,10 @@ function NewChart() {
 
   function handleUnknownTimeToggle() {
     setUnknownTime(!unknownTime);
-    if (!unknownTime) {
-      setBirthTime("12:00");
-    }
+    if (!unknownTime) setBirthTime("");
   }
 
-  const baseValid = name.trim() && birthDate && birthTime && location;
+  const baseValid = name.trim() && birthDate && (birthTime || unknownTime) && location;
   const saveValid = !wantsSave || (email.trim() && password.length >= 6);
   const isValid = baseValid && saveValid;
 
@@ -134,7 +135,7 @@ function NewChart() {
         body: JSON.stringify({
           name: name.trim(),
           birthDate,
-          birthTime,
+          birthTime: unknownTime ? null : birthTime,
           unknownTime,
           latitude: parseFloat(location!.lat),
           longitude: parseFloat(location!.lon),
@@ -332,6 +333,8 @@ function NewChart() {
           {/* Unknown time toggle */}
           <button
             type="button"
+            role="checkbox"
+            aria-checked={unknownTime}
             onClick={handleUnknownTimeToggle}
             className="flex items-center gap-2 mt-1 self-start group"
           >
@@ -356,8 +359,8 @@ function NewChart() {
           {unknownTime && (
             <p className="text-xs text-amber/50 mt-1 pl-6">
               Without a time, your rising sign, houses, and angles can&apos;t be
-              calculated, so we&apos;ll leave them out. If the Moon changed signs that
-              day, we&apos;ll show both possibilities. You can add your time later.
+              calculated, so we&apos;ll leave them out. If the Sun or Moon changed signs
+              that day, we&apos;ll show both possibilities. You can add your time later.
             </p>
           )}
         </div>

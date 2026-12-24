@@ -22,6 +22,7 @@ import AuthModal from "@/components/AuthModal";
 import { OTHER_CHART_KEY, saveChart, saveChartIfNone } from "@/lib/saveChart";
 import { supabase } from "@/lib/supabase";
 import { degreeInSign } from "@/lib/astro/degrees";
+import type { MoonRange } from "@/lib/astro/moonRange";
 
 // Types for chart data (matches what our Python script returns)
 interface Planet {
@@ -51,6 +52,9 @@ interface ChartData {
   latitude: number;
   longitude: number;
   timezone?: string;
+  /** No birth time: the sign at each end of that day (api/chart/calculate). */
+  previewSun?: MoonRange | null;
+  previewMoon?: MoonRange | null;
   bigThree: {
     sun: string;
     moon: string;
@@ -193,6 +197,17 @@ export default function ChartResult() {
 
   const { name, bigThree, planets, houses, unknownTime } = chartData;
 
+  // With no birth time, a Sun or Moon that changed sign that day could be
+  // either one. Name both instead of the one it was in at noon.
+  const either: Record<string, [string, string] | undefined> = unknownTime
+    ? {
+        Sun: chartData.previewSun?.changesSign ? [chartData.previewSun.start, chartData.previewSun.end] : undefined,
+        Moon: chartData.previewMoon?.changesSign ? [chartData.previewMoon.start, chartData.previewMoon.end] : undefined,
+      }
+    : {};
+  const signText = (planet: string, sign: string) =>
+    (either[planet] ?? [sign]).map((s) => SIGN_NAMES[s] || s).join(" or ");
+
   return (
     <main className="flex-1 flex flex-col px-6 py-8 max-w-lg mx-auto w-full">
       {/* Header */}
@@ -207,8 +222,7 @@ export default function ChartResult() {
           {name}
         </h1>
         <p className="text-muted text-sm">
-          {chartData.birthDate} &middot; {chartData.birthTime}
-          {unknownTime && " (approx)"}
+          {chartData.birthDate} &middot; {unknownTime ? "Birth time unknown" : chartData.birthTime}
         </p>
       </div>
 
@@ -233,13 +247,20 @@ export default function ChartResult() {
             key={label}
             className={`flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full border text-sm font-medium ${elementBg(sign)}`}
           >
-            <SignPlate sign={sign} size={30} tile />
+            {(either[label] ?? [sign]).map((s) => <SignPlate key={s} sign={s} size={30} tile />)}
             <span className="text-muted">{label}</span>
             <span className="text-muted mx-1.5">&middot;</span>
-            <span className={elementColor(sign)}>{SIGN_NAMES[sign] || sign}</span>
+            <span className={elementColor(sign)}>{signText(label, sign)}</span>
           </div>
         ))}
       </div>
+
+      {(either.Sun || either.Moon) && (
+        <p className="text-secondary text-sm text-center leading-relaxed -mt-5 mb-8">
+          The {either.Sun && either.Moon ? "Sun and Moon" : either.Sun ? "Sun" : "Moon"} changed signs on this day,
+          so the birth time decides which one is yours. We show both until you add it.
+        </p>
+      )}
 
       {/* Divider */}
       <div className="flex items-center gap-3 mb-8">
@@ -279,10 +300,11 @@ export default function ChartResult() {
             </div>
             <div className="text-right">
               <span className={`text-sm font-medium ${elementColor(planet.sign)}`}>
-                {SIGN_NAMES[planet.sign] || planet.sign}
+                {signText(planet.name, planet.sign)}
               </span>
               <span className="text-muted text-xs ml-2">
-                {degreeInSign(planet.position)}&deg;
+                {/* The Moon moves about 13 degrees a day, so without a time its degree is a guess. */}
+                {!either[planet.name] && !(unknownTime && planet.name === "Moon") && <>{degreeInSign(planet.position)}&deg;</>}
                 {planet.house && ` · ${formatHouse(planet.house)}`}
               </span>
             </div>
@@ -295,6 +317,7 @@ export default function ChartResult() {
       <Interpretations
         name={name}
         bigThree={bigThree}
+        either={{ sun: either.Sun, moon: either.Moon }}
         signedIn={!!userId}
         onLoaded={(data) => setInterpretations(data)}
       />

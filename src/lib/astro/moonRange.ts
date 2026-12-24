@@ -68,6 +68,14 @@ export function signRange(body: PlanetName, input: MoonRangeInput): MoonRange | 
   return { start, end, changesSign: start !== end };
 }
 
+/**
+ * The same check for the Sun. It changes sign on about 12 days a year, and on
+ * those days a chart with no birth time can't say which side someone is on.
+ */
+export function sunSignRange(input: MoonRangeInput): MoonRange | null {
+  return signRange("Sun", input);
+}
+
 // ─── Moon phase across the birth date ──────────────────────────────────────────
 //
 // Same idea as the sign range above. The Moon gains about 12° a day on the Sun,
