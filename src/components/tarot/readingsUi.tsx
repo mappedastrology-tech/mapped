@@ -63,6 +63,11 @@ textarea.rj-input{min-height:74px;resize:vertical;line-height:1.45}
 .rj-day img.cv{height:var(--rj-cell,46px);width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
 .rj-day .ph{height:var(--rj-cell,46px)}
 .rj-day.out{opacity:.35}
+.rj-mean{border-top:1px solid var(--rj-line);padding:8px 0}
+.rj-mean:first-of-type{border-top:0}
+.rj-mean summary{cursor:pointer;font-size:14px;line-height:1.4;list-style:revert}
+.rj-mean p{margin:6px 0 2px;font-size:14px;line-height:1.55;color:var(--rj-ink)}
+@media (min-width:1024px){.rj{--rj-bar:0px}}
 .rj-day.today{outline:2px solid var(--rj-ox)}
 .rj-day em{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:9px;background:var(--rj-ox);color:var(--rj-on-ox);border-radius:99px;padding:0 4px}
 .rj-mk{position:absolute;top:2px;right:2px;display:flex;gap:1px}

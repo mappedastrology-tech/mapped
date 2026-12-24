@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  parseJournal, writeJournal, editReading, mergeDetails, defaultName, displayName, kindOf,
+  parseJournal, writeJournal, editReading, mergeDetails, defaultName, displayName, kindOf, cardMeaning,
   cardImage, filterReadings, tagsByUse, patterns, normalizeTag, TAROT_HISTORY_LIMIT, detailsOf,
   type JournalReading,
 } from "../src/lib/tarotJournal";
@@ -32,7 +32,9 @@ test("names are made up from the pull and the date", () => {
   const [p, d] = parseJournal(JSON.stringify([legacyPhone, legacyDesktop]));
   assert.equal(kindOf(p), "daily");
   assert.match(defaultName(p), /^Daily pull, December 2[23]$/);
-  assert.match(defaultName(d), /^Past · Present · Future, December 22$/);
+  // A spread's default name says the deck, since the date shows beside it.
+  assert.match(defaultName(d), /^Past · Present · Future, /);
+  assert.doesNotMatch(defaultName(d), /December/);
   const moon: JournalReading = { ...p, kind: "full-moon", spreadName: "Full moon pull" };
   assert.match(defaultName(moon), /^Full moon, December/);
   const month: JournalReading = { ...p, kind: "monthly", spreadName: "Your January pull", date: "2027-01-02T15:00:00Z" };
@@ -140,4 +142,24 @@ test("moon pulls are free once per moon; other special pulls need Mapped+", () =
   // A reading saves only once every card is drawn.
   assert.match(desk, /if \(s\.some\(\(ci\) => ci == null\)\) return;/);
   assert.match(phone, /=== selectedSpread\.cardCount;/);
+});
+
+test("a saved card's meaning can be read again", () => {
+  const up = cardMeaning({ name: "The Fool" }, "classic-tarot");
+  const down = cardMeaning({ name: "The Fool", reversed: true }, "classic-tarot");
+  assert.ok(up && up.length > 40);
+  assert.ok(down && down.startsWith("Reversed"));
+  assert.equal(cardMeaning({ name: "Not a card" }, "classic-tarot"), null);
+});
+
+test("usability fixes stay in place", () => {
+  const hub = readFileSync("src/components/tarot/ReadingsHub.tsx", "utf8");
+  const phone = readFileSync("src/app/(tabs)/tarot/TarotPageContent.tsx", "utf8");
+  const desk = readFileSync("src/components/web/WebTarot.tsx", "utf8");
+  assert.match(hub, /if \(tag && !tags\.includes\(tag\)\) setTag\(null\)/);
+  assert.match(hub, /topCard && topCard\.count > 1/);
+  assert.match(phone, /stickyTop="var\(--rj-bar, 69px\)"/);
+  assert.doesNotMatch(phone, /if \(view === "decks"\) \{\n\s+return \(\n\s+(\/\/[^\n]*\n\s+)*<main className="[^"]*overflow-y-auto/);
+  assert.match(phone, /Go to your saved readings/);
+  assert.match(desk, /: today\.toDateString\(\);/);
 });
