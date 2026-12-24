@@ -9,8 +9,10 @@ import { displayName, tagsByUse, type JournalReading } from "@/lib/tarotJournal"
 import { useJournal } from "./journalStore";
 import { ReadingsStyle, ReadingFields, fieldsFrom, patchFrom, type FieldsValue } from "./readingsUi";
 
-export default function SavedPanel({ userId, readingId, demo, onDiscard }: {
+export default function SavedPanel({ userId, readingId, demo, onDiscard, onSeeReadings }: {
   userId: string | null; readingId: string; demo?: JournalReading[]; onDiscard?: () => void;
+  /** Takes the person to their readings, where this one now sits. */
+  onSeeReadings?: () => void;
 }) {
   const journal = useJournal(userId, demo);
   const reading = journal.readings.find((r) => r.id === readingId) ?? null;
@@ -39,7 +41,10 @@ export default function SavedPanel({ userId, readingId, demo, onDiscard }: {
         {done ? (
           <div className="rj-row" style={{ justifyContent: "space-between", marginTop: 6 }}>
             <span style={{ fontSize: 14 }}>It&rsquo;s saved as <b>{displayName(reading)}</b>.</span>
-            <button type="button" className="rj-link" onClick={() => setDone(false)}>Change</button>
+            <span className="rj-row" style={{ gap: 14 }}>
+              <button type="button" className="rj-link" onClick={() => setDone(false)}>Change</button>
+              {onSeeReadings && <button type="button" className="rj-link" onClick={onSeeReadings}>See your readings</button>}
+            </span>
           </div>
         ) : (
           <>
