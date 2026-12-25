@@ -1,0 +1,26 @@
+/*
+ * The Numerology page (Taylor's pick, Dec 24 2026: the wheel of nine). Panels
+ * use the clay and lavender classes in ../humanDesign/humanDesign.css; these
+ * are the wheel's own colors. Every text and background pair is at least 4.5 to 1.
+ */
+.nw { --nw-clay: #98472a; --nw-clay-ink: #fff5ee; --nw-peach: #f3c9b3; --nw-peach-ink: #3a1c10; --nw-lilac: #ddd0ea; --nw-lilac-ink: #2f2450;
+  --nw-a: #fcf1ea; --nw-b: #f6f1f8; --nw-ink: #2b2440; --nw-gap: #fbf7f3; --nw-band: #5b4a7a; --nw-band-ink: #fff; --nw-off: #c9b9dd; --nw-off-ink: #2f2450;
+  --nw-mid: #fbf7f3; --nw-mid-ink: #5b4a7a; --nw-lead: #8a3a1f; --nw-ring: #2b2440; }
+[data-theme="dark"] .nw { --nw-clay: #9d4a2d; --nw-clay-ink: #fff5ee; --nw-peach: #d98f72; --nw-peach-ink: #24100a; --nw-lilac: #4a3d6e; --nw-lilac-ink: #f5f0fb;
+  --nw-a: #2a2140; --nw-b: #231f3a; --nw-ink: #d9d0ea; --nw-gap: #14110E; --nw-band: #6d5b98; --nw-band-ink: #fff; --nw-off: #3a3163; --nw-off-ink: #d9cdef;
+  --nw-mid: #1c1830; --nw-mid-ink: #cdbcf0; --nw-lead: #f0b49c; --nw-ring: #fff; }
+.nm-page { color: var(--nm-ink); --nm-ink: #2b2440; --nm-name: #8a3a1f; }
+[data-theme="dark"] .nm-page { --nm-ink: #f2efe6; --nm-name: #f0b49c; }
+.nw svg { display: block; width: 100%; height: auto; }
+.nw svg text { font-family: var(--font-body); }
+.nw .nw-num { font-family: var(--font-display); }
+.nw-tap { cursor: pointer; }
+.nw-tap:focus { outline: none; }
+.nw-tap:focus-visible .nw-edge { stroke: var(--nw-ring); stroke-width: 3; }
+@media (hover: hover) { .nw-tap:hover .nw-fill { filter: brightness(1.05); } }
+.nm-letter { width: 38px; padding: 5px 0 4px; border-radius: 10px; border: 1px solid var(--hd-line); text-align: center; }
+.nm-vowel { background: var(--hd-accent); color: var(--hd-on); }
+.nm-field { width: 100%; min-height: 50px; padding: 0 15px; border-radius: 13px; font-size: 16px; background: #fff; color: #2b2440; border: 1.5px solid #8a3a1f; }
+.nm-field::placeholder { color: #6d6377; opacity: 1; }
+.nm-button { width: 100%; min-height: 50px; border-radius: 25px; font-size: 15px; font-weight: 700; background: #2a2348; color: #fff; }
+.nm-link { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; min-height: 44px; }
