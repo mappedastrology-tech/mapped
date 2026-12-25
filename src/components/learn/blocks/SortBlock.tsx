@@ -95,7 +95,7 @@ export default function SortBlock({ prompt, instructions, groups }: { prompt: st
       setStreak(0);
       setWrong((n) => n + 1);
       setTone("wrong");
-      setMsg(`Not ${name} — feel for its true element.`);
+      setMsg(`Not ${name}. Have another look.`);
       // Cleared just after the animation so a second wrong tap re-triggers it.
       setTimeout(() => setShake((s) => (s === name ? null : s)), 420);
     }

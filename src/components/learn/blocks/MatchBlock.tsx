@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { seededShuffle } from "@/lib/learn/seededShuffle";
 
-type Pair = { cue: string; img?: string; match: string };
+type Pair = { cue: string; img?: string; alt?: string; match: string };
 
 /**
  * Tap-to-match retrieval. Tap a cue card (image or glyph), then tap the meaning
@@ -126,7 +126,7 @@ export default function MatchBlock({ prompt, instructions, pairs }: { prompt: st
               {p.img ? (
                 <span className="flex flex-col items-center gap-1">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.img} alt="" aria-hidden="true" loading="lazy" style={{ width: "100%", height: 72, objectFit: "contain", borderRadius: 6 }} />
+                  <img src={p.img} alt={p.alt ?? ""} aria-hidden={p.alt ? undefined : true} loading="lazy" style={{ width: "100%", height: 72, objectFit: "contain", borderRadius: 6 }} />
                   <span className="text-[11px] leading-tight">{isMatched ? "✓ " : ""}{p.cue}</span>
                 </span>
               ) : (
