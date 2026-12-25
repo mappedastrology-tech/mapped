@@ -112,18 +112,18 @@ export const astrologyFoundations: Course = {
               { id: "c", text: "The element of each planet", correct: false, explanation: "Elements are tied to signs, which barely change over an hour." },
             ] },
             { id: "q2", type: "mcq", prompt: "The three pieces of information needed to calculate a chart are:", options: [
-              { id: "a", text: "Date, exact time, and place of birth", correct: true, explanation: "Correct — these three locate the sky precisely." },
-              { id: "b", text: "Name, age, and zodiac sign", correct: false, explanation: "These don't locate the sky; the chart is computed from date/time/place." },
-              { id: "c", text: "Date, season, and country", correct: false, explanation: "Season and country are too coarse — you need exact time and place." },
+              { id: "a", text: "Your birth date, time and place", correct: true, explanation: "Correct — these three locate the sky precisely." },
+              { id: "b", text: "Your full name, age and zodiac sign", correct: false, explanation: "These don't locate the sky; the chart is computed from date/time/place." },
+              { id: "c", text: "Your birth date, season and country", correct: false, explanation: "Season and country are too coarse — you need exact time and place." },
             ] },
             { id: "q3", type: "true-false", prompt: "Without an accurate birth time, the Rising sign and houses can still be calculated reliably.", options: [
               { id: "t", text: "True", correct: false, explanation: "They can't — the angles move too fast for an uncertain time." },
               { id: "f", text: "False", correct: true, explanation: "Correct — Rising and houses need an accurate time." },
             ] },
             { id: "q4", type: "mcq", prompt: "The Midheaven (MC) is the angle associated with…", options: [
-              { id: "a", text: "Career, reputation, and public role", correct: true, explanation: "The MC is the highest point of the chart — your public-facing direction." },
-              { id: "b", text: "Home and family roots", correct: false, explanation: "That's the IC, opposite the Midheaven." },
-              { id: "c", text: "Emotional security", correct: false, explanation: "That's more the Moon and the IC/4th house." },
+              { id: "a", text: "Career and your public role", correct: true, explanation: "The MC is the highest point of the chart — your public-facing direction." },
+              { id: "b", text: "Home, family and where you come from", correct: false, explanation: "That's the IC, opposite the Midheaven." },
+              { id: "c", text: "Emotional security and comfort", correct: false, explanation: "That's more the Moon and the IC/4th house." },
             ] },
             { id: "q5", type: "recall", prompt: "Type the name of the angle on the eastern horizon — your Rising sign, also called the…", options: [], answer: "Ascendant", accept: ["the ascendant", "rising", "rising sign", "ascendent"], explanation: "The Ascendant (Rising sign) sits on the eastern horizon and anchors the houses." },
           ],
@@ -164,7 +164,7 @@ export const astrologyFoundations: Course = {
               { id: "c", text: "Gemini, Libra, Aquarius", correct: false, explanation: "Those are the Air signs." },
             ] },
             { id: "q2", type: "mcq", prompt: "A 'Cardinal' sign is one that…", options: [
-              { id: "a", text: "Initiates — it starts things", correct: true, explanation: "Cardinal signs begin each season and initiate." },
+              { id: "a", text: "Starts things off", correct: true, explanation: "Cardinal signs begin each season and initiate." },
               { id: "b", text: "Sustains and stabilizes", correct: false, explanation: "That's the Fixed modality." },
               { id: "c", text: "Adapts and changes", correct: false, explanation: "That's the Mutable modality." },
             ] },
@@ -290,9 +290,9 @@ export const astrologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "The Moon in a chart primarily governs…", options: [
-              { id: "a", text: "Emotions, instincts, and what makes you feel safe", correct: true, explanation: "Yes — the Moon is the emotional, instinctive self." },
-              { id: "b", text: "Career and public reputation", correct: false, explanation: "That's more the domain of the Midheaven and Saturn." },
-              { id: "c", text: "Communication and thinking", correct: false, explanation: "That's Mercury." },
+              { id: "a", text: "Your feelings and what makes you feel safe", correct: true, explanation: "Yes — the Moon is the emotional, instinctive self." },
+              { id: "b", text: "Your career and the reputation you build", correct: false, explanation: "That's more the domain of the Midheaven and Saturn." },
+              { id: "c", text: "How you think, talk and learn things", correct: false, explanation: "That's Mercury." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which planet governs love, beauty, and values?", options: [
               { id: "a", text: "Venus", correct: true, explanation: "Venus rules love, beauty, and what we value." },
@@ -300,9 +300,9 @@ export const astrologyFoundations: Course = {
               { id: "c", text: "Mercury", correct: false, explanation: "Mercury rules the mind and communication." },
             ] },
             { id: "q3", type: "mcq", prompt: "Mars is associated with…", options: [
-              { id: "a", text: "Drive, desire, and how you take action", correct: true, explanation: "Correct — Mars is the planet of action and assertion." },
-              { id: "b", text: "Emotion and nurture", correct: false, explanation: "That's the Moon." },
-              { id: "c", text: "Identity and vitality", correct: false, explanation: "That's the Sun." },
+              { id: "a", text: "Drive, desire and going after things", correct: true, explanation: "Correct — Mars is the planet of action and assertion." },
+              { id: "b", text: "Emotion, comfort and looking after people", correct: false, explanation: "That's the Moon." },
+              { id: "c", text: "Identity, vitality and who you are", correct: false, explanation: "That's the Sun." },
             ] },
             { id: "q4", type: "true-false", prompt: "Your Mercury sign is always within one sign of your Sun sign.", options: [
               { id: "t", text: "True", correct: true, explanation: "Mercury orbits close to the Sun, so it's never more than a sign away." },
@@ -344,19 +344,19 @@ export const astrologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Saturn is the planet of…", options: [
-              { id: "a", text: "Discipline, limits, and responsibility", correct: true, explanation: "Saturn governs structure, time, and hard lessons." },
-              { id: "b", text: "Luck and expansion", correct: false, explanation: "That's Jupiter." },
-              { id: "c", text: "Dreams and illusion", correct: false, explanation: "That's Neptune." },
+              { id: "a", text: "Discipline, limits and hard work", correct: true, explanation: "Saturn governs structure, time, and hard lessons." },
+              { id: "b", text: "Luck, growth and saying yes to things", correct: false, explanation: "That's Jupiter." },
+              { id: "c", text: "Dreams, illusion and imagination", correct: false, explanation: "That's Neptune." },
             ] },
             { id: "q2", type: "mcq", prompt: "Why do the outer planets (Uranus, Neptune, Pluto) describe whole generations by sign?", options: [
-              { id: "a", text: "They move so slowly they stay in one sign for years", correct: true, explanation: "Right — everyone born over those years shares the sign placement." },
+              { id: "a", text: "They stay in one sign for years", correct: true, explanation: "Right — everyone born over those years shares the sign placement." },
               { id: "b", text: "They are larger than the other planets", correct: false, explanation: "Size isn't the reason; their slow motion is." },
-              { id: "c", text: "They are closer to Earth", correct: false, explanation: "They're the farthest, which is why they move slowly across the sky." },
+              { id: "c", text: "They are closer to Earth than the others", correct: false, explanation: "They're the farthest, which is why they move slowly across the sky." },
             ] },
             { id: "q3", type: "mcq", prompt: "Pluto is associated with…", options: [
-              { id: "a", text: "Power, transformation, and what's buried", correct: true, explanation: "Correct — Pluto rules deep transformation." },
-              { id: "b", text: "Communication and trade", correct: false, explanation: "That's Mercury." },
-              { id: "c", text: "Comfort and home", correct: false, explanation: "That's more the Moon and 4th house." },
+              { id: "a", text: "Power, and what's been buried", correct: true, explanation: "Correct — Pluto rules deep transformation." },
+              { id: "b", text: "Talking, writing and making deals", correct: false, explanation: "That's Mercury." },
+              { id: "c", text: "Comfort, home and family dinners", correct: false, explanation: "That's more the Moon and 4th house." },
             ] },
             { id: "q4", type: "mcq", prompt: "Which two planets are called the 'social' planets that bridge personal and collective life?", options: [
               { id: "a", text: "Jupiter and Saturn", correct: true, explanation: "Jupiter and Saturn sit between the personal and outer planets." },
@@ -391,14 +391,14 @@ export const astrologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "The 'Big Three' refers to which placements?", options: [
-              { id: "a", text: "Sun, Moon, and Rising sign", correct: true, explanation: "Correct — the quick portrait of a chart." },
-              { id: "b", text: "Sun, Mercury, and Venus", correct: false, explanation: "Those are personal planets but not 'the Big Three.'" },
-              { id: "c", text: "Mars, Jupiter, and Saturn", correct: false, explanation: "Those aren't the Big Three." },
+              { id: "a", text: "Sun, Moon and Rising", correct: true, explanation: "Correct — the quick portrait of a chart." },
+              { id: "b", text: "Sun, Mercury and Venus", correct: false, explanation: "Those are personal planets but not 'the Big Three.'" },
+              { id: "c", text: "Mars, Jupiter and Saturn", correct: false, explanation: "Those aren't the Big Three." },
             ] },
             { id: "q2", type: "mcq", prompt: "The Rising sign represents…", options: [
-              { id: "a", text: "Your first impression and approach to life", correct: true, explanation: "Yes — the 'mask' and lens through which you meet the world." },
-              { id: "b", text: "Your hidden emotional needs", correct: false, explanation: "That's the Moon." },
-              { id: "c", text: "Your career path", correct: false, explanation: "That's more the Midheaven." },
+              { id: "a", text: "The first impression you make", correct: true, explanation: "Yes — the 'mask' and lens through which you meet the world." },
+              { id: "b", text: "The feelings you keep to yourself", correct: false, explanation: "That's the Moon." },
+              { id: "c", text: "The career you're best suited to", correct: false, explanation: "That's more the Midheaven." },
             ] },
             { id: "q3", type: "true-false", prompt: "Two people with the same Sun sign always have the same Rising sign.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — the Rising depends on exact time and place, so it varies widely." },
@@ -445,9 +445,9 @@ export const astrologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "In a chart, the houses primarily describe…", options: [
-              { id: "a", text: "Areas of life where energies play out", correct: true, explanation: "Yes — the houses are the 'where' of the chart." },
-              { id: "b", text: "The emotional tone of a planet", correct: false, explanation: "That's more the sign and the planet itself." },
-              { id: "c", text: "How fast a planet moves", correct: false, explanation: "Houses aren't about planetary speed." },
+              { id: "a", text: "The parts of life where things happen", correct: true, explanation: "Yes — the houses are the 'where' of the chart." },
+              { id: "b", text: "The emotional tone that a planet has", correct: false, explanation: "That's more the sign and the planet itself." },
+              { id: "c", text: "How fast each planet moves through the sky", correct: false, explanation: "Houses aren't about planetary speed." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which house is associated with career and public reputation?", options: [
               { id: "a", text: "The 10th house", correct: true, explanation: "Correct — the 10th is career and public role." },
@@ -455,9 +455,9 @@ export const astrologyFoundations: Course = {
               { id: "c", text: "The 7th house", correct: false, explanation: "The 7th is partnership." },
             ] },
             { id: "q3", type: "mcq", prompt: "To read a single placement fully, you combine…", options: [
-              { id: "a", text: "The planet (what), its sign (how), and its house (where)", correct: true, explanation: "Exactly — that three-part combination is the core skill." },
-              { id: "b", text: "Only the sign", correct: false, explanation: "The sign alone misses the planet and house." },
-              { id: "c", text: "Only the house", correct: false, explanation: "The house alone misses the planet and sign." },
+              { id: "a", text: "The planet, its sign and its house", correct: true, explanation: "Exactly — that three-part combination is the core skill." },
+              { id: "b", text: "Only the sign, since it sets the tone", correct: false, explanation: "The sign alone misses the planet and house." },
+              { id: "c", text: "Only the house, since it sets the scene", correct: false, explanation: "The house alone misses the planet and sign." },
             ] },
             { id: "q4", type: "mcq", prompt: "Which houses are the 'angular' houses?", options: [
               { id: "a", text: "1, 4, 7, and 10", correct: true, explanation: "The angular houses sit on the four angles and are the most prominent." },
@@ -504,14 +504,14 @@ export const astrologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A planet in 'domicile' is…", options: [
-              { id: "a", text: "In the sign it rules, where it's strong and at ease", correct: true, explanation: "Domicile = a planet at home in the sign it rules." },
+              { id: "a", text: "In the sign it rules, at home", correct: true, explanation: "Domicile = a planet at home in the sign it rules." },
               { id: "b", text: "In the sign opposite the one it rules", correct: false, explanation: "That's detriment, not domicile." },
-              { id: "c", text: "In a randomly assigned sign", correct: false, explanation: "Dignities follow fixed rulership rules, not chance." },
+              { id: "c", text: "In whichever sign it's given at random", correct: false, explanation: "Dignities follow fixed rulership rules, not chance." },
             ] },
             { id: "q2", type: "mcq", prompt: "'Detriment' describes a planet that is…", options: [
               { id: "a", text: "In the sign opposite the one it rules", correct: true, explanation: "Detriment is opposite a planet's domicile — it has to work harder." },
-              { id: "b", text: "At its strongest and most honored", correct: false, explanation: "That's closer to exaltation." },
-              { id: "c", text: "Moving backward through the zodiac", correct: false, explanation: "That's retrograde, a different concept." },
+              { id: "b", text: "At its strongest, like an honored guest", correct: false, explanation: "That's closer to exaltation." },
+              { id: "c", text: "Moving backward through the zodiac for now", correct: false, explanation: "That's retrograde, a different concept." },
             ] },
             { id: "q3", type: "true-false", prompt: "The Sun is exalted in Aries.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — the Sun rules Leo and is exalted in Aries." },
@@ -562,9 +562,9 @@ export const astrologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A square aspect is formed at what angle, and what's its nature?", options: [
-              { id: "a", text: "90° — tense/growth-oriented", correct: true, explanation: "Correct — squares are 90° and create productive friction." },
-              { id: "b", text: "120° — harmonious", correct: false, explanation: "That describes a trine." },
-              { id: "c", text: "180° — opposition", correct: false, explanation: "180° is an opposition, not a square." },
+              { id: "a", text: "90°, and it brings tension", correct: true, explanation: "Correct — squares are 90° and create productive friction." },
+              { id: "b", text: "120°, and it brings ease", correct: false, explanation: "That describes a trine." },
+              { id: "c", text: "180°, and it pulls two ways", correct: false, explanation: "180° is an opposition, not a square." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which aspect is at 120° and considered harmonious?", options: [
               { id: "a", text: "Trine", correct: true, explanation: "Yes — trines (120°) flow easily." },
@@ -576,15 +576,15 @@ export const astrologyFoundations: Course = {
               { id: "f", text: "False", correct: true, explanation: "Correct — tense aspects are where development happens." },
             ] },
             { id: "q4", type: "mcq", prompt: "A sextile is formed at what angle?", options: [
-              { id: "a", text: "60° — harmonious, an opportunity", correct: true, explanation: "The sextile is 60° and offers easy potential you can choose to develop." },
-              { id: "b", text: "90° — tense", correct: false, explanation: "90° is the square." },
-              { id: "c", text: "0° — blended", correct: false, explanation: "0° is the conjunction." },
+              { id: "a", text: "60°, a friendly opening", correct: true, explanation: "The sextile is 60° and offers easy potential you can choose to develop." },
+              { id: "b", text: "90°, with a lot of tension", correct: false, explanation: "90° is the square." },
+              { id: "c", text: "0°, with the two blended", correct: false, explanation: "0° is the conjunction." },
             ] },
             { id: "q5", type: "recall", prompt: "Type the term for the allowed margin (a few degrees) around an aspect's exact angle.", options: [], answer: "orb", accept: ["the orb", "aspect orb"], explanation: "The orb — the tolerance around the exact angle; tighter orbs are stronger." },
             { id: "q6", type: "mcq", prompt: "The conjunction (0°) is best described as…", options: [
-              { id: "a", text: "Neutral — its tone depends on the two planets joined", correct: true, explanation: "A conjunction blends and intensifies; whether that's easy or hard depends on the planets." },
-              { id: "b", text: "Always harmonious", correct: false, explanation: "Not necessarily — a Saturn–Mars conjunction can be quite tense." },
-              { id: "c", text: "Always tense", correct: false, explanation: "Not necessarily — a Venus–Jupiter conjunction is generally pleasant." },
+              { id: "a", text: "Neutral, since the two planets set the tone", correct: true, explanation: "A conjunction blends and intensifies; whether that's easy or hard depends on the planets." },
+              { id: "b", text: "Always harmonious, whichever planets they are", correct: false, explanation: "Not necessarily — a Saturn–Mars conjunction can be quite tense." },
+              { id: "c", text: "Always tense, whichever planets they are", correct: false, explanation: "Not necessarily — a Venus–Jupiter conjunction is generally pleasant." },
             ] },
           ],
         },
@@ -615,18 +615,18 @@ export const astrologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Astronomically, a planetary retrograde is…", options: [
-              { id: "a", text: "An apparent backward motion caused by Earth's changing viewpoint", correct: true, explanation: "Right — it's an optical illusion of perspective, not real reversal." },
-              { id: "b", text: "A planet physically reversing its orbit", correct: false, explanation: "No planet actually moves backward; the motion is apparent." },
-              { id: "c", text: "A planet falling out of the solar system", correct: false, explanation: "Nothing leaves orbit; the planet simply appears to slip backward." },
+              { id: "a", text: "A planet that looks as if it's moving backward", correct: true, explanation: "Right — it's an optical illusion of perspective, not real reversal." },
+              { id: "b", text: "A planet that turns around and reverses its orbit", correct: false, explanation: "No planet actually moves backward; the motion is apparent." },
+              { id: "c", text: "A planet that is falling out of the solar system", correct: false, explanation: "Nothing leaves orbit; the planet simply appears to slip backward." },
             ] },
             { id: "q2", type: "true-false", prompt: "During a retrograde, the planet genuinely reverses direction in its orbit.", options: [
               { id: "t", text: "True", correct: false, explanation: "It only appears to — the reversal is an illusion of perspective." },
               { id: "f", text: "False", correct: true, explanation: "Correct — retrograde motion is apparent, not actual." },
             ] },
             { id: "q3", type: "mcq", prompt: "How do astrologers typically interpret a retrograde planet?", options: [
-              { id: "a", text: "As a time to review, revise, and turn the planet's themes inward", correct: true, explanation: "Yes — the 're-' theme: reflect, revisit, double-check." },
-              { id: "b", text: "As a guaranteed period of disaster", correct: false, explanation: "That's the myth; the symbolism is about review, not catastrophe." },
-              { id: "c", text: "As proof a chart is invalid", correct: false, explanation: "Retrogrades are normal and don't invalidate anything." },
+              { id: "a", text: "As a time to go back over its themes", correct: true, explanation: "Yes — the 're-' theme: reflect, revisit, double-check." },
+              { id: "b", text: "As a stretch when disaster is guaranteed", correct: false, explanation: "That's the myth; the symbolism is about review, not catastrophe." },
+              { id: "c", text: "As proof that the chart isn't valid", correct: false, explanation: "Retrogrades are normal and don't invalidate anything." },
             ] },
             { id: "q4", type: "mcq", prompt: "Which planet's retrograde is the most famous and happens 3–4 times a year?", options: [
               { id: "a", text: "Mercury", correct: true, explanation: "Mercury retrograde is the well-known one, lasting about three weeks each time." },
@@ -661,14 +661,14 @@ export const astrologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "The lunar nodes are…", options: [
-              { id: "a", text: "The two points where the Moon's path crosses the Sun's path", correct: true, explanation: "Right — they're calculated points, and eclipses occur near them." },
-              { id: "b", text: "Two newly discovered moons of Earth", correct: false, explanation: "They're mathematical points, not physical bodies." },
+              { id: "a", text: "Two points where the Moon's path crosses the Sun's", correct: true, explanation: "Right — they're calculated points, and eclipses occur near them." },
+              { id: "b", text: "Two small moons of Earth that were found recently", correct: false, explanation: "They're mathematical points, not physical bodies." },
               { id: "c", text: "Another name for the Ascendant and Descendant", correct: false, explanation: "Those are the horizon angles, not the lunar nodes." },
             ] },
             { id: "q2", type: "mcq", prompt: "The North Node is most often read as…", options: [
-              { id: "a", text: "Your growth edge — the unfamiliar direction to develop toward", correct: true, explanation: "Yes — the North Node points to stretching, growth-oriented territory." },
-              { id: "b", text: "Your most comfortable, well-worn habits", correct: false, explanation: "That's the South Node." },
-              { id: "c", text: "Your career and reputation", correct: false, explanation: "That's the Midheaven, not the North Node." },
+              { id: "a", text: "The unfamiliar thing you're growing toward", correct: true, explanation: "Yes — the North Node points to stretching, growth-oriented territory." },
+              { id: "b", text: "The comfortable, well-worn habits you fall back on", correct: false, explanation: "That's the South Node." },
+              { id: "c", text: "The career and the reputation you end up with", correct: false, explanation: "That's the Midheaven, not the North Node." },
             ] },
             { id: "q3", type: "true-false", prompt: "The North and South Nodes always sit exactly opposite each other in the chart.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — they form a single axis across the wheel." },
@@ -718,19 +718,19 @@ export const astrologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A 'stellium' is…", options: [
-              { id: "a", text: "Three or more planets clustered in one sign or house", correct: true, explanation: "Right — a stellium concentrates energy in a single area of the chart." },
+              { id: "a", text: "Three or more planets in one sign or house", correct: true, explanation: "Right — a stellium concentrates energy in a single area of the chart." },
               { id: "b", text: "Two planets exactly opposite each other", correct: false, explanation: "That's an opposition, not a stellium." },
-              { id: "c", text: "A planet with no aspects", correct: false, explanation: "An unaspected planet is the opposite idea — not a cluster." },
+              { id: "c", text: "A planet that makes no aspects to any other", correct: false, explanation: "An unaspected planet is the opposite idea — not a cluster." },
             ] },
             { id: "q2", type: "mcq", prompt: "In a 'Bucket' chart shape, the lone 'handle' planet…", options: [
-              { id: "a", text: "Often becomes a focal funnel for the chart's energy", correct: true, explanation: "Yes — the handle channels the rest of the chart through it." },
-              { id: "b", text: "Is ignored as unimportant", correct: false, explanation: "It's typically the most emphasized point, not ignored." },
-              { id: "c", text: "Cancels out the other planets", correct: false, explanation: "It focuses, rather than cancels, the chart's energy." },
+              { id: "a", text: "Channels the rest of the chart's energy", correct: true, explanation: "Yes — the handle channels the rest of the chart through it." },
+              { id: "b", text: "Is ignored, since it sits on its own", correct: false, explanation: "It's typically the most emphasized point, not ignored." },
+              { id: "c", text: "Cancels out all of the other planets", correct: false, explanation: "It focuses, rather than cancels, the chart's energy." },
             ] },
             { id: "q3", type: "mcq", prompt: "A T-square is built from…", options: [
-              { id: "a", text: "Two planets in opposition, both square a third", correct: true, explanation: "Correct — it forms a tension pattern aimed at the empty fourth point." },
-              { id: "b", text: "Three planets in an easy trine", correct: false, explanation: "That's a Grand Trine, a flowing pattern." },
-              { id: "c", text: "Four planets all conjunct", correct: false, explanation: "That would be a stellium, not a T-square." },
+              { id: "a", text: "An opposition, with both ends square a third", correct: true, explanation: "Correct — it forms a tension pattern aimed at the empty fourth point." },
+              { id: "b", text: "Three planets that make an easy, flowing trine", correct: false, explanation: "That's a Grand Trine, a flowing pattern." },
+              { id: "c", text: "Four planets that all sit in the same place", correct: false, explanation: "That would be a stellium, not a T-square." },
             ] },
             { id: "q4", type: "true-false", prompt: "An empty area of the chart wheel often shows where a person reaches or compensates.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — gaps are meaningful, especially in Bowl and Bucket shapes." },
@@ -738,9 +738,9 @@ export const astrologyFoundations: Course = {
             ] },
             { id: "q5", type: "recall", prompt: "Type the term for three or more planets clustered together in one sign or house.", options: [], answer: "stellium", accept: ["a stellium"], explanation: "A stellium — a concentrated cluster that emphasizes one area of life." },
             { id: "q6", type: "mcq", prompt: "A Grand Trine is best understood as…", options: [
-              { id: "a", text: "Easy, flowing talent that can sometimes be taken for granted", correct: true, explanation: "Three planets in trine flow easily — gift and complacency both possible." },
-              { id: "b", text: "A guaranteed sign of bad luck", correct: false, explanation: "It's a harmonious pattern, not a misfortune." },
-              { id: "c", text: "Two planets at 90°", correct: false, explanation: "That's a single square, not a Grand Trine." },
+              { id: "a", text: "Easy talent that you might take for granted", correct: true, explanation: "Three planets in trine flow easily — gift and complacency both possible." },
+              { id: "b", text: "A sign that bad luck is guaranteed for life", correct: false, explanation: "It's a harmonious pattern, not a misfortune." },
+              { id: "c", text: "Two planets sitting 90° apart from each other", correct: false, explanation: "That's a single square, not a Grand Trine." },
             ] },
           ],
         },
@@ -771,23 +771,23 @@ export const astrologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A good first step when reading a whole chart is to…", options: [
-              { id: "a", text: "Start with the Big Three for the overall portrait", correct: true, explanation: "Yes — the Big Three orient the whole reading." },
+              { id: "a", text: "Start with the Big Three", correct: true, explanation: "Yes — the Big Three orient the whole reading." },
               { id: "b", text: "Memorize every degree", correct: false, explanation: "Synthesis matters more than exhaustive detail." },
-              { id: "c", text: "Ignore the aspects", correct: false, explanation: "Aspects show how the parts interact — they're essential." },
+              { id: "c", text: "Ignore the aspects for now", correct: false, explanation: "Aspects show how the parts interact — they're essential." },
             ] },
             { id: "q2", type: "true-false", prompt: "A birth chart fixes your destiny and removes your agency.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — a chart shows patterns and possibilities; you keep your agency." },
               { id: "f", text: "False", correct: true, explanation: "Correct — astrology is best used as a reflective mirror, not fate." },
             ] },
             { id: "q3", type: "mcq", prompt: "Reading a planet fully means combining…", options: [
-              { id: "a", text: "The planet, its sign, and its house", correct: true, explanation: "Right — what, how, and where." },
-              { id: "b", text: "Only its element", correct: false, explanation: "Element alone is far too coarse." },
-              { id: "c", text: "Only the aspect", correct: false, explanation: "Aspects matter but can't be read in isolation." },
+              { id: "a", text: "The planet, its sign and its house", correct: true, explanation: "Right — what, how, and where." },
+              { id: "b", text: "Its element, and nothing beyond that", correct: false, explanation: "Element alone is far too coarse." },
+              { id: "c", text: "Its aspects, and nothing beyond that", correct: false, explanation: "Aspects matter but can't be read in isolation." },
             ] },
             { id: "q4", type: "mcq", prompt: "What is the strongest signal to trust when interpreting a whole chart?", options: [
-              { id: "a", text: "A theme that repeats across several placements", correct: true, explanation: "Repetition is the surest signal — when the chart says it three times, trust it." },
-              { id: "b", text: "A single isolated placement", correct: false, explanation: "One factor is weak evidence on its own." },
-              { id: "c", text: "The planet with the longest name", correct: false, explanation: "That's not a meaningful criterion." },
+              { id: "a", text: "A theme that shows up several times", correct: true, explanation: "Repetition is the surest signal — when the chart says it three times, trust it." },
+              { id: "b", text: "One placement that nothing else backs up", correct: false, explanation: "One factor is weak evidence on its own." },
+              { id: "c", text: "The planet that has the longest name", correct: false, explanation: "That's not a meaningful criterion." },
             ] },
             { id: "q5", type: "recall", prompt: "Type the one-word skill of weaving placements into one coherent portrait (rather than just listing them).", options: [], answer: "synthesis", accept: ["chart synthesis", "synthesize"], explanation: "Synthesis — the heart of skilled chart reading." },
           ],
@@ -800,13 +800,13 @@ export const astrologyFoundations: Course = {
   // ONLY mcq / true-false here (no recall in the final test).
   finalTest: [
     { id: "f1", type: "mcq", prompt: "A natal chart represents…", lessonId: "l1-what-astrology-is", options: [
-      { id: "a", text: "The sky at your exact birth time and place", correct: true, explanation: "Your chart is a picture of where the Sun, Moon and planets were at the moment you were born." },
-      { id: "b", text: "A force controlling your fate", correct: false, explanation: "A chart describes patterns to think about. What you do with them is up to you." },
-      { id: "c", text: "The sky on the day you read it", correct: false, explanation: "That is a chart for today. A birth chart stays on the day you were born." },
-      { id: "d", text: "A medical assessment", correct: false, explanation: "Astrology can't tell you about your health. That question belongs to a doctor." },
+      { id: "a", text: "The sky when and where you were born", correct: true, explanation: "Your chart is a picture of where the Sun, Moon and planets were at the moment you were born." },
+      { id: "b", text: "A force that controls how your life goes", correct: false, explanation: "A chart describes patterns to think about. What you do with them is up to you." },
+      { id: "c", text: "The sky on the day when you read it", correct: false, explanation: "That is a chart for today. A birth chart stays on the day you were born." },
+      { id: "d", text: "A medical assessment of your body", correct: false, explanation: "Astrology can't tell you about your health. That question belongs to a doctor." },
     ] },
     { id: "f2", type: "mcq", prompt: "Which is MOST affected by an inaccurate birth time?", lessonId: "l2-the-birth-chart", options: [
-      { id: "a", text: "The Rising sign and houses", correct: true, explanation: "The rising sign changes about every two hours, and it sets where all twelve houses begin." },
+      { id: "a", text: "The Rising sign", correct: true, explanation: "The rising sign changes about every two hours, and it sets where all twelve houses begin." },
       { id: "b", text: "The Sun sign", correct: false, explanation: "The Sun stays in one sign for about a month, so the birth date is usually enough." },
       { id: "c", text: "The element of a sign", correct: false, explanation: "A sign's element never changes. Aries is fire at any hour." },
       { id: "d", text: "Which sign Saturn is in", correct: false, explanation: "Saturn stays in one sign for more than two years, so a few hours almost never matter." },
@@ -824,16 +824,16 @@ export const astrologyFoundations: Course = {
       { id: "d", text: "Emotional — they feel things", correct: false, explanation: "Feeling belongs to an element, water. Cardinal is about how a sign moves." },
     ] },
     { id: "f5", type: "mcq", prompt: "The Moon governs…", lessonId: "l5-personal-planets", options: [
-      { id: "a", text: "Emotions, instincts, and safety", correct: true, explanation: "The Moon shows what you need to feel safe, and how you react before you've had time to think." },
+      { id: "a", text: "Feelings and feeling safe", correct: true, explanation: "The Moon shows what you need to feel safe, and how you react before you've had time to think." },
       { id: "b", text: "Career and reputation", correct: false, explanation: "Career and reputation belong to the 10th house and the Midheaven." },
       { id: "c", text: "Discipline and limits", correct: false, explanation: "Discipline and limits belong to Saturn." },
-      { id: "d", text: "Communication", correct: false, explanation: "Communication belongs to Mercury." },
+      { id: "d", text: "Talking and thinking", correct: false, explanation: "Communication belongs to Mercury." },
     ] },
     { id: "f6", type: "mcq", prompt: "Saturn is the planet of…", lessonId: "l6-outer-planets", options: [
-      { id: "a", text: "Discipline, limits, and responsibility", correct: true, explanation: "Saturn is the strict teacher of the chart. It shows where things take time and work." },
-      { id: "b", text: "Luck and expansion", correct: false, explanation: "Luck and growth belong to Jupiter." },
-      { id: "c", text: "Love and beauty", correct: false, explanation: "Love and beauty belong to Venus." },
-      { id: "d", text: "Sudden change", correct: false, explanation: "Sudden change belongs to Uranus." },
+      { id: "a", text: "Discipline, limits and hard work", correct: true, explanation: "Saturn is the strict teacher of the chart. It shows where things take time and work." },
+      { id: "b", text: "Luck, growth and big adventures", correct: false, explanation: "Luck and growth belong to Jupiter." },
+      { id: "c", text: "Love, beauty and good taste", correct: false, explanation: "Love and beauty belong to Venus." },
+      { id: "d", text: "Sudden change and surprises", correct: false, explanation: "Sudden change belongs to Uranus." },
     ] },
     { id: "f7", type: "mcq", prompt: "The 'Big Three' are…", lessonId: "l7-big-three", options: [
       { id: "a", text: "Sun, Moon, and Rising", correct: true, explanation: "The Sun is who you are, the Moon is how you feel, and the Rising sign is how you come across." },
@@ -842,16 +842,16 @@ export const astrologyFoundations: Course = {
       { id: "d", text: "Moon, Venus, Pluto", correct: false, explanation: "The Moon is one of them. The other two are the Sun and the Rising sign." },
     ] },
     { id: "f8", type: "mcq", prompt: "The houses in a chart describe…", lessonId: "l8-the-houses", options: [
-      { id: "a", text: "Areas of life where energies play out", correct: true, explanation: "The twelve houses are parts of life, like home, work and love. They show where a planet does its thing." },
-      { id: "b", text: "How strong each planet is", correct: false, explanation: "A planet's strength is a separate question. You look at its sign for that." },
-      { id: "c", text: "Which element each sign has", correct: false, explanation: "Elements belong to the signs. A house has a part of life." },
-      { id: "d", text: "The phase of the Moon", correct: false, explanation: "The Moon's phase comes from the angle between the Sun and the Moon." },
+      { id: "a", text: "The parts of life where things happen", correct: true, explanation: "The twelve houses are parts of life, like home, work and love. They show where a planet does its thing." },
+      { id: "b", text: "How strong each planet is in its sign", correct: false, explanation: "A planet's strength is a separate question. You look at its sign for that." },
+      { id: "c", text: "Which element each of the signs has", correct: false, explanation: "Elements belong to the signs. A house has a part of life." },
+      { id: "d", text: "The phase that the Moon was in", correct: false, explanation: "The Moon's phase comes from the angle between the Sun and the Moon." },
     ] },
     { id: "f9", type: "mcq", prompt: "The 10th house is associated with…", lessonId: "l8-the-houses", options: [
-      { id: "a", text: "Career and public reputation", correct: true, explanation: "The 10th house is at the top of the wheel, the most visible spot, so it is what you're known for." },
-      { id: "b", text: "Home and family", correct: false, explanation: "Home and family are the 4th house, at the bottom of the wheel." },
-      { id: "c", text: "Partnership", correct: false, explanation: "Partnership is the 7th house, on the right side of the wheel." },
-      { id: "d", text: "Money", correct: false, explanation: "Your own money is the 2nd house." },
+      { id: "a", text: "Career and reputation", correct: true, explanation: "The 10th house is at the top of the wheel, the most visible spot, so it is what you're known for." },
+      { id: "b", text: "Home and family life", correct: false, explanation: "Home and family are the 4th house, at the bottom of the wheel." },
+      { id: "c", text: "Marriage and partnership", correct: false, explanation: "Partnership is the 7th house, on the right side of the wheel." },
+      { id: "d", text: "Money and belongings", correct: false, explanation: "Your own money is the 2nd house." },
     ] },
     { id: "f10", type: "mcq", prompt: "A trine is formed at…", lessonId: "l9-the-aspects", options: [
       { id: "a", text: "120° and is harmonious", correct: true, explanation: "Two planets a third of the wheel apart are usually in signs of the same element, so they get along." },
@@ -860,16 +860,16 @@ export const astrologyFoundations: Course = {
       { id: "d", text: "0° and is a conjunction", correct: false, explanation: "That is two planets sitting right on top of each other." },
     ] },
     { id: "f11", type: "mcq", prompt: "A square aspect…", lessonId: "l9-the-aspects", options: [
-      { id: "a", text: "Is 90° and creates growth-driving friction", correct: true, explanation: "Two planets a quarter of the wheel apart keep bumping into each other, and that pushes you to change something." },
+      { id: "a", text: "Is 90°, and it pushes you to change", correct: true, explanation: "Two planets a quarter of the wheel apart keep bumping into each other, and that pushes you to change something." },
       { id: "b", text: "Is always harmful and should be avoided", correct: false, explanation: "A square is uncomfortable, and it is often what gets people moving." },
-      { id: "c", text: "Is 60° and harmonious", correct: false, explanation: "That is a sextile, one of the easy ones." },
+      { id: "c", text: "Is 60°, and it makes things easy", correct: false, explanation: "That is a sextile, one of the easy ones." },
       { id: "d", text: "Has no effect on a chart", correct: false, explanation: "A square is one of the five main aspects, and usually one of the first you'll notice." },
     ] },
     { id: "f12", type: "mcq", prompt: "To read a placement fully you combine…", lessonId: "l10-reading-holistically", options: [
-      { id: "a", text: "Planet (what), sign (how), and house (where)", correct: true, explanation: "The planet is what, the sign is how, and the house is where in your life. You need all three for a full sentence." },
-      { id: "b", text: "Only the sign", correct: false, explanation: "The sign only tells you how. You still need to know which planet, and where." },
-      { id: "c", text: "Only the house", correct: false, explanation: "The house only tells you where. You still need the planet and its sign." },
-      { id: "d", text: "Only the Moon phase", correct: false, explanation: "The Moon's phase is a nice extra. It can't tell you about the other planets." },
+      { id: "a", text: "The planet, its sign and its house", correct: true, explanation: "The planet is what, the sign is how, and the house is where in your life. You need all three for a full sentence." },
+      { id: "b", text: "Only the sign that the planet is in", correct: false, explanation: "The sign only tells you how. You still need to know which planet, and where." },
+      { id: "c", text: "Only the house that the planet is in", correct: false, explanation: "The house only tells you where. You still need the planet and its sign." },
+      { id: "d", text: "Only the phase that the Moon was in", correct: false, explanation: "The Moon's phase is a nice extra. It can't tell you about the other planets." },
     ] },
     { id: "f13", type: "mcq", prompt: "Mercury rules which two signs?", lessonId: "l4-the-twelve-signs", options: [
       { id: "a", text: "Gemini and Virgo", correct: true, explanation: "Mercury is the planet of thinking and talking. Gemini loves the talking, and Virgo loves the details." },
@@ -878,7 +878,7 @@ export const astrologyFoundations: Course = {
       { id: "d", text: "Cancer and Leo", correct: false, explanation: "The Moon rules Cancer, and the Sun rules Leo." },
     ] },
     { id: "f14", type: "mcq", prompt: "Which best describes how to approach astrology?", lessonId: "l1-what-astrology-is", options: [
-      { id: "a", text: "As a symbolic language and mirror for self-reflection", correct: true, explanation: "A chart gives you words for things you already half know about yourself, and you decide what fits." },
+      { id: "a", text: "As a mirror for thinking about yourself", correct: true, explanation: "A chart gives you words for things you already half know about yourself, and you decide what fits." },
       { id: "b", text: "As a force that physically controls your future", correct: false, explanation: "There is no known force that lets the planets steer your future." },
       { id: "c", text: "As a modern branch of astronomy", correct: false, explanation: "Astronomy studies the planets themselves. The two were once one subject, and they split a few hundred years ago." },
       { id: "d", text: "As a tool that diagnoses health conditions", correct: false, explanation: "Astrology can't diagnose anything. A doctor can." },
@@ -892,25 +892,25 @@ export const astrologyFoundations: Course = {
       { id: "f", text: "False", correct: true, explanation: "A chart is something to think with. The choices are still yours." },
     ] },
     { id: "f17", type: "mcq", prompt: "A planetary retrograde is…", lessonId: "l12-retrogrades", options: [
-      { id: "a", text: "An apparent backward motion caused by Earth's viewpoint", correct: true, explanation: "Earth passes the other planet, and it seems to drift back, the way a slower car does when you overtake it." },
-      { id: "b", text: "A planet physically reversing its orbit", correct: false, explanation: "No planet ever turns around. It only looks that way from here." },
-      { id: "c", text: "A planet leaving its orbit for a few weeks", correct: false, explanation: "Every planet stays in its orbit. It only looks as if it is backing up." },
-      { id: "d", text: "A type of eclipse", correct: false, explanation: "An eclipse is the Sun, Earth and Moon lining up." },
+      { id: "a", text: "A planet that looks as if it's going backward", correct: true, explanation: "Earth passes the other planet, and it seems to drift back, the way a slower car does when you overtake it." },
+      { id: "b", text: "A planet that physically reverses its orbit", correct: false, explanation: "No planet ever turns around. It only looks that way from here." },
+      { id: "c", text: "A planet that leaves its orbit for a few weeks", correct: false, explanation: "Every planet stays in its orbit. It only looks as if it is backing up." },
+      { id: "d", text: "A type of eclipse that lasts for several weeks", correct: false, explanation: "An eclipse is the Sun, Earth and Moon lining up." },
     ] },
     { id: "f18", type: "mcq", prompt: "The North Node is usually read as…", lessonId: "l13-lunar-nodes", options: [
-      { id: "a", text: "A growth edge — the unfamiliar direction to develop", correct: true, explanation: "It points at the thing you aren't used to yet, which is usually why it feels awkward." },
-      { id: "b", text: "A comfortable, well-worn habit", correct: false, explanation: "That is the South Node, straight across the wheel." },
-      { id: "c", text: "Your career and reputation", correct: false, explanation: "Career and reputation are the Midheaven, near the top of the wheel." },
+      { id: "a", text: "The unfamiliar thing to grow into", correct: true, explanation: "It points at the thing you aren't used to yet, which is usually why it feels awkward." },
+      { id: "b", text: "The comfortable habit you fall back on", correct: false, explanation: "That is the South Node, straight across the wheel." },
+      { id: "c", text: "The career and reputation you build", correct: false, explanation: "Career and reputation are the Midheaven, near the top of the wheel." },
       { id: "d", text: "The fastest-moving point in the chart", correct: false, explanation: "The nodes are slow. They take about 18.6 years to go all the way around." },
     ] },
     { id: "f19", type: "mcq", prompt: "A 'stellium' is…", lessonId: "l14-chart-shapes", options: [
-      { id: "a", text: "Three or more planets clustered in one sign or house", correct: true, explanation: "Three planets in one place make that sign or house very loud." },
-      { id: "b", text: "Two planets exactly opposite each other", correct: false, explanation: "That is an opposition." },
-      { id: "c", text: "A planet with no aspects", correct: false, explanation: "That is called an unaspected planet." },
+      { id: "a", text: "Three or more planets in one sign or house", correct: true, explanation: "Three planets in one place make that sign or house very loud." },
+      { id: "b", text: "Two planets that sit exactly opposite each other", correct: false, explanation: "That is an opposition." },
+      { id: "c", text: "A planet that makes no aspects at all", correct: false, explanation: "That is called an unaspected planet." },
       { id: "d", text: "Another name for the Ascendant", correct: false, explanation: "The Ascendant is the left edge of the wheel, where the rising sign is." },
     ] },
     { id: "f20", type: "mcq", prompt: "A planet in 'domicile' is…", lessonId: "l11-essential-dignities", options: [
-      { id: "a", text: "In the sign it rules, where it is strong and at ease", correct: true, explanation: "A planet in the sign it rules is in its own kitchen. It knows where everything is." },
+      { id: "a", text: "In the sign it rules, at home", correct: true, explanation: "A planet in the sign it rules is in its own kitchen. It knows where everything is." },
       { id: "b", text: "In the sign opposite the one it rules", correct: false, explanation: "That is its detriment, where it has to work harder." },
       { id: "c", text: "Moving backward through the zodiac", correct: false, explanation: "That is retrograde, which has nothing to do with the sign it rules." },
       { id: "d", text: "Sitting very close to the Sun", correct: false, explanation: "How close a planet is to the Sun is a separate question. Domicile only depends on the sign." },
@@ -922,22 +922,22 @@ export const astrologyFoundations: Course = {
       { id: "d", text: "5, 6, 7, and 8", correct: false, explanation: "The angular houses are spread evenly around the wheel, one at each corner." },
     ] },
     { id: "f22", type: "mcq", prompt: "The Midheaven (MC) is associated with…", lessonId: "l2-the-birth-chart", options: [
-      { id: "a", text: "Career, reputation, and public role", correct: true, explanation: "The Midheaven is near the top of the wheel, so it is the part of you the public sees." },
-      { id: "b", text: "Home and family roots", correct: false, explanation: "That is the Imum Coeli, or IC, at the bottom of the wheel." },
-      { id: "c", text: "Hidden emotions", correct: false, explanation: "Feelings belong to the Moon, and hidden things to the 12th house." },
-      { id: "d", text: "Daily health routines", correct: false, explanation: "Daily routines and health belong to the 6th house." },
+      { id: "a", text: "Career and your public role", correct: true, explanation: "The Midheaven is near the top of the wheel, so it is the part of you the public sees." },
+      { id: "b", text: "Home, family and your roots", correct: false, explanation: "That is the Imum Coeli, or IC, at the bottom of the wheel." },
+      { id: "c", text: "The feelings that you hide", correct: false, explanation: "Feelings belong to the Moon, and hidden things to the 12th house." },
+      { id: "d", text: "Your daily health routines", correct: false, explanation: "Daily routines and health belong to the 6th house." },
     ] },
     { id: "f23", type: "mcq", prompt: "The four elements come from…", lessonId: "l3-elements-modalities", options: [
-      { id: "a", text: "Ancient Greek natural philosophy (fire, earth, air, water)", correct: true, explanation: "The Greek thinker Empedocles named the four in the fifth century BCE, and astrology borrowed them." },
-      { id: "b", text: "Twentieth-century psychology", correct: false, explanation: "Psychology came along more than two thousand years later, and Carl Jung borrowed from astrology." },
-      { id: "c", text: "Modern astronomy", correct: false, explanation: "Astronomy studies stars and planets, and it has no use for fire, earth, air and water as a set of four." },
+      { id: "a", text: "The philosophers of ancient Greece", correct: true, explanation: "The Greek thinker Empedocles named the four in the fifth century BCE, and astrology borrowed them." },
+      { id: "b", text: "Psychologists in the twentieth century", correct: false, explanation: "Psychology came along more than two thousand years later, and Carl Jung borrowed from astrology." },
+      { id: "c", text: "Astronomers who work with telescopes", correct: false, explanation: "Astronomy studies stars and planets, and it has no use for fire, earth, air and water as a set of four." },
       { id: "d", text: "The discovery of the outer planets", correct: false, explanation: "Uranus was only found in 1781. The four elements are more than two thousand years older." },
     ] },
     { id: "f24", type: "mcq", prompt: "A sextile aspect is…", lessonId: "l9-the-aspects", options: [
-      { id: "a", text: "60° and harmonious — an opportunity", correct: true, explanation: "Two planets two signs apart are friendly. They help when you ask them to." },
-      { id: "b", text: "90° and tense", correct: false, explanation: "That is a square." },
-      { id: "c", text: "180° and an opposition", correct: false, explanation: "That is an opposition, straight across the wheel." },
-      { id: "d", text: "0° and a conjunction", correct: false, explanation: "That is a conjunction, with both planets in the same spot." },
+      { id: "a", text: "60°, and it helps when you ask", correct: true, explanation: "Two planets two signs apart are friendly. They help when you ask them to." },
+      { id: "b", text: "90°, and it brings a lot of tension", correct: false, explanation: "That is a square." },
+      { id: "c", text: "180°, straight across the wheel", correct: false, explanation: "That is an opposition, straight across the wheel." },
+      { id: "d", text: "0°, with both in the same spot", correct: false, explanation: "That is a conjunction, with both planets in the same spot." },
     ] },
     { id: "f25", type: "true-false", prompt: "The North and South Nodes always sit exactly opposite each other.", lessonId: "l13-lunar-nodes", options: [
       { id: "t", text: "True", correct: true, explanation: "They are the two places where the Moon's path crosses the Sun's path, so they're always half a circle apart." },
@@ -948,10 +948,10 @@ export const astrologyFoundations: Course = {
       { id: "f", text: "False", correct: true, explanation: "They bring friction, and friction is often what gets people to change something." },
     ] },
     { id: "f27", type: "mcq", prompt: "Venus governs…", lessonId: "l5-personal-planets", options: [
-      { id: "a", text: "Love, beauty, and values", correct: true, explanation: "Venus shows what you love, what you find beautiful and what you think is worth paying for." },
-      { id: "b", text: "Drive and action", correct: false, explanation: "Drive and action belong to Mars." },
-      { id: "c", text: "Discipline and time", correct: false, explanation: "Discipline and time belong to Saturn." },
-      { id: "d", text: "Sudden insight", correct: false, explanation: "Sudden insight belongs to Uranus." },
+      { id: "a", text: "Love, beauty and values", correct: true, explanation: "Venus shows what you love, what you find beautiful and what you think is worth paying for." },
+      { id: "b", text: "Drive, anger and taking action", correct: false, explanation: "Drive and action belong to Mars." },
+      { id: "c", text: "Discipline, limits and time", correct: false, explanation: "Discipline and time belong to Saturn." },
+      { id: "d", text: "Sudden flashes of insight", correct: false, explanation: "Sudden insight belongs to Uranus." },
     ] },
     { id: "f28", type: "mcq", prompt: "Scorpio's element and modality are…", lessonId: "l4-the-twelve-signs", options: [
       { id: "a", text: "Fixed Water", correct: true, explanation: "Scorpio is a water sign, so it runs on feeling. It is also fixed, so it doesn't let go easily." },

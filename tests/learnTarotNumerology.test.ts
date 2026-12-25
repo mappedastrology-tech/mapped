@@ -37,7 +37,8 @@ test("every final-test answer says why, and names the lesson that teaches it", (
 });
 
 test("you can't pass by picking the longest answer", () => {
-  for (const c of DONE) {
+  const astrology = ["foundations", "intermediate", "advanced"].map((l) => getCourse(`astrology-${l}`)!);
+  for (const c of [...astrology, ...DONE]) {
     const mcqs = [...courseLessons(c).flatMap((l) => l.quiz.map((q) => ({ q, at: l.id }))), ...c.finalTest!.map((q) => ({ q, at: "final" }))].filter(({ q }) => q.type === "mcq");
     let longest = 0;
     for (const { q, at } of mcqs) {
