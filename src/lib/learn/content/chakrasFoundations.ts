@@ -76,7 +76,7 @@ export const chakrasFoundations: Course = {
               { id: "b", text: "Ida, on the left", correct: false, explanation: "Ida is the left, lunar channel." },
               { id: "c", text: "Pingala, on the right", correct: false, explanation: "Pingala is the right, solar channel." },
             ] },
-            { id: "q4", type: "recall", prompt: "What Sanskrit word, meaning 'wheel' or 'disk,' gives us the English word 'chakra'?", options: [], answer: "cakra", accept: ["chakra", "cakra", "chakara"], explanation: "*Cakra* means wheel — each center is pictured as a spinning lotus." },
+            { id: "q4", type: "recall", prompt: "What Sanskrit word, meaning 'wheel' or 'disk,' gives us the English word 'chakra'?", options: [], answer: "cakra", accept: ["chakra", "cakra", "chakara"], explanation: "Cakra means wheel — each center is pictured as a spinning lotus." },
             { id: "q5", type: "true-false", prompt: "The subtle body is best understood as a contemplative map rather than a claim about physical organs.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — it gives felt experience a vocabulary." },
               { id: "f", text: "False", correct: false, explanation: "It is a map of experience, not anatomy." },
@@ -172,7 +172,7 @@ export const chakrasFoundations: Course = {
               { id: "f", text: "False", correct: true, explanation: "Correct — they were 20th-century Western additions." },
             ] },
             { id: "q3", type: "mcq", prompt: "Who brought the key chakra text to English readers in 1919?", options: [
-              { id: "a", text: "Sir John Woodroffe, a judge", correct: true, explanation: "Yes — in *The Serpent Power*." },
+              { id: "a", text: "Sir John Woodroffe, a judge", correct: true, explanation: "Yes — in The Serpent Power." },
               { id: "b", text: "Anodea Judith, a teacher", correct: false, explanation: "She's a later (1980s+) figure." },
               { id: "c", text: "Carl Jung, a psychologist", correct: false, explanation: "Jung lectured on it in 1932 but didn't translate it." },
             ] },
@@ -224,9 +224,9 @@ export const chakrasFoundations: Course = {
               { id: "c", text: "American self-help books of the 1800s", correct: false, explanation: "That's only the latest layer." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which book (1987) helped cement the popular modern Western chakra model?", options: [
-              { id: "a", text: "*Wheels of Life*", correct: true, explanation: "Correct — a key New Age popularizer." },
-              { id: "b", text: "Woodroffe's *The Serpent Power*", correct: false, explanation: "That's the 1919 translation." },
-              { id: "c", text: "Leadbeater's *The Chakras*", correct: false, explanation: "That's the 1927 Theosophical text." },
+              { id: "a", text: "Wheels of Life", correct: true, explanation: "Correct — a key New Age popularizer." },
+              { id: "b", text: "Woodroffe's The Serpent Power", correct: false, explanation: "That's the 1919 translation." },
+              { id: "c", text: "Leadbeater's The Chakras", correct: false, explanation: "That's the 1927 Theosophical text." },
             ] },
             { id: "q3", type: "true-false", prompt: "It's accurate to say chakras were simply 'invented in the 1970s.'", options: [
               { id: "t", text: "True", correct: false, explanation: "No — the tradition is genuinely old, just repeatedly reinterpreted." },
@@ -234,7 +234,7 @@ export const chakrasFoundations: Course = {
             ] },
             { id: "q4", type: "mcq", prompt: "What tended to get dropped as the system moved West?", options: [
               { id: "a", text: "The deities, the mantras and the teachers", correct: true, explanation: "Correct — the parts that didn't fit Western tastes." },
-              { id: "b", text: "The rainbow colors on every chart", correct: false, explanation: "Those were *added* in the West." },
+              { id: "b", text: "The rainbow colors on every chart", correct: false, explanation: "Those were added in the West." },
               { id: "c", text: "The links to modern psychology", correct: false, explanation: "Those were also added in the West." },
             ] },
             { id: "q5", type: "recall", prompt: "In one word, what kind of yoga produced many of the medieval texts that crystallized the chakra system (___-yoga)?", options: [], answer: "hatha", accept: ["hatha", "haṭha", "hatha yoga", "haṭha yoga"], explanation: "Haṭha-yoga manuals worked with breath, posture, and kundalini." },
@@ -413,7 +413,7 @@ export const chakrasFoundations: Course = {
               { id: "t", text: "True", correct: true, explanation: "Correct — it's a memory hook and attention anchor." },
               { id: "f", text: "False", correct: false, explanation: "These are focusing aids, not measurements." },
             ] },
-            { id: "q5", type: "recall", prompt: "Which chakra is the 'thousand-petalled' lotus?", options: [], answer: "Crown", accept: ["crown", "sahasrara", "crown chakra"], explanation: "Sahasrara, the Crown — *sahasra* means 'thousand.'" },
+            { id: "q5", type: "recall", prompt: "Which chakra is the 'thousand-petalled' lotus?", options: [], answer: "Crown", accept: ["crown", "sahasrara", "crown chakra"], explanation: "Sahasrara, the Crown — sahasra means 'thousand.'" },
           ],
         },
         {
@@ -561,7 +561,7 @@ export const chakrasFoundations: Course = {
               { id: "f", text: "False", correct: false, explanation: "It is a living sacred tradition." },
             ] },
             { id: "q4", type: "mcq", prompt: "The clearest difference between appreciation and appropriation is…", options: [
-              { id: "a", text: "Whether you credit the source and stay humble", correct: true, explanation: "Correct — it's about *how* you engage." },
+              { id: "a", text: "Whether you credit the source and stay humble", correct: true, explanation: "Correct — it's about how you engage." },
               { id: "b", text: "Whether you were born in the right country", correct: false, explanation: "It's about conduct, not birthplace." },
               { id: "c", text: "Whether you use the modern color charts", correct: false, explanation: "Color charts aren't the deciding factor." },
             ] },
