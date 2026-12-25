@@ -1,6 +1,6 @@
 /**
- * What the Numerology page shows on its wheel of nine, and the short lines
- * around it. The numbers come from lib/numerology and the long readings from
+ * What the Numerology page shows: which numbers a person has, and the short
+ * lines around them. The numbers come from lib/numerology and the long readings from
  * lib/numerologyMeanings; nothing here works out a number a second way.
  *
  * Written for someone who has never seen a numerology chart: every short line
@@ -11,9 +11,6 @@ import { nameParts, reduceNumber, type NumerologyProfile, type NumerologySystem 
 
 export type CoreId = "lifePath" | "expression" | "soulUrge" | "personality" | "birthday";
 
-/** Slice colors on the wheel, and the panel a slice opens. */
-export type SliceTone = "clay" | "peach" | "lilac";
-
 export interface CorePosition {
   id: CoreId;
   value: number;
@@ -21,12 +18,13 @@ export interface CorePosition {
   karmicDebt: number | null;
 }
 
-export const CORE_INFO: Record<CoreId, { name: string; question: string; from: string; about: string; tone: SliceTone }> = {
-  lifePath: { name: "Life path", question: "What is my life about?", from: "from your full birthday", about: "This is your main number. It is about the direction of your whole life.", tone: "clay" },
-  expression: { name: "Expression", question: "What am I good at?", from: "from every letter of your name", about: "This number is about your natural talents.", tone: "peach" },
-  soulUrge: { name: "Soul urge", question: "What do I want deep down?", from: "from the vowels in your name", about: "This number is about what you want deep down.", tone: "peach" },
-  personality: { name: "Personality", question: "How do other people see me?", from: "from the consonants in your name", about: "This number is about the first impression you make.", tone: "lilac" },
-  birthday: { name: "Birthday", question: "What gift was I born with?", from: "from the day you were born", about: "This number is about one gift you were born with.", tone: "lilac" },
+/** `row` is how a number is introduced in the list under the two circles. */
+export const CORE_INFO: Record<CoreId, { name: string; row: string; from: string; about: string }> = {
+  lifePath: { name: "Life path", row: "Your main number", from: "This number comes from your full birthday.", about: "This is your main number. It is about the direction of your whole life." },
+  expression: { name: "Expression", row: "What you are good at", from: "This number comes from every letter of your name.", about: "This number is about your natural talents." },
+  soulUrge: { name: "Soul urge", row: "What you want most", from: "This number comes from the vowels in your name.", about: "This number is about what you want deep down." },
+  personality: { name: "Personality", row: "How people see you", from: "This number comes from the consonants in your name.", about: "This number is about the first impression you make." },
+  birthday: { name: "Birthday", row: "Your natural gift", from: "This number comes from the day of the month you were born.", about: "This number is about one gift you were born with." },
 };
 const CORE_ORDER: CoreId[] = ["lifePath", "expression", "soulUrge", "personality", "birthday"];
 
@@ -38,24 +36,7 @@ export function corePositions(p: NumerologyProfile, hasFullName: boolean): CoreP
     .filter((c) => c.value > 0);
 }
 
-/** The slice a number belongs to. A master number shares the slice of the digit it would add down to. */
-export const sliceOf = (n: number): number => reduceNumber(n, false).value;
-
-export interface WheelSlice {
-  digit: number;
-  positions: CorePosition[];
-  /** The numbers they have here: usually one, two when a master number shares the slice (2 and 11). */
-  numbers: number[];
-}
-
-export function coreSlices(positions: CorePosition[]): WheelSlice[] {
-  return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => {
-    const mine = positions.filter((c) => sliceOf(c.value) === digit);
-    return { digit, positions: mine, numbers: mine.length ? [...new Set(mine.map((c) => c.value))] : [digit] };
-  });
-}
-
-/** The calendar year each slice stands for in the nine-year cycle that holds `year`. */
+/** The calendar year each number stands for in the nine-year cycle that holds `year`. */
 export function cycleYears(personalYear: number, year: number): number[] {
   return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => year + n - personalYear);
 }
@@ -65,15 +46,6 @@ const WORDS: Record<number, string> = {
   11: "Eleven", 13: "Thirteen", 14: "Fourteen", 16: "Sixteen", 19: "Nineteen", 22: "Twenty-two", 33: "Thirty-three",
 };
 export const numberWord = (n: number): string => WORDS[n] ?? String(n);
-
-/** The painted object for a number. Each one shows that many things. */
-export const numberArt = (n: number): string => `/images/learn/num-${n}.webp`;
-
-/** One word for each slice of the wheel. */
-export const NUMBER_WORD: Record<number, string> = {
-  1: "Will", 2: "Harmony", 3: "Joy", 4: "Order", 5: "Freedom", 6: "Love", 7: "Wisdom", 8: "Power", 9: "Giving",
-  11: "Vision", 22: "Legacy", 33: "Healing",
-};
 
 /** The life path in one sentence. */
 export const LIFE_PATH_LINE: Record<number, string> = {
@@ -91,17 +63,33 @@ export const LIFE_PATH_LINE: Record<number, string> = {
   33: "You help people heal and learn, mostly by how much you care about them.",
 };
 
-/** The personal year: a word for its slice and the heading of its reading. */
-export const YEAR_WORD: Record<number, { word: string; title: string }> = {
-  1: { word: "Begin", title: "a year to begin again" },
-  2: { word: "Wait", title: "a year to be patient with people" },
-  3: { word: "Create", title: "a year to create and enjoy" },
-  4: { word: "Build", title: "a year to build and work" },
-  5: { word: "Change", title: "a year of change" },
-  6: { word: "Home", title: "a year for home and family" },
-  7: { word: "Reflect", title: "a year to slow down and reflect" },
-  8: { word: "Achieve", title: "a year for results" },
-  9: { word: "Finish", title: "a year to finish and let go" },
+/** Three things that suit a life path, and two to keep an eye on. */
+export const LIFE_PATH_LISTS: Record<number, { good: [string, string, string]; watch: [string, string] }> = {
+  1: { good: ["Starting something new", "Making the call yourself", "Working in your own way"], watch: ["Losing patience with slower people", "Refusing help when you need it"] },
+  2: { good: ["Working closely with one person", "Calming people down", "Noticing the small things"], watch: ["Saying yes to keep the peace", "Waiting too long to decide"] },
+  3: { good: ["Making something with your hands", "Telling the story", "Being around people who laugh"], watch: ["Starting too many things at once", "Going quiet when you are hurt"] },
+  4: { good: ["Making a plan and keeping it", "Fixing what is broken", "Finishing a long project"], watch: ["Getting stuck on one way of doing it", "Working through your rest"] },
+  5: { good: ["Going somewhere new", "Learning something fast", "Changing your routine"], watch: ["Leaving before the hard part", "Taking on too much at once"] },
+  6: { good: ["Cooking for people you love", "Making a room feel like home", "Being the one they call"], watch: ["Fixing problems that aren't yours", "Forgetting to look after yourself"] },
+  7: { good: ["Time alone with a good book", "Asking one more question", "Being near water or trees"], watch: ["Pulling away when you need people", "Thinking instead of doing"] },
+  8: { good: ["Taking charge of something big", "Asking for what you are worth", "Setting a goal with a date"], watch: ["Judging yourself only by results", "Working when you should be home"] },
+  9: { good: ["Helping someone you don't know", "Finishing things and letting go", "Making art that means something"], watch: ["Giving until you are empty", "Holding on to old hurt"] },
+  11: { good: ["Trusting your first feeling", "Writing down your dreams", "Encouraging someone out loud"], watch: ["Doubting what you already know", "Taking in everyone's stress"] },
+  22: { good: ["Turning a big idea into steps", "Leading a team", "Building something that will outlast you"], watch: ["Carrying all the pressure yourself", "Making the dream smaller out of fear"] },
+  33: { good: ["Teaching what you know", "Listening to someone who is hurting", "Bringing a group together"], watch: ["Feeling responsible for everyone", "Leaving yourself for last"] },
+};
+
+/** The personal year: its heading, and one sentence on how to spend it. */
+export const YEAR_INFO: Record<number, { title: string; line: string }> = {
+  1: { title: "A year to begin again", line: "Start the thing you keep thinking about, even if it is small." },
+  2: { title: "A year to be patient", line: "Let things grow slowly, and lean on the people close to you." },
+  3: { title: "A year to create", line: "Say it, write it or make it, and spend time with people who are fun." },
+  4: { title: "A year to build", line: "Do the steady work now, because it holds up everything that comes next." },
+  5: { title: "A year of change", line: "Say yes to something new, and leave some room in your plans." },
+  6: { title: "A year for home", line: "Put your people and your home first, and let them look after you too." },
+  7: { title: "A year to reflect", line: "Rest, read and listen to yourself before you make the next big move." },
+  8: { title: "A year for results", line: "Ask for what you have earned, and keep an eye on your money." },
+  9: { title: "A year to let go", line: "Finish what is almost done, and let go of what is over." },
 };
 
 /** What a chapter of life (a pinnacle) is about. */
@@ -123,24 +111,6 @@ export const CHAPTER_LESSON: Record<number, string> = {
   7: "let people in.",
   8: "handle money and power with balance.",
 };
-
-/** Numbers that carry extra weight, each named once with every place it shows up. */
-export function heavyNumbers(positions: CorePosition[]): { kind: "master" | "karmic"; number: number; where: string }[] {
-  const out: { kind: "master" | "karmic"; number: number; ids: CoreId[] }[] = [];
-  const add = (kind: "master" | "karmic", number: number, id: CoreId) => {
-    const had = out.find((o) => o.kind === kind && o.number === number);
-    if (had) had.ids.push(id);
-    else out.push({ kind, number, ids: [id] });
-  };
-  positions.forEach((c) => { if (c.isMaster) add("master", c.value, c.id); });
-  positions.forEach((c) => { if (c.karmicDebt) add("karmic", c.karmicDebt, c.id); });
-  return out.map(({ kind, number, ids }) => ({ kind, number, where: andList(ids.map((id) => CORE_INFO[id].name.toLowerCase())) }));
-}
-
-export function andList(items: string[]): string {
-  if (items.length < 2) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-}
 
 /** Adding down, in words: 39 is "3 + 9 is 12, and 1 + 2 is 3". Empty when there is nothing to add. */
 export function addingDown(total: number): string {
