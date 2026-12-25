@@ -1,22 +1,22 @@
 /**
- * The Numerology page's wheel, and the words around it.
+ * The Numerology page's numbers, and the words around them.
  *
  * What these pin:
- *  - the wheel shows exactly the numbers the engine works out
+ *  - the page shows exactly the numbers the engine works out
  *  - a first name on its own never becomes three made-up name numbers
  *  - the working shown on the Name tab reaches the same number as the engine
- *  - every number a person can have has its words and its painting
+ *  - every number a person can have has its words
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { computeNumerology, nameParts } from "@/lib/numerology";
 import { getMeaning } from "@/lib/numerologyMeanings";
 import { getApplication } from "@/lib/numerologyApplications";
 import {
-  CHAPTER_LESSON, CHAPTER_TITLE, LIFE_PATH_LINE, NUMBER_WORD, YEAR_WORD,
-  addingDown, canReadName, corePositions, coreSlices, cycleYears, heavyNumbers, nameWorking, numberArt, sliceOf,
-} from "@/lib/numerologyWheel";
+  CHAPTER_LESSON, CHAPTER_TITLE, LIFE_PATH_LINE, LIFE_PATH_LISTS, YEAR_INFO,
+  addingDown, canReadName, corePositions, cycleYears, nameWorking,
+} from "@/lib/numerologyPage";
 
 const NOW = new Date(2026, 11, 25);
 const NAMES = ["Juniper Belle Lane", "José García", "Freya Þórsdóttir", "Mary Lynn O'Neil", "Yvonne Kyle Barry", "Ng Shyh", "Anne-Marie de la Cruz", "Zoë Quinn Walker"];
@@ -25,17 +25,11 @@ for (let y = 1930; y <= 2020; y += 3) for (let m = 1; m <= 12; m++) DATES.push(`
 
 const everyone = NAMES.flatMap((name) => DATES.map((date) => ({ name, date, p: computeNumerology(name, date, { now: NOW })! })));
 
-test("every number lands once, in the slice of its own digit", () => {
+test("every number shown is the engine's own", () => {
   for (const { name, date, p } of everyone) {
     const positions = corePositions(p, true);
-    const slices = coreSlices(positions);
-    assert.deepEqual(slices.map((s) => s.digit), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    assert.equal(slices.flatMap((s) => s.positions).length, positions.length, `${name} ${date}`);
-    for (const s of slices) for (const c of s.positions) {
-      assert.equal(c.value, p[c.id].value);
-      assert.equal(sliceOf(c.value), s.digit);
-      assert.ok(s.numbers.includes(c.value));
-    }
+    assert.equal(positions[0].id, "lifePath");
+    for (const c of positions) assert.equal(c.value, p[c.id].value, `${name} ${date} ${c.id}`);
   }
 });
 
@@ -84,18 +78,10 @@ test("a name in another alphabet is asked for again instead of counting as 0", (
   for (const no of ["", "   ", "Анна Каренина", "山田 太郎", "Anna Каренина", "123"]) assert.ok(!canReadName(no), no);
 });
 
-test("heavy numbers are named once each, with every place they show up", () => {
-  const p = computeNumerology("Juniper Rose Ellis", "1994-04-16", { now: NOW })!;
-  assert.deepEqual(heavyNumbers(corePositions(p, true)), [{ kind: "karmic", number: 16, where: "life path and birthday" }]);
-  const q = computeNumerology("Juniper Belle Lane", "1995-10-23", { now: NOW })!;
-  assert.deepEqual(heavyNumbers(corePositions(q, true)), [{ kind: "master", number: 11, where: "personality" }]);
-});
-
-test("every number a person can have has its words, its reading and its painting", () => {
+test("every number a person can have has its words and its reading", () => {
   const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 22, 33];
   for (const n of all) {
-    assert.ok(LIFE_PATH_LINE[n] && NUMBER_WORD[n] && CHAPTER_TITLE[n], `words for ${n}`);
-    assert.ok(existsSync(`public${numberArt(n)}`), `painting for ${n}`);
+    assert.ok(LIFE_PATH_LINE[n] && LIFE_PATH_LISTS[n] && CHAPTER_TITLE[n], `words for ${n}`);
   }
   for (const { p } of everyone) {
     for (const c of corePositions(p, true)) {
@@ -103,7 +89,7 @@ test("every number a person can have has its words, its reading and its painting
     }
     for (const x of p.pinnacles) assert.ok(CHAPTER_TITLE[x.value] && getMeaning("pinnacle", x.value) && getApplication("pinnacle", x.value), `chapter ${x.value}`);
     for (const x of p.challenges) assert.ok(CHAPTER_LESSON[x.value] && getMeaning("challenge", x.value), `lesson ${x.value}`);
-    assert.ok(YEAR_WORD[p.personalYear]);
+    assert.ok(YEAR_INFO[p.personalYear]);
   }
 });
 
@@ -115,5 +101,5 @@ test("each life path has its own sentence", () => {
 
 test("the pinned row sits under the page's own header", () => {
   const src = readFileSync("src/components/numerology/NumerologyReading.tsx", "utf8");
-  assert.match(src, /className="sticky z-\[30\] py-2" style=\{\{ top: headerHeight \}\}/);
+  assert.match(src, /className="nm-pin sticky [^"]*" style=\{\{ top: headerHeight \}\}/);
 });
