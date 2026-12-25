@@ -538,189 +538,189 @@ export const astrologyAdvanced: Course = {
   ],
 
   finalTest: [
-    { id: "f1", type: "mcq", prompt: "A transit is…", options: [
-      { id: "a", text: "A current planet aspecting your natal chart", correct: true },
-      { id: "b", text: "A fixed birth point", correct: false },
-      { id: "c", text: "A planet leaving the solar system", correct: false },
-      { id: "d", text: "A house system", correct: false },
+    { id: "f1", type: "mcq", prompt: "A transit is…", lessonId: "l1-transits", options: [
+      { id: "a", text: "A current planet aspecting your natal chart", correct: true, explanation: "You compare where a planet is today with where your planets were when you were born." },
+      { id: "b", text: "A fixed birth point", correct: false, explanation: "Your birth chart holds the fixed points. A transit is a planet moving past them." },
+      { id: "c", text: "A planet that seems to move backward", correct: false, explanation: "That is a retrograde. A planet can be backing up during a transit, and the two words mean different things." },
+      { id: "d", text: "A house system", correct: false, explanation: "A house system is the way a chart is cut into twelve parts." },
     ] },
-    { id: "f2", type: "mcq", prompt: "Which transits mark major life chapters?", options: [
-      { id: "a", text: "The slow planets (Jupiter through Pluto)", correct: true },
-      { id: "b", text: "Fast Moon transits", correct: false },
-      { id: "c", text: "None", correct: false },
-      { id: "d", text: "Only the Sun", correct: false },
+    { id: "f2", type: "mcq", prompt: "Which transits mark major life chapters?", lessonId: "l1-transits", options: [
+      { id: "a", text: "The slow planets (Jupiter through Pluto)", correct: true, explanation: "They can stay near a point in your chart for months, so what they touch has time to change." },
+      { id: "b", text: "Fast Moon transits", correct: false, explanation: "The Moon goes past everything in your chart every month. It is more like the weather." },
+      { id: "c", text: "Mercury and Venus", correct: false, explanation: "Mercury and Venus are quick visitors, and each stays for a few days." },
+      { id: "d", text: "Only the Sun", correct: false, explanation: "The Sun passes each point once a year and moves on in a day or two." },
     ] },
-    { id: "f3", type: "mcq", prompt: "The Saturn return is around age…", options: [
-      { id: "a", text: "29–30", correct: true },
-      { id: "b", text: "7", correct: false },
-      { id: "c", text: "50", correct: false },
-      { id: "d", text: "18", correct: false },
+    { id: "f3", type: "mcq", prompt: "The Saturn return is around age…", lessonId: "l1-transits", options: [
+      { id: "a", text: "29–30", correct: true, explanation: "Saturn takes about 29 and a half years to come back to where it was when you were born." },
+      { id: "b", text: "7", correct: false, explanation: "Around 7, Saturn is only a quarter of the way around, so it squares its starting place." },
+      { id: "c", text: "50", correct: false, explanation: "Around 50 is the Chiron return." },
+      { id: "d", text: "18", correct: false, explanation: "Around 18 or 19 is the first return of the lunar nodes." },
     ] },
-    { id: "f4", type: "mcq", prompt: "A slow transit often perfects three times because the planet…", options: [
-      { id: "a", text: "Goes retrograde, crossing the degree forward, back, then forward", correct: true },
-      { id: "b", text: "Speeds up near the natal point", correct: false },
-      { id: "c", text: "Splits into three", correct: false },
-      { id: "d", text: "Is amplified by the Moon", correct: false },
+    { id: "f4", type: "mcq", prompt: "A slow transit often perfects three times because the planet…", lessonId: "l1-transits", options: [
+      { id: "a", text: "Goes retrograde, crossing the degree forward, back, then forward", correct: true, explanation: "It passes the spot, seems to back up over it and then passes it again. You get three looks at the same question." },
+      { id: "b", text: "Speeds up near the natal point", correct: false, explanation: "Slow planets don't rush for anybody. The three passes come from backing up." },
+      { id: "c", text: "Splits into three", correct: false, explanation: "There is only ever one planet. It crosses the same spot three times." },
+      { id: "d", text: "Is amplified by the Moon", correct: false, explanation: "The Moon can set off a transit for a few hours. The three passes come from the planet itself." },
     ] },
-    { id: "f5", type: "mcq", prompt: "In secondary progressions, one day after birth equals…", options: [
-      { id: "a", text: "One year of life", correct: true },
-      { id: "b", text: "One month", correct: false },
-      { id: "c", text: "One decade", correct: false },
-      { id: "d", text: "One week", correct: false },
+    { id: "f5", type: "mcq", prompt: "In secondary progressions, one day after birth equals…", lessonId: "l2-progressions", options: [
+      { id: "a", text: "One year of life", correct: true, explanation: "The sky on the 30th day after you were born stands for your 30th year." },
+      { id: "b", text: "One month", correct: false, explanation: "One day for a month belongs to a less common method. In this one, a day stands for a year." },
+      { id: "c", text: "One decade", correct: false, explanation: "At that rate, a whole life would fit in about a week." },
+      { id: "d", text: "One week", correct: false, explanation: "At that rate, a year would take 52 days. In this method it takes one." },
     ] },
-    { id: "f6", type: "mcq", prompt: "The progressed Moon changes sign about every…", options: [
-      { id: "a", text: "2.5 years", correct: true },
-      { id: "b", text: "2.5 days", correct: false },
-      { id: "c", text: "30 years", correct: false },
-      { id: "d", text: "1 month", correct: false },
+    { id: "f6", type: "mcq", prompt: "The progressed Moon changes sign about every…", lessonId: "l2-progressions", options: [
+      { id: "a", text: "2.5 years", correct: true, explanation: "The real Moon takes about two and a half days to cross a sign, and each day stands for a year." },
+      { id: "b", text: "2.5 days", correct: false, explanation: "That is the real Moon. In progressions, each day becomes a year." },
+      { id: "c", text: "30 years", correct: false, explanation: "That is about how long the progressed Sun takes to change signs." },
+      { id: "d", text: "1 month", correct: false, explanation: "The Moon goes around the whole zodiac in about a month." },
     ] },
-    { id: "f7", type: "mcq", prompt: "Secondary progressions are calculated from…", options: [
-      { id: "a", text: "Your own birth data, advanced symbolically", correct: true },
-      { id: "b", text: "Today's live sky", correct: false },
-      { id: "c", text: "A random chart", correct: false },
-      { id: "d", text: "The composite chart", correct: false },
+    { id: "f7", type: "mcq", prompt: "Secondary progressions are calculated from…", lessonId: "l2-progressions", options: [
+      { id: "a", text: "Your own birth data, advanced symbolically", correct: true, explanation: "You take your own birth chart and move it forward, one day for each year of your life." },
+      { id: "b", text: "Today's live sky", correct: false, explanation: "Today's sky is what you use for transits." },
+      { id: "c", text: "Your partner's birth data", correct: false, explanation: "Each person's progressions come from their own chart." },
+      { id: "d", text: "The composite chart", correct: false, explanation: "A composite chart blends two people. Progressions only need you." },
     ] },
-    { id: "f8", type: "mcq", prompt: "A solar return chart is cast for…", options: [
-      { id: "a", text: "When the Sun returns to its birth degree (≈ birthday)", correct: true },
-      { id: "b", text: "Every new moon", correct: false },
-      { id: "c", text: "Each Monday", correct: false },
-      { id: "d", text: "The winter solstice", correct: false },
+    { id: "f8", type: "mcq", prompt: "A solar return chart is cast for…", lessonId: "l3-returns", options: [
+      { id: "a", text: "When the Sun returns to its birth degree (≈ birthday)", correct: true, explanation: "The Sun comes back to its exact birth spot once a year, within a day or so of your birthday." },
+      { id: "b", text: "Every new moon", correct: false, explanation: "New moons come about once a month. The Sun only comes back to your spot once a year." },
+      { id: "c", text: "Each Monday", correct: false, explanation: "A solar return comes once a year, at one exact moment." },
+      { id: "d", text: "The winter solstice", correct: false, explanation: "The Sun is at the winter solstice for everyone at once. A solar return is about your own birth spot." },
     ] },
-    { id: "f9", type: "mcq", prompt: "A lunar return happens about every…", options: [
-      { id: "a", text: "27–28 days", correct: true },
-      { id: "b", text: "Year", correct: false },
-      { id: "c", text: "Decade", correct: false },
-      { id: "d", text: "Week", correct: false },
+    { id: "f9", type: "mcq", prompt: "A lunar return happens about every…", lessonId: "l3-returns", options: [
+      { id: "a", text: "27–28 days", correct: true, explanation: "The Moon goes all the way around the zodiac and gets back to its birth spot in a little over 27 days." },
+      { id: "b", text: "Year", correct: false, explanation: "Once a year is the solar return." },
+      { id: "c", text: "Decade", correct: false, explanation: "The Moon is quick. It comes back about 13 times every year." },
+      { id: "d", text: "Week", correct: false, explanation: "In a week, the Moon only gets about a quarter of the way around." },
     ] },
-    { id: "f10", type: "mcq", prompt: "Why can your location affect a solar return reading?", options: [
-      { id: "a", text: "The return chart's Ascendant and houses depend on place", correct: true },
-      { id: "b", text: "The Sun returns to a different degree elsewhere", correct: false },
-      { id: "c", text: "Your natal chart changes when you travel", correct: false },
-      { id: "d", text: "It doesn't — location is irrelevant", correct: false },
+    { id: "f10", type: "mcq", prompt: "Why can your location affect a solar return reading?", lessonId: "l3-returns", options: [
+      { id: "a", text: "The return chart's Ascendant and houses depend on place", correct: true, explanation: "The rising sign depends on where you're standing, so the houses change when the place does." },
+      { id: "b", text: "The Sun returns to a different degree elsewhere", correct: false, explanation: "The Sun comes back to the same degree wherever you are. The houses are what move." },
+      { id: "c", text: "Your natal chart changes when you travel", correct: false, explanation: "Your birth chart stays the same for life, however far you travel." },
+      { id: "d", text: "It doesn't — location is irrelevant", correct: false, explanation: "The place sets the rising sign and the houses, and they are half the reading." },
     ] },
-    { id: "f11", type: "mcq", prompt: "In profections, each year advances the emphasis by…", options: [
-      { id: "a", text: "One house", correct: true },
-      { id: "b", text: "One random sign", correct: false },
-      { id: "c", text: "One chosen planet", correct: false },
-      { id: "d", text: "Nothing", correct: false },
+    { id: "f11", type: "mcq", prompt: "In profections, each year advances the emphasis by…", lessonId: "l4-profections", options: [
+      { id: "a", text: "One house", correct: true, explanation: "You start with the 1st house at birth and move one house each birthday, so you're back at the 1st every 12 years." },
+      { id: "b", text: "Two houses", correct: false, explanation: "It moves one house at a time. If you're 12, 24 or 36, it is the 1st house again." },
+      { id: "c", text: "One degree", correct: false, explanation: "One degree a year is used in a different method, called solar arcs." },
+      { id: "d", text: "Half a house", correct: false, explanation: "It moves one whole house each birthday." },
     ] },
-    { id: "f12", type: "mcq", prompt: "The 'lord of the year' is…", options: [
-      { id: "a", text: "The ruler of the sign on the profected house", correct: true },
-      { id: "b", text: "Always the Sun", correct: false },
-      { id: "c", text: "The brightest planet", correct: false },
-      { id: "d", text: "Random", correct: false },
+    { id: "f12", type: "mcq", prompt: "The 'lord of the year' is…", lessonId: "l4-profections", options: [
+      { id: "a", text: "The ruler of the sign on the profected house", correct: true, explanation: "Find this year's house, look at its sign, and the planet that rules that sign is in charge until your next birthday." },
+      { id: "b", text: "Always the Sun", correct: false, explanation: "The Sun gets a turn when this year's sign is Leo." },
+      { id: "c", text: "The brightest planet", correct: false, explanation: "How bright a planet looks doesn't come into it. You look at who rules the sign." },
+      { id: "d", text: "The planet nearest your Midheaven", correct: false, explanation: "What matters is the sign on this year's house, wherever that house is." },
     ] },
-    { id: "f13", type: "mcq", prompt: "Profections come from which tradition?", options: [
-      { id: "a", text: "Hellenistic astrology", correct: true },
-      { id: "b", text: "1900s psychological astrology", correct: false },
-      { id: "c", text: "Modern statistics", correct: false },
-      { id: "d", text: "Renaissance alchemy", correct: false },
+    { id: "f13", type: "mcq", prompt: "Profections come from which tradition?", lessonId: "l4-profections", options: [
+      { id: "a", text: "Hellenistic astrology", correct: true, explanation: "Greek-speaking astrologers around the Mediterranean were using this about two thousand years ago." },
+      { id: "b", text: "1900s psychological astrology", correct: false, explanation: "Psychological astrology is from the twentieth century. This method is much older." },
+      { id: "c", text: "Modern statistics", correct: false, explanation: "There are no statistics in it. You count houses, one for each birthday." },
+      { id: "d", text: "Renaissance alchemy", correct: false, explanation: "This was already more than a thousand years old by the Renaissance." },
     ] },
-    { id: "f14", type: "mcq", prompt: "A 'time-lord' system…", options: [
-      { id: "a", text: "Divides life into chapters each governed by a planet", correct: true },
-      { id: "b", text: "Assigns one ruling planet for all of life", correct: false },
-      { id: "c", text: "Predicts the weather", correct: false },
-      { id: "d", text: "Compares two charts", correct: false },
+    { id: "f14", type: "mcq", prompt: "A 'time-lord' system…", lessonId: "l5-timelords", options: [
+      { id: "a", text: "Divides life into chapters each governed by a planet", correct: true, explanation: "Different planets take turns being in charge, a bit like chapters in a book." },
+      { id: "b", text: "Assigns one ruling planet for all of life", correct: false, explanation: "The planets take turns in this one. Your chart ruler is the planet that stays for life." },
+      { id: "c", text: "Measures the angle between two planets", correct: false, explanation: "The angle between two planets is an aspect." },
+      { id: "d", text: "Compares two charts", correct: false, explanation: "Comparing two charts is called synastry." },
     ] },
-    { id: "f15", type: "mcq", prompt: "Zodiacal releasing unfolds time from…", options: [
-      { id: "a", text: "One of the Lots, such as Spirit or Fortune", correct: true },
-      { id: "b", text: "The progressed Sun", correct: false },
-      { id: "c", text: "A transit of Jupiter", correct: false },
-      { id: "d", text: "The composite Moon", correct: false },
+    { id: "f15", type: "mcq", prompt: "Zodiacal releasing unfolds time from…", lessonId: "l5-timelords", options: [
+      { id: "a", text: "One of the Lots, such as Spirit or Fortune", correct: true, explanation: "The Lots are points worked out from the Sun, the Moon and the Ascendant. Each one starts its own set of chapters." },
+      { id: "b", text: "The progressed Sun", correct: false, explanation: "The progressed Sun belongs to secondary progressions." },
+      { id: "c", text: "A transit of Jupiter", correct: false, explanation: "A Jupiter transit is a visit from a real planet. Releasing starts from a point in your birth chart." },
+      { id: "d", text: "The composite Moon", correct: false, explanation: "The composite Moon belongs to a chart for two people." },
     ] },
-    { id: "f16", type: "mcq", prompt: "A midpoint is…", options: [
-      { id: "a", text: "The halfway point between two planets", correct: true },
-      { id: "b", text: "The center of the chart wheel", correct: false },
-      { id: "c", text: "A retrograde station", correct: false },
-      { id: "d", text: "A house cusp", correct: false },
+    { id: "f16", type: "mcq", prompt: "A midpoint is…", lessonId: "l6-midpoints", options: [
+      { id: "a", text: "The halfway point between two planets", correct: true, explanation: "It is the spot exactly between two planets, and it blends what both of them mean." },
+      { id: "b", text: "The center of the chart wheel", correct: false, explanation: "The center of the wheel is where the lines meet, and it isn't used as a point." },
+      { id: "c", text: "A retrograde station", correct: false, explanation: "A station is when a planet seems to stop before it changes direction." },
+      { id: "d", text: "A house cusp", correct: false, explanation: "A house cusp is the line where a house begins." },
     ] },
-    { id: "f17", type: "mcq", prompt: "Modern midpoint work (Cosmobiology) was systematized by…", options: [
-      { id: "a", text: "Reinhold Ebertin", correct: true },
-      { id: "b", text: "John Addey", correct: false },
-      { id: "c", text: "Ptolemy", correct: false },
-      { id: "d", text: "Robert Hand", correct: false },
+    { id: "f17", type: "mcq", prompt: "Modern midpoint work (Cosmobiology) was systematized by…", lessonId: "l6-midpoints", options: [
+      { id: "a", text: "Reinhold Ebertin", correct: true, explanation: "Ebertin was a German astrologer, and his 1940 book is still the one people reach for." },
+      { id: "b", text: "John Addey", correct: false, explanation: "John Addey is known for harmonics." },
+      { id: "c", text: "Ptolemy", correct: false, explanation: "Ptolemy wrote about eighteen hundred years earlier." },
+      { id: "d", text: "Robert Hand", correct: false, explanation: "Robert Hand is a modern American astrologer, known for his book on transits." },
     ] },
-    { id: "f18", type: "mcq", prompt: "The 5th harmonic chart emphasizes which aspect?", options: [
-      { id: "a", text: "The quintile (72°)", correct: true },
-      { id: "b", text: "The trine (120°)", correct: false },
-      { id: "c", text: "The square (90°)", correct: false },
-      { id: "d", text: "The sextile (60°)", correct: false },
+    { id: "f18", type: "mcq", prompt: "The 5th harmonic chart emphasizes which aspect?", lessonId: "l7-harmonics", options: [
+      { id: "a", text: "The quintile (72°)", correct: true, explanation: "A full circle divided by 5 is 72 degrees." },
+      { id: "b", text: "The trine (120°)", correct: false, explanation: "A trine is the circle divided by 3, so it goes with the 3rd harmonic." },
+      { id: "c", text: "The square (90°)", correct: false, explanation: "A square is the circle divided by 4, so it goes with the 4th harmonic." },
+      { id: "d", text: "The sextile (60°)", correct: false, explanation: "A sextile is the circle divided by 6, so it goes with the 6th harmonic." },
     ] },
-    { id: "f19", type: "mcq", prompt: "Each aspect can be understood as…", options: [
-      { id: "a", text: "A whole-number division of the 360° circle", correct: true },
-      { id: "b", text: "A planet's brightness", correct: false },
-      { id: "c", text: "A distance in miles", correct: false },
-      { id: "d", text: "A house ruler", correct: false },
+    { id: "f19", type: "mcq", prompt: "Each aspect can be understood as…", lessonId: "l7-harmonics", options: [
+      { id: "a", text: "A whole-number division of the 360° circle", correct: true, explanation: "Divide 360 by 2 and you get an opposition. Divide by 3 for a trine, 4 for a square and 6 for a sextile." },
+      { id: "b", text: "A planet's brightness", correct: false, explanation: "How bright a planet looks has nothing to do with its aspects." },
+      { id: "c", text: "A distance in miles", correct: false, explanation: "Aspects are measured as an angle around the wheel, in degrees." },
+      { id: "d", text: "A house ruler", correct: false, explanation: "A house ruler is a planet. An aspect is the angle between two of them." },
     ] },
-    { id: "f20", type: "mcq", prompt: "Modern harmonic theory in astrology was developed by…", options: [
-      { id: "a", text: "John Addey", correct: true },
-      { id: "b", text: "Reinhold Ebertin", correct: false },
-      { id: "c", text: "Vettius Valens", correct: false },
-      { id: "d", text: "Alan Leo", correct: false },
+    { id: "f20", type: "mcq", prompt: "Modern harmonic theory in astrology was developed by…", lessonId: "l7-harmonics", options: [
+      { id: "a", text: "John Addey", correct: true, explanation: "Addey was a British astrologer who worked on this in the 1960s and 1970s." },
+      { id: "b", text: "Reinhold Ebertin", correct: false, explanation: "Ebertin is known for midpoints." },
+      { id: "c", text: "Vettius Valens", correct: false, explanation: "Vettius Valens lived in the second century, and he is known for time-lords." },
+      { id: "d", text: "Alan Leo", correct: false, explanation: "Alan Leo made Sun sign astrology popular in the early 1900s." },
     ] },
-    { id: "f21", type: "mcq", prompt: "Synastry is…", options: [
-      { id: "a", text: "Comparing two charts to understand a connection", correct: true },
-      { id: "b", text: "A yearly solo forecast", correct: false },
-      { id: "c", text: "A house system", correct: false },
-      { id: "d", text: "A transit", correct: false },
+    { id: "f21", type: "mcq", prompt: "Synastry is…", lessonId: "l8-synastry", options: [
+      { id: "a", text: "Comparing two charts to understand a connection", correct: true, explanation: "You lay one person's planets over the other's and see where they get along and where they bump." },
+      { id: "b", text: "A yearly solo forecast", correct: false, explanation: "A yearly chart for one person is a solar return." },
+      { id: "c", text: "A house system", correct: false, explanation: "A house system is the way a chart is cut into twelve parts." },
+      { id: "d", text: "A transit", correct: false, explanation: "A transit compares the sky today with one person's chart." },
     ] },
-    { id: "f22", type: "mcq", prompt: "A house overlay shows…", options: [
-      { id: "a", text: "Where one person's planets fall in another's houses", correct: true },
-      { id: "b", text: "The wedding date", correct: false },
-      { id: "c", text: "Who is right in a fight", correct: false },
-      { id: "d", text: "Nothing", correct: false },
+    { id: "f22", type: "mcq", prompt: "A house overlay shows…", lessonId: "l8-synastry", options: [
+      { id: "a", text: "Where one person's planets fall in another's houses", correct: true, explanation: "If their Venus falls in your 4th house, they bring love into your home life." },
+      { id: "b", text: "Where both people were born", correct: false, explanation: "The birthplaces help set up each chart. An overlay is about whose planets land in whose houses." },
+      { id: "c", text: "Who is right in a fight", correct: false, explanation: "Sadly, no chart has ever settled that one." },
+      { id: "d", text: "The midpoint between two people's Suns", correct: false, explanation: "The spot halfway between two planets is a midpoint, and those make a composite chart." },
     ] },
-    { id: "f23", type: "mcq", prompt: "Venus–Mars contacts in synastry suggest…", options: [
-      { id: "a", text: "Attraction and chemistry", correct: true },
-      { id: "b", text: "Career success", correct: false },
-      { id: "c", text: "Inheritance", correct: false },
-      { id: "d", text: "A house system", correct: false },
+    { id: "f23", type: "mcq", prompt: "Venus–Mars contacts in synastry suggest…", lessonId: "l8-synastry", options: [
+      { id: "a", text: "Attraction and chemistry", correct: true, explanation: "Venus is what you like, and Mars is what you go after. When they touch, people tend to notice." },
+      { id: "b", text: "Career success", correct: false, explanation: "For work, you'd look at Saturn, the 10th house and the Midheaven." },
+      { id: "c", text: "Inheritance", correct: false, explanation: "Shared money and inheritance belong to the 8th house." },
+      { id: "d", text: "Duty and staying power", correct: false, explanation: "Staying power is usually read from Saturn." },
     ] },
-    { id: "f24", type: "mcq", prompt: "A composite chart represents…", options: [
-      { id: "a", text: "The relationship itself, as one entity", correct: true },
-      { id: "b", text: "Only one partner", correct: false },
-      { id: "c", text: "A yearly forecast", correct: false },
-      { id: "d", text: "A transit", correct: false },
+    { id: "f24", type: "mcq", prompt: "A composite chart represents…", lessonId: "l9-composite", options: [
+      { id: "a", text: "The relationship itself, as one entity", correct: true, explanation: "It is one chart made from two, so it describes the couple as if it were a third person." },
+      { id: "b", text: "Only one partner", correct: false, explanation: "One partner has a birth chart. A composite needs both." },
+      { id: "c", text: "A yearly forecast", correct: false, explanation: "A yearly forecast is a solar return." },
+      { id: "d", text: "A transit", correct: false, explanation: "A transit is a planet passing a point in a chart today." },
     ] },
-    { id: "f25", type: "mcq", prompt: "The Davison chart is cast for…", options: [
-      { id: "a", text: "The midpoint in time and place between two births", correct: true },
-      { id: "b", text: "The wedding day", correct: false },
-      { id: "c", text: "The next eclipse", correct: false },
-      { id: "d", text: "Each birthday", correct: false },
+    { id: "f25", type: "mcq", prompt: "The Davison chart is cast for…", lessonId: "l9-composite", options: [
+      { id: "a", text: "The midpoint in time and place between two births", correct: true, explanation: "It uses the date halfway between two birthdays and the place halfway between two birthplaces." },
+      { id: "b", text: "The wedding day", correct: false, explanation: "A chart for the wedding day is its own thing, and it doesn't use either birthday." },
+      { id: "c", text: "The next eclipse", correct: false, explanation: "Eclipses don't come into it. It is built from two births." },
+      { id: "d", text: "Each birthday", correct: false, explanation: "A chart for each birthday is a solar return." },
     ] },
-    { id: "f26", type: "mcq", prompt: "The common composite method uses…", options: [
-      { id: "a", text: "Midpoints between each pair of planets", correct: true },
-      { id: "b", text: "Only the first person", correct: false },
-      { id: "c", text: "Random positions", correct: false },
-      { id: "d", text: "The Sun alone", correct: false },
+    { id: "f26", type: "mcq", prompt: "The common composite method uses…", lessonId: "l9-composite", options: [
+      { id: "a", text: "Midpoints between each pair of planets", correct: true, explanation: "The composite Sun is halfway between the two Suns, the composite Moon is halfway between the two Moons, and so on." },
+      { id: "b", text: "Only the first person", correct: false, explanation: "It needs both people, or there is nothing to blend." },
+      { id: "c", text: "The day the couple met", correct: false, explanation: "The day a couple met can have a chart too. A composite is built from their birth charts." },
+      { id: "d", text: "The Sun alone", correct: false, explanation: "The Sun is only one of them. Every planet gets blended." },
     ] },
-    { id: "f27", type: "mcq", prompt: "An ethical relationship reading avoids…", options: [
-      { id: "a", text: "Calling a relationship 'doomed' or 'destined'", correct: true },
-      { id: "b", text: "Weighing both charts", correct: false },
-      { id: "c", text: "Encouraging communication", correct: false },
-      { id: "d", text: "Respecting privacy", correct: false },
+    { id: "f27", type: "mcq", prompt: "An ethical relationship reading avoids…", lessonId: "l10-ethics", options: [
+      { id: "a", text: "Calling a relationship 'doomed' or 'destined'", correct: true, explanation: "No chart can promise that, and people have made real decisions because someone said it." },
+      { id: "b", text: "Weighing both charts", correct: false, explanation: "Looking at both charts is fair, and it is good practice." },
+      { id: "c", text: "Encouraging communication", correct: false, explanation: "Helping two people talk is one of the best things a reading can do." },
+      { id: "d", text: "Respecting privacy", correct: false, explanation: "Privacy matters, especially when one of the two isn't in the room." },
     ] },
-    { id: "f28", type: "mcq", prompt: "If a client discloses a crisis, you should…", options: [
-      { id: "a", text: "Point them to qualified human support", correct: true },
-      { id: "b", text: "Diagnose it from the chart", correct: false },
-      { id: "c", text: "Say the transits will fix it", correct: false },
-      { id: "d", text: "Ignore it and continue", correct: false },
+    { id: "f28", type: "mcq", prompt: "If a client discloses a crisis, you should…", lessonId: "l10-ethics", options: [
+      { id: "a", text: "Point them to qualified human support", correct: true, explanation: "A chart can't keep someone safe. A crisis line, a doctor or a therapist can help, and you can stay with them while they reach out." },
+      { id: "b", text: "Diagnose it from the chart", correct: false, explanation: "A chart can't diagnose anyone, and guessing could do harm." },
+      { id: "c", text: "Say the transits will fix it", correct: false, explanation: "Waiting for the sky to change could cost someone the help they need today." },
+      { id: "d", text: "Ignore it and continue", correct: false, explanation: "The reading can wait. The person in front of you comes first." },
     ] },
-    { id: "f29", type: "true-false", prompt: "Charts show tendencies, not fixed verdicts about relationships.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f29", type: "true-false", prompt: "Charts show tendencies, not fixed verdicts about relationships.", lessonId: "l10-ethics", options: [
+      { id: "t", text: "True", correct: true, explanation: "A chart can show where two people click and where they clash. What they do about it is up to them." },
+      { id: "f", text: "False", correct: false, explanation: "Two people with a hard chart can be very happy, and plenty of easy charts have broken up." },
     ] },
-    { id: "f30", type: "true-false", prompt: "Reading another person's chart deserves consent and care.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f30", type: "true-false", prompt: "Reading another person's chart deserves consent and care.", lessonId: "l10-ethics", options: [
+      { id: "t", text: "True", correct: true, explanation: "A chart is personal information. Ask first, and be kind with what you see." },
+      { id: "f", text: "False", correct: false, explanation: "People share their birth details because they trust you, so ask before you read them." },
     ] },
-    { id: "f31", type: "true-false", prompt: "Transits are a symbolic timing system, not a tested predictive science.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f31", type: "true-false", prompt: "Transits are a symbolic timing system, not a tested predictive science.", lessonId: "l1-transits", options: [
+      { id: "t", text: "True", correct: true, explanation: "Transits are good for reflecting and planning. There is no solid evidence that they can predict events." },
+      { id: "f", text: "False", correct: false, explanation: "Astrologers have used transits for a very long time, and tests haven't shown that they can predict events." },
     ] },
-    { id: "f32", type: "true-false", prompt: "The 4th harmonic chart emphasizes the square and 'hard' aspects.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f32", type: "true-false", prompt: "The 4th harmonic chart emphasizes the square and 'hard' aspects.", lessonId: "l7-harmonics", options: [
+      { id: "t", text: "True", correct: true, explanation: "Dividing the circle by 4 gives you 90 degrees, which is a square, the best known of the hard aspects." },
+      { id: "f", text: "False", correct: false, explanation: "360 divided by 4 is 90 degrees, and 90 degrees is a square." },
     ] },
   ],
 };

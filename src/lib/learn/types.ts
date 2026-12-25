@@ -68,7 +68,8 @@ export type LessonBlock =
       kind: "match";
       prompt: string;
       instructions?: string;
-      pairs: { cue: string; img?: string; match: string }[];
+      /** `alt` describes a picture that carries the answer, for people who can't see it. */
+      pairs: { cue: string; img?: string; alt?: string; match: string }[];
     }
   /** Tap glyph nodes arranged around a wheel to reveal each one's detail. */
   | {
