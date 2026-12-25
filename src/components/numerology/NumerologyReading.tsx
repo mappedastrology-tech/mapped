@@ -14,7 +14,7 @@
  * a first name on its own gives three wrong ones.
  */
 
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { computeNumerology, nameParts, type NumerologySystem } from "@/lib/numerology";
 import { getArchetype, getMeaning, KARMIC_DEBT } from "@/lib/numerologyMeanings";
 import { getApplication } from "@/lib/numerologyApplications";
@@ -25,7 +25,7 @@ import {
 } from "@/lib/numerologyWheel";
 import { greetingNameSize } from "@/lib/greeting";
 import { useHeaderHeight } from "@/lib/useHeaderHeight";
-import NmWheel, { type NmSlice } from "./NmWheel";
+import NmWheel, { NmCloseUp, type NmSlice } from "./NmWheel";
 import "@/components/humanDesign/humanDesign.css";
 import "./numerology.css";
 
@@ -40,6 +40,7 @@ const SPLIT = "lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-7 lg:items-star
 
 const titleOf = (n: number) => getArchetype(n)?.title ?? `The ${numberWord(n)}`;
 /** "The Nurturer" inside a sentence or after a comma. */
+const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const theTitle = (n: number) => titleOf(n).replace(/^The /, "the ");
 
 export interface NumerologyReadingProps {
@@ -61,7 +62,7 @@ export interface NumerologyReadingProps {
 export default function NumerologyReading({ birthDate, firstName, suggestedName, fullName, marriedName, system, now, onSaveName, onSaveMarriedName }: NumerologyReadingProps) {
   const [tab, setTab] = useState<PageTab>("core");
   /** The core number whose reading is open: one position, or every position in a slice. */
-  const [open, setOpen] = useState<{ digit: number; only?: CoreId } | null>(null);
+  const [open, setOpen] = useState<Open>(null);
   const [year, setYear] = useState<number | null>(null);
   const headerHeight = useHeaderHeight();
   const tabRow = useRef<HTMLDivElement>(null);
@@ -75,6 +76,8 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
   const positions = corePositions(profile, hasName);
 
   function chooseTab(next: PageTab, focus = false) {
+    // Pressing the tab you are on goes back to its whole wheel.
+    if (next === tab) { setOpen(null); setYear(null); }
     setTab(next);
     if (focus) document.getElementById(`nm-tab-${next}`)?.focus({ preventScroll: true });
     // Deep in one tab, a switch would land in the middle of the next one.
@@ -96,18 +99,16 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
     chooseTab(next, true);
   }
 
-  /** After a tap, bring the reading into view if it opened off the screen, and say its title to a screen reader. */
+  /**
+   * After a tap, start the reading from its top (it may have opened, or turned
+   * to another number, while they were further down) and say its title to a
+   * screen reader.
+   */
   function showReading() {
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const el = reading.current;
-      if (!el) return;
-      const { top } = el.getBoundingClientRect();
       const under = tabRow.current?.getBoundingClientRect().bottom ?? 0;
-      if (top < under || top > window.innerHeight * 0.55) {
-        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        el.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
-      }
-      el.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+      if (panel.current && panel.current.getBoundingClientRect().top < under - 1) panel.current.scrollIntoView({ block: "start" });
+      reading.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
     }));
   }
 
@@ -124,8 +125,11 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
     requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
   }
   function openThisYear() { setYear(null); chooseTab("cycles"); }
+  function wholeCycle() { setYear(null); requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" })); }
 
-  const jump = { scrollMarginTop: headerHeight + 78 };
+  const jump = { scrollMarginTop: headerHeight + 66 };
+  /** The pinned row is 70px tall, so the close-up sits just under it. */
+  const pinned = { top: headerHeight + 66 };
 
   return (
     <main className="nm-page hd relative flex-1 flex flex-col px-4 pt-4 lg:pt-6 pb-8 max-w-lg lg:max-w-[920px] mx-auto w-full">
@@ -166,11 +170,17 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
         {tab === "core" && (
           <div className="flex flex-col gap-3">
             <div className={SPLIT}>
-              <div>
-                <CoreWheel positions={positions} personalYear={profile.personalYear} open={open} complete={hasName} onPick={openSlice} />
-                <Hint>Tap a colored slice to read that number.</Hint>
-              </div>
-              <div ref={reading} style={jump} className="flex flex-col gap-3">
+              <WheelColumn
+                slices={coreWheelSlices(positions, profile.personalYear, hasName)}
+                middle={coreMiddle(positions, open)}
+                picked={open?.digit ?? null}
+                label="Your numbers on a wheel of nine"
+                hint="Tap a colored slice to read that number."
+                top={pinned}
+                onPick={openSlice}
+                onBack={backToAll}
+              />
+              <div ref={reading} className="flex flex-col gap-3">
                 {!hasName && !open && <AskName start={suggestedName} onSave={onSaveName} />}
                 {open
                   ? <SliceReading open={open} complete={hasName} positions={positions} personalYear={profile.personalYear} onBack={backToAll} onYear={openThisYear} />
@@ -188,11 +198,17 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
         {tab === "cycles" && (
           <div className="flex flex-col gap-3">
             <div className={SPLIT}>
-              <div>
-                <YearWheel personalYear={profile.personalYear} thisYear={now.getFullYear()} picked={year} onPick={(n) => { setYear(n === profile.personalYear ? null : n); showReading(); }} />
-                <Hint>Your years run from one to nine, then start again. Tap a year to read it.</Hint>
-              </div>
-              <div ref={reading} style={jump}>
+              <WheelColumn
+                slices={yearWheelSlices(profile.personalYear, now.getFullYear())}
+                middle={{ label: year ? String(now.getFullYear() + year - profile.personalYear) : "This year", number: year ?? profile.personalYear }}
+                picked={year}
+                label="Your nine-year cycle"
+                hint="Your years run from one to nine, then start again. Tap a year to read it."
+                top={pinned}
+                onPick={(n) => { setYear(n); showReading(); }}
+                onBack={wholeCycle}
+              />
+              <div ref={reading}>
                 <YearReading number={year ?? profile.personalYear} personalYear={profile.personalYear} thisYear={now.getFullYear()} />
               </div>
             </div>
@@ -231,8 +247,25 @@ function Art({ n, size, className = "" }: { n: number; size: number; className?:
   return <img src={numberArt(n)} alt="" width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
 }
 
-function Hint({ children }: { children: ReactNode }) {
-  return <p className="text-center text-[14px] leading-[1.45] pt-2.5 pb-3 px-3">{children}</p>;
+/**
+ * The wheel beside its reading. On a phone, a tapped slice moves in close and
+ * stays under the pinned row while its reading scrolls; once the reading ends
+ * the close-up scrolls away with it. On a laptop the whole wheel stays put.
+ */
+function WheelColumn({ slices, middle, picked, label, hint, top, onPick, onBack }: { slices: NmSlice[]; middle: { label: string; number: number }; picked: number | null; label: string; hint: string; top: CSSProperties; onPick: (digit: number) => void; onBack: () => void }) {
+  return (
+    <>
+      {picked != null && (
+        <div className="lg:hidden sticky z-[20] mb-3" style={top}>
+          <NmCloseUp slices={slices} picked={picked} onPick={onPick} onBack={onBack} />
+        </div>
+      )}
+      <div className={`${picked != null ? "hidden lg:block" : ""} lg:sticky`} style={top}>
+        <NmWheel slices={slices} middle={middle} picked={picked} onPick={onPick} label={label} />
+        <p className="text-center text-[14px] leading-[1.45] pt-2.5 pb-3 px-3">{hint}</p>
+      </div>
+    </>
+  );
 }
 
 /** A part of a panel under a hairline, with its own small heading. */
@@ -262,10 +295,10 @@ function NumberRow({ n, small, main, note, onClick }: { n: number; small: string
 
 // ── Core ────────────────────────────────────────────────────────────────────
 
-function CoreWheel({ positions, personalYear, open, complete, onPick }: { positions: CorePosition[]; personalYear: number; open: { digit: number; only?: CoreId } | null; complete: boolean; onPick: (digit: number) => void }) {
-  const all = coreSlices(positions);
-  const slices: NmSlice[] = all.map(({ digit, positions: mine, numbers }) => {
-    const lead = mine[0];
+type Open = { digit: number; only?: CoreId } | null;
+
+function coreWheelSlices(positions: CorePosition[], personalYear: number, complete: boolean): NmSlice[] {
+  return coreSlices(positions).map(({ digit, positions: mine, numbers }) => {
     const isYear = digit === personalYear;
     const names = mine.map((c) => CORE_INFO[c.id].name);
     const spoken = [
@@ -278,16 +311,16 @@ function CoreWheel({ positions, personalYear, open, complete, onPick }: { positi
       number: numbers.join(" · "),
       word: NUMBER_WORD[numbers[0]],
       ring: !mine.length ? (isYear ? "This year" : "") : names.length === 1 ? names[0] : `${names[0]} + ${names.length - 1}`,
-      strong: !!lead,
-      tone: lead && CORE_INFO[lead.id].tone,
-      label: `${numberWord(digit)}, ${NUMBER_WORD[numbers[0]].toLowerCase()}. ${spoken.length ? `${andList(spoken)}.` : complete ? "Not one of your main numbers." : "Not one of your numbers so far."}`,
+      strong: mine.length > 0,
+      tone: mine.length ? CORE_INFO[mine[0].id].tone : undefined,
+      label: `${numberWord(digit)}, ${NUMBER_WORD[numbers[0]].toLowerCase()}. ${spoken.length ? upperFirst(`${andList(spoken)}.`) : complete ? "Not one of your main numbers." : "Not one of your numbers so far."}`,
     };
   });
-  const picked = open && positions.find((c) => (open.only ? c.id === open.only : sliceOf(c.value) === open.digit));
-  const middle = open && !picked
-    ? { label: "Number", number: open.digit }
-    : { label: CORE_INFO[(picked || positions[0]).id].name, number: (picked || positions[0]).value };
-  return <NmWheel slices={slices} middle={middle} picked={open?.digit ?? null} onPick={onPick} label="Your numbers on a wheel of nine" />;
+}
+
+function coreMiddle(positions: CorePosition[], open: Open): { label: string; number: number } {
+  const picked = open ? positions.find((c) => (open.only ? c.id === open.only : sliceOf(c.value) === open.digit)) : positions[0];
+  return picked ? { label: CORE_INFO[picked.id].name, number: picked.value } : { label: "Number", number: open!.digit };
 }
 
 /** What shows before anything is tapped: the life path in a sentence, and every number as a question. */
@@ -307,7 +340,7 @@ function AllNumbers({ positions, personalYear, onOpen, onYear }: { positions: Co
   );
 }
 
-function SliceReading({ open, complete, positions, personalYear, onBack, onYear }: { open: { digit: number; only?: CoreId }; complete: boolean; positions: CorePosition[]; personalYear: number; onBack: () => void; onYear: () => void }) {
+function SliceReading({ open, complete, positions, personalYear, onBack, onYear }: { open: NonNullable<Open>; complete: boolean; positions: CorePosition[]; personalYear: number; onBack: () => void; onYear: () => void }) {
   const mine = positions.filter((c) => (open.only ? c.id === open.only : sliceOf(c.value) === open.digit));
   const yearToo = !open.only && open.digit === personalYear;
   return (
@@ -365,9 +398,8 @@ function Heavy({ positions }: { positions: CorePosition[] }) {
 
 // ── Cycles ──────────────────────────────────────────────────────────────────
 
-function YearWheel({ personalYear, thisYear, picked, onPick }: { personalYear: number; thisYear: number; picked: number | null; onPick: (n: number) => void }) {
-  const years = cycleYears(personalYear, thisYear);
-  const slices: NmSlice[] = years.map((y, i) => {
+function yearWheelSlices(personalYear: number, thisYear: number): NmSlice[] {
+  return cycleYears(personalYear, thisYear).map((y, i) => {
     const n = i + 1, now = y === thisYear;
     return {
       digit: n, art: n, number: String(n), word: YEAR_WORD[n].word, ring: String(y), strong: now,
@@ -375,8 +407,6 @@ function YearWheel({ personalYear, thisYear, picked, onPick }: { personalYear: n
       label: `${y}${now ? ", this year" : ""}. Number ${n}, ${YEAR_WORD[n].title}.`,
     };
   });
-  const shown = picked ?? personalYear;
-  return <NmWheel slices={slices} middle={{ label: picked ? String(years[shown - 1]) : "This year", number: shown }} picked={picked} onPick={onPick} label="Your nine-year cycle" />;
 }
 
 function YearReading({ number, personalYear, thisYear }: { number: number; personalYear: number; thisYear: number }) {

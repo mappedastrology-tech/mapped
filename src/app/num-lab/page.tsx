@@ -24,7 +24,30 @@ export default function NumLab() {
     if (p.get("theme")) document.documentElement.setAttribute("data-theme", p.get("theme")!);
     queueMicrotask(() => { setQ(p); if (!p.has("noname")) setFull(PEOPLE[p.get("who") ?? "juniper"].name); });
   }, []);
+  // For pictures: press what `do` names, in order, then scroll to `y`.
+  useEffect(() => {
+    if (!q || q.has("frames") || (!full && !q.has("noname"))) return;
+    const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+    (async () => {
+      await wait(900);
+      for (const what of (q.get("do") ?? "").split("|").filter(Boolean)) {
+        const all = [...document.querySelectorAll<HTMLElement>('button, [role="button"], [role="tab"]')].filter((b) => b.getClientRects().length);
+        const hit = all.find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").toLowerCase().includes(what.toLowerCase()));
+        hit?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await wait(900);
+      }
+      if (q.get("y")) document.querySelector(".overflow-y-auto")?.scrollTo(0, Number(q.get("y")));
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
   if (!q) return null;
+  if (q.has("frames")) {
+    return (
+      <div style={{ display: "flex", gap: 24, padding: 24, background: "#d0c8b6", minHeight: "100dvh", width: "max-content" }}>
+        {q.getAll("f").map((f, i) => <iframe key={i} title={`frame ${i}`} src={`/num-lab?${f}`} width={390} height={844} style={{ border: 0, borderRadius: 30, flex: "none" }} />)}
+      </div>
+    );
+  }
   const who = PEOPLE[q.get("who") ?? "juniper"];
   const first = who.name.split(" ")[0];
   const reading = <NumerologyReading birthDate={who.date} firstName={first} suggestedName={first} fullName={full} marriedName={married} system="pythagorean" now={new Date(2026, 11, 25)} onSaveName={setFull} onSaveMarriedName={setMarried} />;
