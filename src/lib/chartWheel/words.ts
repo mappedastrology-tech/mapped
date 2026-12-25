@@ -40,12 +40,18 @@ const SIGN_WAY: Record<string, string> = {
 /** Years a slow planet takes to cross one sign, so everyone near your age shares it. */
 const SHARED = new Set(["Uranus", "Neptune", "Pluto"]);
 
-export function planetReading(name: string, sign: string, signName: string, house: number | null, retrograde: boolean): string {
+/** How a planet comes out in its sign, as a line of its own: "Patient, serious and hardworking." Slow planets have none, because everyone your age shares it. */
+export function planetTrait(name: string, sign: string): string | null {
+  const way = PLANET_IS[name] && !SHARED.has(name) ? SIGN_WAY[sign] : undefined;
+  return way ? `${way[0].toUpperCase()}${way.slice(1)}.` : null;
+}
+
+export function planetReading(name: string, sign: string, signName: string, house: number | null, retrograde: boolean, withTrait = true): string {
   const parts = [PLANET_IS[name] ?? `${name} is one of the smaller points in your chart.`];
   if (SHARED.has(name)) parts.push(`Most people close to your age have it in ${signName} too${house ? ", so the house is what makes it yours" : ""}.`);
-  else if (PLANET_IS[name]) parts.push(`In ${signName} it comes out ${SIGN_WAY[sign] ?? ""}.`);
+  else if (PLANET_IS[name] && withTrait) parts.push(`In ${signName} it comes out ${SIGN_WAY[sign] ?? ""}.`);
   if (house) parts.push(`It shows up most in ${HOUSE_SHORT[house]}.`);
-  if (retrograde && PLANET_IS[name]) parts.push("The R means it looked like it was moving backward when you were born, so you tend to work it out on the inside first.");
+  if (retrograde && PLANET_IS[name]) parts.push("It was retrograde, which means it looked like it was moving backward when you were born, so you tend to work it out on the inside first.");
   return parts.join(" ");
 }
 
@@ -71,6 +77,10 @@ export function getsAlong(aspect: string): { word: string; easy: boolean | null 
     default: return null;
   }
 }
+
+/** How well a planet does in its sign, by its astrology name. */
+export const DIGNITY_NAME: Record<string, string> = { domicile: "At home", exaltation: "Exalted", exalted: "Exalted", detriment: "In detriment", fall: "In fall" };
+export const DIGNITY_MEANS: Record<string, string> = { domicile: "it does well here", exaltation: "it's at its best here", exalted: "it's at its best here", detriment: "it works harder here", fall: "it finds things hard here" };
 
 /** Turns wording about "you" into wording about someone else, for a chart in Connections. */
 export function aboutThem(text: string): string {

@@ -17,11 +17,10 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { SIGN_NAMES } from "@/components/ChartWheel";
 import ChartSlices, { BodyArt, type ChartHandle } from "@/components/chart/ChartSlices";
-import { signPlateSrc } from "@/components/SignPlate";
+import ChartList, { PointsSwitch, type ListGroup, type ListItem } from "@/components/chart/ChartList";
 import { Panel, Part, PlanetPanels } from "@/components/chart/PlacementPanels";
-import { PLANET_JOB } from "@/lib/chartWheel/words";
+import { HOUSE_WORD } from "@/lib/chartWheel/words";
 import { EXTRA_POINT_TEXT, houseLine, type SignAbbr } from "@/lib/astro/extraPointText";
-import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import ShareCard from "@/components/ShareCard";
 import { getGlossaryEntry } from "@/lib/glossary";
 import { supabase } from "@/lib/supabase";
@@ -45,7 +44,6 @@ import { isResolvedZone, type BirthOffset } from "@/lib/astro/birthTimezone";
 import BirthTimezoneLine from "@/components/BirthTimezoneLine";
 import LocalDaylightNote from "@/components/LocalDaylightNote";
 import { localDaylightNote } from "@/lib/astro/localDaylightTime";
-import { degreeInSign } from "@/lib/astro/degrees";
 
 interface Planet {
   name: string;
@@ -1206,15 +1204,13 @@ function clockTime(time: string): string {
 
 export default function YouTab() {
   const router = useRouter();
-  const headerHeight = useHeaderHeight();
   const chart = useRef<ChartHandle>(null);
-  const tabsTop = useRef<HTMLDivElement>(null);
   const [showPoints, setShowPoints] = useState(false);
   const [chartData, setChartData] = useState<ChartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [openAspect, setOpenAspect] = useState<string | null>(null);
   const [aspectTab, setAspectTab] = useState<"strong" | "medium" | "mild">("strong");
-  const [pageTab, setPageTab] = useState<"planets" | "patterns" | "vedic" | "details">("planets");
+  const [pageTab, setPageTab] = useState<"chart" | "list" | "insights" | "vedic" | "details">("chart");
   const [accountName, setAccountName] = useState<string | null>(null);
   const [ownerId, setOwnerId] = useState<string | null>(null);
 
@@ -1599,11 +1595,11 @@ export default function YouTab() {
   // points stay off it until they are tapped (or switched on, for the small ones).
   const angle = (name: string, p?: { absPosition: number } | null) => (!unknownTime && p ? [{ name, absPosition: p.absPosition }] : []);
   const wheelPoints = [
+    ...angle("Rising", chartData.ascendant), ...angle("Midheaven", midheaven),
+    ...angle("Descendant", chartData.descendant), ...angle("IC", chartData.ic),
     ...specialPoints,
-    ...(chartData.asteroids || []),
     ...angle("Part of Fortune", chartData.partOfFortune), ...angle("Vertex", chartData.vertex),
-    ...angle("Rising", chartData.ascendant), ...angle("Descendant", chartData.descendant),
-    ...angle("Midheaven", midheaven), ...angle("IC", chartData.ic),
+    ...(chartData.asteroids || []),
   ];
 
   /** The planets that lead the chart. Each opens like any other, with why it leads in its reading. */
@@ -1706,28 +1702,22 @@ export default function YouTab() {
     </>);
   };
 
-  const openTab = (key: typeof pageTab) => {
-    setPageTab(key);
-    // Start at the top of the new tab, not wherever the last one was scrolled to.
-    requestAnimationFrame(() => {
-      const row = tabsTop.current;
-      if (row && row.getBoundingClientRect().top < headerHeight) row.scrollIntoView({ block: "start" });
-    });
-  };
   const openOnChart = (what: string) => chart.current?.open(what);
-  const TILE_TONES = ["peach", "plum", "clay", "lilac", "paper", "lilac", "plum", "paper", "peach", "lilac", "paper", "peach"];
-  const tiles = [
-    ...planets.map((p) => ({ name: p.name, sign: p.sign, position: p.position, retrograde: p.retrograde })),
-    ...(!unknownTime && chartData.ascendant && effectiveBigThree.rising ? [{ name: "Rising", sign: effectiveBigThree.rising, position: chartData.ascendant.position, retrograde: false }] : []),
-    ...(!unknownTime && midheaven ? [{ name: "Midheaven", sign: midheaven.sign, position: midheaven.position, retrograde: false }] : []),
-  ];
-  const smallPoints: { name: string; title?: string; sign: string; position: number; house?: string | number | null; retrograde?: boolean }[] = [
-    ...(!unknownTime && chartData.descendant ? [{ ...chartData.descendant, name: "Descendant" }] : []),
-    ...(!unknownTime && chartData.ic ? [{ ...chartData.ic, name: "IC" }] : []),
-    ...["Chiron", "North Node", "South Node", "Lilith"].flatMap((n) => { const p = specialPoints.find((x) => x.name === n); return p ? [{ ...p, retrograde: false, title: n === "Lilith" ? "Black Moon Lilith" : undefined }] : []; }),
-    ...(!unknownTime && chartData.partOfFortune ? [{ ...chartData.partOfFortune, name: "Part of Fortune" }] : []),
-    ...(!unknownTime && chartData.vertex ? [{ ...chartData.vertex, name: "Vertex" }] : []),
-    ...(chartData.asteroids || []).map((a) => ({ ...a, house: unknownTime ? null : a.house })),
+  /** Every planet and point, in the order the reading steps through them. */
+  const item = (p: { name: string; absPosition: number; house?: string | number | null; retrograde?: boolean } | null | undefined, over: Partial<ListItem> = {}): ListItem[] =>
+    p && Number.isFinite(p.absPosition) ? [{ name: p.name, absPosition: p.absPosition, house: unknownTime ? null : houseToNum(p.house), retrograde: p.retrograde, ...over }] : [];
+  // With whole-sign houses the Midheaven and IC can fall in other houses than the 10th and 4th.
+  const wholeSign = chartData.system?.houseSystem === "whole_sign";
+  const corner = (name: string, p: { absPosition: number } | null | undefined, house: number | null) => (unknownTime || !p ? [] : item({ name, absPosition: p.absPosition, house }));
+  const special = (name: string, title?: string) => item(specialPoints.find((p) => p.name === name), { retrograde: false, title });
+  const groups: ListGroup[] = [
+    { title: "The planets", items: planets.flatMap((p) => item(p, p.name === "Moon" && moonRange?.changesSign ? { signs: `${SIGN_FULL[moonRange.start] || moonRange.start} or ${SIGN_FULL[moonRange.end] || moonRange.end}` } : {})) },
+    { title: "The four corners", items: [...corner("Rising", chartData.ascendant, 1), ...corner("Midheaven", midheaven, wholeSign ? null : 10), ...corner("Descendant", chartData.descendant, 7), ...corner("IC", chartData.ic, wholeSign ? null : 4)] },
+    { title: "Smaller points", items: [
+      ...special("Chiron"), ...special("North Node"), ...special("South Node"), ...special("Lilith", "Black Moon Lilith"),
+      ...(unknownTime ? [] : [...item(chartData.partOfFortune && { ...chartData.partOfFortune, name: "Part of Fortune" }), ...item(chartData.vertex && { ...chartData.vertex, name: "Vertex" })]),
+    ] },
+    { title: "Asteroids", items: (chartData.asteroids || []).flatMap((a) => item(a)) },
   ];
 
   const note = unknownTime ? null : localDaylightNote({
@@ -1742,8 +1732,9 @@ export default function YouTab() {
   const moonLine = birthMoon && `Born under ${birthMoon.phases.map((ph) => `a ${birthPhaseLabel(ph)}`).join(" or ")}`;
 
   const TABS = [
-    { key: "planets" as const, label: "Planets" },
-    { key: "patterns" as const, label: "Patterns" },
+    { key: "chart" as const, label: "Chart" },
+    { key: "list" as const, label: "List" },
+    { key: "insights" as const, label: "Insights" },
     // Sidereal charts get the Jyotish view: nakshatras, D9, dashas.
     ...(chartData.vedic ? [{ key: "vedic" as const, label: "Vedic" }] : []),
     { key: "details" as const, label: "Details" },
@@ -1762,7 +1753,10 @@ export default function YouTab() {
         // Whole-sign cusps sit at 0° of each sign, so the rising line needs the exact degree.
         ascendant={chartData.system?.houseSystem === "whole_sign" && !unknownTime ? chartData.ascendant?.absPosition : null}
         reading={reading}
-        footer={(
+        tabs={TABS}
+        tab={pageTab}
+        onTab={(key) => setPageTab(key as typeof pageTab)}
+        header={(
           <>
             <h1 className="cs-name">{name.split(" ")[0]}</h1>
             <p>{longDate(chartData.birthDate)} · {unknownTime ? "Time unknown" : clockTime(chartData.birthTime)}{chartData.cityName ? ` · ${chartData.cityName}` : ""}</p>
@@ -1773,6 +1767,10 @@ export default function YouTab() {
                 {moonLine}
               </p>
             )}
+          </>
+        )}
+        footer={(
+          <>
             <div className="cs-pills">
               <button type="button" onClick={editChart}>Edit chart</button>
               <ShareCard
@@ -1787,7 +1785,7 @@ export default function YouTab() {
           </>
         )}
         lead={(unknownTime || needsEyes) && (
-          <>
+          <div className="cs-panels">
             {needsEyes && (
               <Panel tone="paper" title="Check your birth time">
                 {zoneIsGuess && zoneLine}
@@ -1808,34 +1806,16 @@ export default function YouTab() {
                 <button type="button" onClick={editChart} className="cs-button">Add your birth time</button>
               </Panel>
             )}
-          </>
+          </div>
         )}
       >
-        <div ref={tabsTop} style={{ scrollMarginTop: headerHeight }} />
-        <div className="cs-tabs" role="tablist" aria-label="Your chart">
-          {TABS.map((tab) => (
-            <button key={tab.key} type="button" role="tab" aria-selected={pageTab === tab.key} onClick={() => openTab(tab.key)}>{tab.label}</button>
-          ))}
-        </div>
-
-        {pageTab === "planets" && (
+        {pageTab === "chart" && (
           <div className="cs-panels">
-            <div className="cs-tiles">
-              {tiles.map((t, i) => (
-                <button key={t.name} type="button" className={`cs-tile hd-${TILE_TONES[i]}`} onClick={() => openOnChart(t.name)}>
-                  <span>{PLANET_JOB[t.name]}</span>
-                  <b>{t.name === "Rising" ? "Rising sign" : t.name}</b>
-                  <span>{SIGN_NAMES[t.sign] || t.sign}{Number.isFinite(t.position) ? ` ${degreeInSign(t.position)}°` : ""}{t.retrograde ? " R" : ""}</span>
-                  {t.name === "Rising" || t.name === "Midheaven"
-                    // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={signPlateSrc(t.sign) ?? undefined} alt="" loading="lazy" />
-                    : <BodyArt name={t.name} size={94} />}
-                </button>
-              ))}
-            </div>
-
+            <section className="hd-paper hd-panel">
+              <PointsSwitch on={showPoints} set={setShowPoints} />
+            </section>
             {leads.length > 0 && (
-              <Panel tone="peach" title="The ones that lead your chart">
+              <Panel tone="lilac" title="The ones that lead your chart">
                 <ul className="mt-2">
                   {leads.map((l) => (
                     <li key={l.label} className="hd-rule">
@@ -1849,32 +1829,18 @@ export default function YouTab() {
                 </ul>
               </Panel>
             )}
-
-            {smallPoints.length > 0 && (
-              <Panel tone="paper" title="Smaller points">
-                <button type="button" role="switch" aria-checked={showPoints} onClick={() => setShowPoints(!showPoints)} className="mt-1 w-full min-h-[48px] flex items-center justify-between gap-3 text-[15px] text-left">
-                  Show them on the chart
-                  <span aria-hidden="true" className="relative shrink-0 rounded-full transition-colors" style={{ width: 46, height: 28, background: showPoints ? "var(--hd-accent)" : "var(--hd-line)" }}>
-                    <span className="absolute top-[4px] rounded-full transition-all" style={{ width: 20, height: 20, left: showPoints ? 22 : 4, background: "#fff" }} />
-                  </span>
-                </button>
-                <ul>
-                  {smallPoints.map((p) => (
-                    <li key={p.name} className="hd-rule">
-                      <button type="button" onClick={() => openOnChart(p.name)} className="w-full min-h-[54px] flex items-center gap-3 text-left text-[15.5px]">
-                        <BodyArt name={p.name} size={30} />
-                        <span className="flex-1"><b>{p.title ?? p.name}</b> in {SIGN_NAMES[p.sign] || p.sign}, {degreeInSign(p.position)}°{ORDINAL[houseToNum(p.house) ?? 0] ? ` · ${ORDINAL[houseToNum(p.house) ?? 0]} house` : ""}{p.retrograde ? " R" : ""}</span>
-                        <span aria-hidden="true">›</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
-            )}
           </div>
         )}
 
-        {pageTab === "patterns" && (
+        {pageTab === "list" && (
+          <ChartList
+            kicker={unknownTime ? null : `${SIGN_FULL[effectiveBigThree.rising] || ""} rising`}
+            title={`${name.split(" ")[0]}\u2019s planets`}
+            groups={groups} onOpen={openOnChart} wordOf={(h) => HOUSE_WORD[h]}
+          />
+        )}
+
+        {pageTab === "insights" && (
           <div className="cs-panels">
             {stelliums.map((s) => (
               <Panel key={s.sign} tone="peach" kicker={`${s.planets.length} planets together`} title={`${SIGN_FULL[s.sign] || s.sign} stellium`}
