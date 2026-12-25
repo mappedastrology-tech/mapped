@@ -90,7 +90,6 @@ export const astrologyFoundations: Course = {
               "The sun and the planets keep their signs for days, weeks or years, so their signs hardly mind a wrong hour.",
               "Working back to a missing birth time from clues is called rectification.",
             ] },
-            { kind: "heading", text: "The same sky, with its names on" },
             { kind: "annotated", prompt: "The parts of a birth chart", instructions: "Tap each marker to learn the part", image: "/images/learn/chart-wheel-diagram.svg", pins: [
               { x: 7, y: 50, title: "The Ascendant", body: "This is the left edge of the chart, where the eastern horizon is. The sign here is your rising sign, and it says how you meet the world." },
               { x: 50, y: 7, title: "The Midheaven", body: "This is the point near the top, often marked MC. It is about your work, your reputation and what you are known for." },
