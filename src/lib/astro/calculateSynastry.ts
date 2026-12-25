@@ -47,6 +47,12 @@ interface ChartData {
   bigThree?: Record<string, string>;
   /** Top-level fated point; present only for known-birth-time charts. */
   vertex?: { sign: string; absPosition: number; [key: string]: unknown } | null;
+  /**
+   * No birth time was given. The chart is then cast for noon, and the Moon,
+   * which moves 12–15° a day, can be 7° from where it says. That is wider than
+   * the orb of almost every link, so the Moon is left out of the comparison.
+   */
+  unknownTime?: boolean | null;
 }
 
 interface CrossAspect {
@@ -69,16 +75,19 @@ interface Theme {
   title: string;
   score: number;
   summary: string;
+  /** The link the theme rests on, when it rests on one. p1 is the reader's. */
+  link?: { p1Name: string; p2Name: string; aspect: string };
 }
 
 type Context = "family" | "partner" | "friend" | "city";
 
 // ---------- Element counting ----------
 
-function countElements(planets: ChartPoint[]): Record<string, number> {
+function countElements(planets: ChartPoint[], unknownTime = false): Record<string, number> {
   const counts: Record<string, number> = { fire: 0, earth: 0, air: 0, water: 0 };
   for (const p of planets) {
     if (!CORE_PLANETS.has(p.name)) continue;
+    if (unknownTime && p.name === "Moon") continue;
     const elem = SIGN_ELEMENT[p.sign];
     if (elem) counts[elem]++;
   }
@@ -147,6 +156,11 @@ function scoreTheme(aspectList: CrossAspect[], baseWeight = 50): number {
   return Math.max(10, Math.min(100, Math.round(raw)));
 }
 
+/** "Your Sun and their Moon" or "Your Moon and their Sun", whichever it is. */
+function sunMoonOwners(link: CrossAspect): string {
+  return `Your ${link.p1Name} and their ${link.p2Name}`;
+}
+
 // ---------- Theme generation ----------
 
 function generateThemes(
@@ -199,7 +213,7 @@ function generateThemes(
           title: "Natural Understanding",
           score: smScore,
           summary: smScore >= 50
-            ? "Your Sun and their Moon (or vice versa) are in harmony. One of you naturally understands what the other needs. This creates an intuitive family bond where you 'get' each other without trying."
+            ? `${sunMoonOwners(best)} are in harmony. One of you naturally understands what the other needs. This creates an intuitive family bond where you 'get' each other without trying.`
             : "There's a Sun-Moon link between you, but it's subtle. You understand each other on some level, though it may take more effort than it would in a tighter connection.",
         });
       } else {
@@ -207,7 +221,7 @@ function generateThemes(
           title: "Natural Understanding",
           score: smScore,
           summary: smScore >= 50
-            ? "Your Sun and their Moon (or vice versa) are in harmony. One of you shines in a way the other instinctively nurtures. You 'get' each other without trying."
+            ? `${sunMoonOwners(best)} are in harmony. One of you shines in a way the other instinctively nurtures. You 'get' each other without trying.`
             : "There's a Sun-Moon link in your charts — a thread of understanding between your identity and their emotions. It's present but not dominant, more of an undercurrent than a defining feature.",
         });
       }
@@ -222,13 +236,13 @@ function generateThemes(
         themes.push({
           title: "Push and Pull Dynamic",
           score: scoreTheme(sunMoon, 85),
-          summary: "Your Sun and their Moon create friction. Your core identity rubs against their emotional needs. This family dynamic requires conscious effort to avoid triggering each other.",
+          summary: `${sunMoonOwners(best)} are at a tense angle. What one of you wants to do can go against what the other needs to feel settled, so it helps to say the need out loud early.`,
         });
       } else {
         themes.push({
           title: "Push and Pull Dynamic",
           score: scoreTheme(sunMoon, 85),
-          summary: "Your Sun and their Moon create friction. Your core identity rubs against their emotional needs. It's magnetic but requires conscious effort to not trigger each other.",
+          summary: `${sunMoonOwners(best)} are at a tense angle. What one of you wants to do can go against what the other needs to feel settled, so it helps to say the need out loud early.`,
         });
       }
     }
@@ -262,7 +276,7 @@ function generateThemes(
           title: "You Love What This City Loves",
           score: vvScore,
           summary: vvScore >= 50
-            ? "Your Venus signs are in harmony. Your taste, values, and sense of beauty align with what this city celebrates. The restaurants, art, culture, and social scene here feel like they were made for you."
+            ? "Your Venus placements are in harmony. Your taste, values, and sense of beauty align with what this city celebrates. The restaurants, art, culture, and social scene here feel like they were made for you."
             : "There's some overlap between your taste and what this city offers, but it's not a perfect match. You'll find pockets of it rather than a city-wide resonance.",
         });
       } else if (isFamily) {
@@ -270,7 +284,7 @@ function generateThemes(
           title: "Shared Values",
           score: vvScore,
           summary: vvScore >= 50
-            ? "Your Venus signs are in harmony. You share similar values, tastes, and ideas about what makes life beautiful. Family gatherings feel natural and enjoyable."
+            ? "Your Venus placements are in harmony. You share similar values, tastes, and ideas about what makes life beautiful. Family gatherings feel natural and enjoyable."
             : "Your values overlap in places but diverge in others. You appreciate different things, which can actually broaden each other's perspective over time.",
         });
       } else {
@@ -278,8 +292,8 @@ function generateThemes(
           title: vvScore >= 50 ? "Shared Love Language" : "Different Love Languages",
           score: vvScore,
           summary: vvScore >= 50
-            ? "Your Venus signs are in harmony. You share similar values, aesthetics, and ways of showing affection. Love flows naturally between you."
-            : "Your Venus signs are connected but loosely. You show care in different ways, which means what feels loving to one person might not register for the other. It takes learning each other's language.",
+            ? "Your Venus placements are in harmony. You share similar values, aesthetics, and ways of showing affection. Love flows naturally between you."
+            : "Your Venus placements are connected but loosely. You show care in different ways, which means what feels loving to one person might not register for the other. It takes learning each other's language.",
         });
       }
     }
@@ -352,7 +366,7 @@ function generateThemes(
         themes.push({
           title: "Mirror Energy",
           score: scoreTheme(sunSun, 70),
-          summary: "Your Suns are in the same sign. You understand each other's core identity because it's the same frequency. The danger is that you amplify each other's worst traits too.",
+          summary: "Your Suns are in nearly the same spot in the zodiac. You understand each other's core identity because yours works in much the same way. You can amplify each other's worst traits too.",
         });
       }
     }
@@ -368,15 +382,15 @@ function generateThemes(
           title: "The City Speaks Your Language",
           score: mercScore,
           summary: mercScore >= 50
-            ? "Your Mercury signs flow together. The way information moves in this city — conversations, media, daily rhythms — matches how you think. You feel mentally sharp and connected here."
+            ? "Your Mercury placements flow together. The way information moves in this city — conversations, media, daily rhythms — matches how you think. You feel mentally sharp and connected here."
             : "There's a loose Mercury connection between you and this city. The way people think and communicate here has some overlap with your style, but it's not the defining feature of the relationship.",
         });
       } else {
         let mercSummary: string;
         if (mercScore >= 60) {
-          mercSummary = "Your Mercury signs flow together. You think and communicate in compatible ways. Conversations come naturally and misunderstandings are rare.";
+          mercSummary = "Your Mercury placements flow together. You think and communicate in compatible ways. Conversations come naturally and misunderstandings are rare.";
         } else if (mercScore >= 45) {
-          mercSummary = "Your Mercury signs are loosely connected. You can communicate, but it takes a little more effort to land on the same page. The connection is there — it's just not effortless.";
+          mercSummary = "Your Mercury placements are loosely connected. You can communicate, but it takes a little more effort to land on the same page. The connection is there — it's just not effortless.";
         } else {
           mercSummary = "There's a Mercury link between your charts, but it's faint. Communication isn't your strongest suit together — you may occasionally talk past each other or need to repeat yourselves. It works, it just takes more intention.";
         }
@@ -398,7 +412,7 @@ function generateThemes(
         themes.push({
           title: "Communication Gaps",
           score: mercClashScore,
-          summary: "Your Mercury signs clash. You process and express information differently, which can lead to misunderstandings. Extra patience in conversations goes a long way.",
+          summary: "Your Mercury placements clash. You process and express information differently, which can lead to misunderstandings. Extra patience in conversations goes a long way.",
         });
       }
     }
@@ -424,9 +438,26 @@ function generateThemes(
     }
   }
 
+  // Every theme so far rests on one link. Name it, so the reading can say whose
+  // planet is whose instead of guessing from the title.
+  const LINK_OF: Record<string, CrossAspect[]> = {
+    "Natural Understanding": sunMoon, "Push and Pull Dynamic": sunMoon,
+    "Physical Chemistry": venusMars, "Frustrated Desire": venusMars,
+    "Shared Values": venusVenus, "Shared Love Language": venusVenus, "Different Love Languages": venusVenus,
+    "Emotional Safety": moonMoon, "Emotional Awareness": moonMoon, "Emotional Resonance": moonMoon,
+    "Emotional Friction": moonMoon, "Emotional Tension": moonMoon,
+    "Mirror Energy": sunSun,
+    "Easy Communication": mercuryMercury, "Communication Style": mercuryMercury, "Communication Gaps": mercuryMercury,
+    "Authority Dynamic": saturnSun,
+  };
+  for (const t of themes) {
+    const link = LINK_OF[t.title]?.[0];
+    if (link) t.link = { p1Name: link.p1Name, p2Name: link.p2Name, aspect: link.aspect };
+  }
+
   // Element compatibility
-  const e1 = countElements(chart1.planets || []);
-  const e2 = countElements(chart2.planets || []);
+  const e1 = countElements(chart1.planets || [], !!chart1.unknownTime);
+  const e2 = countElements(chart2.planets || [], !!chart2.unknownTime);
   let sharedDominant: string | null = null;
   for (const elem of ["fire", "earth", "air", "water"]) {
     if (e1[elem] >= 3 && e2[elem] >= 3) {
@@ -498,7 +529,10 @@ function generateThemes(
 //    built on it was meaningless. Stored connections must recompute.
 // 9: gentler contact labels (Significant / Familiar / Lasting / Deep) and no
 //    "soul-deep" / "fated axis" wording in stored keywords and reasons.
-export const SYNASTRY_VERSION = 9;
+// 10: the Moon is left out when a birth time is unknown, South Node links that
+//    only restate a North Node link are gone, every link is kept instead of the
+//    30 tightest, and themes name the link they rest on.
+export const SYNASTRY_VERSION = 10;
 
 export function calculateSynastry(
   chart1: ChartData,
@@ -507,15 +541,22 @@ export function calculateSynastry(
 ) {
   const ctx = (context || "friend") as Context;
 
-  const allPoints1 = [...(chart1.planets || []), ...(chart1.specialPoints || [])];
-  const allPoints2 = [...(chart2.planets || []), ...(chart2.specialPoints || [])];
+  // The South Node is always exactly opposite the North Node, so it makes the
+  // mirror image of every North Node link. Counting both counted each node
+  // contact twice. Cities keep it: their copy tells the two nodes apart.
+  const comparable = (chart: ChartData) =>
+    [...(chart.planets || []), ...(chart.specialPoints || [])]
+      .filter((p) => ctx === "city" || p.name !== "South Node")
+      .filter((p) => !(chart.unknownTime && p.name === "Moon"));
+  const allPoints1 = comparable(chart1);
+  const allPoints2 = comparable(chart2);
 
   // The Vertex lives as a top-level chart field (known-time charts only); fold
   // it into the point lists so it participates in fated-mark detection.
-  if (chart1.vertex?.absPosition != null) {
+  if (chart1.vertex?.absPosition != null && !chart1.unknownTime) {
     allPoints1.push({ name: "Vertex", sign: chart1.vertex.sign, absPosition: chart1.vertex.absPosition });
   }
-  if (chart2.vertex?.absPosition != null) {
+  if (chart2.vertex?.absPosition != null && !chart2.unknownTime) {
     allPoints2.push({ name: "Vertex", sign: chart2.vertex.sign, absPosition: chart2.vertex.absPosition });
   }
 
@@ -565,8 +606,8 @@ export function calculateSynastry(
   // Order fated marks by importance (weight), tightest orb breaks ties.
   dedupedFated.sort((a, b) => (b.fatedWeight ?? 0) - (a.fatedWeight ?? 0) || a.orb - b.orb);
 
-  const elem1 = countElements(core1);
-  const elem2 = countElements(core2);
+  const elem1 = countElements(core1, !!chart1.unknownTime);
+  const elem2 = countElements(core2, !!chart2.unknownTime);
 
   const themes = generateThemes(crossAspects, chart1, chart2, ctx);
 
@@ -579,7 +620,7 @@ export function calculateSynastry(
 
   return {
     version: SYNASTRY_VERSION,
-    crossAspects: crossAspects.slice(0, 30),
+    crossAspects: ctx === "city" ? crossAspects.slice(0, 30) : crossAspects,
     fatedContacts: dedupedFated,
     elementBalance: { person1: elem1, person2: elem2 },
     themes,

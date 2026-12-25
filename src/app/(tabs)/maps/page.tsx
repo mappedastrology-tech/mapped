@@ -11,15 +11,17 @@
 
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useTheme } from "@/components/ThemeProvider";
+import { useIsDesktop } from "@/lib/useIsDesktop";
 import { fmtDateRange, fmtExactDate, natalPointsLabel } from "@/lib/transitFormat";
 import { supabase } from "@/lib/supabase";
 import { calculateChart } from "@/lib/astro/calculateChart";
 import { birthTimeToUtcHour, isResolvedZone } from "@/lib/astro/birthTimezone";
 import { fetchBirthTimezone, fillConnectionZones } from "@/lib/chartSystemSync";
 import { SYNASTRY_VERSION } from "@/lib/astro/calculateSynastry";
-import { CATEGORY_LABEL } from "@/lib/astro/fatedMarks";
-import { getGrowthArea, getStrengthArea, getAspectCopy } from "@/lib/astro/growthAreas";
-import { toPlatonic } from "@/lib/astro/platonicText";
+import { buildConnectionReading, type ConnectionReading, type Relationship } from "@/lib/astro/connectionReading";
+import { moonSignRange } from "@/lib/astro/moonRange";
+import PersonPage, { type PersonTab } from "./person/PersonPage";
+import type { Asp, Body, Person } from "./person/types";
 import { usePaywall } from "@/hooks/usePaywall";
 import { useTier } from "@/components/TierProvider";
 import { useBirthTime } from "@/components/BirthTimeProvider";
@@ -28,11 +30,8 @@ import { SIGN_FULL } from "@/lib/knowledge";
 import InfoTip from "@/components/InfoTip";
 import CitySearch, { type LocationResult } from "@/components/CitySearch";
 import { SIGN_NAMES } from "@/components/ChartWheel";
-import ChartSlices from "@/components/chart/ChartSlices";
-import PlacementAccordion from "@/components/PlacementAccordion";
 import DateWheel from "@/components/DateWheel";
-import { generateYearSummary, SR_PLANET_HOUSE_HIGHLIGHTS } from "@/lib/solar-return-interpretations";
-import { generateRelationshipSummary } from "@/lib/composite-interpretations";
+import { generateYearSummary } from "@/lib/solar-return-interpretations";
 import { getLordOfTheYear, isLordOfYearTransit } from "@/lib/rulers";
 import { getTransitIntensity } from "@/lib/transitIntensity";
 import ShareCard from "@/components/ShareCard";
@@ -41,7 +40,6 @@ import { WORLD_COUNTRY_PATHS } from "@/lib/worldPaths";
 import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
 import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
 import ConnectionsLanding from "./ConnectionsLanding";
-import PersonOverview from "./PersonOverview";
 import { chartCalcParams, chartSystemFromChart, chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { degreeInSign } from "@/lib/astro/degrees";
 
@@ -130,7 +128,7 @@ interface SpecialPoint {
 interface SynastryData {
   crossAspects: CrossAspect[];
   fatedContacts: CrossAspect[];
-  themes: { title: string; summary: string; score?: number }[];
+  themes: { title: string; summary: string; score?: number; link?: { p1Name: string; p2Name: string; aspect: string } }[];
   harmony: number;
   tension: number;
   totalAspects: number;
@@ -278,15 +276,6 @@ const PLANET_THEMES: Record<string, string> = {
   Chiron: "deepest wound and healing gift",
 };
 
-function getAspectDescription(a: CrossAspect, platonic = false): string {
-  // Fated aspects carry their own rich, direction-aware copy.
-  if (a.fatedReason) return platonic ? toPlatonic(a.fatedReason) : a.fatedReason;
-  if (!ASPECT_NATURE[a.aspect]) return `Your ${a.p1Name} connects with their ${a.p2Name}.`;
-  // Per-planet-pair copy so every aspect reads distinctly (not just a shared
-  // "harmonious/challenging" template with the two planet names swapped in).
-  return getAspectCopy(a.p1Name, a.p2Name, a.aspect, platonic);
-}
-
 /* ═══════════════════════════════════════════
    Transit Interpretations
    ═══════════════════════════════════════════ */
@@ -318,37 +307,6 @@ const TRANSIT_PLANET_ENERGY: Record<string, { speed: string; keyword: string; en
   Neptune: { speed: "14-year", keyword: "Dissolving", energy: "blurs boundaries and heightens intuition" },
   Pluto: { speed: "15-25 year", keyword: "Transformation", energy: "forces deep, irreversible change" },
 };
-
-/* ── Transit intensity scoring ──
-   Estimates a theme score from its title when no backend score exists (for older data). */
-const THEME_TITLE_SCORES: Record<string, number> = {
-  "Natural Understanding": 78, "The City Gets You": 78,
-  "Push and Pull Dynamic": 72, "The City Challenges Your Identity": 72,
-  "Physical Chemistry": 68, "Frustrated Desire": 65,
-  "Emotional Resonance": 70, "Emotional Safety": 70, "Emotionally at Home": 70,
-  "Emotional Tension": 65, "Emotional Friction": 65, "Emotional Mismatch": 65,
-  "Mirror Energy": 62, "Same Frequency": 62,
-  "Shared Love Language": 55, "Shared Values": 55, "You Love What This City Loves": 55,
-  "Easy Communication": 48, "The City Speaks Your Language": 48,
-  "Communication Gaps": 45, "Mental Friction with the City": 45,
-  "Authority Dynamic": 58, "The City Disciplines You": 58,
-  "Complex Connection": 30, "A Nuanced Relationship": 30,
-};
-function estimateThemeScore(theme: { title: string; score?: number }): number {
-  if (theme.score) return theme.score;
-  // Check for element themes
-  if (theme.title.startsWith("Shared ") && (theme.title.includes("Energy") || theme.title.includes("DNA"))) return 45;
-  return THEME_TITLE_SCORES[theme.title] ?? 50;
-}
-
-/* Returns a label, color, and description for a synastry theme score (0-100). */
-function getThemeIntensity(score: number): { label: string; color: string; desc: string } {
-  if (score >= 80) return { label: "Defining", color: "var(--brass)", desc: "A core theme in the relationship — tight aspects with strong planetary weight. This shapes how you experience each other." };
-  if (score >= 65) return { label: "Strong", color: "var(--brass-light)", desc: "A major theme — prominent aspects that meaningfully influence the dynamic between you." };
-  if (score >= 50) return { label: "Present", color: "var(--brass-dark)", desc: "A real part of the relationship, but not the loudest. You'll notice it in certain situations more than others." };
-  if (score >= 35) return { label: "Subtle", color: "var(--sage)", desc: "A faint thread — the connection exists but with wider orbs or softer aspects. It's there, just not front and center." };
-  return { label: "Background", color: "var(--foreground-muted)", desc: "A very loose connection — wide orbs or minor aspect types. More of an undertone than something you'd consciously feel." };
-}
 
 const TIER_EXPLANATIONS = [
   { label: "Defining", range: "80-100", color: "var(--brass)", desc: "Core theme — tight aspects, strong planets" },
@@ -995,354 +953,6 @@ function sanitizeConnection(conn: Connection): Connection {
   return { ...conn, name, relationship, category, birth_date, birth_time, city_name, big_three, planets, houses, special_points, synastry };
 }
 
-const ASPECT_WEIGHT: Record<string, number> = {
-  conjunction: 1.0,
-  trine: 0.9,
-  sextile: 0.7,
-  square: -0.5,
-  opposition: -0.3,
-  quincunx: -0.2,
-};
-
-// Planet importance for romance (higher = more weight)
-const PLANET_ROMANCE_WEIGHT: Record<string, number> = {
-  Sun: 3, Moon: 3, Venus: 4, Mars: 3, Mercury: 2,
-  Jupiter: 2, Saturn: 1.5, Neptune: 1, Pluto: 1.5, Uranus: 0.8,
-  "North Node": 1.5, "South Node": 1, Chiron: 1.2,
-};
-
-// Category tags for each aspect (which area of the relationship it touches)
-const ASPECT_CATEGORIES: Record<string, string[]> = {
-  Sun: ["identity", "ego", "life direction"],
-  Moon: ["emotions", "comfort", "instinct"],
-  Venus: ["love", "attraction", "values"],
-  Mars: ["passion", "drive", "conflict"],
-  Mercury: ["communication", "thinking", "humor"],
-  Jupiter: ["growth", "adventure", "optimism"],
-  Saturn: ["commitment", "stability", "lessons"],
-  Neptune: ["romance", "spirituality", "idealism"],
-  Pluto: ["transformation", "intensity", "power"],
-  Uranus: ["excitement", "independence", "surprise"],
-  "North Node": ["destiny", "growth"],
-  "South Node": ["past life", "comfort zone"],
-  Chiron: ["healing", "vulnerability"],
-};
-
-interface CompatibilityResult {
-  score: number;                // 0-100
-  label: string;                // "Deep bond", "Magnetic", etc.
-  strengths: string[];          // Natural language strengths
-  challenges: string[];         // Natural language challenges
-  summary: string;              // Full relationship paragraph
-}
-
-function computeCompatibility(
-  syn: SynastryData,
-  userName: string,
-  partnerName: string,
-  userBigThree: { sun: string; moon: string; rising: string } | null,
-  partnerBigThree: { sun: string; moon: string; rising: string } | null,
-  context: "partner" | "family" | "friend" = "partner",
-): CompatibilityResult {
-  const isPlatonic = context !== "partner";
-  const allAspects = Array.isArray(syn.crossAspects) ? [...syn.crossAspects] : [];
-  if (allAspects.length === 0) {
-    return { score: 50, label: "Unknown", strengths: ["Not enough data to analyze"], challenges: [], summary: `We need more birth data to fully map the connection between ${userName} and ${partnerName}.` };
-  }
-
-  // 1. Calculate raw weighted score
-  let totalWeight = 0;
-  let weightedSum = 0;
-  const strengthAspects: { text: string; weight: number; cats: string[]; p1Name: string; p2Name: string; aspect: string }[] = [];
-  const challengeAspects: { text: string; weight: number; cats: string[]; p1Name: string; p2Name: string; aspect: string }[] = [];
-
-  for (const a of allAspects) {
-    const aspectW = ASPECT_WEIGHT[a.aspect] ?? 0;
-    const p1w = PLANET_ROMANCE_WEIGHT[a.p1Name] ?? 1;
-    const p2w = PLANET_ROMANCE_WEIGHT[a.p2Name] ?? 1;
-    const pairWeight = (p1w + p2w) / 2;
-    const orbFactor = Math.max(0, 1 - a.orb / 10); // tighter orbs count more
-    const contribution = aspectW * pairWeight * orbFactor;
-
-    totalWeight += pairWeight * orbFactor;
-    weightedSum += contribution;
-
-    const cats = [...(ASPECT_CATEGORIES[a.p1Name] || []), ...(ASPECT_CATEGORIES[a.p2Name] || [])];
-    const uniqueCats = [...new Set(cats)];
-
-    if (aspectW > 0) {
-      strengthAspects.push({ text: `${a.p1Name} ${a.aspect} ${a.p2Name}`, weight: Math.abs(contribution), cats: uniqueCats, p1Name: a.p1Name, p2Name: a.p2Name, aspect: a.aspect });
-    } else if (aspectW < 0) {
-      challengeAspects.push({ text: `${a.p1Name} ${a.aspect} ${a.p2Name}`, weight: Math.abs(contribution), cats: uniqueCats, p1Name: a.p1Name, p2Name: a.p2Name, aspect: a.aspect });
-    }
-  }
-
-  // Normalize to 0-100 scale (midpoint at 50 when neutral)
-  const rawRatio = totalWeight > 0 ? weightedSum / totalWeight : 0; // -1 to +1
-  let score = Math.round(50 + rawRatio * 40); // maps to 10-90 base range
-
-  // Bonus for fated contacts (karmic bond lifts score)
-  const fated = Array.isArray(syn.fatedContacts) ? syn.fatedContacts : [];
-  const fatedBonus = Math.min(fated.length * 3, 12);
-  score += fatedBonus;
-
-  // Bonus for high harmony ratio
-  const harmonyCount = typeof syn.harmony === "number" ? syn.harmony : 0;
-  const tensionCount = typeof syn.tension === "number" ? syn.tension : 0;
-  const harmonyRatio = harmonyCount / Math.max(harmonyCount + tensionCount, 1);
-  if (harmonyRatio > 0.65) score += 5;
-  if (harmonyRatio > 0.8) score += 5;
-
-  score = Math.max(15, Math.min(98, score)); // clamp
-
-  // 2. Label (context-aware)
-  let label = "Complex";
-  if (isPlatonic) {
-    if (score >= 85) label = "Unbreakable bond";
-    else if (score >= 75) label = "Deep bond";
-    else if (score >= 65) label = "Strong connection";
-    else if (score >= 55) label = "Natural fit";
-    else if (score >= 45) label = "Growth-oriented";
-    else if (score >= 35) label = "Challenging but meaningful";
-    else label = "Friction-heavy";
-  } else {
-    if (score >= 85) label = "Soulmate energy";
-    else if (score >= 75) label = "Deep bond";
-    else if (score >= 65) label = "Strong connection";
-    else if (score >= 55) label = "Magnetic pull";
-    else if (score >= 45) label = "Growth-oriented";
-    else if (score >= 35) label = "Challenging but transformative";
-    else label = "Friction-heavy";
-  }
-
-  // 3. Build strengths (top categories from harmonious aspects)
-  strengthAspects.sort((a, b) => b.weight - a.weight);
-  challengeAspects.sort((a, b) => b.weight - a.weight);
-
-  const strengthCats = new Map<string, number>();
-  for (const s of strengthAspects) {
-    for (const c of s.cats) strengthCats.set(c, (strengthCats.get(c) || 0) + s.weight);
-  }
-  const challengeCats = new Map<string, number>();
-  for (const c of challengeAspects) {
-    for (const cat of c.cats) challengeCats.set(cat, (challengeCats.get(cat) || 0) + c.weight);
-  }
-
-  const topStrengths = [...strengthCats.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([cat]) => cat);
-  const topChallenges = [...challengeCats.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([cat]) => cat);
-
-  // 4. Human-readable strengths and challenges (context-aware for platonic vs romantic)
-  const ROMANTIC_STRENGTHS: Record<string, string> = {
-    "love": "A natural romantic ease — love flows between you",
-    "attraction": "Magnetic physical and emotional attraction",
-    "emotions": "Deep emotional understanding and safety",
-    "comfort": "You feel at home with each other",
-    "communication": "Easy, stimulating conversations",
-    "humor": "Shared sense of humor and mental wavelength",
-    "passion": "Intense physical chemistry and drive",
-    "identity": "You see and appreciate each other's true selves",
-    "life direction": "Your paths in life naturally support each other",
-    "growth": "You inspire each other to grow and expand",
-    "adventure": "A shared sense of adventure and exploration",
-    "commitment": "A solid foundation for long-term partnership",
-    "stability": "You create security and structure together",
-    "romance": "An almost dreamlike romantic quality",
-    "spirituality": "A spiritual or transcendent connection",
-    "transformation": "You transform each other at a deep level",
-    "intensity": "An all-or-nothing bond that runs deep",
-    "excitement": "Electric, unpredictable energy that keeps things alive",
-    "destiny": "A sense of significance — like this meeting matters",
-    "healing": "You help each other heal old wounds",
-    "vulnerability": "A safe space to be fully vulnerable",
-    "values": "Aligned values and what you hold dear",
-    "instinct": "An intuitive, unspoken understanding",
-    "thinking": "Intellectual compatibility and respect",
-    "optimism": "You bring out the best and most hopeful in each other",
-    "independence": "Respect for each other's freedom and individuality",
-    "power": "A powerful, magnetic dynamic",
-    "past life": "A deep familiarity, as if you've known each other before",
-    "ego": "Mutual admiration and respect",
-    "drive": "You motivate and energize each other",
-    "lessons": "Important life lessons learned through the relationship",
-    "idealism": "A beautiful, idealized vision of love together",
-    "surprise": "Constant freshness and unpredictability",
-    "comfort zone": "Natural ease and familiarity from the start",
-  };
-
-  const PLATONIC_STRENGTHS: Record<string, string> = {
-    "love": "A genuine warmth and care for each other",
-    "attraction": "A natural gravitational pull — you just click",
-    "emotions": "Deep emotional understanding and mutual support",
-    "comfort": "You feel completely yourself around each other",
-    "communication": "Easy, open conversations that never feel forced",
-    "humor": "Shared sense of humor and mental wavelength",
-    "passion": "Shared enthusiasm and drive when you team up",
-    "identity": "You see and appreciate each other's true selves",
-    "life direction": "Your paths in life naturally support each other",
-    "growth": "You inspire each other to grow and try new things",
-    "adventure": "A shared sense of adventure and exploration",
-    "commitment": "A loyal, dependable bond built to last",
-    "stability": "You create a sense of safety and consistency for each other",
-    "romance": "A deeply caring, nurturing connection",
-    "spirituality": "A spiritual or transcendent connection",
-    "transformation": "You help each other evolve through life's changes",
-    "intensity": "A deep, meaningful bond that doesn't do surface-level",
-    "excitement": "You keep each other's lives interesting and dynamic",
-    "destiny": "A sense that this person matters in your story",
-    "healing": "You help each other heal and process difficult experiences",
-    "vulnerability": "A safe space to be fully honest and open",
-    "values": "Aligned values and priorities that keep you in sync",
-    "instinct": "An intuitive, unspoken understanding",
-    "thinking": "Intellectual respect and stimulating ideas",
-    "optimism": "You bring out the best and most hopeful in each other",
-    "independence": "Healthy respect for each other's space and autonomy",
-    "power": "A strong, influential dynamic that brings out strength",
-    "past life": "A deep familiarity, like you've known each other forever",
-    "ego": "Genuine mutual admiration and support",
-    "drive": "You motivate and energize each other",
-    "lessons": "Important life lessons learned through this bond",
-    "idealism": "A shared vision of how things could be better",
-    "surprise": "Constant freshness and unpredictability",
-    "comfort zone": "Natural ease and familiarity from the start",
-  };
-
-  const ROMANTIC_CHALLENGES: Record<string, string> = {
-    "conflict": "Power struggles and heated disagreements",
-    "passion": "Intensity that can tip into volatility",
-    "ego": "Clashes over pride or the need to be right",
-    "communication": "Misunderstandings or different communication styles",
-    "emotions": "Emotional needs that don't always align",
-    "stability": "Tension between security and freedom",
-    "commitment": "Different timelines or definitions of commitment",
-    "independence": "Balancing togetherness with personal space",
-    "power": "Control dynamics that need conscious work",
-    "transformation": "Deep changes that can feel destabilizing",
-    "intensity": "Emotional heaviness that requires breaks",
-    "lessons": "Hard lessons that test patience and resilience",
-    "drive": "Competing ambitions or different energy levels",
-    "identity": "Friction around personal identity and autonomy",
-    "values": "Occasional misalignment on what matters most",
-    "idealism": "Unrealistic expectations of each other",
-    "comfort": "Risk of complacency or taking each other for granted",
-    "life direction": "Diverging life goals that need compromise",
-  };
-
-  const PLATONIC_CHALLENGES: Record<string, string> = {
-    "conflict": "Butting heads when you both feel strongly",
-    "passion": "Intensity that can overwhelm the lighter side of things",
-    "ego": "Moments of competitiveness or needing to be right",
-    "communication": "Different communication styles that cause misreads",
-    "emotions": "Emotional wavelengths that don't always match up",
-    "stability": "Different needs for consistency vs spontaneity",
-    "commitment": "Different levels of investment in staying close",
-    "independence": "Navigating how much space each person needs",
-    "power": "Subtle dynamics around who leads and who follows",
-    "transformation": "Growing in different directions at times",
-    "intensity": "A heaviness that can feel like too much sometimes",
-    "lessons": "Hard truths that test the bond",
-    "drive": "Different energy levels or competing priorities",
-    "identity": "Tension around roles and expectations",
-    "values": "Not always seeing eye to eye on what matters",
-    "idealism": "Expecting too much of each other",
-    "comfort": "Risk of taking the relationship for granted",
-    "life direction": "Life paths that pull you in different directions",
-  };
-
-  const strengthPhrases = isPlatonic ? PLATONIC_STRENGTHS : ROMANTIC_STRENGTHS;
-  const challengePhrases = isPlatonic ? PLATONIC_CHALLENGES : ROMANTIC_CHALLENGES;
-  // Strengths: render each from the strongest *actual* harmonious aspect in
-  // that category, so the copy reflects this chart's real planets.
-  const usedStrengthAspects = new Set<string>();
-  const strengths = topStrengths.map((cat) => {
-    const best = strengthAspects.find(
-      (a) => a.cats.includes(cat) && !usedStrengthAspects.has(a.text),
-    );
-    if (best) {
-      usedStrengthAspects.add(best.text);
-      return getStrengthArea(best.p1Name, best.p2Name, best.aspect, isPlatonic);
-    }
-    return strengthPhrases[cat] || `Strong ${cat} connection`;
-  });
-
-  // Growth areas: render each from the strongest *actual* challenge aspect in
-  // that category, so the copy reflects this specific chart rather than a fixed
-  // per-category phrase. Avoid reusing the same aspect across two areas.
-  const usedChallengeAspects = new Set<string>();
-  const challenges = topChallenges.map((cat) => {
-    const best = challengeAspects.find(
-      (a) => a.cats.includes(cat) && !usedChallengeAspects.has(a.text),
-    );
-    if (best) {
-      usedChallengeAspects.add(best.text);
-      return getGrowthArea(best.p1Name, best.p2Name, best.aspect, isPlatonic);
-    }
-    return challengePhrases[cat] || `Navigating ${cat} differences`;
-  });
-
-  // 5. Generate summary paragraph
-  const person = String(partnerName || "").split(" ")[0] || "them";
-  const user = String(userName || "") || "You";
-  const bondWord = isPlatonic ? "bond" : "connection";
-
-  // Remap category names for platonic contexts (no "love", "attraction", "passion", "romance" about family)
-  const PLATONIC_CAT_REMAP: Record<string, string> = {
-    "love": "care", "attraction": "connection", "passion": "energy", "romance": "closeness",
-    "conflict": "friction", "ego": "identity", "drive": "motivation", "power": "influence",
-    "intensity": "depth", "excitement": "spontaneity",
-  };
-  const safeCategory = (cat: string) => isPlatonic ? (PLATONIC_CAT_REMAP[cat] || cat) : cat;
-  const safeCats = (cats: string[]) => cats.map(safeCategory);
-
-  let summary = "";
-
-  // Use the actual strength/challenge phrases (already context-aware) for the narrative
-  const s1 = strengths[0] || "";
-  const s2 = strengths[1] || "";
-  const c1 = challenges[0] || "";
-  const c2 = challenges[1] || "";
-  const hasFated = fated.length > 0;
-  const fatedNote = isPlatonic
-    ? `Some of your contacts touch the points astrologers read as significant — the kind that can make someone feel like they've been part of your life for a long time.`
-    : `Some of your contacts touch the points astrologers read as significant — the kind that can make a bond feel like more than a coincidence.`;
-
-  if (score >= 75) {
-    summary = `This is one of ${isPlatonic ? "the strongest bonds" : "the most compatible connections"} in your chart. `;
-    if (s1) summary += `${s1}. `;
-    if (s2) summary += `${s2}. `;
-    summary += `The overall dynamic leans heavily toward ease — you don't have to work hard to understand each other. `;
-    if (hasFated) summary += `${fatedNote} `;
-    if (c1) {
-      summary += `The one area that asks for conscious effort: ${c1.charAt(0).toLowerCase() + c1.slice(1)}. But in a ${bondWord} this strong, that tension is what keeps things from going stale — it's the edge that makes you both better.`;
-    }
-  } else if (score >= 55) {
-    summary = `${user} and ${person} have a ${bondWord} that works because it's real, not because it's easy. `;
-    if (s1) summary += `What holds you together: ${s1.charAt(0).toLowerCase() + s1.slice(1)}. `;
-    if (s2) summary += `${s2}. `;
-    if (hasFated) summary += `${fatedNote} `;
-    if (c1) {
-      summary += `Where things get complicated: ${c1.charAt(0).toLowerCase() + c1.slice(1)}`;
-      if (c2) summary += `, and ${c2.charAt(0).toLowerCase() + c2.slice(1)}`;
-      summary += `. These aren't dealbreakers — they're the parts of the ${bondWord} that ask you to show up differently than you normally would. The growth is in the friction.`;
-    }
-  } else {
-    summary = `This is a ${bondWord} that asks a lot of both people. `;
-    if (s1) {
-      summary += `The genuine bright spots — ${s1.charAt(0).toLowerCase() + s1.slice(1)}`;
-      if (s2) summary += ` and ${s2.charAt(0).toLowerCase() + s2.slice(1)}`;
-      summary += ` — are real, and they matter. `;
-    }
-    if (c1) {
-      summary += `But the challenges are equally real: ${c1.charAt(0).toLowerCase() + c1.slice(1)}`;
-      if (c2) summary += `, and ${c2.charAt(0).toLowerCase() + c2.slice(1)}`;
-      summary += `. `;
-    }
-    if (hasFated) summary += `${fatedNote} `;
-    summary += `${isPlatonic ? "Bonds" : "Relationships"} like this carry the deepest lessons. They don't work on autopilot — they work when both people choose to stay conscious.`;
-  }
-
-  return { score, label, strengths, challenges, summary };
-}
-
 /* ═══════════════════════════════════════════
    Constants
    ═══════════════════════════════════════════ */
@@ -1378,6 +988,29 @@ const PLANET_SYMBOLS: Record<string, string> = {
   Lilith: "\u26B8\uFE0E", Vertex: "Vx",
 };
 
+/** No birth time was given for this person, so the chart was cast for noon. */
+function timeMissing(conn: { unknown_time?: boolean | null; birth_time?: string | null }): boolean {
+  return !!conn.unknown_time || !conn.birth_time;
+}
+
+/**
+ * A person's Moon sign, or both candidates when the birth time is unknown and
+ * the Moon changed sign that day (it does on nearly half of all dates).
+ */
+function moonText(conn: Connection, sys: { zodiacSystem?: string; ayanamsa?: string } | null): string {
+  const sign = conn.big_three?.moon;
+  const full = (x: string) => SIGN_FULL[x] || x;
+  if (!timeMissing(conn) || conn.latitude == null || conn.longitude == null) return sign ? full(sign) : "";
+  try {
+    const r = moonSignRange({
+      birthDate: conn.birth_date, latitude: conn.latitude, longitude: conn.longitude,
+      zodiacSystem: sys?.zodiacSystem, ayanamsa: (sys?.ayanamsa as "lahiri" | "krishnamurti" | "raman" | undefined) ?? null,
+    });
+    if (r) return r.changesSign ? `${full(r.start)} or ${full(r.end)}` : full(r.start);
+  } catch { /* fall through to the sign on the chart */ }
+  return sign ? full(sign) : "";
+}
+
 // Compute a chart's Vertex (fated point) from birth data. Returns null when the
 // birth time is unknown or data is incomplete — synastry then simply skips it.
 function chartVertex(
@@ -1404,16 +1037,13 @@ function chartVertex(
   }
 }
 
-// Accent color + label for each fated-mark category.
-// Labels come from fatedMarks' CATEGORY_LABEL so the two can't drift apart.
-const FATED_CATEGORY_STYLE: Record<string, { label: string; cls: string }> = {
-  destiny: { label: CATEGORY_LABEL.destiny, cls: "text-amber border-amber/30 bg-amber/10" },
-  karmic: { label: CATEGORY_LABEL.karmic, cls: "text-sage border-sage/30 bg-sage/10" },
-  binding: { label: CATEGORY_LABEL.binding, cls: "text-ink border-ink/30 bg-ink/10" },
-  soulmate: { label: CATEGORY_LABEL.soulmate, cls: "text-terracotta border-terracotta/30 bg-terracotta/10" },
-  healing: { label: CATEGORY_LABEL.healing, cls: "text-sage border-sage/30 bg-sage/10" },
-  shadow: { label: CATEGORY_LABEL.shadow, cls: "text-ink border-ink/30 bg-ink/10" },
-};
+/** The reader's own Vertex. An unknown birth time is stored as noon, so check the flag. */
+function userVertex(chart: UserChart): { sign: string; absPosition: number } | null {
+  return chartVertex(
+    chart.birthDate, chart.birthTime, chart.latitude, chart.longitude,
+    chart.unknownTime, chart.zodiacSystem, chart.ayanamsa, chart.timezone,
+  );
+}
 
 function elementColor(sign: string): string {
   if (["Ari", "Leo", "Sag"].includes(sign)) return "text-terracotta";
@@ -1428,22 +1058,6 @@ function elementBg(sign: string): string {
   if (["Gem", "Lib", "Aqu"].includes(sign)) return "bg-amber/8 border-amber/25";
   return "bg-ink/8 border-ink/25";
 }
-
-const ASPECT_SYMBOLS: Record<string, string> = {
-  conjunction: "\u260C\uFE0E",
-  opposition: "\u260D\uFE0E",
-  trine: "\u25B3\uFE0E",
-  square: "\u25A1\uFE0E",
-  sextile: "\u2731\uFE0E",
-};
-
-const ASPECT_COLORS: Record<string, string> = {
-  conjunction: "text-amber",
-  trine: "text-sage",
-  sextile: "text-sage/70",
-  square: "text-terracotta",
-  opposition: "text-terracotta/70",
-};
 
 /* ═══════════════════════════════════════════
    Helpers
@@ -2238,7 +1852,8 @@ function generateFamilyAnalysis(
     if (!parent.big_three) continue;
     const role = parent.relationship === "mother" ? "Mother" : "Father";
     const bt = parent.big_three;
-    const btStr = `${SIGN_FULL[bt.sun]} Sun · ${SIGN_FULL[bt.moon]} Moon${bt.rising ? ` · ${SIGN_FULL[bt.rising]} Rising` : ""}`;
+    const moon = moonText(parent, userChart);
+    const btStr = `${SIGN_FULL[bt.sun]} Sun · ${moon} Moon${bt.rising && !timeMissing(parent) ? ` · ${SIGN_FULL[bt.rising]} Rising` : ""}`;
 
     const shadows: ParentProfile["shadows"] = [];
     const gifts: ParentProfile["gifts"] = [];
@@ -2257,7 +1872,7 @@ function generateFamilyAnalysis(
         const prof = PLANET_SHADOW.Saturn[pSaturn.sign];
         if (prof) shadows.push({ label: prof.shadow, planet: `Saturn in ${SIGN_FULL[pSaturn.sign]}`, description: prof.pattern });
       }
-      const moonProf = PLANET_SHADOW.Moon[bt.moon];
+      const moonProf = moon.includes(" or ") ? null : PLANET_SHADOW.Moon[bt.moon];
       if (moonProf) shadows.push({ label: moonProf.shadow, planet: `Moon in ${SIGN_FULL[bt.moon]}`, description: moonProf.pattern });
     }
 
@@ -2285,14 +1900,15 @@ function generateFamilyAnalysis(
 
       const usedH = new Set<string>();
       for (const asp of hardAspects.slice(0, 4)) {
-        const key = `${asp.p1Name}→${asp.p2Name}`;
+        // p1 is the reader's planet and p2 the parent's; the text is keyed parent first.
+        const key = `${asp.p2Name}→${asp.p1Name}`;
         if (usedH.has(key)) continue;
         const tpl = HARD_ASPECT_FAMILY[key];
         if (tpl) {
           usedH.add(key);
           frictionWithYou.push({
-            label: `${asp.p1Name} ${asp.aspect} your ${asp.p2Name}`,
-            source: `${SIGN_FULL[asp.p1Sign]} → ${SIGN_FULL[asp.p2Sign]} (${asp.orb.toFixed(1)}°)`,
+            label: `Their ${asp.p2Name} ${asp.aspect} your ${asp.p1Name}`,
+            source: `${SIGN_FULL[asp.p2Sign]} → ${SIGN_FULL[asp.p1Sign]} (${asp.orb.toFixed(1)}°)`,
             description: tpl.replace(/\{role\}/g, role.toLowerCase()),
           });
         }
@@ -2300,14 +1916,15 @@ function generateFamilyAnalysis(
 
       const usedS = new Set<string>();
       for (const asp of softAspects.slice(0, 3)) {
-        const key = `${asp.p1Name}→${asp.p2Name}`;
+        // p1 is the reader's planet and p2 the parent's; the text is keyed parent first.
+        const key = `${asp.p2Name}→${asp.p1Name}`;
         if (usedS.has(key)) continue;
         const tpl = SOFT_ASPECT_FAMILY[key];
         if (tpl) {
           usedS.add(key);
           harmonyWithYou.push({
-            label: `${asp.p1Name} ${asp.aspect} your ${asp.p2Name}`,
-            source: `${SIGN_FULL[asp.p1Sign]} → ${SIGN_FULL[asp.p2Sign]}`,
+            label: `Their ${asp.p2Name} ${asp.aspect} your ${asp.p1Name}`,
+            source: `${SIGN_FULL[asp.p2Sign]} → ${SIGN_FULL[asp.p1Sign]}`,
             description: tpl.replace(/\{role\}/g, role.toLowerCase()),
           });
         }
@@ -2368,7 +1985,6 @@ export default function MapsTab() {
   // Navigation
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [personTab, setPersonTab] = useState<"overview" | "synastry" | "chart" | "transits" | "solar" | "composite">("overview");
-  const [openPlacement, setOpenPlacement] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [addCategory, setAddCategory] = useState<string | null>(null);
 
@@ -2499,7 +2115,6 @@ export default function MapsTab() {
 
   // Aspect accordion
   const [openAspect, setOpenAspect] = useState<string | null>(null);
-  const [showDetailedAspects, setShowDetailedAspects] = useState(false);
 
   // Transits
   const [transitData, setTransitData] = useState<TransitData | null>(null);
@@ -2509,6 +2124,8 @@ export default function MapsTab() {
   const [selfTransitDate, setSelfTransitDate] = useState(() => new Date().toISOString().split("T")[0]);
 
   // Solar return
+  const transitTurn = useRef(0);
+  const solarTurn = useRef(0);
   const [solarReturnData, setSolarReturnData] = useState<Record<string, any> | null>(null);
   const [solarReturnLoading, setSolarReturnLoading] = useState(false);
   const [solarReturnPersonId, setSolarReturnPersonId] = useState<string | null>(null);
@@ -2552,8 +2169,13 @@ export default function MapsTab() {
   const resolvedThemeRef = useRef(resolvedTheme);
   resolvedThemeRef.current = resolvedTheme;
 
+  // Someone's page follows the reader's own light or dark setting. The laptop
+  // shell around it is always the night one, so there it stays dark.
+  const onDesktop = useIsDesktop();
+  const lightAllowed = !!selectedId && !onDesktop;
   useEffect(() => {
     const html = document.documentElement;
+    if (lightAllowed) { html.setAttribute("data-theme", resolvedTheme); return; }
     const forceDark = () => { if (html.getAttribute("data-theme") !== "dark") html.setAttribute("data-theme", "dark"); };
     forceDark();
     const obs = new MutationObserver(forceDark);
@@ -2562,7 +2184,7 @@ export default function MapsTab() {
       obs.disconnect();
       html.setAttribute("data-theme", resolvedThemeRef.current);
     };
-  }, []);
+  }, [lightAllowed, resolvedTheme]);
   const [selfTransitData, setSelfTransitData] = useState<TransitData | null>(null);
   /**
    * The date selfTransitData was computed for, and the person overlapTransitData
@@ -2674,13 +2296,15 @@ export default function MapsTab() {
             // correct timezone + Placidus house cusps.
             const zoned = await fillConnectionZones(conns as any[], userSystem);
             const recalculated = zoned.map((conn: any) => {
-              if (!conn.birth_date || !conn.birth_time || conn.latitude == null || conn.longitude == null) return conn;
+              if (!conn.birth_date || conn.latitude == null || conn.longitude == null) return conn;
               try {
                 const fresh = calculateChart({
                   name: conn.name || "",
                   birthDate: conn.birth_date,
-                  birthTime: conn.birth_time,
-                  unknownTime: conn.unknown_time,
+                  // No time: cast for noon and say so, or the noon Rising and
+                  // houses stored when they were added stay on as fact.
+                  birthTime: conn.birth_time || "12:00",
+                  unknownTime: timeMissing(conn),
                   latitude: conn.latitude,
                   longitude: conn.longitude,
                   cityName: conn.city_name,
@@ -2869,6 +2493,7 @@ export default function MapsTab() {
           name: formName,
           birthDate: formBirthDate,
           birthTime: formUnknownTime ? "12:00" : formBirthTime || "12:00",
+          unknownTime: formUnknownTime || !formBirthTime,
           latitude: formLat,
           longitude: formLng,
           cityName: formCity,
@@ -2889,8 +2514,8 @@ export default function MapsTab() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            chart1: { planets: userChart.planets, specialPoints: userChart.specialPoints, bigThree: userChart.bigThree },
-            chart2: { planets: chartResult.planets, specialPoints: chartResult.specialPoints || [], bigThree: chartResult.bigThree },
+            chart1: { planets: userChart.planets, specialPoints: userChart.specialPoints, bigThree: userChart.bigThree, unknownTime: !!userChart.unknownTime, vertex: userVertex(userChart) },
+            chart2: { planets: chartResult.planets, specialPoints: chartResult.specialPoints || [], bigThree: chartResult.bigThree, unknownTime: !!chartResult.unknownTime, vertex: chartResult.vertex ?? null },
             context: category,
           }),
         });
@@ -2965,8 +2590,8 @@ export default function MapsTab() {
     setSelectedId(null);
     setOpenAspect(null);
     setPersonTab("overview");
-    setOpenPlacement(null);
-    setShowDetailedAspects(false);
+   
+   
   }, [userId, connections]);
 
   // ─── Edit person ───
@@ -3009,6 +2634,7 @@ export default function MapsTab() {
             name: formName,
             birthDate: formBirthDate,
             birthTime: formUnknownTime ? "12:00" : formBirthTime || "12:00",
+            unknownTime: formUnknownTime || !formBirthTime,
             latitude: formLat,
             longitude: formLng,
             cityName: formCity,
@@ -3035,8 +2661,8 @@ export default function MapsTab() {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                chart1: { planets: userChart.planets, specialPoints: userChart.specialPoints, bigThree: userChart.bigThree },
-                chart2: { planets: chartResult.planets, specialPoints: chartResult.specialPoints || [], bigThree: chartResult.bigThree },
+                chart1: { planets: userChart.planets, specialPoints: userChart.specialPoints, bigThree: userChart.bigThree, unknownTime: !!userChart.unknownTime, vertex: userVertex(userChart) },
+                chart2: { planets: chartResult.planets, specialPoints: chartResult.specialPoints || [], bigThree: chartResult.bigThree, unknownTime: !!chartResult.unknownTime, vertex: chartResult.vertex ?? null },
                 context: cat,
               }),
             });
@@ -3117,7 +2743,7 @@ export default function MapsTab() {
       if (birthChanged) {
         setSelectedId(null);
         setPersonTab("overview");
-        setShowDetailedAspects(false);
+       
       }
     } catch (err) {
       console.error("[editPerson] Error:", err);
@@ -3134,11 +2760,6 @@ export default function MapsTab() {
     try {
       // The Vertex (a fated point) needs an accurate birth time + location.
       // Compute it fresh for both charts so it can drive fated marks.
-      const userVertex = chartVertex(
-        (userChart as any).birthDate, (userChart as any).birthTime,
-        (userChart as any).latitude, (userChart as any).longitude,
-        false, (userChart as any).zodiacSystem, (userChart as any).ayanamsa, userChart.timezone,
-      );
       const connVertex = chartVertex(
         conn.birth_date, conn.birth_time,
         (conn as any).latitude, (conn as any).longitude,
@@ -3148,8 +2769,8 @@ export default function MapsTab() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chart1: { planets: userChart.planets, specialPoints: userChart.specialPoints, bigThree: userChart.bigThree, vertex: userVertex },
-          chart2: { planets: conn.planets, specialPoints: conn.special_points || [], bigThree: conn.big_three, vertex: connVertex },
+          chart1: { planets: userChart.planets, specialPoints: userChart.specialPoints, bigThree: userChart.bigThree, unknownTime: !!userChart.unknownTime, vertex: userVertex(userChart) },
+          chart2: { planets: conn.planets, specialPoints: conn.special_points || [], bigThree: conn.big_three, unknownTime: timeMissing(conn), vertex: connVertex },
           context: conn.category,
         }),
       });
@@ -3175,6 +2796,8 @@ export default function MapsTab() {
   // ─── Fetch transits for a person ───
   async function fetchTransits(conn: Connection, date?: string) {
     if (!conn.planets) return;
+    // Stepping through days quickly sends several requests, and only the last one counts.
+    const turn = ++transitTurn.current;
     setTransitLoading(true);
     const useDate = date || transitDate;
     try {
@@ -3194,17 +2817,19 @@ export default function MapsTab() {
       });
       if (res.ok) {
         const data = await res.json();
+        if (turn !== transitTurn.current) return;
         setTransitData(data);
         setTransitPersonId(conn.id);
       }
-    } catch { /* silently fail */ }
-    finally { setTransitLoading(false); }
+    } catch { /* the page offers to try again */ }
+    finally { if (turn === transitTurn.current) setTransitLoading(false); }
   }
 
   // ─── Fetch solar return chart ───
   async function fetchSolarReturn(conn: Connection, year?: number) {
     if (!conn.planets) return;
     const targetYear = year || solarReturnYear;
+    const turn = ++solarTurn.current;
     setSolarReturnLoading(true);
     try {
       // Find the natal Sun's absolute position
@@ -3236,6 +2861,7 @@ export default function MapsTab() {
       });
       if (res.ok) {
         const data = await res.json();
+        if (turn !== solarTurn.current) return;
         setSolarReturnData(data);
         setSolarReturnPersonId(conn.id);
         setSolarReturnYear(targetYear);
@@ -3243,7 +2869,7 @@ export default function MapsTab() {
     } catch (err) {
       console.error("Solar return fetch error:", err);
     } finally {
-      setSolarReturnLoading(false);
+      if (turn === solarTurn.current) setSolarReturnLoading(false);
     }
   }
 
@@ -3260,11 +2886,13 @@ export default function MapsTab() {
             planets: userChart.planets,
             houses: userChart.houses || [],
             specialPoints: userChart.specialPoints || [],
+            unknownTime: !!userChart.unknownTime,
           },
           chart2: {
             planets: conn.planets,
             houses: conn.houses || [],
             specialPoints: conn.special_points || [],
+            unknownTime: timeMissing(conn),
           },
         }),
       });
@@ -4572,7 +4200,7 @@ export default function MapsTab() {
     let personPlanets: Planet[] = [];
     let personHouses: { number: number; sign: string; signNum: number; position: number; absPosition: number }[] = [];
     let isPartner = false;
-    let compat: CompatibilityResult | null = null;
+    let reading: ConnectionReading<CrossAspect> | null = null;
 
     try {
       syn = (selected.synastry as SynastryData | null) ?? null;
@@ -4592,7 +4220,12 @@ export default function MapsTab() {
 
       // Compute compatibility
       if (syn) {
-        compat = computeCompatibility(syn, "You", selected.name, userChart?.bigThree || null, bt, selected.category as "partner" | "family" | "friend");
+        reading = buildConnectionReading(
+          syn,
+          selected.name.split(" ")[0] || "them",
+          selected.category as Relationship,
+          { you: !!userChart?.unknownTime, them: timeMissing(selected) },
+        );
       }
     } catch (e) {
       const errMsg = e instanceof Error ? e.message : "Unknown error";
@@ -4616,1602 +4249,93 @@ export default function MapsTab() {
 
     // Safe first-name helper — guards against non-string name from Supabase
     const firstName = String(selected.name || "").split(" ")[0] || "them";
+    const moonLabel = moonText(selected, userChart);
+    const noTime = timeMissing(selected);
+    const person: Person = {
+      name: String(selected.name || "Them"), first: firstName === "them" ? "Them" : firstName, relationship: RELATIONSHIP_OPTIONS.find((r) => r.value === selected.relationship)?.label ?? selected.relationship,
+      category: selected.category as Relationship, birthDate: selected.birth_date, birthTime: selected.birth_time, noTime,
+      city: selected.city_name, latitude: selected.latitude, longitude: selected.longitude, timezone: selected.timezone,
+      sun: bt?.sun || null, rising: noTime ? null : bt?.rising || null, moonLabel,
+      // The code for the one sign it can be, or nothing when it could be either of two.
+      moon: Object.keys(SIGN_FULL).find((k) => SIGN_FULL[k] === moonLabel) ?? null,
+    };
+    const openPersonTab = (tab: PersonTab) => {
+      setPersonTab(tab);
+      if (!selected.planets) return;
+      if (tab === "composite" && userChart?.planets && (compositePersonId !== selected.id || !compositeData)) fetchComposite(selected);
+      if (tab === "transits" && (transitPersonId !== selected.id || !transitData)) fetchTransits(selected);
+      if (tab === "solar" && (solarReturnPersonId !== selected.id || !solarReturnData)) fetchSolarReturn(selected);
+    };
+    const signLine = (three: { sun?: string; moon?: string; rising?: string } | null | undefined) =>
+      [["sun", "Sun"], ["moon", "Moon"], ["rising", "Rising"]].flatMap(([k, label]) => {
+        const v = three?.[k as "sun"];
+        return v ? [{ label, value: SIGN_FULL[v] || v }] : [];
+      });
+    /** Share and save, for whichever tab is open. */
+    const personTools = (tab: PersonTab, title: string) => {
+      const them = [{ label: "Sun", value: SIGN_FULL[bt?.sun ?? ""] ?? "" }, { label: "Moon", value: moonLabel }, { label: "Rising", value: noTime ? "" : SIGN_FULL[bt?.rising ?? ""] ?? "" }].filter((x) => x.value);
+      const text = (x: { label: string; value: string }[]) => x.map((i) => `${i.value} ${i.label}`).join(" · ") || undefined;
+      if (tab === "chart") return (
+        <>
+          <ShareCard type="natal" name={selected.name} subtitle={text(them)} highlights={personPlanets.slice(0, 6).map((p) => ({ label: p.name, value: SIGN_FULL[p.sign] || p.sign }))} />
+          <ExportButton label="Save a copy" type="natal-chart" name={selected.name} bigThree={bt || undefined} planets={selected.planets || undefined} houses={(selected.houses as unknown[]) || undefined} aspects={(selected.aspects as unknown[]) || undefined} specialPoints={selected.special_points || undefined} />
+        </>
+      );
+      if (tab === "synastry" && reading && syn && reading.all.length) return (
+        <>
+          <ShareCard type="synastry" name="You" name2={firstName} score={reading.score}
+            subtitle={text(signLine(userChart?.bigThree).filter((x) => x.label !== "Rising" && !(userChart?.unknownTime && x.label === "Moon")))} subtitle2={text(them.filter((x) => x.label !== "Rising"))}
+            highlights={[{ label: "Easy", value: String(syn.harmony) }, { label: "Takes care", value: String(syn.tension) }, { label: "Meaningful", value: String(syn.fatedContacts.length) }]} />
+          <ExportButton label="Save a copy" type="synastry" name="You" name2={firstName} aspects={reading.all}
+            meta={{ "Score": String(reading.score), "Harmonious aspects": String(syn.harmony), "Challenging aspects": String(syn.tension), "Meaningful contacts": String(syn.fatedContacts.length) }} />
+        </>
+      );
+      if (tab === "composite" && compositeData && compositePersonId === selected.id) return (
+        <>
+          <ShareCard type="composite" name="You" name2={firstName} theme={title} subtitle={text(signLine(compositeData.bigThree))} highlights={signLine(compositeData.bigThree)} />
+          <ExportButton label="Save a copy" type="composite" name="You" name2={firstName} bigThree={compositeData.bigThree} planets={compositeData.planets} houses={compositeData.houses} aspects={compositeData.aspects} specialPoints={compositeData.specialPoints} />
+        </>
+      );
+      if (tab === "solar" && solarReturnData && solarReturnPersonId === selected.id) return (
+        <>
+          <ShareCard type="solar" name={selected.name} theme={title} subtitle={text(signLine(solarReturnData.bigThree))} highlights={signLine(solarReturnData.bigThree)} />
+          <ExportButton label="Save a copy" type="solar-return" name={selected.name} bigThree={solarReturnData.bigThree} planets={solarReturnData.planets} houses={solarReturnData.houses} aspects={solarReturnData.aspects} specialPoints={solarReturnData.specialPoints}
+            meta={{ year: String(solarReturnYear), returnWhen: solarReturnWhen(solarReturnData), returnUtc: solarReturnData.unknownTime ? "" : solarReturnData.returnUtc || "" }} />
+        </>
+      );
+      return null;
+    };
 
     return (
       <DetailErrorBoundary onReset={() => { setSelectedId(null); setPersonTab("overview"); }}>
-      <main className="person-night flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto lg:my-4 lg:rounded-3xl">
-        <button
-          onClick={() => { setSelectedId(null); setOpenAspect(null); setPersonTab("overview"); setOpenPlacement(null); setShowDetailedAspects(false); }}
-          className="flex items-center gap-2 text-muted text-sm mb-4 active:text-secondary"
-        >
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-          Back to your map
-        </button>
-
-        <div className="text-center mb-4">
-          <p className="text-muted text-xs uppercase tracking-widest mb-2">
-            {selected.relationship}
-          </p>
-          <h2 className="text-2xl text-foreground mb-1" style={{ fontFamily: "var(--font-heading)" }}>
-            {selected.name}
-          </h2>
-          {bt && (
-            <p className="text-muted text-sm">
-              {SIGN_FULL[bt.sun]} Sun · {SIGN_FULL[bt.moon]} Moon
-              {bt.rising && ` · ${SIGN_FULL[bt.rising]} Rising`}
-            </p>
-          )}
-          <div className="flex items-center justify-center gap-4 mt-2">
-            <button
-              onClick={() => openEditForm(selected)}
-              className="text-muted text-xs underline underline-offset-2 hover:text-foreground transition-colors"
-            >
-              edit info
-            </button>
-            {isPartner && (
-              <button
-                onClick={() => {
-                  setSelectedId(null);
-                  setShowDetailedAspects(false);
-                  openAddForm("partner");
-                }}
-                className="text-muted text-xs underline underline-offset-2 hover:text-foreground transition-colors"
-              >
-                change partner
-              </button>
-            )}
-            <button
-              onClick={() => {
-                if (confirm(`Remove ${selected.name} from your map?`)) {
-                  handleRemoveConnection(selected.id);
-                }
-              }}
-              className="text-muted text-xs underline underline-offset-2 hover:text-red-400/60 transition-colors"
-            >
-              remove
-            </button>
-          </div>
-        </div>
-
-        {/* ═══ Tab Bar (6 tabs) ═══ */}
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-card/60 border border-brass/20 p-1 mb-6">
-            <button
-              onClick={() => { setPersonTab("overview"); setOpenAspect(null); setOpenPlacement(null); setShowDetailedAspects(false); }}
-              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
-                personTab === "overview"
-                  ? "bg-brass/15 text-brass border border-brass/30"
-                  : "text-muted border border-transparent"
-              }`}
-            >
-              Overview
-            </button>
-            <button
-              onClick={() => { setPersonTab("synastry"); setOpenPlacement(null); setShowDetailedAspects(false); }}
-              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
-                personTab === "synastry"
-                  ? "bg-brass/15 text-brass border border-brass/30"
-                  : "text-muted border border-transparent"
-              }`}
-            >
-              {isPartner ? "Compat" : "Synastry"}
-            </button>
-            <button
-              onClick={() => { setPersonTab("chart"); setOpenAspect(null); setShowDetailedAspects(false); }}
-              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
-                personTab === "chart"
-                  ? "bg-brass/15 text-brass border border-brass/30"
-                  : "text-muted border border-transparent"
-              }`}
-            >
-              Chart
-            </button>
-            <button
-              onClick={() => {
-                setPersonTab("composite");
-                setOpenAspect(null);
-                setShowDetailedAspects(false);
-                if (selected.planets && userChart?.planets && (compositePersonId !== selected.id || !compositeData)) {
-                  fetchComposite(selected);
-                }
-              }}
-              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
-                personTab === "composite"
-                  ? "bg-brass/15 text-brass border border-brass/30"
-                  : "text-muted border border-transparent"
-              }`}
-            >
-              Composite
-            </button>
-            <button
-              onClick={() => {
-                setPersonTab("transits");
-                setOpenAspect(null);
-                setShowDetailedAspects(false);
-                if (selected.planets && (transitPersonId !== selected.id || !transitData)) {
-                  fetchTransits(selected);
-                }
-              }}
-              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
-                personTab === "transits"
-                  ? "bg-brass/15 text-brass border border-brass/30"
-                  : "text-muted border border-transparent"
-              }`}
-            >
-              Transits
-            </button>
-            <button
-              onClick={() => {
-                setPersonTab("solar");
-                setOpenAspect(null);
-                setShowDetailedAspects(false);
-                if (selected.planets && (solarReturnPersonId !== selected.id || !solarReturnData)) {
-                  fetchSolarReturn(selected);
-                }
-              }}
-              className={`py-2 rounded-lg text-[13px] font-medium transition-all ${
-                personTab === "solar"
-                  ? "bg-brass/15 text-brass border border-brass/30"
-                  : "text-muted border border-transparent"
-              }`}
-            >
-              Solar
-            </button>
-        </div>
-
-        {/* ═══ OVERVIEW TAB — astrology, numerology and Human Design at a glance ═══ */}
-        {personTab === "overview" && (
-          <PersonOverview
-            name={selected.name}
-            birthDate={selected.birth_date}
-            birthTime={selected.birth_time}
-            unknownTime={selected.unknown_time}
-            latitude={selected.latitude}
-            longitude={selected.longitude}
-            timezone={selected.timezone}
-            bigThree={bt}
-            onEdit={() => openEditForm(selected)}
-          />
-        )}
-
-        {/* ═══ SYNASTRY / COMPATIBILITY TAB ═══ */}
-        {personTab === "synastry" && (
-          <>
-            {/* Calculate synastry if missing */}
-            {!syn && selected.planets && (
-              <button
-                onClick={() => recalcSynastry(selected)}
-                disabled={synastryLoading}
-                className="px-6 py-3 rounded-full bg-terracotta text-cream font-semibold text-sm tracking-wide hover:bg-terracotta-light active:scale-[0.98] transition-all mb-8 mx-auto"
-              >
-                {synastryLoading ? "Calculating..." : "Calculate compatibility"}
-              </button>
-            )}
-
-            {/* ─── Partner: rich compatibility view ─── */}
-            {isPartner && compat && syn && (
-              <>
-                {/* Score Ring */}
-                <div className="flex flex-col items-center mb-6">
-                  <div className="relative w-32 h-32 mb-3">
-                    <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                      <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="4" className="text-foreground/5" />
-                      <circle cx="50" cy="50" r="42" fill="none"
-                        stroke={compat.score >= 70 ? "var(--sage)" : compat.score >= 50 ? "var(--brass)" : "var(--hold)"}
-                        strokeWidth="4" strokeLinecap="round"
-                        strokeDasharray={`${(compat.score / 100) * 264} 264`}
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-3xl font-bold text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
-                        {compat.score}
-                      </span>
-                      <span className="text-muted text-[10px] uppercase tracking-wider">/ 100</span>
-                    </div>
-                  </div>
-                  <span className="text-sm font-medium" style={{
-                    color: compat.score >= 70 ? "var(--sage)" : compat.score >= 50 ? "var(--brass)" : "var(--hold)"
-                  }}>
-                    {compat.label}
-                  </span>
-                  <div className="flex items-center gap-3 mt-2 text-xs text-muted">
-                    <span className="text-sage">{syn.harmony} harmonious</span>
-                    <span>&middot;</span>
-                    <span className="text-terracotta">{syn.tension} challenging</span>
-                    {syn.fatedContacts.length > 0 && (
-                      <>
-                        <span>&middot;</span>
-                        <span className="text-amber">{syn.fatedContacts.length} meaningful</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* Share & export */}
-                <div className="flex justify-center gap-2 mb-4">
-                  <ShareCard
-                    type="synastry"
-                    name="You"
-                    name2={firstName}
-                    score={compat.score}
-                    subtitle={userChart?.bigThree ? `${SIGN_FULL[userChart.bigThree.sun] || userChart.bigThree.sun} Sun · ${SIGN_FULL[userChart.bigThree.moon] || userChart.bigThree.moon} Moon` : undefined}
-                    subtitle2={bt ? `${SIGN_FULL[bt.sun] || bt.sun} Sun · ${SIGN_FULL[bt.moon] || bt.moon} Moon` : undefined}
-                    highlights={[
-                      { label: "Harmonious", value: String(syn.harmony) },
-                      { label: "Challenging", value: String(syn.tension) },
-                      { label: "Meaningful", value: String(syn.fatedContacts.length) },
-                    ]}
-                  />
-                  <ExportButton
-                    type="synastry"
-                    name="You"
-                    name2={firstName}
-                    aspects={syn.crossAspects}
-                    meta={{
-                      "Score": String(compat.score),
-                      "Harmonious aspects": String(syn.harmony),
-                      "Challenging aspects": String(syn.tension),
-                      "Meaningful contacts": String(syn.fatedContacts.length),
-                    }}
-                  />
-                </div>
-
-                {/* Relationship Summary */}
-                <div className="rounded-2xl border border-foreground/15 bg-surface/60 px-5 py-5 mb-4">
-                  <p className="text-secondary text-sm leading-relaxed">
-                    {compat.summary}
-                  </p>
-                </div>
-                {/* Strengths — expandable accordions */}
-                {compat.strengths.length > 0 && (
-                  <div className="mb-5">
-                    <h2 className="text-foreground text-base font-medium mb-3" style={{ fontFamily: "var(--font-heading)" }}>
-                      Strengths
-                    </h2>
-                    <div className="flex flex-col gap-2">
-                      {compat.strengths.map((s, i) => {
-                        const uid = `str-${i}`;
-                        const isOpen = openAspect === uid;
-                        // Find the top harmonious aspect that contributed to this strength
-                        const relatedAspects = syn.crossAspects.filter(a => {
-                          const w = ASPECT_WEIGHT[a.aspect] ?? 0;
-                          return w > 0;
-                        }).slice(i, i + 2);
-                        return (
-                          <div key={i} className="rounded-xl border border-sage/10 bg-sage/5 overflow-hidden">
-                            <button
-                              onClick={() => setOpenAspect(isOpen ? null : uid)}
-                              className="w-full flex items-start gap-3 px-4 py-3 text-left"
-                            >
-                              <span className="text-sage text-sm mt-0.5 flex-shrink-0">&#10003;</span>
-                              <span className="text-secondary text-sm leading-relaxed flex-1">{s}</span>
-                              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                                className={`text-sage/40 transition-transform duration-200 flex-shrink-0 mt-1 ${isOpen ? "rotate-180" : ""}`}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                              </svg>
-                            </button>
-                            {isOpen && relatedAspects.length > 0 && (
-                              <div className="px-4 pb-3 border-t border-sage/10">
-                                <div className="flex flex-col gap-2 pt-2">
-                                  {relatedAspects.map((ra, ri) => (
-                                    <div key={ri} className="text-xs">
-                                      <div className="flex items-center gap-1.5 mb-0.5">
-                                        <span className={ASPECT_COLORS[ra.aspect] || "text-muted"}>
-                                          {ASPECT_SYMBOLS[ra.aspect] || ""}
-                                        </span>
-                                        <span className="text-muted">
-                                          Your {ra.p1Name} {ra.aspect} their {ra.p2Name}
-                                        </span>
-                                        <span className="text-muted ml-auto">{ra.orb}&deg;</span>
-                                      </div>
-                                      <p className="text-muted leading-relaxed">{getAspectDescription(ra, selected.category !== "partner")}</p>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Growth areas — expandable accordions */}
-                {compat.challenges.length > 0 && (
-                  <div className="mb-6">
-                    <h2 className="text-foreground text-base font-medium mb-3" style={{ fontFamily: "var(--font-heading)" }}>
-                      Growth areas
-                    </h2>
-                    <div className="flex flex-col gap-2">
-                      {compat.challenges.map((c, i) => {
-                        const uid = `chl-${i}`;
-                        const isOpen = openAspect === uid;
-                        const relatedAspects = syn.crossAspects.filter(a => {
-                          const w = ASPECT_WEIGHT[a.aspect] ?? 0;
-                          return w < 0;
-                        }).slice(i, i + 2);
-                        return (
-                          <div key={i} className="rounded-xl border border-terracotta/10 bg-terracotta/5 overflow-hidden">
-                            <button
-                              onClick={() => setOpenAspect(isOpen ? null : uid)}
-                              className="w-full flex items-start gap-3 px-4 py-3 text-left"
-                            >
-                              <span className="text-terracotta text-sm mt-0.5 flex-shrink-0">&#9651;</span>
-                              <span className="text-secondary text-sm leading-relaxed flex-1">{c}</span>
-                              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                                className={`text-terracotta/40 transition-transform duration-200 flex-shrink-0 mt-1 ${isOpen ? "rotate-180" : ""}`}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                              </svg>
-                            </button>
-                            {isOpen && relatedAspects.length > 0 && (
-                              <div className="px-4 pb-3 border-t border-terracotta/10">
-                                <div className="flex flex-col gap-2 pt-2">
-                                  {relatedAspects.map((ra, ri) => (
-                                    <div key={ri} className="text-xs">
-                                      <div className="flex items-center gap-1.5 mb-0.5">
-                                        <span className={ASPECT_COLORS[ra.aspect] || "text-muted"}>
-                                          {ASPECT_SYMBOLS[ra.aspect] || ""}
-                                        </span>
-                                        <span className="text-muted">
-                                          Your {ra.p1Name} {ra.aspect} their {ra.p2Name}
-                                        </span>
-                                        <span className="text-muted ml-auto">{ra.orb}&deg;</span>
-                                      </div>
-                                      <p className="text-muted leading-relaxed">{getAspectDescription(ra, selected.category !== "partner")}</p>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Themes */}
-                {syn.themes.length > 0 && (
-                  <div className="mb-6">
-                    <div className="flex items-center gap-2 mb-3">
-                      <h2 className="text-foreground text-base font-medium" style={{ fontFamily: "var(--font-heading)" }}>
-                        Your themes
-                      </h2>
-                      <InfoTip term="Theme Scores" explanation="Each theme is scored 0-100 based on how tight the aspects are between your charts, which planets are involved, and how many connections exist. Tighter orbs and heavier planets (Sun, Moon, Venus) score higher. The tier label shows how strongly the theme shows up: Defining (80+), Strong (65-79), Present (50-64), Subtle (35-49), Background (under 35)." />
-                    </div>
-                    <div className="flex flex-col gap-3">
-                      {syn.themes.map((theme, i) => {
-                        const themeScore = estimateThemeScore(theme);
-                        const intensity = getThemeIntensity(themeScore);
-                        const ringColor = themeScore >= 70 ? "var(--sage)" : themeScore >= 50 ? "var(--brass)" : "var(--hold)";
-                        return (
-                          <div key={i} className="rounded-xl border border-foreground/15 bg-surface/60 px-4 py-4">
-                            <div className="flex items-start gap-4">
-                              <div className="relative w-14 h-14 flex-shrink-0">
-                                <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                                  <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="5" className="text-foreground/5" />
-                                  <circle cx="50" cy="50" r="42" fill="none"
-                                    stroke={ringColor}
-                                    strokeWidth="5" strokeLinecap="round"
-                                    strokeDasharray={`${(themeScore / 100) * 264} 264`}
-                                  />
-                                </svg>
-                                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                  <span className="text-base font-bold text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
-                                    {themeScore}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center justify-between mb-1">
-                                  <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
-                                    {theme.title}
-                                  </p>
-                                  <InfoTip term={intensity.label} explanation={intensity.desc} />
-                                </div>
-                                <p className="text-secondary text-sm leading-relaxed">{theme.summary}</p>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* All Aspects — timeline-style individual accordions */}
-                <div className="border-t border-foreground/15 pt-4 mb-2">
-                  <h2 className="text-foreground text-base font-medium mb-3" style={{ fontFamily: "var(--font-heading)" }}>
-                    All aspects ({syn.crossAspects.length})
-                  </h2>
-                  <div className="flex flex-col gap-2">
-                    {syn.crossAspects.map((a, i) => {
-                      const uid = `asp-${i}`;
-                      const isOpen = openAspect === uid;
-                      const nature = ASPECT_NATURE[a.aspect];
-                      const dotColor = nature?.nature === "harmonious" ? "bg-sage" : nature?.nature === "challenging" ? "bg-terracotta" : "bg-amber";
-
-                      return (
-                        <div key={i} className="rounded-xl border border-foreground/18 bg-card/50 overflow-hidden">
-                          <button
-                            onClick={() => setOpenAspect(isOpen ? null : uid)}
-                            className="w-full flex items-center gap-3 px-4 py-3 text-left"
-                          >
-                            <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${dotColor}`} />
-                            <div className="flex-1 min-w-0">
-                              <p className="text-foreground text-sm font-medium">
-                                {a.p1Name} <span className="text-muted">{a.aspect}</span> {a.p2Name}
-                              </p>
-                              <p className="text-muted text-xs">
-                                {nature?.nature === "harmonious" ? "Harmonious" : nature?.nature === "challenging" ? "Challenging" : "Powerful"}
-                                {a.fated && " · Meaningful"}
-                                <span className="ml-1 text-muted">{a.orb}&deg; orb</span>
-                              </p>
-                            </div>
-                            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                              className={`text-muted transition-transform flex-shrink-0 ${isOpen ? "rotate-180" : ""}`}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </button>
-                          {isOpen && (
-                            <div className="px-4 pb-3 border-t border-foreground/15">
-                              <p className="text-secondary text-xs leading-relaxed pt-2">
-                                {getAspectDescription(a, selected.category !== "partner")}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* ─── Non-partner: standard synastry view ─── */}
-            {!isPartner && syn && (() => {
-              // Filter out romantic themes for family/friend connections
-              const ROMANTIC_THEME_TITLES = ["Physical Chemistry", "Frustrated Desire", "Shared Love Language"];
-              const isPlatonic = selected.category === "family" || selected.category === "friend";
-              const filteredThemes = isPlatonic
-                ? syn.themes.filter(t => !ROMANTIC_THEME_TITLES.includes(t.title))
-                : syn.themes;
-
-              // Sanitize fated reasons that may have been calculated without context
-              // Backstop: rewrite any romantic/sexual language for family/friend.
-              // Delegates to the centralized, comprehensive toPlatonic util.
-              function sanitizePlatonicText(text: string): string {
-                return isPlatonic ? toPlatonic(text) : text;
-              }
-
-              return (
-              <>
-                {/* Score ring — same as partner view */}
-                {compat && (
-                  <>
-                    <div className="flex flex-col items-center mb-6">
-                      <div className="relative w-32 h-32 mb-3">
-                        <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                          <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="4" className="text-foreground/5" />
-                          <circle cx="50" cy="50" r="42" fill="none"
-                            stroke={compat.score >= 70 ? "var(--sage)" : compat.score >= 50 ? "var(--brass)" : "var(--hold)"}
-                            strokeWidth="4" strokeLinecap="round"
-                            strokeDasharray={`${(compat.score / 100) * 264} 264`}
-                          />
-                        </svg>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center">
-                          <span className="text-3xl font-bold text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
-                            {compat.score}
-                          </span>
-                          <span className="text-muted text-[10px] uppercase tracking-wider">/ 100</span>
-                        </div>
-                      </div>
-                      <span className="text-sm font-medium" style={{
-                        color: compat.score >= 70 ? "var(--sage)" : compat.score >= 50 ? "var(--brass)" : "var(--hold)"
-                      }}>
-                        {compat.label}
-                      </span>
-                      <div className="flex items-center gap-3 mt-2 text-xs text-muted">
-                        <span className="text-sage">{syn.harmony} harmonious</span>
-                        <span>&middot;</span>
-                        <span className="text-terracotta">{syn.tension} challenging</span>
-                        {syn.fatedContacts.length > 0 && (
-                          <>
-                            <span>&middot;</span>
-                            <span className="text-amber">{syn.fatedContacts.length} meaningful</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Summary */}
-                    <div className="rounded-xl border border-foreground/15 bg-surface/60 px-5 py-5 mb-4">
-                      <p className="text-secondary text-sm leading-relaxed">{sanitizePlatonicText(compat.summary)}</p>
-                    </div>
-                  </>
-                )}
-
-                {filteredThemes.length > 0 && (
-                  <>
-                    <div className="flex items-center gap-2 mb-3">
-                      <h2 className="text-lg text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
-                        Themes
-                      </h2>
-                      <InfoTip term="Theme Scores" explanation="Each theme is scored 0-100 based on how tight the aspects are between your charts, which planets are involved, and how many connections exist. Tighter orbs and heavier planets (Sun, Moon, Venus) score higher. The tier label shows how strongly the theme shows up: Defining (80+), Strong (65-79), Present (50-64), Subtle (35-49), Background (under 35)." />
-                    </div>
-                    <div className="flex flex-col gap-3 mb-6">
-                      {filteredThemes.map((theme, i) => {
-                        const themeScore = estimateThemeScore(theme);
-                        const intensity = getThemeIntensity(themeScore);
-                        const ringColor = themeScore >= 70 ? "var(--sage)" : themeScore >= 50 ? "var(--brass)" : "var(--hold)";
-                        return (
-                          <div key={i} className="rounded-xl border border-foreground/15 bg-surface/60 px-4 py-4">
-                            <div className="flex items-start gap-4">
-                              <div className="relative w-14 h-14 flex-shrink-0">
-                                <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                                  <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="5" className="text-foreground/5" />
-                                  <circle cx="50" cy="50" r="42" fill="none"
-                                    stroke={ringColor}
-                                    strokeWidth="5" strokeLinecap="round"
-                                    strokeDasharray={`${(themeScore / 100) * 264} 264`}
-                                  />
-                                </svg>
-                                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                  <span className="text-base font-bold text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
-                                    {themeScore}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center justify-between mb-1">
-                                  <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
-                                    {sanitizePlatonicText(theme.title)}
-                                  </p>
-                                  <InfoTip term={intensity.label} explanation={intensity.desc} />
-                                </div>
-                                <p className="text-secondary text-sm leading-relaxed">{sanitizePlatonicText(theme.summary)}</p>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
-
-                {syn.fatedContacts.length > 0 && (
-                  <div className="mb-6">
-                    <div className="flex items-center gap-2 mb-3">
-                      <h2 className="text-lg text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
-                        Meaningful contacts
-                      </h2>
-                      <InfoTip term="Meaningful Contacts" explanation="Contacts involving the Lunar Nodes, the Vertex, Saturn, Pluto, Chiron, or Black Moon Lilith between your charts — the points astrologers watch for bonds that feel like more than chance. Each is tagged by the kind of contact it is — Significant, Familiar, Lasting, Deep, Healing, or Shadow — and ranked by how strongly it shows up. They describe what a bond can bring up, not where it has to go." />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      {syn.fatedContacts.slice(0, 10).map((fc, i) => {
-                        const cat = fc.fatedCategory ? FATED_CATEGORY_STYLE[fc.fatedCategory] : null;
-                        return (
-                        <div key={i} className="rounded-xl border border-amber/10 bg-amber/5 px-4 py-3">
-                          <div className="flex items-center gap-2 mb-1.5">
-                            <span className={`text-xs ${ASPECT_COLORS[fc.aspect] || "text-muted"}`}>
-                              {ASPECT_SYMBOLS[fc.aspect] || ""}
-                            </span>
-                            <span className="text-secondary text-xs">
-                              Your {fc.p1Name} {fc.aspect} their {fc.p2Name}
-                            </span>
-                            <span className="text-muted text-[10px] ml-auto">{fc.orb}&deg;</span>
-                          </div>
-                          {cat && (
-                            <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
-                              <span className={`text-[10px] px-2 py-0.5 rounded-full border ${cat.cls}`}>{cat.label}</span>
-                              {(fc.fatedKeywords || []).map((kw, k) => (
-                                <span key={k} className="text-muted text-[10px]">{kw}{k < (fc.fatedKeywords!.length - 1) ? " ·" : ""}</span>
-                              ))}
-                            </div>
-                          )}
-                          {fc.fatedReason && (
-                            <p className="text-secondary text-sm leading-relaxed">{sanitizePlatonicText(fc.fatedReason)}</p>
-                          )}
-                        </div>
-                        );
-                      })}
-                      {syn.fatedContacts.length > 10 && (
-                        <p className="text-muted text-xs px-1 pt-1">
-                          + {syn.fatedContacts.length - 10} more meaningful contacts in all aspects below
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Non-partner aspects — same timeline accordion style */}
-                <div className="mb-6">
-                  <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-heading)" }}>
-                    All aspects
-                  </h2>
-                  <div className="flex flex-col gap-2">
-                    {syn.crossAspects
-                      .filter(a => {
-                        // For family, filter out Venus-Mars cross-aspects (romantic indicator)
-                        if (selected.category === "family") {
-                          const pair = [a.p1Name, a.p2Name].sort().join("-");
-                          if (pair === "Mars-Venus") return false;
-                        }
-                        return true;
-                      })
-                      .slice(0, 20).map((a, i) => {
-                      const uid = `syn-${i}`;
-                      const isOpen = openAspect === uid;
-                      const nature = ASPECT_NATURE[a.aspect];
-                      const dotColor = nature?.nature === "harmonious" ? "bg-sage" : nature?.nature === "challenging" ? "bg-terracotta" : "bg-amber";
-                      return (
-                        <div key={i} className="rounded-xl border border-foreground/18 bg-card/50 overflow-hidden">
-                          <button
-                            onClick={() => setOpenAspect(isOpen ? null : uid)}
-                            className="w-full flex items-center gap-3 px-4 py-3 text-left"
-                          >
-                            <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${dotColor}`} />
-                            <div className="flex-1 min-w-0">
-                              <p className="text-foreground text-sm font-medium">
-                                {a.p1Name} <span className="text-muted">{a.aspect}</span> {a.p2Name}
-                              </p>
-                              <p className="text-muted text-xs">
-                                {nature?.nature === "harmonious" ? "Harmonious" : nature?.nature === "challenging" ? "Challenging" : "Powerful"}
-                                {a.fated && " · Meaningful"}
-                                <span className="ml-1 text-muted">{a.orb}&deg; orb</span>
-                              </p>
-                            </div>
-                            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                              className={`text-muted transition-transform flex-shrink-0 ${isOpen ? "rotate-180" : ""}`}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </button>
-                          {isOpen && (
-                            <div className="px-4 pb-3 border-t border-foreground/15">
-                              <p className="text-secondary text-xs leading-relaxed pt-2">
-                                {sanitizePlatonicText(getAspectDescription(a, isPlatonic))}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-              );
-            })()}
-          </>
-        )}
-
-        {/* ═══ THEIR CHART TAB (shared by partner and non-partner) ═══ */}
-        {personTab === "chart" && (
-          <>
-            {personPlanets.length > 0 && (
-                  <div className="mb-6">
-                    <ChartSlices someoneElse planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} aspects={(selected.aspects || []) as { p1Name: string; p2Name: string; aspect: string }[]} />
-                  </div>
-                )}
-
-                {bt && (
-                  <div className="flex flex-wrap justify-center gap-2 mb-4">
-                    {[
-                      { label: "Sun", sign: bt.sun },
-                      { label: "Moon", sign: bt.moon },
-                      { label: "Rising", sign: selected.unknown_time ? "" : (bt.rising || "") },
-                    ].filter(p => p.sign).map(({ label, sign }) => (
-                      <div
-                        key={label}
-                        className={`px-4 py-2 rounded-full border text-sm font-medium ${elementBg(sign)}`}
-                      >
-                        <span className="text-muted">{label}</span>
-                        <span className="text-muted mx-1.5">&middot;</span>
-                        <span className={elementColor(sign)}>{SIGN_NAMES[sign] || SIGN_FULL[sign] || sign}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Share & export */}
-                <div className="flex justify-center gap-2 mb-6">
-                  <ShareCard
-                    type="natal"
-                    name={selected.name}
-                    subtitle={bt ? (selected.unknown_time
-                      ? `${SIGN_FULL[bt.sun] || bt.sun} Sun · ${SIGN_FULL[bt.moon] || bt.moon} Moon`
-                      : `${SIGN_FULL[bt.sun] || bt.sun} Sun · ${SIGN_FULL[bt.moon] || bt.moon} Moon · ${SIGN_FULL[bt.rising] || bt.rising} Rising`) : undefined}
-                    highlights={selected.planets?.slice(0, 6).map((p: any) => ({
-                      label: p.name,
-                      value: `${SIGN_FULL[p.sign] || p.sign}`,
-                    }))}
-                  />
-                  <ExportButton
-                    type="natal-chart"
-                    name={selected.name}
-                    bigThree={bt || undefined}
-                    planets={selected.planets || undefined}
-                    houses={selected.houses as any[] || undefined}
-                    aspects={selected.aspects as any[] || undefined}
-                    specialPoints={selected.special_points || undefined}
-                  />
-                </div>
-
-                <div className="rounded-xl border border-foreground/15 bg-card/40 px-4 py-3 mb-6">
-                  <div className="flex items-center gap-4 text-xs text-muted">
-                    {selected.birth_date && <span>{selected.birth_date}</span>}
-                    {selected.birth_time && !selected.unknown_time && <span>{selected.birth_time}</span>}
-                    {selected.unknown_time && <span className="text-muted">Time unknown</span>}
-                    {selected.city_name && <span>{selected.city_name}</span>}
-                  </div>
-                  {selected.unknown_time && (
-                    <p className="text-[11px] text-muted mt-2 leading-relaxed">
-                      Without a birth time, {selected.name.split(" ")[0]}&rsquo;s rising sign, houses, and
-                      angles can&rsquo;t be calculated, so they&rsquo;re hidden. Sun, Moon, and planetary
-                      signs are still accurate, and connection insights based on them hold up.
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="flex-1 h-px bg-foreground/10" />
-                  <span className="text-terracotta/40 text-lg">{"\u2609\uFE0E"}</span>
-                  <div className="flex-1 h-px bg-foreground/10" />
-                </div>
-
-                <h2 className="text-xl text-foreground mb-4" style={{ fontFamily: "var(--font-heading)" }}>
-                  {selected.name}&rsquo;s Placements
-                </h2>
-
-                <div className="flex flex-col gap-2 mb-6">
-                  {personPlanets.map((planet) => (
-                    <PlacementAccordion
-                      key={planet.name}
-                      planetName={planet.name}
-                      planetSymbol={PLANET_SYMBOLS[planet.name] || "?"}
-                      sign={planet.sign}
-                      position={planet.position}
-                      house={selected.unknown_time ? null : planet.house}
-                      retrograde={planet.retrograde}
-                      isOpen={openPlacement === planet.name}
-                      onToggle={() => setOpenPlacement(openPlacement === planet.name ? null : planet.name)}
-                    />
-                  ))}
-                  {/* Rising / Ascendant — only when an accurate birth time is known */}
-                  {!selected.unknown_time && bt?.rising && (() => {
-                    const ascPt = selected.special_points?.find(sp => sp.name === "Ascendant" || sp.name === "ASC");
-                    const risingSign = SIGN_NAMES[bt.rising] || bt.rising;
-                    const risingColor = ["Ari","Leo","Sag"].includes(bt.rising) ? "text-terracotta"
-                      : ["Tau","Vir","Cap"].includes(bt.rising) ? "text-sage"
-                      : ["Gem","Lib","Aqu"].includes(bt.rising) ? "text-amber"
-                      : "text-ink";
-                    return (
-                      <div className="rounded-xl border bg-card/50 border-foreground/15 flex items-center justify-between py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          <span className={`text-lg ${risingColor}`} style={{ fontFamily: "var(--font-heading)" }}>AC</span>
-                          <span className="text-foreground text-sm font-medium">Rising</span>
-                        </div>
-                        <span className={`text-sm font-medium ${risingColor}`}>
-                          {risingSign}
-                          <span className="text-muted text-xs ml-2">
-                            {ascPt ? `${degreeInSign(ascPt.position)}°` : ""} · 1st House
-                          </span>
-                        </span>
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {selected.special_points && selected.special_points.length > 0 && (
-                  <>
-                    <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-heading)" }}>
-                      Special Points
-                    </h2>
-                    <div className="flex flex-col gap-2 mb-6">
-                      {selected.special_points.map((sp) => (
-                        <PlacementAccordion
-                          key={sp.name}
-                          planetName={sp.name}
-                          planetSymbol={PLANET_SYMBOLS[sp.name] || "?"}
-                          sign={sp.sign}
-                          position={sp.position}
-                          house={selected.unknown_time ? null : sp.house}
-                          retrograde={sp.retrograde}
-                          isOpen={openPlacement === `sp-${sp.name}`}
-                          onToggle={() => setOpenPlacement(openPlacement === `sp-${sp.name}` ? null : `sp-${sp.name}`)}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-
-                {/* ─── Natal Aspects (accordion style) ─── */}
-                {selected.aspects && (selected.aspects as { p1Name: string; p2Name: string; aspect: string; orbit: number }[]).length > 0 && (
-                  <>
-                    <h2 className="text-lg text-foreground mb-3" style={{ fontFamily: "var(--font-heading)" }}>
-                      Natal Aspects
-                    </h2>
-                    <div className="flex flex-col gap-2 mb-6">
-                      {(selected.aspects as { p1Name: string; p2Name: string; aspect: string; orbit: number }[]).slice(0, 25).map((a, i) => {
-                        const uid = `natal-${i}`;
-                        const isOpen = openAspect === uid;
-                        const nature = ASPECT_NATURE[a.aspect];
-                        const dotColor = nature?.nature === "harmonious" ? "bg-sage" : nature?.nature === "challenging" ? "bg-terracotta" : "bg-amber";
-                        return (
-                          <div key={i} className="rounded-xl border border-foreground/18 bg-card/50 overflow-hidden">
-                            <button
-                              onClick={() => setOpenAspect(isOpen ? null : uid)}
-                              className="w-full flex items-center gap-3 px-4 py-3 text-left"
-                            >
-                              <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${dotColor}`} />
-                              <div className="flex-1 min-w-0">
-                                <p className="text-foreground text-sm font-medium">
-                                  {a.p1Name} <span className="text-muted">{a.aspect}</span> {a.p2Name}
-                                </p>
-                                <p className="text-muted text-xs">
-                                  {nature?.nature === "harmonious" ? "Harmonious" : nature?.nature === "challenging" ? "Challenging" : "Powerful"}
-                                  <span className="ml-1 text-muted">{a.orbit}&deg; orb</span>
-                                </p>
-                              </div>
-                              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                                className={`text-muted transition-transform flex-shrink-0 ${isOpen ? "rotate-180" : ""}`}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                              </svg>
-                            </button>
-                            {isOpen && (
-                              <div className="px-4 pb-3 border-t border-foreground/15">
-                                <p className="text-secondary text-xs leading-relaxed pt-2">
-                                  {selected.name}&rsquo;s {PLANET_THEMES[a.p1Name] || a.p1Name} {nature?.keyword || "connects with"} their own {PLANET_THEMES[a.p2Name] || a.p2Name}. This is a core part of who they are.
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
-
-          </>
-        )}
-
-        {/* ═══ TRANSITS TAB ═══ */}
-        {personTab === "transits" && (
-          <>
-            {/* Date wheel */}
-            <DateWheel
-              selectedDate={transitDate}
-              onChange={(date) => {
-                setTransitDate(date);
-                if (selected.planets) fetchTransits(selected, date);
-              }}
-            />
-
-            {/* Loading */}
-            {transitLoading && (
-              <div className="text-center py-12">
-                <div className="w-8 h-8 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin mx-auto mb-3" role="status" aria-label="Loading" />
-                <p className="text-muted text-sm">Calculating transits...</p>
-              </div>
-            )}
-
-            {/* No planets data */}
-            {!selected.planets && (
-              <div className="text-center py-12">
-                <p className="text-muted text-sm">Birth chart data needed to calculate transits.</p>
-              </div>
-            )}
-
-            {/* Transit results */}
-            {transitData && transitPersonId === selected.id && !transitLoading && (
-              <>
-                <div className="text-center mb-4">
-                  <p className="text-muted text-xs">
-                    What the sky is activating in {firstName}&rsquo;s chart
-                  </p>
-                </div>
-
-                {/* Current planet positions */}
-                <div className="rounded-xl border border-foreground/15 bg-card/45 px-4 py-4 mb-6">
-                  <p className="text-muted text-[10px] uppercase tracking-widest mb-3">Where the planets are right now</p>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                    {transitData.transitPlanets.filter(p => p.name !== "Moon").map(tp => (
-                      <div key={tp.name} className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-muted text-sm w-5 text-center" style={{ fontFamily: "var(--font-heading)" }}>
-                            {PLANET_SYMBOLS[tp.name] || ""}
-                          </span>
-                          <span className="text-secondary text-xs">{tp.name}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span className={`text-xs font-medium ${elementColor(tp.sign)}`}>
-                            {SIGN_FULL[tp.sign] || SIGN_NAMES[tp.sign] || tp.sign}
-                          </span>
-                          {tp.retrograde && (
-                            <span className="text-terracotta/60 text-[9px] font-medium px-1 py-0.5 rounded bg-terracotta/10">Rx</span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Major transits (outer planets: Pluto, Neptune, Uranus, Saturn, Jupiter) */}
-                {(() => {
-                  const majorPlanets = ["Pluto", "Neptune", "Uranus", "Saturn", "Jupiter"];
-                  const major = transitData.transitAspects
-                    .filter(a => majorPlanets.includes(a.transitPlanet))
-                    .sort((a, b) => getTransitIntensity(b).score - getTransitIntensity(a).score);
-                  const minor = transitData.transitAspects
-                    .filter(a => !majorPlanets.includes(a.transitPlanet))
-                    .sort((a, b) => getTransitIntensity(b).score - getTransitIntensity(a).score);
-
-                  return (
-                    <>
-                      {major.length > 0 && (
-                        <div className="mb-6">
-                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-heading)" }}>
-                            Major transits
-                          </h2>
-                          <p className="text-muted text-xs mb-3">Slow-moving planets — these themes last weeks to years</p>
-                          <div className="flex flex-col gap-3">
-                            {major.map((ta, i) => {
-                              const uid = `tr-maj-${i}`;
-                              const isOpen = openAspect === uid;
-                              const nature = ASPECT_NATURE[ta.aspect];
-                              const tpInfo = TRANSIT_PLANET_ENERGY[ta.transitPlanet];
-                              const dotColor = nature?.nature === "harmonious" ? "bg-sage" : nature?.nature === "challenging" ? "bg-terracotta" : "bg-amber";
-                              const manifests = getTransitManifestations(ta);
-                              const intensity = getTransitIntensity(ta);
-
-                              return (
-                                <div key={i} className="rounded-xl border border-foreground/18 bg-card/50 overflow-hidden">
-                                  <button
-                                    onClick={() => setOpenAspect(isOpen ? null : uid)}
-                                    className="w-full flex items-center gap-3 px-4 py-3 text-left"
-                                  >
-                                    <div className={`w-3 h-3 rounded-full flex-shrink-0 ${dotColor}`} />
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-foreground text-sm font-medium">
-                                        {ta.transitPlanet} {ta.aspect} {firstName}&rsquo;s {natalPointsLabel(ta)}
-                                      </p>
-                                      <div className="flex items-center gap-2 text-xs text-muted">
-                                        <span className={nature?.nature === "harmonious" ? "text-sage" : nature?.nature === "challenging" ? "text-terracotta" : "text-amber"}>
-                                          {tpInfo?.keyword || "Active"}
-                                        </span>
-                                        <span>&middot;</span>
-                                        <span>{tpInfo?.speed || ""} transit</span>
-                                        {ta.transitRetrograde && (
-                                          <>
-                                            <span>&middot;</span>
-                                            <span className="text-terracotta/50">Rx</span>
-                                          </>
-                                        )}
-                                      </div>
-                                      {ta.startDate && ta.endDate && (
-                                        <p className="text-muted text-[10px] mt-0.5">
-                                          {fmtDateRange(ta.startDate, ta.endDate)}
-                                          {ta.exactDate && (
-                                            <span className="text-muted"> · exact {fmtExactDate(ta.exactDate)}</span>
-                                          )}
-                                        </p>
-                                      )}
-                                      <div className="flex items-center gap-1.5 text-[10px] text-muted mt-0.5">
-                                        <span>{intensity.score}/100</span>
-                                        <span>&middot;</span>
-                                        <span>{ta.orb}&deg; orb</span>
-                                        {ta.transitHouse > 0 && (
-                                          <>
-                                            <span>&middot;</span>
-                                            <span>{ordinal(ta.transitHouse)} house — {HOUSE_THEMES[ta.transitHouse]?.area}</span>
-                                          </>
-                                        )}
-                                      </div>
-                                    </div>
-                                    {/* Intensity badge */}
-                                    <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
-                                      {mapsLoY?.lordPlanet && isLordOfYearTransit(ta, mapsLoY.lordPlanet) && (
-                                        <span className="text-[8px] uppercase tracking-wider font-bold text-lavender bg-lavender/10 px-1.5 py-0.5 rounded">
-                                          Year Ruler
-                                        </span>
-                                      )}
-                                      <span className={`text-[10px] font-medium ${intensity.color}`}>{intensity.label}</span>
-                                      <div className="w-12 h-1 rounded-full bg-foreground/8 overflow-hidden">
-                                        <div
-                                          className={`h-full rounded-full transition-all ${
-                                            intensity.score >= 75 ? "bg-terracotta" :
-                                            intensity.score >= 55 ? "bg-amber" :
-                                            intensity.score >= 38 ? "bg-cream/40" :
-                                            "bg-foreground/20"
-                                          }`}
-                                          style={{ width: `${intensity.score}%` }}
-                                        />
-                                      </div>
-                                    </div>
-                                    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                                      className={`text-muted transition-transform flex-shrink-0 ${isOpen ? "rotate-180" : ""}`}>
-                                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                  </button>
-                                  {isOpen && (
-                                    <div className="px-4 pb-4 border-t border-foreground/15">
-                                      {/* Intensity + House context */}
-                                      <div className="flex items-center justify-between mt-3 mb-2">
-                                        <div className="flex items-center gap-2">
-                                          {ta.transitHouse > 0 && (
-                                            <>
-                                              <span className="text-ink text-xs font-medium">
-                                                {ordinal(ta.transitHouse)} House
-                                              </span>
-                                              <span className="text-muted text-[10px]">
-                                                {HOUSE_THEMES[ta.transitHouse]?.area}
-                                              </span>
-                                            </>
-                                          )}
-                                        </div>
-                                        <span className="text-muted text-[10px]">{ta.orb}&deg; orb</span>
-                                      </div>
-                                      {/* Date window */}
-                                      {ta.startDate && ta.endDate && (
-                                        <div className="flex items-center gap-2 mb-2">
-                                          <span className="text-muted text-[10px] uppercase tracking-widest">Active</span>
-                                          <span className="text-muted text-xs">{fmtDateRange(ta.startDate, ta.endDate)}</span>
-                                          {ta.exactDate && (
-                                            <>
-                                              <span className="text-muted text-[10px]">&middot;</span>
-                                              <span className="text-muted text-xs">Exact {fmtExactDate(ta.exactDate)}</span>
-                                            </>
-                                          )}
-                                        </div>
-                                      )}
-                                      {/* Description */}
-                                      <p className="text-secondary text-xs leading-relaxed mb-3">
-                                        {getTransitDescription(ta)}
-                                      </p>
-                                      {/* Manifestations */}
-                                      {manifests.length > 0 && (
-                                        <div>
-                                          <p className="text-muted text-[10px] uppercase tracking-widest mb-1.5">Ways this might show up</p>
-                                          <div className="flex flex-col gap-1.5">
-                                            {manifests.map((m, mi) => (
-                                              <div key={mi} className="flex items-start gap-2">
-                                                <span className="text-muted text-xs mt-0.5">&bull;</span>
-                                                <span className="text-muted text-xs leading-relaxed">{m}</span>
-                                              </div>
-                                            ))}
-                                          </div>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {minor.length > 0 && (
-                        <div className="mb-6">
-                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-heading)" }}>
-                            Current activations
-                          </h2>
-                          <p className="text-muted text-xs mb-3">Faster-moving planets — these set the day-to-day tone</p>
-                          <div className="flex flex-col gap-2">
-                            {minor.slice(0, 15).map((ta, i) => {
-                              const uid = `tr-min-${i}`;
-                              const isOpen = openAspect === uid;
-                              const nature = ASPECT_NATURE[ta.aspect];
-                              const tpInfo = TRANSIT_PLANET_ENERGY[ta.transitPlanet];
-                              const dotColor = nature?.nature === "harmonious" ? "bg-sage" : nature?.nature === "challenging" ? "bg-terracotta" : "bg-amber";
-                              const intensity = getTransitIntensity(ta);
-                              const manifests = getTransitManifestations(ta);
-
-                              return (
-                                <div key={i} className="rounded-xl border border-foreground/18 bg-card/50 overflow-hidden">
-                                  <button
-                                    onClick={() => setOpenAspect(isOpen ? null : uid)}
-                                    className="w-full flex items-center gap-3 px-4 py-3 text-left"
-                                  >
-                                    <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${dotColor}`} />
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-foreground text-sm font-medium">
-                                        {ta.transitPlanet} {ta.aspect} {natalPointsLabel(ta)}
-                                      </p>
-                                      <div className="flex items-center gap-2 text-xs text-muted">
-                                        <span>{tpInfo?.keyword || "Active"}</span>
-                                        {ta.transitRetrograde && <span className="text-terracotta/50">Rx</span>}
-                                      </div>
-                                      {ta.startDate && ta.endDate && (
-                                        <p className="text-muted text-[10px] mt-0.5">
-                                          {fmtDateRange(ta.startDate, ta.endDate)}
-                                          {ta.exactDate && (
-                                            <span className="text-muted"> · exact {fmtExactDate(ta.exactDate)}</span>
-                                          )}
-                                        </p>
-                                      )}
-                                      <div className="flex items-center gap-1.5 text-[10px] text-muted mt-0.5">
-                                        <span>{intensity.score}/100</span>
-                                        <span>&middot;</span>
-                                        <span>{ta.orb}&deg; orb</span>
-                                        {ta.transitHouse > 0 && (
-                                          <>
-                                            <span>&middot;</span>
-                                            <span>{ordinal(ta.transitHouse)} house</span>
-                                          </>
-                                        )}
-                                      </div>
-                                    </div>
-                                    {/* Intensity badge */}
-                                    <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
-                                      <span className={`text-[10px] ${intensity.color}`}>{intensity.label}</span>
-                                      <div className="w-10 h-0.5 rounded-full bg-foreground/8 overflow-hidden">
-                                        <div
-                                          className={`h-full rounded-full ${
-                                            intensity.score >= 75 ? "bg-terracotta" :
-                                            intensity.score >= 55 ? "bg-amber" :
-                                            intensity.score >= 38 ? "bg-cream/40" :
-                                            "bg-foreground/20"
-                                          }`}
-                                          style={{ width: `${intensity.score}%` }}
-                                        />
-                                      </div>
-                                    </div>
-                                    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                                      className={`text-muted transition-transform flex-shrink-0 ${isOpen ? "rotate-180" : ""}`}>
-                                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                  </button>
-                                  {isOpen && (
-                                    <div className="px-4 pb-3 border-t border-foreground/15">
-                                      <div className="flex items-center justify-between mt-2 mb-1.5">
-                                        <div className="flex items-center gap-2">
-                                          {ta.transitHouse > 0 && (
-                                            <>
-                                              <span className="text-ink text-xs font-medium">
-                                                {ordinal(ta.transitHouse)} House
-                                              </span>
-                                              <span className="text-muted text-[10px]">
-                                                {HOUSE_THEMES[ta.transitHouse]?.area}
-                                              </span>
-                                            </>
-                                          )}
-                                        </div>
-                                        <span className="text-muted text-[10px]">{ta.orb}&deg; orb</span>
-                                      </div>
-                                      {ta.startDate && ta.endDate && (
-                                        <div className="flex items-center gap-2 mt-1 mb-1">
-                                          <span className="text-muted text-[10px]">
-                                            {fmtDateRange(ta.startDate, ta.endDate)}
-                                            {ta.exactDate && <span className="text-muted"> · exact {fmtExactDate(ta.exactDate)}</span>}
-                                          </span>
-                                        </div>
-                                      )}
-                                      <p className="text-secondary text-xs leading-relaxed pt-1">
-                                        {getTransitDescription(ta)}
-                                      </p>
-                                      {manifests.length > 0 && (
-                                        <div className="mt-2">
-                                          <p className="text-muted text-[10px] uppercase tracking-widest mb-1">Ways this might show up</p>
-                                          <div className="flex flex-col gap-1">
-                                            {manifests.map((m, mi) => (
-                                              <div key={mi} className="flex items-start gap-2">
-                                                <span className="text-muted text-xs mt-0.5">&bull;</span>
-                                                <span className="text-muted text-xs leading-relaxed">{m}</span>
-                                              </div>
-                                            ))}
-                                          </div>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {major.length === 0 && minor.length === 0 && (
-                        <div className="text-center py-8">
-                          <p className="text-muted text-sm">No significant transits to their chart right now.</p>
-                          <p className="text-muted text-xs mt-1">This is a relatively quiet period astrologically.</p>
-                        </div>
-                      )}
-                    </>
-                  );
-                })()}
-
-                <div className="rounded-xl border border-foreground/15 bg-card/40 px-4 py-3">
-                  <p className="text-muted text-xs leading-relaxed">
-                    Transits show where today&rsquo;s planets are activating {firstName}&rsquo;s birth chart. Major transits (Jupiter through Pluto) shape long-term themes, while inner planet transits (Sun through Mars) set the daily tone. The house tells you which life area is being activated.
-                  </p>
-                </div>
-              </>
-            )}
-          </>
-        )}
-
-        {/* ═══ COMPOSITE CHART TAB ═══ */}
-        {personTab === "composite" && (
-          <>
-            {compositeLoading ? (
-              <div className="flex flex-col items-center justify-center py-16">
-                <div className="w-6 h-6 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin mb-3" role="status" aria-label="Loading" />
-                <p className="text-muted text-xs">Calculating your composite chart...</p>
-              </div>
-            ) : !selected.planets || !userChart?.planets ? (
-              <div className="text-center py-12">
-                <p className="text-muted text-sm">Both charts need full birth data</p>
-                <p className="text-muted text-xs mt-1">Add complete birth details to see the composite chart.</p>
-              </div>
-            ) : compositeData && compositePersonId === selected.id ? (
-              (() => {
-                const relSummary = generateRelationshipSummary(compositeData, selected.category as "partner" | "family" | "friend", selected.name);
-                // Backstop: scrub any residual romantic language from composite copy for family/friend.
-                if (selected.category === "family" || selected.category === "friend") {
-                  relSummary.title = toPlatonic(relSummary.title);
-                  relSummary.themes = relSummary.themes.map((t) => ({ ...t, heading: toPlatonic(t.heading), body: toPlatonic(t.body) }));
-                }
-                return (
-                  <>
-                    {/* Header */}
-                    <div className="rounded-xl border border-brass/15 bg-brass/5 px-4 py-3 mb-5">
-                      <div className="flex items-center gap-2 mb-1">
-                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--brass)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="opacity-60">
-                          <circle cx="9" cy="9" r="7" />
-                          <circle cx="15" cy="15" r="7" />
-                        </svg>
-                        <span className="text-brass/80 text-xs font-medium">{relSummary.title}</span>
-                      </div>
-                      <p className="text-muted text-xs leading-relaxed">
-                        The composite chart is the midpoint of both your charts — it represents the relationship itself as its own entity.
-                      </p>
-                    </div>
-
-                    {/* Composite big three */}
-                    <div className="flex items-center justify-center gap-3 mb-5">
-                      {[
-                        { label: "Core", sign: compositeData.bigThree?.sun, sub: "Sun" },
-                        { label: "Emotional", sign: compositeData.bigThree?.moon, sub: "Moon" },
-                        { label: "Vibe", sign: compositeData.bigThree?.rising, sub: "Rising" },
-                      ].map((item) => (
-                        <div key={item.label} className="flex-1 text-center py-2.5 rounded-xl border border-foreground/15 bg-card/40">
-                          <p className="text-foreground text-sm font-medium">{item.sign || "—"}</p>
-                          <p className="text-muted text-[10px] uppercase tracking-widest mt-0.5">{item.label}</p>
-                          <p className="text-muted text-[9px]">{item.sub}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Share & export */}
-                    <div className="flex justify-center gap-2 mb-5">
-                      <ShareCard
-                        type="composite"
-                        name="You"
-                        name2={firstName}
-                        theme={relSummary.title}
-                        subtitle={compositeData.bigThree ? `${compositeData.bigThree.sun || "?"} Sun · ${compositeData.bigThree.moon || "?"} Moon · ${compositeData.bigThree.rising || "?"} Rising` : undefined}
-                        highlights={[
-                          { label: "Core", value: compositeData.bigThree?.sun || "?" },
-                          { label: "Emotional", value: compositeData.bigThree?.moon || "?" },
-                          { label: "Vibe", value: compositeData.bigThree?.rising || "?" },
-                        ]}
-                      />
-                      <ExportButton
-                        type="composite"
-                        name="You"
-                        name2={firstName}
-                        bigThree={compositeData.bigThree}
-                        planets={compositeData.planets}
-                        houses={compositeData.houses}
-                        aspects={compositeData.aspects}
-                        specialPoints={compositeData.specialPoints}
-                      />
-                    </div>
-
-                    {/* ── Relationship Insight Cards ── */}
-                    <div className="space-y-4 mb-6">
-                      {relSummary.themes.map((theme, idx) => (
-                        <div key={idx} className="rounded-xl border border-foreground/15 bg-card/35 px-4 py-4">
-                          <h3
-                            className="text-foreground text-sm font-medium mb-2"
-                            style={{ fontFamily: "var(--font-heading)" }}
-                          >
-                            {theme.heading}
-                          </h3>
-                          <p className="text-muted text-xs leading-relaxed">{theme.body}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* ── Raw Data (collapsed) ── */}
-                    <details className="mb-4">
-                      <summary className="text-muted text-[10px] uppercase tracking-widest cursor-pointer hover:text-foreground transition-colors py-2">
-                        Composite Placements
-                      </summary>
-                      <div className="space-y-1.5 mt-3">
-                        {(compositeData.planets || []).map((planet: any) => (
-                          <div
-                            key={planet.name}
-                            className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-foreground/15 bg-card/35"
-                          >
-                            <span className="text-foreground text-sm">{planet.name}</span>
-                            <div className="text-right">
-                              <span className="text-secondary text-sm">{planet.sign}</span>
-                              <span className="text-muted text-[10px] ml-1.5">{planet.position?.toFixed(1)}&deg;</span>
-                              {planet.house && (
-                                <span className="text-muted text-[10px] ml-1.5">H{planet.house}</span>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                        {compositeData.specialPoints && (compositeData.specialPoints as any[]).map((sp: any) => (
-                          <div key={sp.name} className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-foreground/15 bg-card/35">
-                            <span className="text-foreground text-sm">{sp.name}</span>
-                            <div className="text-right">
-                              <span className="text-secondary text-sm">{sp.sign}</span>
-                              <span className="text-muted text-[10px] ml-1.5">{sp.position?.toFixed(1)}&deg;</span>
-                              {sp.house && <span className="text-muted text-[10px] ml-1.5">H{sp.house}</span>}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-
-                    <details className="mb-4">
-                      <summary className="text-muted text-[10px] uppercase tracking-widest cursor-pointer hover:text-foreground transition-colors py-2">
-                        House Cusps
-                      </summary>
-                      <div className="grid grid-cols-3 gap-1.5 mt-3">
-                        {(compositeData.houses || []).map((house: any) => (
-                          <div key={house.number} className="text-center py-2 rounded-lg border border-foreground/15 bg-card/30">
-                            <p className="text-muted text-[9px] uppercase tracking-widest">House {house.number}</p>
-                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-
-                    {compositeData.aspects && compositeData.aspects.length > 0 && (
-                      <details className="mb-4">
-                        <summary className="text-muted text-[10px] uppercase tracking-widest cursor-pointer hover:text-foreground transition-colors py-2">
-                          Composite Aspects
-                        </summary>
-                        <div className="space-y-1 mt-3">
-                          {(compositeData.aspects as any[]).slice(0, 15).map((asp: any, i: number) => {
-                            const aspectSymbols: Record<string, string> = {
-                              conjunction: "\u260C\uFE0E", opposition: "\u260D\uFE0E", trine: "\u25B3\uFE0E",
-                              square: "\u25A1\uFE0E", sextile: "\u2731\uFE0E", quincunx: "Qx",
-                            };
-                            const sym = aspectSymbols[asp.aspect?.toLowerCase()] || asp.aspect;
-                            const isHard = ["square", "opposition"].includes(asp.aspect?.toLowerCase());
-                            const isSoft = ["trine", "sextile"].includes(asp.aspect?.toLowerCase());
-                            return (
-                              <div key={i} className={`flex items-center justify-between px-3 py-2 rounded-lg border bg-card/30 ${
-                                isHard ? "border-red-400/10" : isSoft ? "border-green-400/10" : "border-foreground/15"
-                              }`}>
-                                <span className="text-muted text-xs">
-                                  {asp.p1Name} {sym} {asp.p2Name}
-                                </span>
-                                <span className="text-muted text-[10px]">{asp.orbit?.toFixed(1)}&deg;</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </details>
-                    )}
-                  </>
-                );
-              })()
-
-            ) : (
-              <div className="flex flex-col items-center justify-center py-12">
-                <button
-                  onClick={() => fetchComposite(selected)}
-                  className="px-5 py-2.5 rounded-xl bg-terracotta/15 border border-terracotta/20 text-terracotta text-sm hover:bg-terracotta/25 transition-colors active:scale-[0.98]"
-                >
-                  Calculate Composite Chart
-                </button>
-                <p className="text-muted text-xs mt-3 text-center max-w-[260px]">
-                  See the chart that represents your relationship with {firstName} as its own entity
-                </p>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* ═══ SOLAR RETURN TAB ═══ */}
-        {personTab === "solar" && (
-          <>
-            {solarReturnLoading ? (
-              <div className="flex flex-col items-center justify-center py-16">
-                <div className="w-6 h-6 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin mb-3" role="status" aria-label="Loading" />
-                <p className="text-muted text-xs">Calculating solar return...</p>
-              </div>
-            ) : !selected.planets ? (
-              <div className="text-center py-12">
-                <p className="text-muted text-sm">No birth data available</p>
-                <p className="text-muted text-xs mt-1">Add full birth details to see their solar return chart.</p>
-              </div>
-            ) : solarReturnData && solarReturnPersonId === selected.id ? (
-              (() => {
-                const yearSummary = generateYearSummary(solarReturnData);
-                return (
-                  <>
-                    {/* Year picker */}
-                    <div className="flex items-center justify-center gap-3 mb-5">
-                      <button
-                        onClick={() => { const y = solarReturnYear - 1; setSolarReturnYear(y); fetchSolarReturn(selected, y); }}
-                        className="w-8 h-8 rounded-lg border border-foreground/18 flex items-center justify-center text-muted hover:text-foreground transition-colors active:scale-95"
-                      >
-                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
-                      </button>
-                      <div className="text-center">
-                        <span className="text-foreground text-lg font-medium" style={{ fontFamily: "var(--font-heading)" }}>{solarReturnYear}</span>
-                        <p className="text-muted text-[10px] uppercase tracking-widest">solar return</p>
-                      </div>
-                      <button
-                        onClick={() => { const y = solarReturnYear + 1; setSolarReturnYear(y); fetchSolarReturn(selected, y); }}
-                        className="w-8 h-8 rounded-lg border border-foreground/18 flex items-center justify-center text-muted hover:text-foreground transition-colors active:scale-95"
-                      >
-                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
-                      </button>
-                    </div>
-
-                    {/* Return date */}
-                    <div className="rounded-xl border border-brass/15 bg-brass/5 px-4 py-3 mb-5">
-                      <div className="flex items-center gap-2 mb-1">
-                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--brass)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="opacity-60">
-                          <circle cx="12" cy="12" r="5" />
-                          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-                        </svg>
-                        <span className="text-brass/80 text-xs font-medium">{firstName}&rsquo;s Sun returns on</span>
-                      </div>
-                      <p className="text-foreground text-sm">{solarReturnWhen(solarReturnData)}</p>
-                    </div>
-
-                    {/* Big three badges */}
-                    <div className="flex items-center justify-center gap-3 mb-5">
-                      {[
-                        { label: "SR Sun", sign: solarReturnData.bigThree?.sun },
-                        { label: "SR Moon", sign: solarReturnData.bigThree?.moon },
-                        { label: "SR Rising", sign: solarReturnData.bigThree?.rising },
-                      ].map((item) => (
-                        <div key={item.label} className="flex-1 text-center py-2.5 rounded-xl border border-foreground/15 bg-card/40">
-                          <p className="text-foreground text-sm font-medium">{item.sign}</p>
-                          <p className="text-muted text-[10px] uppercase tracking-widest mt-0.5">{item.label}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Share & Export */}
-                    <div className="flex justify-center gap-2 mb-5">
-                      <ShareCard
-                        type="solar"
-                        name={firstName}
-                        theme={yearSummary.title}
-                        subtitle={solarReturnData.bigThree ? `SR Sun ${solarReturnData.bigThree.sun} · SR Moon ${solarReturnData.bigThree.moon} · SR Rising ${solarReturnData.bigThree.rising}` : undefined}
-                        highlights={[
-                          { label: "SR Sun", value: solarReturnData.bigThree?.sun || "?" },
-                          { label: "SR Moon", value: solarReturnData.bigThree?.moon || "?" },
-                          { label: "SR Rising", value: solarReturnData.bigThree?.rising || "?" },
-                        ]}
-                      />
-                      <ExportButton
-                        type="solar-return"
-                        name={selected.name}
-                        bigThree={solarReturnData.bigThree}
-                        planets={solarReturnData.planets}
-                        houses={solarReturnData.houses}
-                        aspects={solarReturnData.aspects}
-                        specialPoints={solarReturnData.specialPoints}
-                        meta={{ year: String(solarReturnYear), returnWhen: solarReturnWhen(solarReturnData), returnUtc: solarReturnData.unknownTime ? "" : solarReturnData.returnUtc || "" }}
-                      />
-                    </div>
-
-                    {/* ── Year Ahead Themes (the main content) ── */}
-                    <h3 className="text-secondary text-[10px] uppercase tracking-widest mb-3">{firstName}&rsquo;s Year Ahead</h3>
-                    <div className="space-y-3 mb-6">
-                      {yearSummary.themes.map((theme, i) => (
-                        <div key={i} className="rounded-xl border border-foreground/15 bg-surface/25 px-4 py-3.5">
-                          <p className="text-foreground text-sm font-medium mb-1.5" style={{ fontFamily: "var(--font-heading)" }}>
-                            {theme.heading}
-                          </p>
-                          <p className="text-muted text-xs leading-relaxed">
-                            {theme.body}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* ── Collapsible: Placements detail ── */}
-                    <details className="group mb-4">
-                      <summary className="flex items-center justify-between cursor-pointer py-2 text-muted text-[10px] uppercase tracking-widest hover:text-foreground transition-colors">
-                        <span>All placements</span>
-                        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="transition-transform group-open:rotate-180">
-                          <polyline points="6 9 12 15 18 9" />
-                        </svg>
-                      </summary>
-                      <div className="space-y-1.5 mt-2">
-                        {(solarReturnData.planets || []).map((planet: any) => (
-                          <div key={planet.name} className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-foreground/15 bg-card/35">
-                            <div className="flex items-center gap-2.5">
-                              <span className="text-foreground text-sm">{planet.name}</span>
-                              {planet.retrograde && <span className="text-red-400/50 text-[9px] font-medium">Rx</span>}
-                            </div>
-                            <div className="text-right">
-                              <span className="text-secondary text-sm">{planet.sign}</span>
-                              <span className="text-muted text-[10px] ml-1.5">{planet.position?.toFixed(1)}&deg;</span>
-                              {planet.house && <span className="text-muted text-[10px] ml-1.5">H{planet.house}</span>}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-
-                    {/* ── Collapsible: Houses ── */}
-                    <details className="group mb-4">
-                      <summary className="flex items-center justify-between cursor-pointer py-2 text-muted text-[10px] uppercase tracking-widest hover:text-foreground transition-colors">
-                        <span>House cusps</span>
-                        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="transition-transform group-open:rotate-180">
-                          <polyline points="6 9 12 15 18 9" />
-                        </svg>
-                      </summary>
-                      <div className="grid grid-cols-3 gap-1.5 mt-2">
-                        {(solarReturnData.houses || []).map((house: any) => (
-                          <div key={house.number} className="text-center py-2 rounded-lg border border-foreground/15 bg-card/30">
-                            <p className="text-muted text-[9px] uppercase tracking-widest">House {house.number}</p>
-                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-
-                    {/* ── Collapsible: Aspects ── */}
-                    {solarReturnData.aspects && solarReturnData.aspects.length > 0 && (
-                      <details className="group mb-4">
-                        <summary className="flex items-center justify-between cursor-pointer py-2 text-muted text-[10px] uppercase tracking-widest hover:text-foreground transition-colors">
-                          <span>Aspects</span>
-                          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="transition-transform group-open:rotate-180">
-                            <polyline points="6 9 12 15 18 9" />
-                          </svg>
-                        </summary>
-                        <div className="space-y-1 mt-2">
-                          {(solarReturnData.aspects as any[]).slice(0, 15).map((asp: any, i: number) => {
-                            const aspectSymbols: Record<string, string> = { conjunction: "\u260C\uFE0E", opposition: "\u260D\uFE0E", trine: "\u25B3\uFE0E", square: "\u25A1\uFE0E", sextile: "\u2731\uFE0E", quincunx: "Qx" };
-                            const sym = aspectSymbols[asp.aspect?.toLowerCase()] || asp.aspect;
-                            return (
-                              <div key={i} className="flex items-center justify-between px-3 py-2 rounded-lg border border-foreground/15 bg-card/30">
-                                <span className="text-muted text-xs">{asp.p1Name} {sym} {asp.p2Name}</span>
-                                <span className="text-muted text-[10px]">{asp.orbit?.toFixed(1)}&deg;</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </details>
-                    )}
-                  </>
-                );
-              })()
-            ) : (
-              <div className="flex flex-col items-center justify-center py-12">
-                <button
-                  onClick={() => fetchSolarReturn(selected)}
-                  className="px-5 py-2.5 rounded-xl bg-terracotta/15 border border-terracotta/20 text-terracotta text-sm hover:bg-terracotta/25 transition-colors active:scale-[0.98]"
-                >
-                  Calculate Solar Return
-                </button>
-                <p className="text-muted text-xs mt-3 text-center max-w-[260px]">
-                  See {firstName}&rsquo;s year-ahead themes based on when the Sun returns to their natal degree
-                </p>
-              </div>
-            )}
-          </>
-        )}
-
-        <div className="h-8" />
+      <PersonPage
+        key={selected.id}
+        person={person}
+        you={{ planets: (userChart?.planets as Body[] | undefined) ?? null, noTime: !!userChart?.unknownTime }}
+        tab={personTab}
+        onTab={openPersonTab}
+        onBack={() => { setSelectedId(null); setPersonTab("overview"); }}
+        onEdit={() => openEditForm(selected)}
+        onRemove={() => { if (confirm(`Remove ${selected.name} from your map?`)) handleRemoveConnection(selected.id); }}
+        onChangePartner={isPartner ? () => { setSelectedId(null); openAddForm("partner"); } : undefined}
+        planets={personPlanets.length ? (personPlanets as Body[]) : null}
+        houses={personHouses}
+        points={(selected.special_points || []) as Body[]}
+        aspects={(selected.aspects || []) as Asp[]}
+        reading={reading}
+        compare={selected.planets ? { run: () => recalcSynastry(selected), busy: synastryLoading } : undefined}
+        composite={{ data: compositePersonId === selected.id ? compositeData : null, busy: compositeLoading, retry: () => fetchComposite(selected) }}
+        transits={{
+          data: transitPersonId === selected.id ? transitData?.transitAspects ?? null : null, busy: transitLoading, date: transitDate,
+          setDate: (d) => { setTransitDate(d); fetchTransits(selected, d); }, retry: () => fetchTransits(selected),
+        }}
+        solar={{
+          data: solarReturnPersonId === selected.id ? solarReturnData : null, busy: solarReturnLoading, year: solarReturnYear,
+          when: solarReturnData && solarReturnPersonId === selected.id ? solarReturnWhen(solarReturnData).replace(/ at (\d{1,2}):(\d{2})/, (_, h, m) => ` at ${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? "AM" : "PM"}`) : null,
+          setYear: (y) => { setSolarReturnYear(y); fetchSolarReturn(selected, y); }, retry: () => fetchSolarReturn(selected),
+        }}
+        tools={personTools}
+      />
 
         {/* Edit modal (must be inside this return block) */}
         {showAddForm && (
@@ -6249,7 +4373,7 @@ export default function MapsTab() {
                   <input type="checkbox" checked={formUnknownTime}
                     onChange={(e) => setFormUnknownTime(e.target.checked)}
                     aria-label="Birth time unknown"
-                    className="rounded border-foreground/20" />
+                    style={{ appearance: "auto", width: 18, height: 18, accentColor: "var(--terracotta)" }} />
                   Birth time unknown
                 </label>
                 <CitySearch
@@ -6273,7 +4397,6 @@ export default function MapsTab() {
             </div>
           </div>
         )}
-      </main>
       </DetailErrorBoundary>
     );
   }
@@ -7712,7 +5835,7 @@ export default function MapsTab() {
               <label className="flex items-center gap-2 text-muted text-xs">
                 <input type="checkbox" checked={formUnknownTime}
                   onChange={(e) => setFormUnknownTime(e.target.checked)}
-                  aria-label="Birth time unknown" className="rounded border-foreground/20" />
+                  aria-label="Birth time unknown" style={{ appearance: "auto", width: 18, height: 18, accentColor: "var(--terracotta)" }} />
                 Birth time unknown
               </label>
 
