@@ -32,7 +32,7 @@ import {
 import { greetingNameSize } from "@/lib/greeting";
 import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import NmPair from "./NmPair";
-import NmSheet, { SheetPart } from "./NmSheet";
+import NmSheet, { Numbers, SheetPart } from "./NmSheet";
 import "@/components/humanDesign/humanDesign.css";
 import "./numerology.css";
 
@@ -240,10 +240,10 @@ function BestAndWatch({ n }: { n: number }) {
 }
 
 function Tile({ values, name, label, onClick }: { values: number[]; name: string; label: string; onClick: () => void }) {
-  const text = values.length ? values.join(" ") : "0";
+  const size = [42, 42, 42, 40, 30, 25, 21][values.length] ?? 17;
   return (
-    <button onClick={onClick} aria-label={label} className="nm-year nm-tile min-h-[92px] px-1 py-2.5 flex flex-col items-center justify-center text-center">
-      <span className="nm-lead flex items-center justify-center h-[42px]" style={{ ...HEADING, fontSize: text.length > 9 ? 20 : text.length > 5 ? 27 : 42, lineHeight: 1 }}>{text}</span>
+    <button onClick={onClick} aria-label={label} className="nm-year min-h-[92px] px-1 pt-3 pb-2.5 flex flex-col items-center text-center">
+      <span className="nm-lead flex items-center justify-center h-[42px]" style={{ ...HEADING, fontSize: size, lineHeight: 1 }}><Numbers values={values.length ? values : [0]} /></span>
       <span className="block text-[13.5px] leading-[1.25] mt-1">{name}</span>
     </button>
   );
@@ -274,7 +274,7 @@ function Me({ profile, positions, hasName, suggestedName, onSaveName, onOpen }: 
           <div className={`${BODY} mt-3 flex flex-col gap-3`}>
             <p>{getMeaning("lifePath", life)}</p>
             <BestAndWatch n={life} />
-            <button onClick={() => openCore("lifePath")} className="nm-link hd-label self-start -mb-2">See what to try</button>
+            <button onClick={() => openCore("lifePath")} className="nm-link hd-label self-start -mt-2 -mb-2">See what to try</button>
           </div>
         </section>
       </div>
@@ -446,7 +446,7 @@ function DeepReading({ position: { id, values }, profile, fullName, onClose }: {
   const info = DEEP_INFO[id], pairs = bridgePairs(profile);
   const heading = (n: number, i: number) => (id === "bridge" ? `${n}, from your ${CORE_INFO[pairs[i].from].name.toLowerCase()} to your ${CORE_INFO[pairs[i].to].name.toLowerCase()}` : `${numberWord(n)}, ${theTitle(n)}`);
   return (
-    <NmSheet number={values.length ? values.join(" ") : 0} label={info.row} title={info.name} onClose={onClose}>
+    <NmSheet number={values.length ? values : 0} label={info.row} title={info.name} onClose={onClose}>
       <p className="font-semibold mb-2">{info.about}</p>
       {values.length === 0 && <p>Every number from one to nine is somewhere in your name, so you have no karmic lessons.</p>}
       {values.length === 1 && id !== "bridge" ? (

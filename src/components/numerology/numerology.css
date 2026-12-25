@@ -38,7 +38,6 @@ body:has(.nm-page) .web-sky { background: #14110e url("/backgrounds/dark-felt.we
 [data-theme="dark"] .nm-tabs button[aria-selected="true"] { background: #38302a; color: #f8f2e6; }
 
 .nm-list > * + * { border-top: 1px solid var(--hd-line); }
-.nm-list .grid > * { border-top: 0; }
 .nm-now > * + * { border-left: 1px solid var(--hd-line); }
 .nm-year { border: 1px solid var(--hd-line); border-radius: 14px; }
 .nm-year[aria-current] { background: var(--hd-accent); color: var(--hd-on); border-color: var(--hd-accent); }

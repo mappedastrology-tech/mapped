@@ -10,7 +10,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-export default function NmSheet({ number, label, title, onClose, children }: { number: number | string; label: string; title: string; onClose: () => void; children: ReactNode }) {
+export default function NmSheet({ number, label, title, onClose, children }: { number: number | number[]; label: string; title: string; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   const pull = useRef<number | null>(null);
@@ -38,7 +38,8 @@ export default function NmSheet({ number, label, title, onClose, children }: { n
   }, []);
 
   /** Three karmic lessons are wider than one number, so the type gets smaller. */
-  const size = [212, 212, 212, 170, 170, 118, 118, 84, 84][String(number).length] ?? 52;
+  const numbers = Array.isArray(number) ? number : [number];
+  const size = [212, 212, 170, 128, 100, 82, 68][numbers.length] ?? 54;
   const moved = (y: number) => Math.max(0, y - (pull.current ?? y));
   return createPortal(
     <div className="nm-shade fixed inset-0 z-[100] flex flex-col justify-end lg:justify-center" onClick={onClose}>
@@ -57,7 +58,7 @@ export default function NmSheet({ number, label, title, onClose, children }: { n
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
         <div className="overflow-y-auto overscroll-contain px-6 pt-2 pb-10 flex-1 min-h-0">
-          <p aria-hidden="true" className="nm-lead text-center" style={{ fontFamily: "var(--font-display)", fontSize: size, lineHeight: 0.76, height: size * 0.775, letterSpacing: "-0.03em" }}>{number}</p>
+          <p aria-hidden="true" className="nm-lead text-center" style={{ fontFamily: "var(--font-display)", fontSize: size, lineHeight: 0.76, height: size * 0.775, letterSpacing: "-0.03em" }}><Numbers values={numbers} /></p>
           <p className="text-center text-[14.5px] mt-5">{label}</p>
           <h2 id="nm-sheet-title" className="text-center text-[34px] leading-[1.1]" style={{ fontFamily: "var(--font-display)", fontWeight: 400, textWrap: "balance" }}>{title}</h2>
           <div className="text-[16px] leading-[1.6] mt-4 flex flex-col">{children}</div>
@@ -66,6 +67,11 @@ export default function NmSheet({ number, label, title, onClose, children }: { n
     </div>,
     document.body,
   );
+}
+
+/** One number, or several with enough room between them that 4, 6 and 8 never read as 468. */
+export function Numbers({ values }: { values: number[] }) {
+  return <>{values.map((n, i) => <span key={i} style={i ? { marginLeft: "0.3em" } : undefined}>{n}</span>)}</>;
 }
 
 /** One part of a reading, under a hairline. */
