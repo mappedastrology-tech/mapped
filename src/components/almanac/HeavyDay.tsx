@@ -4,9 +4,14 @@
  * "If today feels heavy" — the Almanac's answer for a hard day.
  *
  * Three small practices that need nothing but the person (no candles), a way
- * to write it out, a way to talk it through, and, always visible, real crisis
+ * to write it out, a way to talk it through, and, one tap away, real crisis
  * support. The crisis lines come from lib/crisis so they say the same thing as
  * every other place in the app that has to handle this.
+ *
+ * The lines used to sit open on every visit, which read as an alarm on an
+ * ordinary day (Taylor, Dec 24 2026). They now open from one line that is
+ * always there. It is a native <details>, so it opens by tap, Enter, Space or
+ * a screen reader even if the page's own script hasn't loaded or has failed.
  */
 
 import { useState } from "react";
@@ -82,12 +87,30 @@ export default function HeavyDay({ waning, phase }: { waning: boolean; phase?: s
         </Link>
       </div>
 
+      <SupportLines />
+    </section>
+  );
+}
+
+/**
+ * Help from a person: one quiet row at the foot of the panel, closed until
+ * it's wanted.
+ */
+function SupportLines() {
+  return (
+    <details className="almanac-support">
+      <summary>
+        <span className="almanac-support-row">
+          <span>Need to talk to someone now?</span>
+          <span className="almanac-support-sign" aria-hidden="true" />
+        </span>
+      </summary>
       <div
         role="note"
         aria-label="Support resources"
         data-panel-inner="crisis"
-        className="mt-4"
-        style={{ borderRadius: 12, padding: "12px 14px", background: "var(--background-elevated)", borderLeft: "3px solid var(--danger-text)" }}
+        className="mt-2"
+        style={{ borderRadius: 12, padding: "12px 14px", background: "var(--background-elevated)" }}
       >
         <p className="text-[13px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground)" }}>
           If you&apos;re thinking about hurting yourself or you don&apos;t feel safe, please reach a person now. If you&apos;re in immediate danger, call your local emergency number.
@@ -114,6 +137,6 @@ export default function HeavyDay({ waning, phase }: { waning: boolean; phase?: s
           ))}
         </ul>
       </div>
-    </section>
+    </details>
   );
 }
