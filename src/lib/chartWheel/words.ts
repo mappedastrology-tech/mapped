@@ -25,6 +25,12 @@ const PLANET_IS: Record<string, string> = {
   Neptune: "Neptune is what you dream about.",
   Pluto: "Pluto is where you change the most.",
 };
+/** What each one stands for, on its tile. */
+export const PLANET_JOB: Record<string, string> = {
+  Sun: "Who you are", Moon: "How you feel things", Mercury: "How you think and talk", Venus: "How you love", Mars: "How you go after things",
+  Jupiter: "Where life opens up", Saturn: "What you take seriously", Uranus: "Where you break the rules", Neptune: "What you dream about", Pluto: "Where you change the most",
+  Rising: "How people first see you", Midheaven: "What you're known for",
+};
 const SIGN_WAY: Record<string, string> = {
   Ari: "bold, quick and direct", Tau: "steady, patient and fond of comfort", Gem: "curious, quick and talkative",
   Can: "caring, private and protective", Leo: "warm, proud and easy to notice", Vir: "careful, practical and exact",

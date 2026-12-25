@@ -69,24 +69,6 @@ export function openMiddle(start: number, end: number, line: number | null): num
   return cut > w / 2 ? start + cut / 2 : start + (cut + w) / 2;
 }
 
-/** Pushes crowded bodies apart until each has `gap` degrees, keeping their order around the wheel. */
-export function spreadBodies<T extends WheelBody>(bodies: T[], gap: number): (T & { at: number })[] {
-  const a = bodies.map((b) => ({ ...b, at: b.absPosition })).sort((x, y) => x.at - y.at);
-  if (a.length < 2) return a;
-  const need = Math.min(gap, 360 / a.length);
-  for (let round = 0; round < 800; round++) {
-    let moved = false;
-    for (let i = 0; i < a.length; i++) {
-      const p = a[i], q = a[(i + 1) % a.length];
-      const wrap = i === a.length - 1 ? 360 : 0;
-      const short = need - (q.at + wrap - p.at);
-      if (short > 0.01) { p.at -= short / 2; q.at += short / 2; moved = true; }
-    }
-    if (!moved) break;
-  }
-  return a;
-}
-
 export interface Packed { index: number; at: number; r: number; size: number }
 
 /**

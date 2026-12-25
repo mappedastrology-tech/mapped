@@ -3,28 +3,30 @@
 /**
  * ChartSlices — the birth chart wheel, wherever a chart is shown.
  *
- * It opens as twelve slices, one for each part of life. Tapping a slice turns
- * the wheel to it and moves in close, where crowded planets spread out with
- * their names and a line to their exact degree. The panel below says what the
- * slice or the planet means.
+ * It opens as twelve slices, one for each part of life. Tapping a slice zooms
+ * in on it, and then the wheel turns under your finger. Tapping a planet opens
+ * its reading underneath. On the chart page (`pin`) the wheel stays put while
+ * the reading scrolls, and lets go when the reading ends (Taylor, Dec 24 2026).
  *
  * Without a birth time there are no houses and no rising sign, so the slices
  * are the twelve signs instead.
  */
 
-import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
 import { SIGN_NAMES, ZODIAC_SVG_FILES } from "@/components/ChartWheel";
-import { useTurn } from "@/components/learn/blocks/SkyWheel";
+import { useHeaderHeight } from "@/lib/useHeaderHeight";
+import { useIsDesktop } from "@/lib/useIsDesktop";
 import {
-  SIGN_ORDER, mod360, openMiddle, packSlice, polar, sectorPath, signKeyOf, sliceIndexOf, slicesOf, spanDeg, spreadBodies, turnDeg, wordArc,
-  type Slice, type WheelBody, type WheelCusp,
+  SIGN_ORDER, mod360, openMiddle, packSlice, polar, sectorPath, signKeyOf, sliceIndexOf, slicesOf, spanDeg, turnDeg, wordArc,
+  type WheelBody, type WheelCusp,
 } from "@/lib/chartWheel/geometry";
 import { HOUSE_TITLE, HOUSE_WORD, ORDINAL, aboutThem, getsAlong, houseReading, planetReading, signReading } from "@/lib/chartWheel/words";
+import "@/components/humanDesign/humanDesign.css";
 import "./chartSlices.css";
 
 interface Aspect { p1Name: string; p2Name: string; aspect: string }
 
-const PLANET_ART: Record<string, { src: string; scale?: number }> = {
+export const PLANET_ART: Record<string, { src: string; scale?: number }> = {
   Sun: { src: "/images/learn/almanac-sunday-sun.webp", scale: 1.25 },
   Moon: { src: "/moons/full-moon.webp", scale: 1.16 },
   Mercury: { src: "/planets/mercury.webp" }, Venus: { src: "/planets/venus.webp" }, Mars: { src: "/planets/mars.webp" },
@@ -35,14 +37,17 @@ const PLANET_ART: Record<string, { src: string; scale?: number }> = {
 const POINT_GLYPH: Record<string, string> = {
   Chiron: "⚷", "North Node": "☊", "South Node": "☋", Lilith: "⚸",
   Ceres: "⚳", Pallas: "⚴", Juno: "⚵", Vesta: "⚶", "Part of Fortune": "⊗", Vertex: "Vx",
+  Rising: "AC", Descendant: "DC", Midheaven: "MC", IC: "IC",
 };
-const SHORT: Record<string, string> = { "Part of Fortune": "Fortune", "North Node": "N. Node", "South Node": "S. Node" };
+/** The four corners of the chart. They sit exactly on a slice's first line, so they belong to the slice it opens. */
+const ANGLES = new Set(["Rising", "Descendant", "Midheaven", "IC"]);
 const GLYPH_FONT = "'Noto Sans Symbols', 'Noto Sans Symbols 2', 'Segoe UI Symbol', serif";
 
-const CX = 195, CY = 196, RIM = 190;
-const FAR_CY = 444, FAR_R = 430;
-/** Half the width of sky the close-up shows, in degrees. */
-const HALF_VIEW = 27;
+const CX = 180;
+/** The whole wheel, and the close-up you get by tapping a slice: radius, center and the height of the picture. */
+const FAR = { r: 170, cy: 186, h: 372 }, NEAR = { r: 250, cy: 268, h: 196 };
+/** Where planets may sit, for a wheel of radius 190. Clear of the slice's word and of the middle. */
+const PACK = { outer: 139, inner: 56, max: 36, min: 9 };
 
 const finite = <T extends { absPosition: number }>(l?: T[] | null) => (l || []).filter((p) => p && typeof p.absPosition === "number" && isFinite(p.absPosition));
 const degreeOf = (d: number) => `${Math.floor(mod360(d) % 30)}°`;
@@ -51,14 +56,24 @@ const signName = (d: number) => SIGN_NAMES[signKeyOf(d)];
 /** Whole-sign cusps sit at 0° of each sign, so house 1's cusp isn't the exact rising degree. */
 const isWholeSign = (houses: WheelCusp[]) => houses.length === 12 && houses.every((h) => mod360(h.absPosition) % 30 < 0.005);
 
-function Body({ body, x, y, size, minor }: { body: WheelBody; x: number; y: number; size: number; minor: boolean }) {
-  const art = PLANET_ART[body.name];
-  if (minor || !art) {
-    const g = POINT_GLYPH[body.name] ?? body.name[0];
+/** A planet's painting, or a point's symbol, `size` wide. */
+export function BodyArt({ name, size, className, style }: { name: string; size: number; className?: string; style?: CSSProperties }) {
+  const art = PLANET_ART[name];
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true" className={className} style={{ overflow: "visible", flex: "none", ...style }}>
+      <Body name={name} x={50} y={50} size={art ? 92 : 84} />
+    </svg>
+  );
+}
+
+function Body({ name, x, y, size }: { name: string; x: number; y: number; size: number }) {
+  const art = PLANET_ART[name];
+  if (!art) {
+    const g = POINT_GLYPH[name] ?? name[0];
     return (
       <>
-        <circle cx={x} cy={y} r={size / 2} fill="var(--cs-band)" />
-        <text x={x} y={y + size * 0.04} textAnchor="middle" dominantBaseline="central" fontSize={size * (g.length > 1 ? 0.5 : 0.72)} fill="var(--cs-band-ink)" style={{ fontFamily: GLYPH_FONT }}>
+        <circle cx={x} cy={y} r={size / 2} fill="#d9cbef" stroke="#5b4a7a" strokeWidth={size * 0.03} />
+        <text x={x} y={y + size * 0.04} textAnchor="middle" dominantBaseline="central" fontSize={size * (g.length > 1 ? 0.5 : 0.72)} fill="#1c1533" style={{ fontFamily: GLYPH_FONT }}>
           {g.length > 1 ? g : g + "\uFE0E"}
         </text>
       </>
@@ -69,344 +84,278 @@ function Body({ body, x, y, size, minor }: { body: WheelBody; x: number; y: numb
 }
 
 /** SVG groups that behave like buttons, for a mouse, a finger or a keyboard. */
-const tap = (label: string, go: () => void) => ({
-  role: "button", tabIndex: 0, "aria-label": label, className: "cs-tap", onClick: go,
+const tap = (label: string, go: () => void, reachable = true) => ({
+  role: "button", tabIndex: reachable ? 0 : -1, "aria-hidden": !reachable || undefined, "aria-label": label, className: "cs-tap", onClick: go,
   onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } },
 });
 
-export default function ChartSlices({ planets, houses, ascendant, points, aspects, onReadMore, someoneElse = false }: {
+/** How close the wheel is (0 whole, 1 zoomed in) and which degree sits at the left. Moves smoothly between the two. */
+function useView(at: number) {
+  const [view, setView] = useState({ z: 0, at });
+  const now = useRef(view), frame = useRef(0);
+  const put = useCallback((v: { z: number; at: number }) => { cancelAnimationFrame(frame.current); now.current = v; setView(v); }, []);
+  const glide = useCallback((z: number, to: number) => {
+    cancelAnimationFrame(frame.current);
+    const from = now.current, turn = turnDeg(from.at, to);
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return put({ z, at: to });
+    let began: number | null = null;
+    frame.current = requestAnimationFrame(function step(t) {
+      began ??= t;
+      const k = Math.min(1, (t - began) / 520), e = 1 - Math.pow(1 - k, 3);
+      now.current = k === 1 ? { z, at: to } : { z: from.z + (z - from.z) * e, at: from.at + turn * e };
+      setView(now.current);
+      if (k < 1) frame.current = requestAnimationFrame(step);
+    });
+  }, [put]);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  return { view, now, put, glide };
+}
+
+export interface ChartHandle { open: (name: string) => void }
+
+export default function ChartSlices({ ref, planets, houses, ascendant, points, aspects, someoneElse = false, showPoints = false, pin = false, footer, lead, reading, children }: {
+  ref?: Ref<ChartHandle>;
   planets: WheelBody[];
   /** Twelve cusps, or empty when the birth time is unknown. */
   houses: WheelCusp[];
   /** Exact rising degree, when known. Needed for whole-sign charts. */
   ascendant?: number | null;
-  /** Chiron, the Nodes and the other small points. Hidden until asked for. */
+  /** Chiron, the Nodes, the four corners and the other small points. One shows when it is open, or all of them with `showPoints`. */
   points?: WheelBody[];
   aspects?: Aspect[];
-  /** Opens the longer reading for a planet, where the page has one. */
-  onReadMore?: (planet: string) => void;
   /** A chart in Connections: the words say "their" instead of "your". */
   someoneElse?: boolean;
+  showPoints?: boolean;
+  /** The chart page: the wheel stays put while the reading under it scrolls. */
+  pin?: boolean;
+  /** Under the whole wheel, on the sky: the person's name and birth details. */
+  footer?: ReactNode;
+  /** Under the sky while the whole wheel shows. */
+  lead?: ReactNode;
+  /** The longer reading for a planet or point, where the page has one. */
+  reading?: (name: string) => ReactNode;
+  /** The rest of the page, after the wheel lets go. */
+  children?: ReactNode;
 }) {
   const say = (text: string) => (someoneElse ? aboutThem(text) : text);
   const wordOf = (house: number) => (someoneElse && house === 1 ? "Them" : HOUSE_WORD[house]);
   const uid = useId().replace(/:/g, "");
+  const headerHeight = useHeaderHeight();
+  // A laptop has room beside the reading, so the close-up keeps going below the middle.
+  const tall = useIsDesktop() && pin;
   const [open, setOpen] = useState<number | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [showPoints, setShowPoints] = useState(false);
-  const [touched, setTouched] = useState(false);
-  const [drag, setDrag] = useState(0);
-  const dragFrom = useRef<number | null>(null);
-  const dragged = useRef(false);
+  const root = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const drag = useRef<{ x: number; at: number; lastX: number; lastT: number; speed: number } | null>(null);
+  const dragged = useRef(false);
 
   const cusps = finite(houses);
   const timed = cusps.length === 12;
   const rising = !timed ? null : ascendant != null && isFinite(ascendant) ? ascendant : isWholeSign(cusps) ? null : cusps[0].absPosition;
-  /** Whole-sign charts: the rising degree falls inside house 1, so its line stays clear of the planets there. */
-  const onCusp = rising != null && Math.abs(turnDeg(cusps[0].absPosition, rising)) < 0.05;
   const zero = rising ?? (timed ? cusps[0].absPosition : 0);
 
   const main = finite(planets);
   const minor = finite(points).filter((p) => POINT_GLYPH[p.name]);
-  const shown = showPoints ? [...main, ...minor] : main;
-  const isMinor = (name: string) => !PLANET_ART[name];
+  const shown = [...main, ...minor.filter((p) => p.name === picked || (showPoints && !ANGLES.has(p.name)))];
 
   const slices = slicesOf(cusps);
-  const inSlice = (i: number, from = shown) => from.filter((b) => sliceIndexOf(slices, b.absPosition) === i)
+  const sliceOf = (b: WheelBody) => sliceIndexOf(slices, b.absPosition + (ANGLES.has(b.name) ? 0.01 : 0));
+  const inSlice = (i: number, from = shown) => from.filter((b) => sliceOf(b) === i)
     .sort((a, b) => spanDeg(slices[i].start, a.absPosition) - spanDeg(slices[i].start, b.absPosition));
-  const busiest = slices.reduce((best, _, i) => (inSlice(i, main).length > inSlice(best, main).length ? i : best), 0);
+  const middle = (i: number) => slices[i].start + spanDeg(slices[i].start, slices[i].end) / 2;
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const spread = useMemo(() => spreadBodies(shown, 11), [planets, points, showPoints]);
-  const spreadAt = (name: string) => spread.find((b) => b.name === name)?.at;
-
-  const focusOf = (i: number, name: string | null): number => {
-    const own = name ? spreadAt(name) : undefined;
-    if (own != null) return mod360(own);
-    const s = slices[i], mid = s.start + spanDeg(s.start, s.end) / 2;
-    const at = inSlice(i).map((b) => spreadAt(b.name) as number);
-    return mod360(at.length ? mid + at.reduce((sum, d) => sum + turnDeg(mid, d), 0) / at.length : mid);
-  };
-  const turned = useTurn(open == null ? focusOf(busiest, null) : focusOf(open, picked));
+  const { view, now, put, glide } = useView(zero);
+  // A different chart, or a corrected birth time: draw it where it belongs.
+  useEffect(() => {
+    if (open == null) put({ z: 0, at: zero }); else put({ z: 1, at: middle(open) + 90 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zero]);
 
   const goTo = (i: number | null, name: string | null = null) => {
-    setTouched(true);
     setOpen(i);
     setPicked(name);
-    // Say what opened to a screen reader, without moving the page.
-    requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
+    glide(i == null ? 0 : 1, i == null ? zero : middle(i) + 90);
+    requestAnimationFrame(() => {
+      // Say what opened to a screen reader, without moving the page.
+      title.current?.focus({ preventScroll: true });
+      // Start the new reading at its beginning.
+      const top = root.current?.getBoundingClientRect().top ?? 0;
+      if (pin && top < headerHeight - 2) root.current?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    });
   };
-  const step = (by: number) => { if (open != null) goTo((open + by + 12) % 12); };
+  const openBody = (name: string) => {
+    const b = [...main, ...minor].find((p) => p.name === name);
+    if (b) goTo(sliceOf(b), name);
+  };
+  useImperativeHandle(ref, () => ({ open: openBody }));
 
-  const sliceWord = (s: Slice) => (s.house ? wordOf(s.house) : SIGN_NAMES[s.key]);
+  const sliceWord = (i: number) => (slices[i].house ? wordOf(slices[i].house as number) : SIGN_NAMES[slices[i].key]);
   const sliceLabel = (i: number) => {
     const s = slices[i], names = inSlice(i).map((b) => b.name);
     const what = s.house ? `${ORDINAL[s.house]} house, ${say(HOUSE_TITLE[s.house])}` : SIGN_NAMES[s.key];
     return `${what}. ${names.length ? names.join(", ") : "No planets"}`;
   };
+  const bodyLabel = (b: WheelBody) => `${b.name}, ${degreeOf(b.absPosition)} ${signName(b.absPosition)}${b.retrograde ? ", retrograde" : ""}`;
 
-  const whole = () => {
-    const xy = polar(CX, CY, zero);
+  const wheel = () => {
+    const { z } = view, mix = (a: number, b: number) => a + (b - a) * z;
+    const R = mix(FAR.r, NEAR.r), cy = mix(FAR.cy, NEAR.cy), k = R / 190;
+    const xy = polar(CX, cy, view.at);
+    const closeUp = open != null;
+    // Zoomed in, only what you can see takes part.
+    const near = (deg: number) => !closeUp || tall || Math.abs(turnDeg(view.at - 90, deg)) < 75;
     return (
-      <svg viewBox="0 0 390 392" role="group" aria-label="Birth chart wheel, twelve slices" className={touched ? "cs-back" : undefined}>
-        {SIGN_ORDER.map((s, i) => {
-          const at = openMiddle(i * 30, i * 30 + 30, rising);
-          return (
-            <g key={s}>
-              <path d={sectorPath(xy, i * 30, i * 30 + 30, RIM, 166)} fill="var(--cs-band)" stroke="var(--cs-gap)" strokeWidth="1.5" />
-              <defs><path id={`${uid}s${i}`} d={wordArc(xy, CY, at, 177.5, 10)} /></defs>
-              <text fontSize="10" fontWeight="700" letterSpacing=".09em" fill="var(--cs-band-ink)" textAnchor="middle">
-                <textPath href={`#${uid}s${i}`} startOffset="50%">{SIGN_NAMES[s].toUpperCase()}</textPath>
-              </text>
-            </g>
-          );
-        })}
+      <svg viewBox={`0 0 360 ${mix(FAR.h, tall ? 430 : NEAR.h).toFixed(1)}`} role="group" className="cs-wheel"
+        aria-label={closeUp ? `Close-up of ${sliceWord(open)}` : "Birth chart wheel, twelve slices"}>
+        {SIGN_ORDER.map((s, i) => (
+          <g key={s} aria-hidden="true">
+            <path d={sectorPath(xy, i * 30, i * 30 + 30, R, R * 0.9)} fill="#d9cbef" stroke="#14110e" strokeWidth="1.5" />
+            <defs><path id={`${uid}s${i}`} d={wordArc(xy, cy, openMiddle(i * 30, i * 30 + 30, rising), R * 0.95, mix(12.4, 15.8))} /></defs>
+            <text fontSize={mix(12.4, 15.8)} letterSpacing=".04em" fill="#1c1533" textAnchor="middle"><textPath href={`#${uid}s${i}`} startOffset="50%">{SIGN_NAMES[s]}</textPath></text>
+          </g>
+        ))}
         {slices.map((s, i) => {
-          const list = inSlice(i), own = list.filter((b) => !isMinor(b.name)).length;
-          const on = i === busiest && own > 0;
-          const w = spanDeg(s.start, s.end), mid = s.start + w / 2;
-          const fill = on ? "--cs-on" : own ? (i % 2 ? "--cs-b" : "--cs-a") : i % 2 ? "--cs-b0" : "--cs-a0";
-          const ink = on ? "var(--cs-on-ink)" : "var(--cs-ink)";
+          const own = inSlice(i, main).length, on = i === open, w = spanDeg(s.start, s.end);
+          const fill = on ? "#f0b49c" : own ? (i % 2 ? "#51437c" : "#8a4b36") : i % 2 ? "#2b2549" : "#38243a";
           const word = s.house ? wordOf(s.house) : "";
-          const room = ((w * Math.PI) / 180) * 150 - 6;
-          const size = Math.min(12.5, (room / Math.max(1, word.length)) * 1.75);
-          const packed = packSlice(s.start, s.end, list.length, s.house ? undefined : { outer: 158, inner: 60, max: 32, min: 9 });
-          // Near the poles some houses are only a few degrees wide; their number sits further out, where it fits.
-          const [nx, ny] = xy(mid, Math.min(142, Math.max(57.5, 13 / ((w * Math.PI) / 180))));
+          // Near the poles some houses are only a few degrees wide, and their word stays out.
+          const size = Math.min(mix(14.3, 20), ((((w * Math.PI) / 180) * R * 0.785 - 6) / Math.max(1, word.length)) * 2.2);
           return (
-            <g key={s.key} {...tap(sliceLabel(i), () => goTo(i))}>
-              <path className="cs-fill cs-ring" d={sectorPath(xy, s.start, s.end, 163, 48)} fill={`var(${fill})`} stroke="var(--cs-gap)" strokeWidth="2.5" />
+            <g key={s.key} {...tap(sliceLabel(i), () => { if (!dragged.current && (i !== open || picked)) goTo(i); }, near(middle(i)))}>
+              <path className="cs-fill cs-ring" d={sectorPath(xy, s.start, s.end, R * 0.888, R * 0.25)} fill={fill} stroke="#14110e" strokeWidth="2" />
               {word && size >= 8.5 && (
                 <>
-                  <defs><path id={`${uid}w${i}`} d={wordArc(xy, CY, openMiddle(s.start, s.end, rising), 152, size)} /></defs>
-                  <text fontSize={size} fontWeight="700" fill={ink} textAnchor="middle"><textPath href={`#${uid}w${i}`} startOffset="50%">{word}</textPath></text>
+                  <defs><path id={`${uid}w${i}`} d={wordArc(xy, cy, middle(i), R * 0.81, size)} /></defs>
+                  <text fontSize={size} fill={on ? "#2a120c" : "#f5f0fb"} textAnchor="middle"><textPath href={`#${uid}w${i}`} startOffset="50%">{word}</textPath></text>
                 </>
               )}
-              {s.house && <text x={nx} y={ny} fontSize="11.5" fontWeight="700" fill={ink} textAnchor="middle" dominantBaseline="central">{s.house}</text>}
-              {packed.map((p) => { const [x, y] = xy(p.at, p.r); const b = list[p.index]; return <g key={b.name} data-body={b.name}><Body body={b} x={x} y={y} size={p.size} minor={isMinor(b.name)} /></g>; })}
             </g>
           );
         })}
-        {shown.map((b) => { const [x, y] = xy(b.absPosition, 166); return <circle key={b.name} data-dot={b.name} cx={x} cy={y} r={isMinor(b.name) ? 2 : 3} fill="var(--cs-ink)" stroke="var(--cs-gap)" strokeWidth="1.2" pointerEvents="none" />; })}
-        {rising != null && <path d={`M${xy(rising, RIM)}L${xy(rising, onCusp ? 48 : 142)}`} stroke="var(--cs-on)" strokeWidth="3.4" pointerEvents="none" data-rising />}
-        <circle cx={CX} cy={CY} r="46" fill="var(--cs-mid)" />
-        <text x={CX} y={timed ? 186 : 190} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="var(--cs-ink)">{timed ? "Rising sign" : "Birth time"}</text>
-        <text x={CX} y={timed ? 209 : 206} textAnchor="middle" fontSize={timed ? (signName(zero).length > 8 ? 18 : 23) : 10.5} fontWeight={timed ? 400 : 600} fill={timed ? "var(--cs-lead)" : "var(--cs-ink)"} style={timed ? { fontFamily: "var(--font-display)" } : undefined}>
+        {/* The exact degree of everything drawn, on the edge of the signs. */}
+        {shown.map((b) => { const [x, y] = xy(b.absPosition, R * 0.888); return <circle key={b.name} data-dot={b.name} cx={x} cy={y} r={b.name === picked ? 4 : 2.6} fill={b.name === picked ? "#f0b49c" : "#f5f0fb"} stroke="#14110e" strokeWidth="1" pointerEvents="none" />; })}
+        {rising != null && <path d={`M${xy(rising, R)}L${xy(rising, R * 0.888)}`} stroke="#98472a" strokeWidth="4" pointerEvents="none" data-rising />}
+        {slices.map((s, i) => {
+          const list = inSlice(i);
+          return packSlice(s.start, s.end, list.length, PACK).map((p) => {
+            const b = list[p.index], [x, y] = xy(p.at, p.r * k), size = p.size * k, on = b.name === picked;
+            const act = closeUp ? tap(bodyLabel(b), () => { if (!dragged.current) goTo(i, b.name); }, near(p.at)) : { pointerEvents: "none" as const };
+            return (
+              <g key={b.name} data-body={b.name} {...act}>
+                <circle className="cs-ring" cx={x} cy={y} r={Math.max(size * 0.62, closeUp ? 15 : 0)} fill={on ? "#fff" : "transparent"} fillOpacity={on ? 0.45 : 0} stroke={on ? "#98472a" : "transparent"} strokeWidth="2.5" />
+                <Body name={b.name} x={x} y={y} size={size} />
+              </g>
+            );
+          });
+        })}
+        <circle cx={CX} cy={cy} r={R * 0.255} fill="#231f3a" />
+        <text x={CX} y={cy - (timed ? 7 : 4)} textAnchor="middle" className="cs-ui" fontSize="11" fill="#f5f0fb">{timed ? "Rising" : "Birth time"}</text>
+        <text x={CX} y={cy + (timed ? 16 : 12)} textAnchor="middle" className={timed ? undefined : "cs-ui"} fontSize={timed ? (signName(zero).length > 8 ? 19 : 23) : 11} fill={timed ? "#f0b49c" : "#f5f0fb"}>
           {timed ? signName(rising ?? cusps[0].absPosition) : "not known"}
         </text>
       </svg>
     );
   };
 
-  const close = (i: number) => {
-    const focus = turned + drag;
-    const xy = polar(CX, FAR_CY, focus, 90), small = polar(CX, 318, zero);
-    const near = (d: number, by: number) => Math.abs(turnDeg(focus, d)) < by;
-    // Neighbors are quieter, and everything fades out at the edges instead of being cut in half.
-    const visible = spread.filter((b) => near(b.at, 32));
-    const fade = (b: { at: number; absPosition: number }) => Math.min(1, Math.max(0, (32 - Math.abs(turnDeg(focus, b.at))) / 4)) * (sliceIndexOf(slices, b.absPosition) === i ? 1 : 0.68);
-    const degPerPx = 180 / Math.PI / 411;
-    return (
-      <svg viewBox="0 0 390 392" role="group" aria-label={`Close-up of ${sliceWord(slices[i])}`} className="cs-in">
-        {SIGN_ORDER.map((s, k) => {
-          const from = turnDeg(focus, k * 30), a = Math.max(from, -HALF_VIEW), b = Math.min(from + 30, HALF_VIEW);
-          if (Math.abs(turnDeg(focus, k * 30 + 15)) > 50) return null;
-          const name = SIGN_NAMES[s].toUpperCase(), room = (b - a) / degPerPx;
-          const size = [15, 11.5].find((f) => name.length * f * 0.86 < room - 8);
-          const [gx, gy] = xy(focus + (a + b) / 2, 411);
-          return (
-            <g key={s}>
-              <path d={sectorPath(xy, k * 30, k * 30 + 30, FAR_R, 392)} fill="var(--cs-band)" stroke="var(--cs-close)" strokeWidth="2" />
-              <path d={sectorPath(xy, k * 30, k * 30 + 30, 392, 375)} fill={k % 2 ? "var(--cs-ruler)" : "transparent"} />
-              {size ? (
-                <>
-                  <defs><path id={`${uid}c${k}`} d={wordArc(xy, FAR_CY, focus + (a + b) / 2, 411, size)} /></defs>
-                  <text fontSize={size} fontWeight="700" letterSpacing=".14em" fill="var(--cs-band-ink)" textAnchor="middle"><textPath href={`#${uid}c${k}`} startOffset="50%">{name}</textPath></text>
-                </>
-              ) : room > 26 && (
-                <>
-                  <mask id={`${uid}m${k}`} style={{ maskType: "alpha" }}><image href={ZODIAC_SVG_FILES[s]} x={gx - 10} y={gy - 10} width="20" height="20" /></mask>
-                  <rect x={gx - 10} y={gy - 10} width="20" height="20" fill="var(--cs-band-ink)" mask={`url(#${uid}m${k})`} />
-                </>
-              )}
-            </g>
-          );
-        })}
-        {Array.from({ length: 73 }, (_, k) => Math.round(focus) - 36 + k).map((d) => (
-          <path key={d} d={`M${xy(d, 392)}L${xy(d, 392 - (d % 10 === 0 ? 13 : d % 5 === 0 ? 9 : 5))}`} stroke="var(--cs-ink)" strokeOpacity=".6" />
-        ))}
-        {slices.map((s, k) => {
-          const w = spanDeg(s.start, s.end), from = turnDeg(focus, s.start), to = from + w;
-          if (from > 80 || to < -80) return null;
-          // Centre the word on the part of the band you can see.
-          const a = Math.max(from, -50), b = Math.min(to, 50), word = sliceWord(s), room = ((b - a) * Math.PI * 227) / 180;
-          return (
-            <g key={s.key} onClick={() => { if (k !== i && !dragged.current) goTo(k); }} style={k !== i ? { cursor: "pointer" } : undefined}>
-              <path d={sectorPath(xy, s.start, s.end, 240, 214)} fill={k === i ? "var(--cs-on)" : "var(--cs-ruler)"} stroke="var(--cs-close)" strokeWidth="2.5" />
-              {word.length * 7.6 < room && (
-                <>
-                  <defs><path id={`${uid}h${k}`} d={wordArc(xy, FAR_CY, focus + (a + b) / 2, 227, 13.5)} /></defs>
-                  <text fontSize="13.5" fontWeight="700" fill={k === i ? "var(--cs-on-ink)" : "var(--cs-ink)"} textAnchor="middle"><textPath href={`#${uid}h${k}`} startOffset="50%">{word}</textPath></text>
-                </>
-              )}
-            </g>
-          );
-        })}
-        {rising != null && near(rising, 40) && (
-          <path d={`M${xy(rising, FAR_R)}L${xy(rising, 375)}M${xy(rising, 240)}L${xy(rising, 214)}`} stroke="var(--cs-on)" strokeWidth="4" />
-        )}
-        {visible.map((b) => {
-          const on = b.name === picked, tip = xy(b.absPosition, 392), stroke = on ? "var(--cs-on)" : "var(--cs-ink)";
-          return (
-            <g key={b.name} opacity={fade(b)}>
-              <path d={`M${tip}L${xy(b.absPosition, 372)}L${xy(b.at, on ? 353 : 346)}`} fill="none" stroke={stroke} strokeWidth={on ? 2.6 : 1.5} />
-              <circle data-dot={b.name} cx={tip[0]} cy={tip[1]} r={on ? 4.5 : 3.4} fill={stroke} />
-            </g>
-          );
-        })}
-        {visible.map((b) => {
-          const on = b.name === picked, k = sliceIndexOf(slices, b.absPosition), [x, y] = xy(b.at, 322), ly = y + (on ? 48 : 36);
-          const label = `${b.name}, ${degreeOf(b.absPosition)} ${signName(b.absPosition)}${b.retrograde ? ", retrograde" : ""}`;
-          return (
-            <g key={b.name} opacity={fade(b)} {...tap(label, () => { if (!dragged.current) goTo(k, b.name); })}>
-              <circle className="cs-ring" cx={x} cy={y} r={on ? 31 : 27} fill={on ? "var(--cs-on)" : "transparent"} fillOpacity={on ? 0.2 : 0} stroke={on ? "var(--cs-on)" : "transparent"} strokeWidth="2.4" />
-              <Body body={b} x={x} y={y} size={isMinor(b.name) ? 30 : on ? 44 : 38} minor={isMinor(b.name)} />
-              <text x={x} y={ly} textAnchor="middle" fontSize={on ? 14.5 : 13} fontWeight="700" fill={on ? "var(--cs-lead)" : "var(--cs-ink)"}>{SHORT[b.name] ?? b.name}</text>
-              <text x={x} y={ly + 16} textAnchor="middle" fontSize="12.5" fontWeight="500" fill="var(--cs-ink)">{degreeOf(b.absPosition)}{b.retrograde ? " R" : ""}</text>
-            </g>
-          );
-        })}
-        {!inSlice(i).length && !visible.some((b) => Math.abs(turnDeg(focus, b.at)) < 16) && (
-          <text x={CX} y="140" textAnchor="middle" fontSize="15" fill="var(--cs-ink)">No planets here</text>
-        )}
-        <g {...tap("Back to the whole chart", () => { if (!dragged.current) goTo(null); })}>
-          <circle className="cs-ring" cx={CX} cy="318" r="60" fill="var(--cs-mid)" stroke="var(--cs-ink)" strokeWidth="1.2" />
-          <path d={sectorPath(small, focus - HALF_VIEW, focus + HALF_VIEW, 59, 0.1)} fill="var(--cs-win)" />
-          {SIGN_ORDER.map((s, k) => <path key={s} d={`M${small(k * 30, 60)}L${small(k * 30, 52)}`} stroke="var(--cs-ink)" />)}
-          {rising != null && <path d={`M${small(rising, 60)}L${small(rising, 0)}`} stroke="var(--cs-on)" strokeWidth="2" />}
-          {main.map((b) => { const [x, y] = small(b.absPosition, 43); const on = b.name === picked; return <circle key={b.name} cx={x} cy={y} r={on ? 5 : 3.4} fill={on ? "var(--cs-on)" : "var(--cs-ink)"} />; })}
-          <text x="276" y="315" fontSize="12.5" fontWeight="700" fill="var(--cs-ink)">Whole chart</text>
-          <text x="276" y="331" fontSize="12.5" fontWeight="500" fill="var(--cs-ink)">Tap to go back</text>
-        </g>
-      </svg>
-    );
+  // Zoomed in, the wheel turns under your finger and settles on the nearest slice.
+  const scale = (e: PointerEvent<HTMLElement>) => (360 / (e.currentTarget.clientWidth || 360)) * (180 / Math.PI / 200);
+  const onPointerDown = (e: PointerEvent<HTMLElement>) => {
+    dragged.current = false;
+    if (open != null) drag.current = { x: e.clientX, at: now.current.at, lastX: e.clientX, lastT: e.timeStamp, speed: 0 };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    if (!dragged.current && Math.abs(dx) > 8) { dragged.current = true; e.currentTarget.setPointerCapture?.(e.pointerId); }
+    if (!dragged.current) return;
+    const dt = e.timeStamp - d.lastT;
+    if (dt > 0) d.speed = d.speed * 0.4 + ((e.clientX - d.lastX) / dt) * 0.6;
+    d.lastX = e.clientX; d.lastT = e.timeStamp;
+    put({ z: 1, at: d.at + dx * scale(e) });
+  };
+  const onPointerUp = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || !dragged.current) return;
+    // The click that ends a drag comes before this runs, so it is still ignored.
+    setTimeout(() => { dragged.current = false; }, 0);
+    // A quick flick carries on a little further.
+    const rest = now.current.at + (e.type === "pointerup" ? d.speed * 130 * scale(e) : 0) - 90;
+    const next = slices.reduce((best, _, i) => (Math.abs(turnDeg(rest, middle(i))) < Math.abs(turnDeg(rest, middle(best))) ? i : best), 0);
+    goTo(next, next === open ? picked : null);
   };
 
-  const at = open ?? busiest;
-  const slice = slices[at];
+  const slice = open == null ? null : slices[open];
   const body = picked ? shown.find((b) => b.name === picked) : undefined;
-  const list = inSlice(at);
-  const links = body && !isMinor(body.name)
+  const links = body && PLANET_ART[body.name]
     ? (aspects || []).flatMap((a) => {
         const other = a.p1Name === body.name ? a.p2Name : a.p2Name === body.name ? a.p1Name : null;
         const how = other && PLANET_ART[other] ? getsAlong(a.aspect) : null;
         return other && how ? [{ other, ...how }] : [];
       }).slice(0, 3)
     : [];
-
-  const onPointerDown = (e: PointerEvent) => { dragFrom.current = e.clientX; dragged.current = false; };
-  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (dragFrom.current == null) return;
-    const dx = e.clientX - dragFrom.current;
-    if (Math.abs(dx) > 8) dragged.current = true;
-    if (dragged.current) setDrag((dx / (e.currentTarget.clientWidth || 390)) * 390 * (180 / Math.PI / 322));
-  };
-  const onPointerUp = (e: PointerEvent) => {
-    if (dragFrom.current == null) return;
-    const dx = e.clientX - dragFrom.current;
-    dragFrom.current = null;
-    setDrag(0);
-    if (e.type === "pointerup" && Math.abs(dx) > 44) step(dx > 0 ? 1 : -1);
-  };
-
   const signIcon = (d: number) => <span aria-hidden="true" className="cs-glyph" style={{ "--g": `url(${ZODIAC_SVG_FILES[signKeyOf(d)]})` } as CSSProperties} />;
+  const row = (b: WheelBody, text: ReactNode) => (
+    <li key={b.name} className="hd-rule">
+      <button type="button" className="w-full min-h-[56px] flex items-center gap-3 text-left text-[15.5px]" onClick={() => openBody(b.name)}>
+        <BodyArt name={b.name} size={34} /><span className="flex-1">{text}</span><span aria-hidden="true">›</span>
+      </button>
+    </li>
+  );
 
   return (
-    <div className="cs mx-auto w-full max-w-[460px]">
-      {open == null ? whole() : (
-        <div className="cs-close" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onPointerLeave={onPointerUp}>
-          <div className="flex items-center justify-between px-3 pt-3">
-            {[{ by: 1, mark: "‹" }, { by: -1, mark: "›" }].map(({ by, mark }) => {
-              const word = sliceWord(slices[(open + by + 12) % 12]);
-              return (
-                <button key={by} type="button" onClick={() => step(by)} aria-label={`Turn to ${word}`} className="min-h-[44px] px-3 rounded-full text-[14px] font-semibold inline-flex items-center gap-2">
-                  {by > 0 && <span aria-hidden="true" className="text-[20px] leading-none">{mark}</span>}{word}{by < 0 && <span aria-hidden="true" className="text-[20px] leading-none">{mark}</span>}
-                </button>
-              );
-            })}
+    <div ref={root} className={`cs ${pin ? "cs-page" : "cs-alone"}`} style={{ "--cs-top": `${headerHeight}px` } as CSSProperties}>
+      <div className="cs-start">
+        <div className="cs-sky">
+          <div className={open == null ? undefined : "cs-turns"} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+            {wheel()}
           </div>
-          {close(open)}
-          <div className="h-3" />
+          {open == null ? (
+            <div className="cs-foot">
+              {footer}
+              <p>{timed ? say("Each slice is a part of your life. Tap one to zoom in.") : "Each slice is a sign. Tap one to zoom in."}</p>
+            </div>
+          ) : (
+            <button type="button" className="cs-all" onClick={() => goTo(null)} aria-label="Back to the whole chart">All</button>
+          )}
         </div>
-      )}
-
-      {open == null && (
-        <p className="text-center text-[14px] leading-snug mt-3" style={{ color: "var(--foreground-secondary)" }}>
-          {timed ? say("Each slice is a part of your life. Tap one to look closer.") : "Each slice is a sign. Tap one to look closer."}
-        </p>
-      )}
-
-      <section className="cs-panel mt-3 text-left">
-        {body ? (
-          <>
-            <p className="cs-lead text-[13px] font-bold">{slice.house ? `${ORDINAL[slice.house]} house · ` : ""}{degreeOf(body.absPosition)} {signName(body.absPosition)} {signIcon(body.absPosition)}</p>
-            <h3 ref={title} tabIndex={-1} className="cs-title mt-1 mb-1.5">{body.name} in {signName(body.absPosition)}</h3>
-            <p className="text-[15px] leading-[1.45]">{say(planetReading(body.name, signKeyOf(body.absPosition), signName(body.absPosition), slice.house, !!body.retrograde))}</p>
-            {links.length > 0 && (
-              <ul className="mt-3">
-                {links.map((l) => (
-                  <li key={l.other + l.word} className="cs-row">
-                    <button type="button" className="w-full min-h-[44px] flex items-center gap-3 text-left text-[15px]" onClick={() => { const o = shown.find((b) => b.name === l.other); if (o) goTo(sliceIndexOf(slices, o.absPosition), o.name); }}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={PLANET_ART[l.other].src} alt="" width={26} height={26} className="shrink-0" />
-                      <span className="flex-1">{l.word} <b>{l.other}</b></span><span aria-hidden="true">›</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {onReadMore && PLANET_ART[body.name] && (
-              <button type="button" onClick={() => onReadMore(body.name)} className="mt-3 min-h-[44px] w-full rounded-full text-[14.5px] font-semibold" style={{ background: "var(--cs-panel-lead)", color: "#fff" }}>
-                Read more about your {body.name}
-              </button>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="cs-lead text-[13px] font-bold">{slice.house ? `${ORDINAL[slice.house]} house` : say("Your planets")}{open == null ? say(" · your busiest slice") : ""}</p>
-            <h3 ref={title} tabIndex={-1} className="cs-title mt-1 mb-1.5">{slice.house ? say(HOUSE_TITLE[slice.house]) : SIGN_NAMES[slice.key]}</h3>
-            <p className="text-[15px] leading-[1.45]">
-              {say(slice.house ? houseReading(slice.house, inSlice(at, main).length) : signReading(SIGN_NAMES[slice.key], slice.key, inSlice(at, main).length))}
-            </p>
-            {list.length > 0 && (
-              <ul className="mt-3">
-                {list.map((b) => (
-                  <li key={b.name} className="cs-row">
-                    <button type="button" className="w-full min-h-[48px] flex items-center gap-3 text-left text-[15px]" onClick={() => goTo(at, b.name)}>
-                      {PLANET_ART[b.name]
-                        // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={PLANET_ART[b.name].src} alt="" width={30} height={30} className="shrink-0" />
-                        : <span aria-hidden="true" className="w-[30px] shrink-0 text-center text-[18px]" style={{ fontFamily: GLYPH_FONT }}>{POINT_GLYPH[b.name]}</span>}
-                      <span className="flex-1"><b>{b.name}</b> · {degreeOf(b.absPosition)} {signName(b.absPosition)}{b.retrograde ? " R" : ""}</span><span aria-hidden="true">›</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </section>
-
-      {minor.length > 0 && (
-        <button type="button" role="switch" aria-checked={showPoints} onClick={() => { setShowPoints(!showPoints); if (picked && isMinor(picked)) setPicked(null); }}
-          className="mt-2 w-full min-h-[44px] flex items-center justify-between gap-3 px-2 text-[14px] text-left" style={{ color: "var(--foreground-secondary)" }}>
-          Show Chiron and the smaller points
-          <span aria-hidden="true" className="relative shrink-0 rounded-full transition-colors" style={{ width: 44, height: 26, background: showPoints ? "var(--cs-on)" : "var(--foreground-faint)" }}>
-            <span className="absolute top-[3px] rounded-full transition-all" style={{ width: 20, height: 20, left: showPoints ? 21 : 3, background: showPoints ? "var(--cs-on-ink)" : "#fff" }} />
-          </span>
-        </button>
-      )}
+        <div className="cs-read">
+          {slice == null ? lead : body ? (
+            <>
+              <section className={`hd-lilac hd-panel cs-hero${PLANET_ART[body.name] ? "" : " cs-hero-point"}`}>
+                <BodyArt name={body.name} size={PLANET_ART[body.name] ? 156 : 72} className={PLANET_ART[body.name] ? "cs-big" : "cs-small"} />
+                <div className="cs-hero-words">
+                  <p className="hd-label text-[13px] font-semibold">{slice.house ? `${ORDINAL[slice.house]} house · ` : ""}{degreeOf(body.absPosition)} {signIcon(body.absPosition)}</p>
+                  <h2 ref={title} tabIndex={-1} className="cs-title mt-1">{body.name === "Rising" ? `${signName(body.absPosition)} rising` : `${body.name} in ${signName(body.absPosition)}`}</h2>
+                </div>
+                {PLANET_ART[body.name] && <p className="cs-words">{say(planetReading(body.name, signKeyOf(body.absPosition), signName(body.absPosition), slice.house, !!body.retrograde))}</p>}
+              </section>
+              {reading?.(body.name)}
+              {links.length > 0 && (
+                <section className="hd-paper hd-panel">
+                  <h3 className="cs-title">{say("How it gets along with your other planets")}</h3>
+                  <ul className="mt-2">{links.map((l) => { const o = main.find((b) => b.name === l.other); return o && row(o, <>{l.word} <b>{l.other}</b></>); })}</ul>
+                </section>
+              )}
+            </>
+          ) : (
+            <section className="hd-peach hd-panel">
+              <p className="hd-label text-[13px] font-semibold">{slice.house ? `${ORDINAL[slice.house]} house` : say("Your planets")}</p>
+              <h2 ref={title} tabIndex={-1} className="cs-title mt-1">{slice.house ? say(HOUSE_TITLE[slice.house]) : SIGN_NAMES[slice.key]}</h2>
+              <p className="cs-words">
+                {say(slice.house ? houseReading(slice.house, inSlice(open as number, main).length) : signReading(SIGN_NAMES[slice.key], slice.key, inSlice(open as number, main).length))}
+              </p>
+              {inSlice(open as number).length > 0 && (
+                <ul className="mt-3">{inSlice(open as number).map((b) => row(b, <><b>{b.name}</b> in {signName(b.absPosition)}, {degreeOf(b.absPosition)}{b.retrograde ? " R" : ""}</>))}</ul>
+              )}
+              <p className="mt-3 text-[14px] leading-snug">{inSlice(open as number).length ? "Tap a planet to read about it, or drag the chart to turn it." : "Drag the chart to turn it."}</p>
+            </section>
+          )}
+        </div>
+      </div>
+      {children && <div className="cs-rest">{children}</div>}
     </div>
   );
 }
