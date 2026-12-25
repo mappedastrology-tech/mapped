@@ -27,8 +27,15 @@ export default function NumerologyPageContent() {
   const [fullName, setFullName] = useState("");
   const [marriedName, setMarriedName] = useState("");
   const [system, setSystem] = useState<NumerologySystem>("pythagorean");
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date());
   const [userId, setUserId] = useState<string | null>(null);
+
+  // The page shows today's number, so coming back to it on a new day starts that day.
+  useEffect(() => {
+    const check = () => setNow((was) => (was.toDateString() === new Date().toDateString() ? was : new Date()));
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, []);
 
   useEffect(() => {
     async function load() {

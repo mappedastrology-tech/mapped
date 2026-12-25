@@ -7,6 +7,7 @@
  * is a whole sentence that says what the number means for them.
  */
 
+import { getMeaning } from "./numerologyMeanings";
 import { nameParts, reduceNumber, type NumerologyProfile, type NumerologySystem } from "./numerology";
 
 export type CoreId = "lifePath" | "expression" | "soulUrge" | "personality" | "birthday";
@@ -18,7 +19,7 @@ export interface CorePosition {
   karmicDebt: number | null;
 }
 
-/** `row` is how a number is introduced in the list under the two circles. */
+/** `row` says in a few words what a number is about. */
 export const CORE_INFO: Record<CoreId, { name: string; row: string; from: string; about: string }> = {
   lifePath: { name: "Life path", row: "Your main number", from: "This number comes from your full birthday.", about: "This is your main number. It is about the direction of your whole life." },
   expression: { name: "Expression", row: "What you are good at", from: "This number comes from every letter of your name.", about: "This number is about your natural talents." },
@@ -35,6 +36,66 @@ export function corePositions(p: NumerologyProfile, hasFullName: boolean): CoreP
     .map((id) => ({ id, value: p[id].value, isMaster: p[id].isMaster, karmicDebt: p[id].karmicDebt }))
     .filter((c) => c.value > 0);
 }
+
+/** The numbers that need the whole name but aren't one of the five main ones. */
+export type DeepId = "maturity" | "hiddenPassion" | "balance" | "karmicLesson" | "subconsciousSelf" | "bridge";
+
+/** `row` says in a few words what a number is about; the rest is read when it is opened. */
+export const DEEP_INFO: Record<DeepId, { name: string; row: string; about: string; from: string }> = {
+  maturity: { name: "Maturity", row: "Who you are growing into", about: "This number is about the second half of your life. It gets stronger as you get older.", from: "Your life path and your expression are added together." },
+  hiddenPassion: { name: "Hidden passion", row: "What you can't help doing", about: "This number is about a talent that keeps asking to be used.", from: "This is the number that shows up most often in the letters of your name." },
+  balance: { name: "Balance", row: "What steadies you", about: "This number is about how you calm yourself down when you are stressed or upset.", from: "The first letter of each of your names is added together." },
+  karmicLesson: { name: "Karmic lessons", row: "What you are here to learn", about: "These are skills that don't come easily to you at first, so life keeps giving you practice.", from: "These are the numbers that no letter in your name carries." },
+  subconsciousSelf: { name: "Subconscious self", row: "How you handle surprises", about: "This number is about what you do first when something unexpected happens.", from: "This counts how many of the numbers from one to nine are in your name." },
+  bridge: { name: "Bridges", row: "What brings your numbers together", about: "A bridge is the distance between two of your numbers, and it says what helps them get along.", from: "The smaller number is taken away from the bigger one. A master number is added down first." },
+};
+
+export interface DeepPosition {
+  id: DeepId;
+  /** Hidden passions, karmic lessons and bridges can be more than one number. */
+  values: number[];
+}
+
+/** The deeper numbers to show. All of them come from the full birth name, and one with no reading is left out. */
+export function deepPositions(p: NumerologyProfile): DeepPosition[] {
+  const all: DeepPosition[] = [
+    { id: "maturity", values: p.expression.value > 0 ? [p.maturity.value] : [] },
+    { id: "hiddenPassion", values: p.hiddenPassion },
+    { id: "balance", values: [p.balance] },
+    { id: "karmicLesson", values: p.karmicLessons },
+    { id: "subconsciousSelf", values: [p.subconsciousSelf] },
+    { id: "bridge", values: bridgePairs(p).map((b) => b.value) },
+  ];
+  // No karmic lessons is a result of its own: every number is in the name.
+  return all.filter((d) => (d.id === "karmicLesson" ? true : d.values.length > 0 && d.values.every((n) => getMeaning(d.id, n))));
+}
+
+/** The two pairs a bridge is worked out for. A pair with a missing number has none. */
+export function bridgePairs(p: NumerologyProfile): { from: CoreId; to: CoreId; value: number }[] {
+  return ([
+    { from: "lifePath", to: "expression", value: p.bridges.lifePathExpression },
+    { from: "soulUrge", to: "personality", value: p.bridges.soulUrgePersonality },
+  ] as const).filter((b) => p[b.from].value > 0 && p[b.to].value > 0);
+}
+
+/** Each master number they have, with every place it turns up. */
+export function masterNumbers(p: NumerologyProfile, hasFullName: boolean): { value: number; places: string[] }[] {
+  const found = corePositions(p, hasFullName).filter((c) => c.isMaster).map((c) => ({ value: c.value, place: CORE_INFO[c.id].name.toLowerCase() }));
+  if (hasFullName && p.expression.value > 0 && p.maturity.isMaster) found.push({ value: p.maturity.value, place: "maturity" });
+  return gather(found);
+}
+
+/** Each karmic debt they have, with every place it turns up. */
+export function karmicDebts(p: NumerologyProfile, hasFullName: boolean): { value: number; places: string[] }[] {
+  return gather(corePositions(p, hasFullName).flatMap((c) => (c.karmicDebt ? [{ value: c.karmicDebt, place: CORE_INFO[c.id].name.toLowerCase() }] : [])));
+}
+
+function gather(found: { value: number; place: string }[]): { value: number; places: string[] }[] {
+  return [...new Set(found.map((f) => f.value))].sort((a, b) => a - b).map((value) => ({ value, places: found.filter((f) => f.value === value).map((f) => f.place) }));
+}
+
+/** "life path", "life path and birthday", "life path, soul urge and birthday". */
+export const listed = (words: string[]): string => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
 
 /** The calendar year each number stands for in the nine-year cycle that holds `year`. */
 export function cycleYears(personalYear: number, year: number): number[] {
@@ -61,22 +122,6 @@ export const LIFE_PATH_LINE: Record<number, string> = {
   11: "You pick up on things that other people miss, and you can inspire them with what you see.",
   22: "You think on a big scale, and you have the patience to make a big idea real.",
   33: "You help people heal and learn, mostly by how much you care about them.",
-};
-
-/** Three things that suit a life path, and two to keep an eye on. */
-export const LIFE_PATH_LISTS: Record<number, { good: [string, string, string]; watch: [string, string] }> = {
-  1: { good: ["Starting something new", "Making the call yourself", "Working in your own way"], watch: ["Losing patience with slower people", "Refusing help when you need it"] },
-  2: { good: ["Working closely with one person", "Calming people down", "Noticing the small things"], watch: ["Saying yes to keep the peace", "Waiting too long to decide"] },
-  3: { good: ["Making something with your hands", "Telling the story", "Being around people who laugh"], watch: ["Starting too many things at once", "Going quiet when you are hurt"] },
-  4: { good: ["Making a plan and keeping it", "Fixing what is broken", "Finishing a long project"], watch: ["Getting stuck on one way of doing it", "Working through your rest"] },
-  5: { good: ["Going somewhere new", "Learning something fast", "Changing your routine"], watch: ["Leaving before the hard part", "Taking on too much at once"] },
-  6: { good: ["Cooking for people you love", "Making a room feel like home", "Being the one they call"], watch: ["Fixing problems that aren't yours", "Forgetting to look after yourself"] },
-  7: { good: ["Time alone with a good book", "Asking one more question", "Being near water or trees"], watch: ["Pulling away when you need people", "Thinking instead of doing"] },
-  8: { good: ["Taking charge of something big", "Asking for what you are worth", "Setting a goal with a date"], watch: ["Judging yourself only by results", "Working when you should be home"] },
-  9: { good: ["Helping someone you don't know", "Finishing things and letting go", "Making art that means something"], watch: ["Giving until you are empty", "Holding on to old hurt"] },
-  11: { good: ["Trusting your first feeling", "Writing down your dreams", "Encouraging someone out loud"], watch: ["Doubting what you already know", "Taking in everyone's stress"] },
-  22: { good: ["Turning a big idea into steps", "Leading a team", "Building something that will outlast you"], watch: ["Carrying all the pressure yourself", "Making the dream smaller out of fear"] },
-  33: { good: ["Teaching what you know", "Listening to someone who is hurting", "Bringing a group together"], watch: ["Feeling responsible for everyone", "Leaving yourself for last"] },
 };
 
 /** The personal year: its heading, and one sentence on how to spend it. */
@@ -113,9 +158,42 @@ export const CHAPTER_LESSON: Record<number, string> = {
 };
 
 /** Adding down, in words: 39 is "3 + 9 is 12, and 1 + 2 is 3". Empty when there is nothing to add. */
-export function addingDown(total: number): string {
-  const chain = [...reduceNumber(total).steps, reduceNumber(total).value];
+export function addingDown(total: number, keepMasters = true): string {
+  const down = reduceNumber(total, keepMasters);
+  const chain = [...down.steps, down.value];
   return chain.slice(1).map((n, i) => `${String(chain[i]).split("").join(" + ")} is ${n}`).join(", and ");
+}
+
+const added = (parts: number[], keepMasters: boolean) => {
+  const total = parts.reduce((s, n) => s + n, 0), down = addingDown(total, keepMasters);
+  return parts.length < 2 ? (down ? `${down}.` : "") : `${parts.join(" + ")} is ${total}${down ? `, and ${down}` : ""}.`;
+};
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** What this month or today is called, what it is for, and how its number is reached. */
+export function nowInfo(p: NumerologyProfile, unit: "month" | "day", now: Date): { value: number; when: string; title: string; about: string; from: string } {
+  const month = now.getMonth() + 1, day = now.getDate();
+  const value = unit === "month" ? p.personalMonth : p.personalDay;
+  return {
+    value,
+    when: unit === "month" ? `This month, ${MONTHS[month - 1]}` : `Today, ${MONTHS[month - 1]} ${day}`,
+    title: YEAR_INFO[value].title.replace("year", unit),
+    about: unit === "month" ? "This is what these few weeks are good for." : "This is what today is good for.",
+    from: unit === "month"
+      ? `Your number for this year is added to the number of the month. ${added([p.personalYear, month], false)}`
+      : `Your number for this month is added to today's date. ${added([p.personalMonth, day], false)}`,
+  };
+}
+
+/** How a deeper number is reached, with the person's own numbers in it. Empty when the short explanation is enough. */
+export function deepWorking(p: NumerologyProfile, id: DeepId, fullName: string): string {
+  if (id === "maturity") return added([p.lifePath.value, p.expression.value], true);
+  if (id === "balance") {
+    const first = nameParts(fullName, p.system).map((w) => w.letters[0]);
+    return `${listed(first.map((l) => `${l.char} is ${l.value}`))}. ${added(first.map((l) => l.value), false)}`.trim();
+  }
+  return "";
 }
 
 /**

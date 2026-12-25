@@ -11,11 +11,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { computeNumerology, nameParts } from "@/lib/numerology";
-import { getMeaning } from "@/lib/numerologyMeanings";
+import { getArchetype, getMeaning, KARMIC_DEBT } from "@/lib/numerologyMeanings";
 import { getApplication } from "@/lib/numerologyApplications";
 import {
-  CHAPTER_LESSON, CHAPTER_TITLE, LIFE_PATH_LINE, LIFE_PATH_LISTS, YEAR_INFO,
-  addingDown, canReadName, corePositions, cycleYears, nameWorking,
+  CHAPTER_LESSON, CHAPTER_TITLE, LIFE_PATH_LINE, YEAR_INFO,
+  addingDown, bridgePairs, canReadName, corePositions, cycleYears, deepPositions, deepWorking, karmicDebts, listed, masterNumbers, nameWorking, nowInfo,
 } from "@/lib/numerologyPage";
 
 const NOW = new Date(2026, 11, 25);
@@ -81,7 +81,7 @@ test("a name in another alphabet is asked for again instead of counting as 0", (
 test("every number a person can have has its words and its reading", () => {
   const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 22, 33];
   for (const n of all) {
-    assert.ok(LIFE_PATH_LINE[n] && LIFE_PATH_LISTS[n] && CHAPTER_TITLE[n], `words for ${n}`);
+    assert.ok(LIFE_PATH_LINE[n] && getArchetype(n) && CHAPTER_TITLE[n], `words for ${n}`);
   }
   for (const { p } of everyone) {
     for (const c of corePositions(p, true)) {
@@ -91,6 +91,56 @@ test("every number a person can have has its words and its reading", () => {
     for (const x of p.challenges) assert.ok(CHAPTER_LESSON[x.value] && getMeaning("challenge", x.value), `lesson ${x.value}`);
     assert.ok(YEAR_INFO[p.personalYear]);
   }
+});
+
+test("the deeper numbers are the engine's own, and each one has its reading", () => {
+  const p = computeNumerology("Juniper Belle Lane", "1995-10-23", { now: NOW })!;
+  assert.deepEqual(deepPositions(p), [
+    { id: "maturity", values: [11] }, { id: "hiddenPassion", values: [5] }, { id: "balance", values: [6] },
+    { id: "karmicLesson", values: [4, 6, 8] }, { id: "subconsciousSelf", values: [6] }, { id: "bridge", values: [5, 4] },
+  ]);
+  for (const { name, p } of everyone) {
+    for (const d of deepPositions(p)) for (const n of d.values) assert.ok(getMeaning(d.id, n) && getApplication(d.id, n), `${name} ${d.id} ${n}`);
+    // Only a very short name can miss one, and then the page leaves it out.
+    if (name !== "Ng Shyh") assert.equal(deepPositions(p).length, 6, name);
+  }
+  const none = computeNumerology("", "1995-10-23", { now: NOW })!;
+  assert.deepEqual(bridgePairs(none), []);
+});
+
+test("the working shown for a number ends on that number", () => {
+  const end = (text: string) => Number(text.match(/(\d+)\.$/)?.[1]);
+  for (const { name, date, p } of everyone) {
+    assert.equal(end(deepWorking(p, "maturity", name)), p.maturity.value, `${name} ${date} maturity`);
+    assert.equal(end(deepWorking(p, "balance", name)), p.balance, `${name} balance: ${deepWorking(p, "balance", name)}`);
+    for (const [y, m, d] of [[2026, 11, 25], [2026, 1, 28], [2027, 9, 31]]) {
+      const now = new Date(y, m, d), q = computeNumerology(name, date, { now })!;
+      assert.equal(end(nowInfo(q, "month", now).from), q.personalMonth, nowInfo(q, "month", now).from);
+      assert.equal(end(nowInfo(q, "day", now).from), q.personalDay, nowInfo(q, "day", now).from);
+    }
+  }
+});
+
+test("this month and today have their own heading and advice", () => {
+  const p = computeNumerology("", "1995-10-23", { now: NOW })!;
+  assert.deepEqual([p.personalYear, p.personalMonth, p.personalDay], [7, 1, 8]);
+  assert.equal(nowInfo(p, "month", NOW).title, "A month to begin again");
+  assert.equal(nowInfo(p, "day", NOW).title, "A day for results");
+  assert.equal(nowInfo(p, "day", NOW).when, "Today, December 25");
+  for (let n = 1; n <= 9; n++) assert.ok(getApplication("personalMonth", n) && getApplication("personalDay", n));
+});
+
+test("every master number and karmic debt gets its panel, once, with every place it is in", () => {
+  const p = computeNumerology("Juniper Belle Lane", "1995-10-23", { now: NOW })!;
+  assert.deepEqual(masterNumbers(p, true), [{ value: 11, places: ["personality", "maturity"] }]);
+  assert.deepEqual(karmicDebts(p, true), []);
+  for (const { p } of everyone) {
+    assert.deepEqual(new Set(karmicDebts(p, true).map((k) => k.value)), new Set(p.karmicDebts.map((k) => k.debt)));
+    assert.equal(karmicDebts(p, true).flatMap((k) => k.places).length, p.karmicDebts.length);
+    for (const k of karmicDebts(p, true)) assert.ok(KARMIC_DEBT[k.value] && getApplication("karmicDebt", k.value));
+    for (const m of masterNumbers(p, false)) assert.ok(m.places.every((x) => x === "life path" || x === "birthday"));
+  }
+  assert.equal(listed(["life path", "soul urge", "birthday"]), "life path, soul urge and birthday");
 });
 
 test("each life path has its own sentence", () => {

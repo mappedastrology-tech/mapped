@@ -5,15 +5,19 @@
  * holds no account data, so it can be drawn for anyone.
  *
  * Laid out like the Almanac, with the two circles from Connections on top
- * (Taylor's pick, Dec 24 2026). A tap on any number slides its reading up.
+ * (Taylor's pick, Dec 24 2026). The main reading is open on the page and every
+ * other number sits under it by name (Taylor's pick, Dec 25 2026). A tap on any
+ * number slides its reading up.
  *
- *   Me       the life path beside the expression, then the other numbers
+ *   Me       the life path beside the expression, the life path's reading,
+ *            the numbers for right now, every other number, and any master
+ *            numbers and karmic debts
  *   My year  this year beside next year, the nine-year cycle, four chapters
  *   My name  the letters, the working, and a married or chosen name
  *
  * The name numbers need the full birth name. Until someone has saved it, the
- * page asks for it and shows only the two numbers that come from the birthday:
- * a first name on its own gives three wrong ones.
+ * page asks for it and shows only the numbers that come from the birthday: a
+ * first name on its own gives wrong ones.
  */
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -21,14 +25,14 @@ import { computeNumerology, nameParts, type NumerologySystem } from "@/lib/numer
 import { getArchetype, getMeaning, KARMIC_DEBT } from "@/lib/numerologyMeanings";
 import { getApplication } from "@/lib/numerologyApplications";
 import {
-  CHAPTER_LESSON, CHAPTER_TITLE, CORE_INFO, LIFE_PATH_LINE, LIFE_PATH_LISTS, YEAR_INFO,
-  addingDown, canReadName, corePositions, cycleYears, nameWorking, numberWord,
-  type CoreId, type CorePosition,
+  CHAPTER_LESSON, CHAPTER_TITLE, CORE_INFO, DEEP_INFO, LIFE_PATH_LINE, YEAR_INFO,
+  addingDown, bridgePairs, canReadName, corePositions, cycleYears, deepPositions, deepWorking, karmicDebts, listed, masterNumbers, nameWorking, nowInfo, numberWord,
+  type CoreId, type CorePosition, type DeepId, type DeepPosition,
 } from "@/lib/numerologyPage";
 import { greetingNameSize } from "@/lib/greeting";
 import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import NmPair from "./NmPair";
-import NmSheet, { SheetPart } from "./NmSheet";
+import NmSheet, { Numbers, SheetPart } from "./NmSheet";
 import "@/components/humanDesign/humanDesign.css";
 import "./numerology.css";
 
@@ -40,7 +44,7 @@ const TAB_TITLE: Record<PageTab, string> = { me: "Your numbers", year: "Your yea
 type Tone = "paper" | "plum" | "peach" | "lilac" | "clay";
 type Profile = NonNullable<ReturnType<typeof computeNumerology>>;
 /** What the sheet is showing. */
-type Open = { kind: "core"; id: CoreId } | { kind: "year"; number: number } | { kind: "chapter"; index: number } | null;
+type Open = { kind: "core"; id: CoreId } | { kind: "deep"; id: DeepId } | { kind: "now"; unit: "month" | "day" } | { kind: "year"; number: number } | { kind: "chapter"; index: number } | null;
 
 const HEADING = { fontFamily: "var(--font-display)", fontWeight: 400 } as const;
 const BODY = "text-[15px] leading-[1.6]";
@@ -154,7 +158,7 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
       </div>
 
       <div ref={panel} id="nm-panel" role="tabpanel" aria-labelledby={`nm-tab-${tab}`} className="pt-1.5" style={{ scrollMarginTop: headerHeight + 66 }}>
-        {tab === "me" && <Me positions={positions} hasName={hasName} suggestedName={suggestedName} onSaveName={saveNameOnMe} onOpen={openCore} />}
+        {tab === "me" && <Me profile={profile} positions={positions} hasName={hasName} suggestedName={suggestedName} onSaveName={saveNameOnMe} onOpen={setOpen} />}
         {tab === "year" && <Year profile={profile} thisYear={thisYear} onOpen={setOpen} />}
         {tab === "name" && (
           <div className="flex flex-col gap-4">
@@ -166,7 +170,7 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
         )}
       </div>
 
-      {open && <Reading open={open} positions={positions} profile={profile} thisYear={thisYear} fullName={fullName} system={system} onClose={() => setOpen(null)} />}
+      {open && <Reading open={open} positions={positions} profile={profile} thisYear={thisYear} now={now} fullName={fullName} system={system} onClose={() => setOpen(null)} />}
     </main>
   );
 }
@@ -206,53 +210,142 @@ function NumberRow({ n, main, note, onClick }: { n: number; main: string; note: 
   );
 }
 
-function Dots({ items }: { items: string[] }) {
+/** A number with its name beside it, at the top of a panel. */
+function NumberHead({ n, label, title }: { n: number; label: string; title: string }) {
   return (
-    <ul className="nm-list">
-      {items.map((t) => (
-        <li key={t} className="flex items-center gap-3.5 py-[13px] text-[16px] leading-[1.35]">
-          <span aria-hidden="true" className="nm-dot" />{t}
-        </li>
+    <div className="flex items-center gap-4">
+      <span aria-hidden="true" className="nm-lead shrink-0 min-w-[56px] text-[84px] leading-[0.8] pb-1" style={{ ...HEADING, letterSpacing: "-0.03em" }}>{n}</span>
+      <div className="min-w-0">
+        <p className="text-[14px] font-semibold">{label}</p>
+        <h2 className="text-[28px] leading-[1.1]" style={HEADING}><span className="sr-only">{n}, </span>{title}</h2>
+      </div>
+    </div>
+  );
+}
+
+/** What suits a number beside what trips it up. */
+function BestAndWatch({ n }: { n: number }) {
+  const a = getArchetype(n);
+  if (!a) return null;
+  return (
+    <div className="hd-rule pt-3 grid grid-cols-2 gap-4 text-[14.5px] leading-[1.5]">
+      {([["At your best", a.strengths], ["What to watch for", a.shadow]] as const).map(([title, text]) => (
+        <div key={title}>
+          <h3 className="nm-lead font-bold">{title}</h3>
+          <p>{text}</p>
+        </div>
       ))}
-    </ul>
+    </div>
+  );
+}
+
+function Tile({ values, name, label, onClick }: { values: number[]; name: string; label: string; onClick: () => void }) {
+  const size = [42, 42, 42, 40, 30, 25, 21][values.length] ?? 17;
+  return (
+    <button onClick={onClick} aria-label={label} className="nm-year min-h-[92px] px-1 pt-3 pb-2.5 flex flex-col items-center text-center">
+      <span className="nm-lead flex items-center justify-center h-[42px]" style={{ ...HEADING, fontSize: size, lineHeight: 1 }}><Numbers values={values.length ? values : [0]} /></span>
+      <span className="block text-[13.5px] leading-[1.25] mt-1">{name}</span>
+    </button>
   );
 }
 
 // ── Me ──────────────────────────────────────────────────────────────────────
 
-function Me({ positions, hasName, suggestedName, onSaveName, onOpen }: { positions: CorePosition[]; hasName: boolean; suggestedName: string; onSaveName: (name: string) => void; onOpen: (id: CoreId) => void }) {
+function Me({ profile, positions, hasName, suggestedName, onSaveName, onOpen }: { profile: Profile; positions: CorePosition[]; hasName: boolean; suggestedName: string; onSaveName: (name: string) => void; onOpen: (open: Open) => void }) {
   const life = positions[0].value;
   const expression = positions.find((c) => c.id === "expression");
   const rest = positions.filter((c) => c.id !== "lifePath" && c.id !== "expression");
-  const lists = LIFE_PATH_LISTS[life];
+  const openCore = (id: CoreId) => onOpen({ kind: "core", id });
   return (
     <div className={COLUMNS}>
       <div className="flex flex-col gap-4">
         <NmPair
           line={LIFE_PATH_LINE[life]}
           sides={[
-            { number: life, title: "Born as", note: titleOf(life), label: `Your life path is ${life}, ${theTitle(life)}. Read it.`, onOpen: () => onOpen("lifePath") },
+            { number: life, title: CORE_INFO.lifePath.name, note: titleOf(life), label: `Your life path is ${life}, ${theTitle(life)}. Read it.`, onOpen: () => openCore("lifePath") },
             expression
-              ? { number: expression.value, title: "Named as", note: titleOf(expression.value), label: `Your expression number is ${expression.value}, ${theTitle(expression.value)}. Read it.`, onOpen: () => onOpen("expression") }
-              : { number: null, title: "Named as", note: "Add your name", label: "Add your full birth name to see this number.", onOpen: () => document.querySelector<HTMLElement>("#nm-panel .nm-field")?.focus() },
+              ? { number: expression.value, title: CORE_INFO.expression.name, note: titleOf(expression.value), label: `Your expression number is ${expression.value}, ${theTitle(expression.value)}. Read it.`, onOpen: () => openCore("expression") }
+              : { number: null, title: CORE_INFO.expression.name, note: "Add your name", label: "Add your full birth name to see this number.", onOpen: () => document.querySelector<HTMLElement>("#nm-panel .nm-field")?.focus() },
           ]}
         />
         {!hasName && <AskName start={suggestedName} onSave={onSaveName} />}
-        <ListPanel tone="lilac" title="Also yours">
-          {rest.map((c) => (
-            <NumberRow key={c.id} n={c.value} main={CORE_INFO[c.id].row} note={`${CORE_INFO[c.id].name}, ${theTitle(c.value)}`} onClick={() => onOpen(c.id)} />
-          ))}
-        </ListPanel>
+        <section className="hd-paper hd-panel">
+          <NumberHead n={life} label="Life path, from your birthday" title={titleOf(life)} />
+          <div className={`${BODY} mt-3 flex flex-col gap-3`}>
+            <p>{getMeaning("lifePath", life)}</p>
+            <BestAndWatch n={life} />
+            <button onClick={() => openCore("lifePath")} className="nm-link hd-label self-start -mt-2 -mb-2">See what to try</button>
+          </div>
+        </section>
       </div>
       <div className="flex flex-col gap-4">
-        <ListPanel tone="peach" title="Good for you"><Dots items={lists.good} /></ListPanel>
-        <ListPanel tone="clay" title="Watch out for"><Dots items={lists.watch} /></ListPanel>
+        <RightNow profile={profile} onOpen={onOpen} />
+        {hasName ? (
+          <ListPanel tone="lilac" title="All your numbers">
+            <div className="grid grid-cols-3 gap-2 pb-3.5 pt-1">
+              {rest.map((c) => (
+                <Tile key={c.id} values={[c.value]} name={CORE_INFO[c.id].name} label={`${CORE_INFO[c.id].name}, number ${c.value}, ${theTitle(c.value)}. ${CORE_INFO[c.id].row}.`} onClick={() => openCore(c.id)} />
+              ))}
+              {deepPositions(profile).map((d) => (
+                <Tile key={d.id} values={d.values} name={DEEP_INFO[d.id].name} label={`${DEEP_INFO[d.id].name}, ${d.values.length ? `number ${listed(d.values.map(String))}` : "none"}. ${DEEP_INFO[d.id].row}.`} onClick={() => onOpen({ kind: "deep", id: d.id })} />
+              ))}
+            </div>
+          </ListPanel>
+        ) : (
+          <ListPanel tone="lilac" title="Also yours">
+            {rest.map((c) => (
+              <NumberRow key={c.id} n={c.value} main={CORE_INFO[c.id].row} note={`${CORE_INFO[c.id].name}, ${theTitle(c.value)}`} onClick={() => openCore(c.id)} />
+            ))}
+          </ListPanel>
+        )}
+        {masterNumbers(profile, hasName).map((m) => (
+          <section key={m.value} className="hd-clay hd-panel">
+            <NumberHead n={m.value} label="Your master number" title={`In your ${listed(m.places)}`} />
+            <div className={`${BODY} mt-3 flex flex-col gap-2.5`}>
+              <p>{numberWord(m.value)} is not added down to one digit the way other numbers are, and it asks more of you than they do.</p>
+              <p>{getArchetype(m.value)?.essence}</p>
+            </div>
+          </section>
+        ))}
+        {karmicDebts(profile, hasName).map((k) => (
+          <section key={k.value} className="hd-plum hd-panel">
+            <NumberHead n={k.value} label="Your karmic debt" title={`In your ${listed(k.places)}`} />
+            <div className={`${BODY} mt-3 flex flex-col gap-2.5`}>
+              <p>{numberWord(k.value)} turns up while that number is being added down, and it points at something to work on in this life.</p>
+              <p>{KARMIC_DEBT[k.value]?.text}</p>
+              <div className="hd-rule pt-3">
+                <h3 className="nm-lead font-bold">Try this</h3>
+                <p>{getApplication("karmicDebt", k.value)}</p>
+              </div>
+            </div>
+          </section>
+        ))}
         <Panel tone="paper" title="New to numerology?">
           <p>Numerology gives every number from one to nine a meaning, and works out yours from your birthday and your name.</p>
           <p>It is not proven by science. Treat it as something to try, and keep the parts that fit you.</p>
         </Panel>
       </div>
     </div>
+  );
+}
+
+function RightNow({ profile, onOpen }: { profile: Profile; onOpen: (open: Open) => void }) {
+  const items: { name: string; n: number; open: Open }[] = [
+    { name: "Personal year", n: profile.personalYear, open: { kind: "year", number: profile.personalYear } },
+    { name: "Personal month", n: profile.personalMonth, open: { kind: "now", unit: "month" } },
+    { name: "Personal day", n: profile.personalDay, open: { kind: "now", unit: "day" } },
+  ];
+  return (
+    <ListPanel tone="peach" title="Right now">
+      <div className="nm-now grid grid-cols-3 -mx-2 pb-3">
+        {items.map((x) => (
+          <button key={x.name} onClick={() => onOpen(x.open)} aria-label={`${x.name}, number ${x.n}. Read it.`} className="min-h-[92px] px-1 flex flex-col items-center justify-center text-center">
+            <span className="nm-lead block text-[50px] leading-[0.95]" style={HEADING}>{x.n}</span>
+            <span className="block text-[13.5px] leading-[1.25] mt-1">{x.name}</span>
+          </button>
+        ))}
+      </div>
+    </ListPanel>
   );
 }
 
@@ -294,7 +387,7 @@ function Year({ profile, thisYear, onOpen }: { profile: Profile; thisYear: numbe
 
 // ── The reading that slides up ──────────────────────────────────────────────
 
-function Reading({ open, positions, profile, thisYear, fullName, system, onClose }: { open: NonNullable<Open>; positions: CorePosition[]; profile: Profile; thisYear: number; fullName: string; system: NumerologySystem; onClose: () => void }) {
+function Reading({ open, positions, profile, thisYear, now, fullName, system, onClose }: { open: NonNullable<Open>; positions: CorePosition[]; profile: Profile; thisYear: number; now: Date; fullName: string; system: NumerologySystem; onClose: () => void }) {
   if (open.kind === "year") {
     // Ten stands for the year after a nine, which starts the count again.
     const n = open.number === 10 ? 1 : open.number, y = thisYear + open.number - profile.personalYear;
@@ -317,6 +410,20 @@ function Reading({ open, positions, profile, thisYear, fullName, system, onClose
       </NmSheet>
     );
   }
+  if (open.kind === "now") {
+    const t = nowInfo(profile, open.unit, now);
+    return (
+      <NmSheet number={t.value} label={t.when} title={t.title} onClose={onClose}>
+        <p className="font-semibold mb-2">{t.about}</p>
+        <p>{getApplication(open.unit === "month" ? "personalMonth" : "personalDay", t.value)}</p>
+        <SheetPart title="Where it comes from">{t.from}</SheetPart>
+      </NmSheet>
+    );
+  }
+  if (open.kind === "deep") {
+    const d = deepPositions(profile).find((x) => x.id === open.id);
+    return d ? <DeepReading position={d} profile={profile} fullName={fullName} onClose={onClose} /> : null;
+  }
   const c = positions.find((x) => x.id === open.id);
   if (!c) return null;
   const info = CORE_INFO[c.id], a = getArchetype(c.value);
@@ -330,6 +437,28 @@ function Reading({ open, positions, profile, thisYear, fullName, system, onClose
       {c.isMaster && <SheetPart title={`${numberWord(c.value)} is a master number`}>Eleven, twenty-two and thirty-three are not added down to one digit, and they ask more of you than the others do.</SheetPart>}
       {c.karmicDebt && <SheetPart title={`${numberWord(c.karmicDebt)} is a karmic debt`}>It shows up while this number is being added down, and it points at something to work on. {KARMIC_DEBT[c.karmicDebt]?.text}</SheetPart>}
       <SheetPart title="Where it comes from">{info.from}{c.id === "expression" || c.id === "soulUrge" || c.id === "personality" ? ` ${nameWorking(fullName, c.id, system)}` : ""}</SheetPart>
+    </NmSheet>
+  );
+}
+
+/** One of the deeper numbers. Some of them are more than one number, and then each gets its own part. */
+function DeepReading({ position: { id, values }, profile, fullName, onClose }: { position: DeepPosition; profile: Profile; fullName: string; onClose: () => void }) {
+  const info = DEEP_INFO[id], pairs = bridgePairs(profile);
+  const heading = (n: number, i: number) => (id === "bridge" ? `${n}, from your ${CORE_INFO[pairs[i].from].name.toLowerCase()} to your ${CORE_INFO[pairs[i].to].name.toLowerCase()}` : `${numberWord(n)}, ${theTitle(n)}`);
+  return (
+    <NmSheet number={values.length ? values : 0} label={info.row} title={info.name} onClose={onClose}>
+      <p className="font-semibold mb-2">{info.about}</p>
+      {values.length === 0 && <p>Every number from one to nine is somewhere in your name, so you have no karmic lessons.</p>}
+      {values.length === 1 && id !== "bridge" ? (
+        <>
+          <p>{getMeaning(id, values[0])}</p>
+          <SheetPart title="Try this">{getApplication(id, values[0])}</SheetPart>
+        </>
+      ) : values.map((n, i) => (
+        <SheetPart key={i} title={heading(n, i)}>{getMeaning(id, n)} <span className="block mt-2.5"><b>Try this.</b> {getApplication(id, n)}</span></SheetPart>
+      ))}
+      {id === "maturity" && profile.maturity.isMaster && <SheetPart title={`${numberWord(values[0])} is a master number`}>It is not added down to one digit, and it asks more of you than the others do.</SheetPart>}
+      <SheetPart title="Where it comes from">{info.from} {deepWorking(profile, id, fullName)}</SheetPart>
     </NmSheet>
   );
 }
@@ -374,8 +503,8 @@ function NameForm({ start, button, label, onSave, onCancel }: { start: string; b
 
 function AskName({ start, onSave }: { start: string; onSave: (name: string) => void }) {
   return (
-    <Panel tone="lilac" label="Three numbers are waiting" title="What is your full birth name?">
-      <p>Your expression, soul urge and personality come from every letter of the name you were given at birth. Write your first, middle and last name the way they are on your birth certificate.</p>
+    <Panel tone="lilac" label="The rest of your numbers are waiting" title="What is your full birth name?">
+      <p>Your expression, your soul urge and several more numbers come from the letters of the name you were given at birth. Write your first, middle and last name the way they are on your birth certificate.</p>
       <NameForm start={start} button="See my numbers" label="Full birth name" onSave={onSave} />
       <p className="text-[13.5px] leading-[1.5]">If your name uses another alphabet, write it the way it sounds in English letters.</p>
     </Panel>
