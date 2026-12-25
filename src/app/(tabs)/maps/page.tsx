@@ -15,7 +15,7 @@ import { fmtDateRange, fmtExactDate, natalPointsLabel } from "@/lib/transitForma
 import { supabase } from "@/lib/supabase";
 import { calculateChart } from "@/lib/astro/calculateChart";
 import { birthTimeToUtcHour, isResolvedZone } from "@/lib/astro/birthTimezone";
-import { fetchBirthTimezone } from "@/lib/chartSystemSync";
+import { fetchBirthTimezone, fillConnectionZones } from "@/lib/chartSystemSync";
 import { SYNASTRY_VERSION } from "@/lib/astro/calculateSynastry";
 import { CATEGORY_LABEL } from "@/lib/astro/fatedMarks";
 import { getGrowthArea, getStrengthArea, getAspectCopy } from "@/lib/astro/growthAreas";
@@ -2470,6 +2470,9 @@ export default function MapsTab() {
   const [formBirthTime, setFormBirthTime] = useState("");
   const [formUnknownTime, setFormUnknownTime] = useState(false);
   const [formCity, setFormCity] = useState("");
+  // The city the coordinates below belong to. Typing anything else drops them,
+  // or a new city name would be saved with the old city's chart.
+  const pickedCity = useRef("");
   const [formLat, setFormLat] = useState<number | null>(null);
   const [formLng, setFormLng] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -2669,7 +2672,8 @@ export default function MapsTab() {
           if (conns && conns.length > 0) {
             // Recalculate every connection's chart client-side to ensure
             // correct timezone + Placidus house cusps.
-            const recalculated = conns.map((conn: any) => {
+            const zoned = await fillConnectionZones(conns as any[], userSystem);
+            const recalculated = zoned.map((conn: any) => {
               if (!conn.birth_date || !conn.birth_time || conn.latitude == null || conn.longitude == null) return conn;
               try {
                 const fresh = calculateChart({
@@ -3484,6 +3488,11 @@ export default function MapsTab() {
     text-foreground placeholder:text-muted text-sm
     focus:outline-none focus:border-terracotta/50 focus:ring-1 focus:ring-terracotta/25`;
 
+  function changeFormCity(val: string) {
+    setFormCity(val);
+    if (val !== pickedCity.current) { setFormLat(null); setFormLng(null); }
+  }
+
   function openAddForm(category: string) {
     setEditingConnectionId(null);
     setAddCategory(category);
@@ -3507,6 +3516,7 @@ export default function MapsTab() {
     setFormBirthDate(conn.birth_date);
     setFormBirthTime(conn.birth_time || "");
     setFormUnknownTime(conn.unknown_time);
+    pickedCity.current = conn.city_name || "";
     setFormCity(conn.city_name || "");
     setFormLat(conn.latitude);
     setFormLng(conn.longitude);
@@ -6244,8 +6254,9 @@ export default function MapsTab() {
                 </label>
                 <CitySearch
                   value={formCity}
-                  onChange={(val) => { setFormCity(val); if (!val) { setFormLat(null); setFormLng(null); } }}
+                  onChange={changeFormCity}
                   onSelect={(loc: LocationResult) => {
+                    pickedCity.current = loc.display_name;
                     setFormCity(loc.display_name);
                     setFormLat(parseFloat(loc.lat));
                     setFormLng(parseFloat(loc.lon));
@@ -7707,8 +7718,9 @@ export default function MapsTab() {
 
               <CitySearch
                 value={formCity}
-                onChange={(val) => { setFormCity(val); if (!val) { setFormLat(null); setFormLng(null); } }}
+                onChange={changeFormCity}
                 onSelect={(loc: LocationResult) => {
+                  pickedCity.current = loc.display_name;
                   setFormCity(loc.display_name);
                   setFormLat(parseFloat(loc.lat));
                   setFormLng(parseFloat(loc.lon));

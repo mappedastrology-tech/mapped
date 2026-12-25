@@ -248,7 +248,7 @@ test("Dolly gets the whole chart the page shows, and nothing it doesn't", () => 
   assert.ok(text.includes(hd.incarnationCross.name));
   assert.match(text, /Mapped does not work out the four arrows/);
   assert.doesNotMatch(text, /undefined/);
-  assert.ok(text.length < 2600, String(text.length));
+  assert.ok(text.length < 3000, String(text.length));
 });
 
 test("every open center has a question, used by both the page and Dolly", () => {
@@ -258,4 +258,16 @@ test("every open center has a question, used by both the page and Dolly", () => 
     assert.match(q, /\?$/);
     assert.ok(known.includes(q), id);
   }
+});
+
+test("Dolly is told how this person decides, and each channel's centers and family", () => {
+  // Asked live on Dec 24 2026, she told someone with Sacral authority to wait a
+  // day, put 20-34 in the Collective family and gate 23 in the Ajna.
+  const hd = computeHumanDesign(OFFICIAL_CHARTS.map((c) => c.birth).find((b) => computeHumanDesign(b)!.definedChannels.some((c) => c.gates.join("-") === "20-34"))!)!;
+  assert.equal(hd.authority, "sacral");
+  const text = buildHumanDesignSection(hd, false);
+  assert.ok(text.includes(DECIDING_STEP.sacral));
+  assert.match(text, /never tell them to wait/);
+  assert.match(text, /20-34 Charisma: gate 20 in the Throat, gate 34 in the Sacral\. Integration family/);
+  assert.match(text, /gate 23 in the Throat, gate 43 in the Ajna\. Individual family/);
 });
