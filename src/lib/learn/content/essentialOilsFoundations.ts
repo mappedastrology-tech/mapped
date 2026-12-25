@@ -50,23 +50,27 @@ export const essentialOilsFoundations: Course = {
               ["Distillation", "Steam separates the aromatic compounds from plant material"],
               ["Cold-pressing", "Mechanical squeezing of citrus peel — keeps reactive compounds"],
             ] },
+            { kind: "sort", prompt: "Does it vanish or stay greasy?", instructions: "Picture a drop on paper, then tap", groups: [
+              { name: "Evaporates", items: ["Lavender", "Lemon", "Peppermint"] },
+              { name: "Leaves a greasy spot", items: ["Jojoba", "Sweet almond", "Olive"] },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "An essential oil is…", options: [
-              { id: "a", text: "A concentrated, volatile extract of a plant's aromatic compounds", correct: true, explanation: "Correct — the plant's aromatic 'essence,' highly concentrated." },
-              { id: "b", text: "A nutritionally essential fatty acid", correct: false, explanation: "No — 'essential' here means essence, not dietary necessity." },
-              { id: "c", text: "A diluted herbal tea", correct: false, explanation: "It's the opposite — highly concentrated." },
-              { id: "d", text: "A single pure chemical compound", correct: false, explanation: "No — each oil is a mix of many compounds." },
+              { id: "a", text: "The scent of a plant in concentrated form", correct: true, explanation: "Correct — the plant's aromatic 'essence,' highly concentrated." },
+              { id: "b", text: "A fat that your body needs from food", correct: false, explanation: "No — 'essential' here means essence, not dietary necessity." },
+              { id: "c", text: "A tea that has been watered down", correct: false, explanation: "It's the opposite — highly concentrated." },
+              { id: "d", text: "One single, pure chemical compound", correct: false, explanation: "No — each oil is a mix of many compounds." },
             ] },
             { id: "q2", type: "mcq", prompt: "Most essential oils are produced by…", options: [
-              { id: "a", text: "Steam distillation (citrus oils are cold-pressed)", correct: true, explanation: "Yes — distillation, with citrus cold-pressed from peel." },
-              { id: "b", text: "Freezing the whole plant", correct: false, explanation: "That's not how oils are extracted." },
-              { id: "c", text: "Adding chemicals to water", correct: false, explanation: "They're physically extracted from plants." },
+              { id: "a", text: "Steam that carries off the scent", correct: true, explanation: "Yes — distillation, with citrus cold-pressed from peel." },
+              { id: "b", text: "Freezing the whole plant until it breaks", correct: false, explanation: "That's not how oils are extracted." },
+              { id: "c", text: "Adding chemicals to a bowl of water", correct: false, explanation: "They're physically extracted from plants." },
             ] },
             { id: "q4", type: "mcq", prompt: "How does an essential oil differ from a carrier oil like almond?", options: [
-              { id: "a", text: "The essential oil is volatile and evaporates; the carrier is a fatty, non-volatile oil", correct: true, explanation: "Correct — essential oils evaporate and leave no greasy stain." },
-              { id: "b", text: "They are the same thing", correct: false, explanation: "No — carriers are fatty oils used to dilute." },
-              { id: "c", text: "Carrier oils are more concentrated", correct: false, explanation: "It's the reverse — essential oils are the concentrated ones." },
+              { id: "a", text: "It evaporates, and a carrier oil stays put", correct: true, explanation: "Correct — essential oils evaporate and leave no greasy stain." },
+              { id: "b", text: "It is the same thing with a different label on it", correct: false, explanation: "No — carriers are fatty oils used to dilute." },
+              { id: "c", text: "It is weaker, because carriers are concentrated", correct: false, explanation: "It's the reverse — essential oils are the concentrated ones." },
             ] },
             { id: "q3", type: "true-false", prompt: "Because essential oils are natural, they are automatically gentle and safe.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — they're concentrated and potent; natural ≠ safe." },
@@ -98,6 +102,12 @@ export const essentialOilsFoundations: Course = {
             ] },
             { kind: "callout", tone: "tip", title: "Always patch test", text: "Before using a new oil or blend, apply a small diluted amount to your inner forearm and wait 24 hours to check for a reaction. A reaction now is far better than one over a large area later." },
             { kind: "callout", tone: "evidence", title: "More is not better", text: "A higher concentration doesn't give a stronger 'benefit' — it mostly raises the odds of irritation and sensitization. The lowest effective dilution is the safest one." },
+            { kind: "match", prompt: "How strong should it be?", instructions: "Tap who each mix is for", pairs: [
+              { cue: "A grown-up's arm", match: "1% to 3%" },
+              { cue: "A big back massage", match: "About 1%, because it covers so much skin" },
+              { cue: "A child or a sensitive face", match: "Between half a percent and 1%" },
+              { cue: "A baby under two", match: "None, unless a professional says so" },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A typical dilution for general adult topical use is…", options: [
@@ -112,9 +122,9 @@ export const essentialOilsFoundations: Course = {
               { id: "c", text: "The same as adults always", correct: false, explanation: "Children need extra caution." },
             ] },
             { id: "q4", type: "mcq", prompt: "Why is water NOT a substitute for a carrier oil?", options: [
-              { id: "a", text: "Oil and water don't mix, so the drop stays full-strength where it touches skin", correct: true, explanation: "Correct — only a fatty carrier actually disperses the oil." },
-              { id: "b", text: "Water makes oils stronger", correct: false, explanation: "It doesn't strengthen them; it just fails to dilute them." },
-              { id: "c", text: "Water is a perfectly good carrier", correct: false, explanation: "It isn't — oils float on water undispersed." },
+              { id: "a", text: "Oil floats on it at full strength", correct: true, explanation: "Correct — only a fatty carrier actually disperses the oil." },
+              { id: "b", text: "Water makes the essential oil stronger", correct: false, explanation: "It doesn't strengthen them; it just fails to dilute them." },
+              { id: "c", text: "It is one, and it works perfectly well", correct: false, explanation: "It isn't — oils float on water undispersed." },
             ] },
             { id: "q3", type: "true-false", prompt: "You should patch test a new oil before broader use.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — apply diluted to the forearm and wait 24h." },
@@ -138,6 +148,13 @@ export const essentialOilsFoundations: Course = {
             ] },
             { kind: "text", text: "Worked example: you want a 2% face serum in 10 mL of jojoba. 10 mL ÷ 5 = 2, and 2 × 2 drops = 4 drops total. For sensitive facial skin many people would drop to 1% (just 2 drops in 10 mL) instead." },
             { kind: "callout", tone: "safety", title: "Drops aren't exact — round down", text: "Drop size varies with the oil's viscosity and the orifice reducer, so treat drop counts as approximate. When in doubt, round down: under-diluting a little is far safer than over-diluting. Phototoxic and 'hot' oils have their own hard limits, covered later." },
+            { kind: "match", prompt: "Count the drops", instructions: "Tap the mix that needs each amount", pairs: [
+              { cue: "1 teaspoon at 1%", match: "1 drop" },
+              { cue: "1 tablespoon at 1%", match: "3 drops" },
+              { cue: "1 tablespoon at 2%", match: "6 drops" },
+              { cue: "1 ounce at 2%", match: "12 drops" },
+              { cue: "1 ounce at 3%", match: "18 drops" },
+            ] },
             { kind: "keyfacts", items: [
               "~20 drops of essential oil ≈ 1 mL.",
               "1% ≈ 1 drop per 5 mL of carrier.",
@@ -174,6 +191,12 @@ export const essentialOilsFoundations: Course = {
           objective: "Compare diffusion, topical, and direct inhalation, and explain why ingestion is discouraged.",
           estMinutes: 5,
           blocks: [
+            { kind: "flip", prompt: "Four ways people use oils", instructions: "Turn each one to see if it is a good idea", cards: [
+              { img: "/rituals/tier1-rain-ritual.webp", name: "Air", label: "Good idea", title: "Let it drift around the room", caption: "Run a diffuser for half an hour with a window open, then give the air a break." },
+              { img: "/rituals/tier0-sun-on-skin.webp", name: "Fabric", label: "Good idea", title: "Put one drop on something soft", caption: "A tissue or a scarf works well. Breathe it in, and keep the damp spot off your skin." },
+              { img: "/rituals/tier2-crystal-bath.webp", name: "Bath", label: "Only if it is mixed first", title: "Don't drip it straight in", caption: "Oil floats, so it lands on you at full strength. Mix it into a carrier oil or an unscented bath product first." },
+              { img: "/rituals/tier1-glass-of-water.webp", name: "Drink", label: "Bad idea", title: "Please don't drink it", caption: "Oil doesn't mix with water, so it can burn your mouth and your gut. Some oils are poisonous in small amounts." },
+            ] },
             { kind: "table", headers: ["Method", "How to do it safely"], rows: [
               ["Diffusion (room inhalation)", "Use a diffuser in a ventilated room, in intervals (e.g. 30–60 min on/off), not continuously"],
               ["Direct inhalation", "A drop on a tissue or a personal inhaler held near the nose — keep it off skin and out of eyes"],
@@ -186,19 +209,19 @@ export const essentialOilsFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "When diffusing essential oils, you should…", options: [
-              { id: "a", text: "Use a ventilated room and intervals, not continuous diffusion", correct: true, explanation: "Yes — give the air a break and ventilate." },
-              { id: "b", text: "Run the diffuser nonstop in a sealed room", correct: false, explanation: "That over-concentrates the air and can irritate." },
-              { id: "c", text: "Point it directly at a baby or pet", correct: false, explanation: "Never — they're far more sensitive." },
+              { id: "a", text: "Run it for a while, then give the air a break", correct: true, explanation: "Yes — give the air a break and ventilate." },
+              { id: "b", text: "Leave it running nonstop in a sealed room", correct: false, explanation: "That over-concentrates the air and can irritate." },
+              { id: "c", text: "Point the mist straight at a baby or a pet", correct: false, explanation: "Never — they're far more sensitive." },
             ] },
             { id: "q2", type: "mcq", prompt: "Ingesting essential oils is…", options: [
-              { id: "a", text: "Discouraged except under qualified professional guidance", correct: true, explanation: "Correct — it carries real risk of harm." },
-              { id: "b", text: "Always safe in water", correct: false, explanation: "No — oils don't mix with water and can harm the gut." },
-              { id: "c", text: "Recommended daily", correct: false, explanation: "Definitely not." },
+              { id: "a", text: "Best avoided without expert guidance", correct: true, explanation: "Correct — it carries real risk of harm." },
+              { id: "b", text: "Always safe when it is mixed into water", correct: false, explanation: "No — oils don't mix with water and can harm the gut." },
+              { id: "c", text: "Recommended as part of a daily routine", correct: false, explanation: "Definitely not." },
             ] },
             { id: "q4", type: "mcq", prompt: "The gentlest route for a simple mood lift or fresh room is…", options: [
-              { id: "a", text: "Inhalation (a diffuser or a drop on a tissue)", correct: true, explanation: "Correct — inhalation is the lowest-exposure method." },
-              { id: "b", text: "Drinking a few drops in water", correct: false, explanation: "Ingestion is discouraged and risky." },
-              { id: "c", text: "Rubbing the neat oil on skin", correct: false, explanation: "Neat topical use risks irritation and sensitization." },
+              { id: "a", text: "Breathing it in from a tissue", correct: true, explanation: "Correct — inhalation is the lowest-exposure method." },
+              { id: "b", text: "Drinking a few drops in a glass of water", correct: false, explanation: "Ingestion is discouraged and risky." },
+              { id: "c", text: "Rubbing the undiluted oil on your skin", correct: false, explanation: "Neat topical use risks irritation and sensitization." },
             ] },
             { id: "q3", type: "true-false", prompt: "Topical oils should be kept away from the eyes and mucous membranes.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — they can burn sensitive tissue." },
@@ -226,6 +249,10 @@ export const essentialOilsFoundations: Course = {
             { kind: "callout", tone: "evidence", title: "What 'modest evidence' means", text: "Lavender is among the most-studied oils. Inhaled lavender and a standardized oral capsule (Silexan, a pharmaceutical product made and dosed under controlled conditions, not a bottle of lavender oil) show small effects on anxiety and sleep quality in some trials. That's genuinely promising for relaxation — but it is symptom support, not a treatment for an anxiety disorder or insomnia diagnosis." },
             { kind: "callout", tone: "history", title: "Gattefossé's burn", text: "The founding aromatherapy legend has chemist René-Maurice Gattefossé plunging a burned hand into lavender oil. The story is often embellished, but it cemented lavender as the field's signature oil — and a reminder that anecdotes are where evidence starts, not where it ends." },
             { kind: "callout", tone: "safety", title: "Peppermint caution", text: "Keep peppermint and other menthol-rich oils away from the faces of infants and young children — menthol and 1,8-cineole can slow or affect their breathing. Peppermint is also toxic to cats and a known skin irritant if used too strong (more on both later)." },
+            { kind: "sort", prompt: "Lavender or peppermint?", instructions: "Tap the one that fits", groups: [
+              { name: "Lavender", items: ["Winding down at night", "Mild worry"] },
+              { name: "Peppermint", items: ["A sleepy afternoon", "A tension headache", "Keep it off a baby's face"] },
+            ] },
             { kind: "keyfacts", items: [
               "Lavender: best-supported oil for relaxation, sleep, and mild anxiety — supportive, not curative.",
               "Peppermint: studied for tension headache (applied diluted to the temples) and alertness.",
@@ -240,9 +267,9 @@ export const essentialOilsFoundations: Course = {
               { id: "d", text: "Reversing diabetes", correct: false, explanation: "No — it doesn't treat disease." },
             ] },
             { id: "q2", type: "mcq", prompt: "Peppermint oil should be kept away from…", options: [
-              { id: "a", text: "The faces of infants and young children", correct: true, explanation: "Yes — menthol can affect their breathing." },
-              { id: "b", text: "All adults", correct: false, explanation: "Adults can use it diluted and sensibly." },
-              { id: "c", text: "Diffusers entirely", correct: false, explanation: "It can be diffused sensibly (just not toward babies/pets)." },
+              { id: "a", text: "The faces of babies and small children", correct: true, explanation: "Yes — menthol can affect their breathing." },
+              { id: "b", text: "The hands and feet of healthy adults", correct: false, explanation: "Adults can use it diluted and sensibly." },
+              { id: "c", text: "Any kind of diffuser, in any room", correct: false, explanation: "It can be diffused sensibly (just not toward babies/pets)." },
             ] },
             { id: "q4", type: "mcq", prompt: "Peppermint applied to the temples is sometimes used for…", options: [
               { id: "a", text: "Tension headache (diluted)", correct: true, explanation: "Correct — there's some evidence for tension-type headache." },
@@ -261,11 +288,6 @@ export const essentialOilsFoundations: Course = {
           objective: "Recall key uses and cautions for tea tree, eucalyptus, and citrus oils.",
           estMinutes: 5,
           blocks: [
-            { kind: "sort", prompt: "Sort oils by their effect", instructions: "Tap what each oil is usually used for", groups: [
-              { name: "Calming", accent: "#8e6bb5", items: ["Lavender", "Chamomile", "Bergamot"] },
-              { name: "Energizing", accent: "#c9881f", items: ["Peppermint", "Eucalyptus"] },
-              { name: "Cleansing", accent: "#6a9a4a", items: ["Tea tree", "Lemon"] },
-            ] },
             { kind: "table", headers: ["Oil", "Used for", "Key caution"], rows: [
               ["Tea tree", "Topical antimicrobial (acne, skin)", "Never ingest — toxic if swallowed; highly toxic to pets"],
               ["Eucalyptus", "Congestion, fresh scent", "Strong (1,8-cineole); keep from young children's faces; toxic to pets"],
@@ -274,23 +296,29 @@ export const essentialOilsFoundations: Course = {
             { kind: "callout", tone: "evidence", title: "Tea tree, honestly", text: "Tea tree (melaleuca) has real, if modest, topical antimicrobial evidence — it's been studied for mild acne and minor skin infections, usually diluted. But it must never be swallowed; even small amounts ingested have caused poisoning, especially in children." },
             { kind: "callout", tone: "safety", title: "Eucalyptus and small children", text: "Eucalyptus and rosemary are rich in 1,8-cineole, which can trigger breathing problems in infants and young children if applied near the face or used too strong. Keep them off children's faces and out of their chest rubs unless a product is specifically formulated and age-appropriate." },
             { kind: "callout", tone: "evidence", title: "What aromatherapy can do", text: "At best, these oils offer modest, mostly short-term effects — fresher air, a mood lift, mild symptom relief. They are not treatments for disease and cannot replace antibiotics or other medicine." },
+            { kind: "sort", prompt: "Which bottle would you reach for?", instructions: "Tap what each oil is usually used for", groups: [
+              { name: "A stuffy nose", items: ["Eucalyptus"] },
+              { name: "Spots on your skin", items: ["Tea tree"] },
+              { name: "A lift in mood", items: ["Lemon", "Bergamot"] },
+              { name: "Winding down", items: ["Lavender", "Chamomile"] },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Tea tree oil…", options: [
-              { id: "a", text: "Has topical antimicrobial uses but must never be ingested", correct: true, explanation: "Correct — useful on skin, toxic if swallowed." },
-              { id: "b", text: "Is safe to drink daily", correct: false, explanation: "No — it's toxic if ingested." },
-              { id: "c", text: "Cures internal infections when eaten", correct: false, explanation: "Never ingest it." },
-              { id: "d", text: "Has no safety cautions at all", correct: false, explanation: "It is toxic if swallowed and dangerous to pets." },
+              { id: "a", text: "Can help skin, but is poisonous to swallow", correct: true, explanation: "Correct — useful on skin, toxic if swallowed." },
+              { id: "b", text: "Is safe to drink once a day, in a little water", correct: false, explanation: "No — it's toxic if ingested." },
+              { id: "c", text: "Cures infections inside the body when swallowed", correct: false, explanation: "Never ingest it." },
+              { id: "d", text: "Has no safety warnings that you need to know", correct: false, explanation: "It is toxic if swallowed and dangerous to pets." },
             ] },
             { id: "q2", type: "mcq", prompt: "Aromatherapy's realistic benefits are…", options: [
-              { id: "a", text: "Modest, mostly short-term (mood, freshness, mild relief)", correct: true, explanation: "Yes — helpful but not curative." },
-              { id: "b", text: "Curing serious diseases", correct: false, explanation: "It can't do that." },
-              { id: "c", text: "Replacing medication", correct: false, explanation: "Never a substitute for medical care." },
+              { id: "a", text: "Small and short, like a lift in your mood", correct: true, explanation: "Yes — helpful but not curative." },
+              { id: "b", text: "Large enough to cure serious diseases", correct: false, explanation: "It can't do that." },
+              { id: "c", text: "Strong enough to replace your medicine", correct: false, explanation: "Never a substitute for medical care." },
             ] },
             { id: "q4", type: "mcq", prompt: "Which compound makes eucalyptus risky near young children's faces?", options: [
               { id: "a", text: "1,8-cineole", correct: true, explanation: "Correct — cineole can cause breathing problems in small children." },
-              { id: "b", text: "Water", correct: false, explanation: "Water isn't the concern." },
-              { id: "c", text: "Vitamin C", correct: false, explanation: "Not present in any meaningful sense here." },
+              { id: "b", text: "Plain water", correct: false, explanation: "Water isn't the concern." },
+              { id: "c", text: "Vitamin C from fruit", correct: false, explanation: "Not present in any meaningful sense here." },
             ] },
             { id: "q3", type: "true-false", prompt: "Cold-pressed citrus oils need special care around sun exposure.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — they're phototoxic (covered next)." },
@@ -316,22 +344,26 @@ export const essentialOilsFoundations: Course = {
             ] },
             { kind: "callout", tone: "history", title: "Why the hype exists", text: "Much essential-oil marketing comes from multi-level-marketing companies whose claims (curing illness, ingesting oils, 'grades') outrun the evidence. Treat dramatic health claims and pressure to ingest as red flags, not selling points." },
             { kind: "callout", tone: "safety", title: "Storage protects quality", text: "Store oils in dark glass, tightly capped, away from heat and light. Oxidized (old, off-smelling) oils — especially citrus and pine — are more likely to irritate and sensitize skin. Most oils keep 1–3 years; citrus oils oxidize faster." },
+            { kind: "sort", prompt: "Proof or just a promise?", instructions: "Tap what each label is worth", groups: [
+              { name: "Real information", items: ["The Latin plant name", "A lab report for the batch", "How it was extracted"] },
+              { name: "Only advertising", items: ["Therapeutic grade", "100% pure", "Medical grade"] },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "'Therapeutic grade' on an essential-oil label means…", options: [
-              { id: "a", text: "It's a marketing term — no official body certifies oil 'grades'", correct: true, explanation: "Correct — there is no regulated grading standard." },
-              { id: "b", text: "A government agency tested and approved it as medicine", correct: false, explanation: "No such certification exists." },
-              { id: "c", text: "The oil is guaranteed pure and safe", correct: false, explanation: "The phrase guarantees nothing." },
+              { id: "a", text: "Nothing official, because it is only advertising", correct: true, explanation: "Correct — there is no regulated grading standard." },
+              { id: "b", text: "A government agency approved it as a medicine", correct: false, explanation: "No such certification exists." },
+              { id: "c", text: "The oil is guaranteed to be pure and safe", correct: false, explanation: "The phrase guarantees nothing." },
             ] },
             { id: "q2", type: "mcq", prompt: "A genuine sign of a quality oil is…", options: [
-              { id: "a", text: "The Latin botanical name and an available GC/MS batch report", correct: true, explanation: "Correct — botanical name plus a chemical report shows transparency." },
-              { id: "b", text: "The phrase '100% pure' alone", correct: false, explanation: "That's unverified marketing." },
-              { id: "c", text: "A very low price across all oils", correct: false, explanation: "Suspiciously cheap oils are often adulterated." },
+              { id: "a", text: "A Latin plant name and a batch lab report", correct: true, explanation: "Correct — botanical name plus a chemical report shows transparency." },
+              { id: "b", text: "The words '100% pure' and nothing else", correct: false, explanation: "That's unverified marketing." },
+              { id: "c", text: "A very low price on every oil they sell", correct: false, explanation: "Suspiciously cheap oils are often adulterated." },
             ] },
             { id: "q3", type: "mcq", prompt: "Adulteration of essential oils can…", options: [
-              { id: "a", text: "Change the chemistry and make an oil more irritating or unpredictable", correct: true, explanation: "Correct — fillers and synthetics alter how an oil behaves on skin." },
-              { id: "b", text: "Always make oils safer", correct: false, explanation: "It does the opposite — it hides what you're using." },
-              { id: "c", text: "Have no effect at all", correct: false, explanation: "It can meaningfully change safety and quality." },
+              { id: "a", text: "Make the oil harsher on your skin", correct: true, explanation: "Correct — fillers and synthetics alter how an oil behaves on skin." },
+              { id: "b", text: "Make every oil safer than it was before", correct: false, explanation: "It does the opposite — it hides what you're using." },
+              { id: "c", text: "Change nothing that you would ever notice", correct: false, explanation: "It can meaningfully change safety and quality." },
             ] },
             { id: "q4", type: "true-false", prompt: "A high price and a 'medical grade' label prove an oil is pure and safe.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — neither price nor label guarantees purity." },
@@ -366,23 +398,27 @@ export const essentialOilsFoundations: Course = {
             ] },
             { kind: "callout", tone: "tip", title: "The easy outs", text: "Steam-distilled citrus oils, and bergamot labelled 'FCF' (furanocoumarin-free / bergapten-free), are essentially non-phototoxic. Oils used only in a diffuser — never on skin — aren't a phototoxic risk. If you do apply a phototoxic oil topically, keep that skin covered or out of the sun for 12–18 hours." },
             { kind: "callout", tone: "evidence", title: "Not every citrus is a culprit", text: "Phototoxicity depends on the specific oil and how it was made. Cold-pressed bergamot, lime, lemon, and bitter orange are the main concerns; steam-distilled versions and sweet orange are low-risk. When in doubt, check the bottle for 'expressed/cold-pressed' versus 'steam-distilled.'" },
+            { kind: "sort", prompt: "Can you wear it in the sun?", instructions: "Tap what each oil on your skin means", groups: [
+              { name: "Stay covered", items: ["Pressed bergamot", "Pressed lime", "Pressed lemon"] },
+              { name: "Sun is fine", items: ["Sweet orange", "Bergamot marked FCF", "Steam-distilled lime"] },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Phototoxicity from citrus oils causes…", options: [
-              { id: "a", text: "Skin burns or dark patches when exposed to UV after application", correct: true, explanation: "Correct — a reaction with sunlight." },
-              { id: "b", text: "Improved tanning safely", correct: false, explanation: "No — it causes damage, not safe tanning." },
-              { id: "c", text: "Nothing at all", correct: false, explanation: "It's a real skin hazard." },
-              { id: "d", text: "Instant sunburn protection", correct: false, explanation: "The opposite — it makes UV damage worse." },
+              { id: "a", text: "Burns or dark patches once the sun hits it", correct: true, explanation: "Correct — a reaction with sunlight." },
+              { id: "b", text: "A safe and even tan, without any burning", correct: false, explanation: "No — it causes damage, not safe tanning." },
+              { id: "c", text: "Nothing that you would ever notice", correct: false, explanation: "It's a real skin hazard." },
+              { id: "d", text: "Instant protection from the sun", correct: false, explanation: "The opposite — it makes UV damage worse." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which is essentially NON-phototoxic?", options: [
-              { id: "a", text: "Steam-distilled citrus, bergamot FCF, or any oil used only in a diffuser", correct: true, explanation: "Right — distillation/FCF removes the reactive compounds; diffusion isn't on skin." },
-              { id: "b", text: "Cold-pressed bergamot on skin", correct: false, explanation: "That's one of the most phototoxic." },
-              { id: "c", text: "Cold-pressed lime on skin", correct: false, explanation: "Also phototoxic." },
+              { id: "a", text: "Any citrus oil used only in a diffuser", correct: true, explanation: "Right — the reaction only happens when the oil is on your skin." },
+              { id: "b", text: "Pressed bergamot, dabbed on your neck", correct: false, explanation: "That's one of the most phototoxic." },
+              { id: "c", text: "Pressed lime, rubbed into your hands", correct: false, explanation: "Also phototoxic." },
             ] },
             { id: "q4", type: "mcq", prompt: "Which compound is mainly responsible for bergamot's phototoxicity?", options: [
-              { id: "a", text: "Bergapten (a furanocoumarin)", correct: true, explanation: "Correct — bergapten reacts with UV light on the skin." },
-              { id: "b", text: "Menthol", correct: false, explanation: "Menthol is a peppermint compound, unrelated here." },
-              { id: "c", text: "Vitamin D", correct: false, explanation: "Not involved in phototoxicity." },
+              { id: "a", text: "Bergapten", correct: true, explanation: "Correct — bergapten reacts with UV light on the skin." },
+              { id: "b", text: "Menthol, as in mint", correct: false, explanation: "Menthol is a peppermint compound, unrelated here." },
+              { id: "c", text: "Vitamin D, as in milk", correct: false, explanation: "Not involved in phototoxicity." },
             ] },
             { id: "q3", type: "true-false", prompt: "After applying a phototoxic citrus oil to skin, you should keep that skin out of the sun for several hours.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — roughly 12–18 hours." },
@@ -406,22 +442,26 @@ export const essentialOilsFoundations: Course = {
             ] },
             { kind: "callout", tone: "safety", title: "Lower the risk", text: "Always dilute, always patch test new oils, don't use the same oil at high strength every day, and discard oxidized (old, off-smelling) oils — oxidized citrus, pine, and tea tree oils are especially prone to sensitizing skin." },
             { kind: "callout", tone: "tip", title: "Known sensitizers to handle gently", text: "Oxidized citrus and pine, oakmoss, cinnamon bark, clove, lemongrass, and ylang-ylang are among the more sensitizing oils. Rotate oils, keep dilutions low, and store everything in dark glass away from heat to slow oxidation." },
+            { kind: "sort", prompt: "Irritated or allergic?", instructions: "Tap what each one describes", groups: [
+              { name: "Irritation", items: ["Stings right away", "Settles once it is washed off"] },
+              { name: "Allergy", items: ["Builds up over many uses", "Flares from one tiny drop"] },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Sensitization is…", options: [
-              { id: "a", text: "When repeated exposure makes your body react to an oil it once tolerated", correct: true, explanation: "Correct — and it can be long-lasting." },
-              { id: "b", text: "A way oils become stronger over time", correct: false, explanation: "No — it's an immune reaction in you, not the oil." },
-              { id: "c", text: "Harmless and temporary always", correct: false, explanation: "It can be persistent." },
+              { id: "a", text: "Your body learning to react to an oil", correct: true, explanation: "Correct — and it can be long-lasting." },
+              { id: "b", text: "An oil slowly getting stronger as it gets older", correct: false, explanation: "No — it's an immune reaction in you, not the oil." },
+              { id: "c", text: "A harmless reaction that always goes away", correct: false, explanation: "It can be persistent." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which reduces sensitization risk?", options: [
-              { id: "a", text: "Diluting, patch testing, rotating oils, and discarding oxidized oils", correct: true, explanation: "Yes — all good habits." },
-              { id: "b", text: "Using oils neat and daily at high strength", correct: false, explanation: "That increases the risk." },
-              { id: "c", text: "Keeping old, oxidized oils for years", correct: false, explanation: "Oxidized oils sensitize more." },
+              { id: "a", text: "Diluting, patch testing and changing oils often", correct: true, explanation: "Yes — all good habits." },
+              { id: "b", text: "Using the same undiluted oil every single day", correct: false, explanation: "That increases the risk." },
+              { id: "c", text: "Keeping your old oils for years to come", correct: false, explanation: "Oxidized oils sensitize more." },
             ] },
             { id: "q4", type: "mcq", prompt: "How does sensitization differ from simple irritation?", options: [
-              { id: "a", text: "Sensitization is a learned immune (allergic) response that can be long-lasting; irritation is direct and settles when the oil is removed", correct: true, explanation: "Correct — that's the key distinction." },
-              { id: "b", text: "They are exactly the same thing", correct: false, explanation: "No — one is immune-mediated, the other direct." },
-              { id: "c", text: "Irritation is permanent and sensitization is temporary", correct: false, explanation: "It's the reverse." },
+              { id: "a", text: "It is an allergy, so it can last for years", correct: true, explanation: "Correct — that's the key distinction." },
+              { id: "b", text: "It is exactly the same thing with a longer name", correct: false, explanation: "No — one is immune-mediated, the other direct." },
+              { id: "c", text: "It fades within the hour, and irritation never does", correct: false, explanation: "It's the reverse." },
             ] },
             { id: "q3", type: "true-false", prompt: "Oxidized (old, off-smelling) citrus and pine oils are more likely to sensitize skin.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — discard them." },
@@ -445,6 +485,10 @@ export const essentialOilsFoundations: Course = {
             ] },
             { kind: "callout", tone: "tip", title: "If a hot oil stings your skin", text: "Plain water on its own doesn't mix with oil and tends to spread it. Instead, wipe off what you can, smooth on more carrier oil to dilute and lift it, wipe again, then wash the area with mild soap and water. If the skin blisters or the burning doesn't settle, call poison control or a doctor." },
             { kind: "callout", tone: "safety", title: "Never apply oils to these areas", text: "Keep essential oils away from the eyes and the delicate skin around them, inside the ears, the nostrils, and other mucous membranes (mouth, genitals). Never put oils in the eyes or ears. If oil gets in an eye, poison centers advise rinsing it right away under gently running lukewarm water for 15 minutes, then calling poison control, and seeing a doctor if pain, redness or blurred vision continues." },
+            { kind: "sort", prompt: "Hot or gentle?", instructions: "All of these still get diluted. Tap where each belongs", groups: [
+              { name: "Hot", items: ["Cinnamon bark", "Oregano", "Clove", "Thyme"] },
+              { name: "Gentler", items: ["Lavender", "Chamomile"] },
+            ] },
             { kind: "keyfacts", items: [
               "Hot oils (cinnamon, clove, oregano, thyme, lemongrass) need very low dilutions.",
               "To remove a stinging oil from skin, lift it with carrier oil, then wash with soap and water.",
@@ -454,19 +498,19 @@ export const essentialOilsFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A 'hot' essential oil is one that…", options: [
-              { id: "a", text: "Causes a burning/stinging sensation on skin even when diluted", correct: true, explanation: "Correct — cinnamon, clove, oregano and similar oils." },
-              { id: "b", text: "Has been warmed before use", correct: false, explanation: "It refers to the skin sensation, not temperature." },
-              { id: "c", text: "Is popular this season", correct: false, explanation: "No — 'hot' describes the irritant heat effect." },
+              { id: "a", text: "Burns or stings, even when diluted", correct: true, explanation: "Correct — cinnamon, clove, oregano and similar oils." },
+              { id: "b", text: "Has been warmed up before you use it", correct: false, explanation: "It refers to the skin sensation, not temperature." },
+              { id: "c", text: "Is popular with everyone this season", correct: false, explanation: "No — 'hot' describes the irritant heat effect." },
             ] },
             { id: "q2", type: "mcq", prompt: "If a hot oil is stinging your skin, you should…", options: [
-              { id: "a", text: "Lift it off with more carrier oil, then wash with mild soap and water", correct: true, explanation: "Correct — oil dissolves oil, and soap clears what's left. Plain water alone doesn't." },
-              { id: "b", text: "Splash it with plain water only", correct: false, explanation: "Plain water doesn't mix with oil and can spread it." },
-              { id: "c", text: "Add a hotter oil", correct: false, explanation: "That makes it worse." },
+              { id: "a", text: "Lift it off with carrier oil, then wash", correct: true, explanation: "Correct — oil dissolves oil, and soap clears what's left. Plain water alone doesn't." },
+              { id: "b", text: "Splash it with plain cold water and nothing else", correct: false, explanation: "Plain water doesn't mix with oil and can spread it." },
+              { id: "c", text: "Add a stronger oil on top to cancel it out", correct: false, explanation: "That makes it worse." },
             ] },
             { id: "q3", type: "mcq", prompt: "Compared with most oils, hot oils like cinnamon bark need…", options: [
-              { id: "a", text: "A much lower dilution (often well under 1%)", correct: true, explanation: "Correct — cinnamon bark caps around 0.07%." },
-              { id: "b", text: "A higher dilution than usual", correct: false, explanation: "The opposite — they're far more irritating." },
-              { id: "c", text: "No dilution at all", correct: false, explanation: "Never neat — they can burn skin." },
+              { id: "a", text: "A much weaker mix, often under 1%", correct: true, explanation: "Correct — cinnamon bark caps around 0.07%." },
+              { id: "b", text: "A stronger mix than usual", correct: false, explanation: "The opposite — they're far more irritating." },
+              { id: "c", text: "No carrier oil at all", correct: false, explanation: "Never neat — they can burn skin." },
             ] },
             { id: "q4", type: "true-false", prompt: "Essential oils can be safely placed directly in the eyes or ears.", options: [
               { id: "t", text: "True", correct: false, explanation: "Never — keep oils away from eyes, ears, and mucous membranes." },
@@ -489,13 +533,17 @@ export const essentialOilsFoundations: Course = {
             ] },
             { kind: "callout", tone: "evidence", title: "Tea tree is a documented danger", text: "Tea tree oil poisoning in cats and dogs is well documented — even a small amount applied to skin or licked has caused tremors, weakness, and collapse. It is one of the clearest examples of 'natural' not meaning 'safe' for animals." },
             { kind: "callout", tone: "tip", title: "Keep pets safe", text: "Never apply essential oils to pets, don't let them lick or walk through oil, and store oils out of reach. If you diffuse, keep it short, in a well-ventilated room the pet can freely leave (or can't get into), with the diffuser where it can't be knocked over. The ASPCA advises not diffusing at all in a home with birds, and skipping diffusers for any pet with a history of breathing problems. Signs of poisoning — drooling, vomiting, tremors, wobbliness, difficulty breathing, lethargy — mean call a vet or pet poison line immediately and bring the bottle." },
+            { kind: "sort", prompt: "Would the cat approve?", instructions: "Tap where each habit belongs", groups: [
+              { name: "Safe habit", items: ["A door left open", "Short diffuser sessions", "Bottles in a closed cupboard"] },
+              { name: "Not safe", items: ["A drop on the collar", "Tea tree on an itchy spot", "A diffuser running all day"] },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Why are cats especially vulnerable to essential oils?", options: [
-              { id: "a", text: "They lack liver enzymes to process many oil compounds", correct: true, explanation: "Correct — so oils can reach toxic levels." },
-              { id: "b", text: "They are allergic to all smells", correct: false, explanation: "It's a metabolism issue, not a smell allergy." },
-              { id: "c", text: "They aren't — only dogs are at risk", correct: false, explanation: "Cats are actually more vulnerable than dogs." },
-              { id: "d", text: "Their fur absorbs nothing", correct: false, explanation: "Oil on fur is groomed off and swallowed." },
+              { id: "a", text: "Their liver can't break many of them down", correct: true, explanation: "Correct — so oils can reach toxic levels." },
+              { id: "b", text: "They are allergic to every kind of strong smell", correct: false, explanation: "It's a metabolism issue, not a smell allergy." },
+              { id: "c", text: "They aren't, because only dogs are at risk", correct: false, explanation: "Cats are actually more vulnerable than dogs." },
+              { id: "d", text: "Their fur keeps the oil from reaching them", correct: false, explanation: "Oil on fur is groomed off and swallowed." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which oil is notably toxic to pets?", options: [
               { id: "a", text: "Tea tree (melaleuca)", correct: true, explanation: "Yes — one of the most dangerous for cats and dogs." },
@@ -503,9 +551,9 @@ export const essentialOilsFoundations: Course = {
               { id: "c", text: "Only synthetic oils", correct: false, explanation: "Natural oils like tea tree are the concern." },
             ] },
             { id: "q3", type: "mcq", prompt: "To keep pets safe you should…", options: [
-              { id: "a", text: "Never apply oils to pets and diffuse only where they can leave", correct: true, explanation: "Correct — ventilation and an escape route, never on the animal." },
-              { id: "b", text: "Apply diluted oil to their fur", correct: false, explanation: "Never apply oils to pets." },
-              { id: "c", text: "Diffuse heavily in a closed room with them", correct: false, explanation: "That's dangerous for pets." },
+              { id: "a", text: "Keep oils off them, and let them leave the room", correct: true, explanation: "Correct — ventilation and an escape route, never on the animal." },
+              { id: "b", text: "Rub a well-diluted oil into their fur", correct: false, explanation: "Never apply oils to pets." },
+              { id: "c", text: "Diffuse a lot with them in a closed room", correct: false, explanation: "That's dangerous for pets." },
             ] },
             { id: "q4", type: "true-false", prompt: "Because cats groom themselves, oil that lands on their fur can end up swallowed.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — grooming turns skin contact into ingestion." },
@@ -532,22 +580,29 @@ export const essentialOilsFoundations: Course = {
             { kind: "callout", tone: "safety", title: "Wintergreen and birch: the most dangerous common oils", text: "Wintergreen and sweet birch oils are almost pure methyl salicylate, the same family as aspirin but far more concentrated. A teaspoon swallowed can kill a small child. They also interact with blood thinners and are unsafe with an aspirin allergy or in pregnancy. Most home users are better off not keeping them at all." },
             { kind: "callout", tone: "safety", title: "Children aren't small adults", text: "Children have thinner skin, faster absorption, and developing airways. Use the lowest dilutions, prefer gentle oils (like lavender or chamomile, sparingly), keep diffusion light and intermittent, and store every bottle locked away, because poison centers get many calls about children swallowing essential oils. If a child swallows any, call poison control right away, even if they seem fine. Don't make them vomit, and have the bottle with you." },
             { kind: "callout", tone: "tip", title: "The honest bottom line", text: "Used sensibly — diluted, ventilated, away from eyes, pets, and vulnerable people — essential oils can be a pleasant support for mood and relaxation. They are not a treatment for disease and never a substitute for medical care. If a symptom is serious or persistent, see a clinician." },
+            { kind: "match", prompt: "Who needs which warning?", instructions: "Tap the person each one is for", pairs: [
+              { cue: "Someone with asthma", match: "A strong scent can set off an attack" },
+              { cue: "Someone with epilepsy", match: "Skip rosemary, sage and eucalyptus" },
+              { cue: "Someone on blood thinners", match: "Skip wintergreen and sweet birch" },
+              { cue: "A baby under two", match: "Keep nearly all oils off the skin" },
+              { cue: "Someone who is pregnant", match: "Check with your doctor before using any" },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Who should be extra cautious with essential oils?", options: [
-              { id: "a", text: "Pregnant/breastfeeding people, young children, and those with asthma or epilepsy", correct: true, explanation: "Correct — some oils are contraindicated for these groups." },
-              { id: "b", text: "Nobody — oils are universally safe", correct: false, explanation: "Several groups need caution." },
-              { id: "c", text: "Only professional aromatherapists", correct: false, explanation: "It's the vulnerable groups who need extra care." },
+              { id: "a", text: "Pregnant people and young children", correct: true, explanation: "Correct — some oils are contraindicated for these groups." },
+              { id: "b", text: "Nobody, because oils are safe for everyone", correct: false, explanation: "Several groups need caution." },
+              { id: "c", text: "Only people who work as aromatherapists", correct: false, explanation: "It's the vulnerable groups who need extra care." },
             ] },
             { id: "q2", type: "mcq", prompt: "The honest role of essential oils is…", options: [
-              { id: "a", text: "A pleasant support for mood and relaxation, used safely", correct: true, explanation: "Yes — supportive, not curative." },
-              { id: "b", text: "A replacement for medical treatment", correct: false, explanation: "Never a substitute for medical care." },
-              { id: "c", text: "A cure for disease", correct: false, explanation: "They don't cure disease." },
+              { id: "a", text: "A pleasant and careful way to relax", correct: true, explanation: "Yes — supportive, not curative." },
+              { id: "b", text: "A replacement for treatment", correct: false, explanation: "Never a substitute for medical care." },
+              { id: "c", text: "A cure for a serious disease", correct: false, explanation: "They don't cure disease." },
             ] },
             { id: "q4", type: "mcq", prompt: "For young children, the safest approach is…", options: [
-              { id: "a", text: "Lower dilutions, gentle oils, light intermittent diffusion, and bottles locked away", correct: true, explanation: "Correct — children absorb more and are at high poisoning risk." },
-              { id: "b", text: "The same oils and strengths as adults", correct: false, explanation: "Children need extra caution." },
-              { id: "c", text: "Strong oils on the chest and face", correct: false, explanation: "Avoid peppermint/eucalyptus near a child's face." },
+              { id: "a", text: "Weaker mixes, and bottles locked away", correct: true, explanation: "Correct — children absorb more and are at high poisoning risk." },
+              { id: "b", text: "The same oils and strengths that adults use", correct: false, explanation: "Children need extra caution." },
+              { id: "c", text: "Strong oils rubbed on the chest and face", correct: false, explanation: "Avoid peppermint/eucalyptus near a child's face." },
             ] },
             { id: "q3", type: "true-false", prompt: "When unsure about an oil's safety for a vulnerable group, you should check with a professional first.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — when in doubt, ask." },
@@ -565,169 +620,169 @@ export const essentialOilsFoundations: Course = {
   ],
 
   finalTest: [
-    { id: "f1", type: "mcq", prompt: "An essential oil is…", options: [
-      { id: "a", text: "A concentrated, volatile plant extract", correct: true },
-      { id: "b", text: "A dietary essential fatty acid", correct: false },
-      { id: "c", text: "A diluted tea", correct: false },
-      { id: "d", text: "A synthetic fragrance only", correct: false },
+    { id: "f1", lessonId: "l1-what-they-are", type: "mcq", prompt: "What is an essential oil?", options: [
+      { id: "a", text: "The strong scent of a plant in a bottle", correct: true, explanation: "It is a concentrated extract that evaporates quickly. A single drop can stand for a lot of plant." },
+      { id: "b", text: "An oil your body needs, like omega-3", correct: false, explanation: "Essential means essence here. You don't need it in your diet." },
+      { id: "c", text: "A tea made from flowers and then dried", correct: false, explanation: "A tea is mostly water. These oils hold almost none." },
+      { id: "d", text: "Any oil with perfume added to it", correct: false, explanation: "That is a scented oil. An essential oil comes out of the plant itself." },
     ] },
-    { id: "f2", type: "mcq", prompt: "Most essential oils are made by…", options: [
-      { id: "a", text: "Steam distillation (citrus is cold-pressed)", correct: true },
-      { id: "b", text: "Freezing", correct: false },
-      { id: "c", text: "Fermentation", correct: false },
-      { id: "d", text: "Boiling in milk", correct: false },
+    { id: "f2", lessonId: "l1-what-they-are", type: "mcq", prompt: "How are most essential oils made?", options: [
+      { id: "a", text: "Steam carries the scent out of the plant", correct: true, explanation: "This is called distillation. Citrus is the exception, because its peel is pressed." },
+      { id: "b", text: "Flowers are frozen and then crushed", correct: false, explanation: "Freezing doesn't separate the scent from the plant." },
+      { id: "c", text: "Leaves are soaked in olive oil for weeks", correct: false, explanation: "That makes an infused oil, which is much milder." },
+      { id: "d", text: "Petals are left to ferment in a jar", correct: false, explanation: "Fermenting makes alcohol. It isn't how these oils are made." },
     ] },
-    { id: "f3", type: "mcq", prompt: "A typical adult topical dilution is…", options: [
-      { id: "a", text: "1–3% in a carrier oil", correct: true },
-      { id: "b", text: "100% neat", correct: false },
-      { id: "c", text: "50%", correct: false },
-      { id: "d", text: "It doesn't matter", correct: false },
+    { id: "f3", lessonId: "l2-dilution", type: "mcq", prompt: "You are an adult mixing an oil for your skin. How strong should it be?", options: [
+      { id: "a", text: "About 1% to 3%", correct: true, explanation: "That is roughly 6 to 18 drops in an ounce of carrier oil." },
+      { id: "b", text: "About 25%", correct: false, explanation: "That is far too strong and can burn. Stay at 3% or under." },
+      { id: "c", text: "Half and half", correct: false, explanation: "At 50% you risk a burn and a lasting allergy." },
+      { id: "d", text: "Straight from the bottle", correct: false, explanation: "Undiluted oil can burn, and the damage can be permanent." },
     ] },
-    { id: "f4", type: "mcq", prompt: "For children and sensitive skin, dilution should be…", options: [
-      { id: "a", text: "Lower (≤1%)", correct: true },
-      { id: "b", text: "Higher than adults", correct: false },
-      { id: "c", text: "Always neat", correct: false },
-      { id: "d", text: "Identical to adults", correct: false },
+    { id: "f4", lessonId: "l9-special-cautions", type: "mcq", prompt: "How should you change the mix for a child?", options: [
+      { id: "a", text: "Make it weaker, at 1% or less", correct: true, explanation: "Their skin is thinner and takes in more. Under age two, skip most oils and ask first." },
+      { id: "b", text: "Keep it the same as for an adult", correct: false, explanation: "Children aren't small adults. The same mix hits them harder." },
+      { id: "c", text: "Make it stronger so it lasts longer", correct: false, explanation: "A stronger mix only raises the chance of a reaction." },
+      { id: "d", text: "Skip the carrier and use a drop", correct: false, explanation: "Undiluted oil is the riskiest way to use it, on anyone." },
     ] },
-    { id: "f5", type: "mcq", prompt: "Ingesting essential oils is…", options: [
-      { id: "a", text: "Discouraged except under professional guidance", correct: true },
-      { id: "b", text: "Always safe", correct: false },
-      { id: "c", text: "Recommended daily", correct: false },
-      { id: "d", text: "Required for benefit", correct: false },
+    { id: "f5", lessonId: "l4-methods", type: "mcq", prompt: "Is it all right to swallow essential oils?", options: [
+      { id: "a", text: "No, unless a qualified professional guides you", correct: true, explanation: "They can burn your mouth and gut, and some are poisonous in small amounts." },
+      { id: "b", text: "Yes, as long as you stir a drop into water", correct: false, explanation: "Oil floats on water, so the drop reaches your mouth at full strength." },
+      { id: "c", text: "Yes, if the label says therapeutic grade", correct: false, explanation: "No official body gives out that grade. It is advertising." },
+      { id: "d", text: "Yes, because they come from real plants", correct: false, explanation: "Many poisons come from real plants too." },
     ] },
-    { id: "f6", type: "mcq", prompt: "Lavender oil is best supported for…", options: [
-      { id: "a", text: "Anxiety and sleep", correct: true },
-      { id: "b", text: "Curing infection", correct: false },
-      { id: "c", text: "Bone healing", correct: false },
-      { id: "d", text: "Weight loss", correct: false },
+    { id: "f6", lessonId: "l4-lavender-peppermint", type: "mcq", prompt: "What is lavender best supported for?", options: [
+      { id: "a", text: "Relaxing and sleeping a little better", correct: true, explanation: "The effects are modest, and they are some of the best studied in aromatherapy." },
+      { id: "b", text: "Clearing an infection from the inside", correct: false, explanation: "No essential oil does that. See a doctor for an infection." },
+      { id: "c", text: "Waking you up before a workout", correct: false, explanation: "People reach for peppermint for that." },
+      { id: "d", text: "Curing an anxiety disorder for good", correct: false, explanation: "It can take the edge off. It isn't a treatment for a disorder." },
     ] },
-    { id: "f7", type: "mcq", prompt: "Tea tree oil…", options: [
-      { id: "a", text: "Is topical-only and must never be ingested", correct: true },
-      { id: "b", text: "Is safe to drink", correct: false },
-      { id: "c", text: "Cures colds when eaten", correct: false },
-      { id: "d", text: "Has no cautions", correct: false },
+    { id: "f7", lessonId: "l5-tea-tree-citrus", type: "mcq", prompt: "What is the one firm rule about tea tree oil?", options: [
+      { id: "a", text: "Never swallow it", correct: true, explanation: "Even small amounts have poisoned people, mostly children. Keep it for the skin, diluted." },
+      { id: "b", text: "Never use it on skin", correct: false, explanation: "Diluted tea tree is used on the skin for mild acne and small infections." },
+      { id: "c", text: "Never store it in the dark", correct: false, explanation: "Dark glass is the best place for it, because light makes it go off." },
+      { id: "d", text: "Never mix it with a carrier", correct: false, explanation: "You should always mix it with a carrier oil first." },
     ] },
-    { id: "f8", type: "mcq", prompt: "Phototoxic citrus oils cause…", options: [
-      { id: "a", text: "Skin burns/dark patches with UV after application", correct: true },
-      { id: "b", text: "Safe, even tanning", correct: false },
-      { id: "c", text: "Nothing", correct: false },
-      { id: "d", text: "Improved eyesight", correct: false },
+    { id: "f8", lessonId: "l6-phototoxicity", type: "mcq", prompt: "You put bergamot oil on your arm and go out in the sun. What could happen?", options: [
+      { id: "a", text: "A burn or a dark patch on that spot", correct: true, explanation: "It can show up hours later. Keep that skin covered for 12 to 18 hours." },
+      { id: "b", text: "A deeper and more even tan", correct: false, explanation: "It burns in patches. There is no safe tan here." },
+      { id: "c", text: "Nothing, because the oil blocks the sun", correct: false, explanation: "Bergamot makes skin more sensitive to the sun, not less." },
+      { id: "d", text: "A stronger smell and nothing more", correct: false, explanation: "The smell isn't the issue. A chemical in the oil reacts with sunlight." },
     ] },
-    { id: "f9", type: "mcq", prompt: "Which is essentially non-phototoxic?", options: [
-      { id: "a", text: "Steam-distilled citrus, or oils used only in a diffuser", correct: true },
-      { id: "b", text: "Cold-pressed bergamot on skin", correct: false },
-      { id: "c", text: "Cold-pressed lime on skin", correct: false },
-      { id: "d", text: "Cold-pressed lemon on skin", correct: false },
+    { id: "f9", lessonId: "l6-phototoxicity", type: "mcq", prompt: "Which of these is safe to use before a sunny walk?", options: [
+      { id: "a", text: "Lemon oil in a diffuser", correct: true, explanation: "The reaction only happens when the oil is on your skin." },
+      { id: "b", text: "Pressed bergamot on your neck", correct: false, explanation: "This is the most reactive of them all." },
+      { id: "c", text: "Pressed lime on your wrists", correct: false, explanation: "Lime is one of the main causes of these burns." },
+      { id: "d", text: "Undiluted lemon on your arms", correct: false, explanation: "Pressed lemon on skin reacts with sun, and it should never go on undiluted." },
     ] },
-    { id: "f10", type: "mcq", prompt: "Sensitization is…", options: [
-      { id: "a", text: "Your body learning to react to an oil it once tolerated", correct: true },
-      { id: "b", text: "Oils getting stronger with age", correct: false },
-      { id: "c", text: "A harmless smell change", correct: false },
-      { id: "d", text: "A type of dilution", correct: false },
+    { id: "f10", lessonId: "l7-sensitization", type: "mcq", prompt: "What does it mean to become sensitized to an oil?", options: [
+      { id: "a", text: "Your body has learned to react to it", correct: true, explanation: "It works like an allergy. It can come back with even a tiny amount, and it may never leave." },
+      { id: "b", text: "You can smell it from farther away", correct: false, explanation: "This is about your immune system. Your nose isn't involved." },
+      { id: "c", text: "The oil has grown stronger with age", correct: false, explanation: "Old oil is more likely to cause it, but the change is in you." },
+      { id: "d", text: "You need more of it to feel the effect", correct: false, explanation: "Using more is what often starts the problem." },
     ] },
-    { id: "f11", type: "mcq", prompt: "Why are cats especially vulnerable to essential oils?", options: [
-      { id: "a", text: "They lack liver enzymes to process many oil compounds", correct: true },
-      { id: "b", text: "They dislike all scents", correct: false },
-      { id: "c", text: "They aren't vulnerable", correct: false },
-      { id: "d", text: "They have thick fur", correct: false },
+    { id: "f11", lessonId: "l8-pets", type: "mcq", prompt: "Why are cats in more danger from oils than people are?", options: [
+      { id: "a", text: "Their liver can't break many of them down", correct: true, explanation: "They are missing an enzyme, so the oil builds up. They also lick whatever lands on their fur." },
+      { id: "b", text: "Their fur soaks up oil and never lets it go", correct: false, explanation: "Fur does catch oil, and then they lick it off. The danger is what happens inside." },
+      { id: "c", text: "Their sense of smell is too sharp for it", correct: false, explanation: "Strong smells do bother cats, but the real danger is poisoning." },
+      { id: "d", text: "They sleep too much to notice a bad smell", correct: false, explanation: "They notice. They just can't process what they breathe and lick." },
     ] },
-    { id: "f12", type: "mcq", prompt: "Which oil is notably toxic to pets?", options: [
-      { id: "a", text: "Tea tree (melaleuca)", correct: true },
-      { id: "b", text: "None are toxic", correct: false },
-      { id: "c", text: "Only synthetic oils", correct: false },
-      { id: "d", text: "Carrier oils", correct: false },
+    { id: "f12", lessonId: "l8-pets", type: "mcq", prompt: "Which oil is well known for poisoning cats and dogs?", options: [
+      { id: "a", text: "Tea tree", correct: true, explanation: "Even a little on the skin has caused shaking and collapse. Call a vet right away." },
+      { id: "b", text: "Jojoba", correct: false, explanation: "Jojoba is a carrier. It isn't an essential oil." },
+      { id: "c", text: "Sweet almond", correct: false, explanation: "This is a carrier oil too, used to dilute the strong ones." },
+      { id: "d", text: "Olive", correct: false, explanation: "This is the cooking oil. It isn't on the list of toxic essential oils." },
     ] },
-    { id: "f13", type: "mcq", prompt: "To keep pets safe, you should…", options: [
-      { id: "a", text: "Never apply oils to pets; diffuse only where they can leave", correct: true },
-      { id: "b", text: "Apply oil to their fur", correct: false },
-      { id: "c", text: "Diffuse heavily in a closed room with them", correct: false },
-      { id: "d", text: "Let them lick the bottle", correct: false },
+    { id: "f13", lessonId: "l8-pets", type: "mcq", prompt: "You love your diffuser and you have a dog. What is the safest habit?", options: [
+      { id: "a", text: "Short sessions, with a door left open", correct: true, explanation: "The dog can walk away and the air stays fresh. Skip it completely if you have birds." },
+      { id: "b", text: "A few drops on the dog's collar instead", correct: false, explanation: "Never put oils on a pet. They lick them, and the skin takes them in." },
+      { id: "c", text: "All day, but only on the lowest setting", correct: false, explanation: "Even a low setting builds up when it never stops." },
+      { id: "d", text: "A closed room, so the scent stays put", correct: false, explanation: "A pet that can't leave has to keep breathing it in." },
     ] },
-    { id: "f14", type: "mcq", prompt: "Aromatherapy's realistic benefit is…", options: [
-      { id: "a", text: "Modest support for mood and relaxation", correct: true },
-      { id: "b", text: "Curing serious disease", correct: false },
-      { id: "c", text: "Replacing medication", correct: false },
-      { id: "d", text: "Diagnosing illness", correct: false },
+    { id: "f14", lessonId: "l5-tea-tree-citrus", type: "mcq", prompt: "What can aromatherapy really do for you?", options: [
+      { id: "a", text: "Lift your mood or help you unwind for a while", correct: true, explanation: "The effects are small and short, and that can still be a nice evening." },
+      { id: "b", text: "Take the place of a medicine you don't like", correct: false, explanation: "Talk to your doctor before you change a medicine." },
+      { id: "c", text: "Find out what is wrong before a doctor can", correct: false, explanation: "A scent can't diagnose anything." },
+      { id: "d", text: "Cure an illness if you use enough of it", correct: false, explanation: "Using more only raises the risk of harm." },
     ] },
-    { id: "f15", type: "true-false", prompt: "Essential oils should be patch-tested and diluted before skin use.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f15", lessonId: "l2-dilution", type: "true-false", prompt: "Dilute an oil and test it on a small patch of skin before you use it.", options: [
+      { id: "t", text: "True", correct: true, explanation: "Put a little on your inner arm and wait 24 hours." },
+      { id: "f", text: "False", correct: false, explanation: "Skipping the test means finding out on a much bigger patch of skin." },
     ] },
-    { id: "f16", type: "true-false", prompt: "Essential oils are a substitute for medical care.", options: [
-      { id: "t", text: "True", correct: false },
-      { id: "f", text: "False", correct: true },
+    { id: "f16", lessonId: "l9-special-cautions", type: "true-false", prompt: "Essential oils can replace medical care.", options: [
+      { id: "t", text: "True", correct: false, explanation: "They can make a hard day smell better. They can't treat a disease." },
+      { id: "f", text: "False", correct: true, explanation: "Enjoy them for comfort, and see a doctor for anything serious or lasting." },
     ] },
-    { id: "f17", type: "mcq", prompt: "Roughly how many drops of essential oil equal 1 mL?", options: [
-      { id: "a", text: "About 20", correct: true },
-      { id: "b", text: "About 2", correct: false },
-      { id: "c", text: "About 100", correct: false },
-      { id: "d", text: "About 500", correct: false },
+    { id: "f17", lessonId: "l3-dilution-math", type: "mcq", prompt: "About how many drops of essential oil are in 1 mL?", options: [
+      { id: "a", text: "20", correct: true, explanation: "It is a rule of thumb, because thick oils fall in bigger drops." },
+      { id: "b", text: "2", correct: false, explanation: "Two drops is about a tenth of a milliliter." },
+      { id: "c", text: "100", correct: false, explanation: "That would fill about 5 mL, or a teaspoon." },
+      { id: "d", text: "200", correct: false, explanation: "That would fill about 10 mL, which is a whole small bottle." },
     ] },
-    { id: "f18", type: "mcq", prompt: "For a 2% dilution in 30 mL (1 oz) of carrier, you'd use about…", options: [
-      { id: "a", text: "12 drops", correct: true },
-      { id: "b", text: "2 drops", correct: false },
-      { id: "c", text: "30 drops", correct: false },
-      { id: "d", text: "60 drops", correct: false },
+    { id: "f18", lessonId: "l3-dilution-math", type: "mcq", prompt: "You have 1 ounce (30 mL) of carrier oil and want a 2% mix. How many drops?", options: [
+      { id: "a", text: "12", correct: true, explanation: "One drop in 5 mL is 1%. Thirty mL needs 6 drops for 1%, so double it." },
+      { id: "b", text: "2", correct: false, explanation: "That is enough for one teaspoon. You have six teaspoons here." },
+      { id: "c", text: "6", correct: false, explanation: "That makes a 1% mix, which is a good choice for the face." },
+      { id: "d", text: "60", correct: false, explanation: "That comes to about 10%, which is far too strong for skin." },
     ] },
-    { id: "f19", type: "mcq", prompt: "If a 'hot' oil like cinnamon is stinging your skin, you should…", options: [
-      { id: "a", text: "Lift it with carrier oil, then wash with mild soap and water", correct: true },
-      { id: "b", text: "Splash it with plain water only", correct: false },
-      { id: "c", text: "Add another drop of the oil", correct: false },
-      { id: "d", text: "Ignore it; the burn is harmless", correct: false },
+    { id: "f19", lessonId: "l10-hot-oils", type: "mcq", prompt: "Cinnamon oil is stinging your arm. What do you do first?", options: [
+      { id: "a", text: "Wipe on carrier oil to lift it off", correct: true, explanation: "Then wash with mild soap and water. Call poison control if it blisters or keeps burning." },
+      { id: "b", text: "Hold your arm under the cold tap", correct: false, explanation: "Water alone doesn't mix with oil, so it tends to spread it." },
+      { id: "c", text: "Leave it alone until it cools down", correct: false, explanation: "The sting is a warning. The longer it stays, the worse it can get." },
+      { id: "d", text: "Put peppermint on top to calm it", correct: false, explanation: "Another strong oil adds to the irritation." },
     ] },
-    { id: "f20", type: "mcq", prompt: "'Therapeutic grade' on an oil label means…", options: [
-      { id: "a", text: "A marketing term — no official body certifies oil 'grades'", correct: true },
-      { id: "b", text: "A government tested it as medicine", correct: false },
-      { id: "c", text: "It is guaranteed pure", correct: false },
-      { id: "d", text: "It is safe to drink", correct: false },
+    { id: "f20", lessonId: "l7-quality", type: "mcq", prompt: "A bottle says therapeutic grade. What does that mean?", options: [
+      { id: "a", text: "It is advertising", correct: true, explanation: "No government or independent body grades essential oils." },
+      { id: "b", text: "A lab approved it", correct: false, explanation: "Some sellers do test their oils, but this phrase doesn't prove it." },
+      { id: "c", text: "It is safe to drink", correct: false, explanation: "No label makes an oil safe to drink." },
+      { id: "d", text: "It is the purest kind", correct: false, explanation: "Anyone can print it, so it tells you nothing about purity." },
     ] },
-    { id: "f21", type: "mcq", prompt: "Essential oils should never be applied to which of these?", options: [
-      { id: "a", text: "The eyes, ears, and mucous membranes", correct: true },
-      { id: "b", text: "A patch-tested forearm, diluted", correct: false },
-      { id: "c", text: "A diffuser's water tank", correct: false },
-      { id: "d", text: "A diluted massage blend on the back", correct: false },
+    { id: "f21", lessonId: "l10-hot-oils", type: "mcq", prompt: "Where should an essential oil never go?", options: [
+      { id: "a", text: "In your eyes or ears", correct: true, explanation: "The same goes for the inside of your nose and mouth, because that skin is very thin." },
+      { id: "b", text: "In a diffuser with water", correct: false, explanation: "That is one of the gentlest ways to use one." },
+      { id: "c", text: "On your forearm, diluted", correct: false, explanation: "This is where you do a patch test." },
+      { id: "d", text: "On your back, in massage oil", correct: false, explanation: "A well-diluted massage blend is fine for most adults." },
     ] },
-    { id: "f22", type: "mcq", prompt: "Which best describes a carrier oil?", options: [
-      { id: "a", text: "A fatty, non-volatile oil (e.g. jojoba) used to dilute essential oils", correct: true },
-      { id: "b", text: "A more concentrated essential oil", correct: false },
-      { id: "c", text: "Plain water", correct: false },
-      { id: "d", text: "A synthetic fragrance", correct: false },
+    { id: "f22", lessonId: "l2-dilution", type: "mcq", prompt: "What is a carrier oil?", options: [
+      { id: "a", text: "A plain, fatty oil you mix the strong one into", correct: true, explanation: "Jojoba, sweet almond and coconut are common ones." },
+      { id: "b", text: "A stronger oil that carries the scent farther", correct: false, explanation: "A carrier makes the mix weaker, and that is the point." },
+      { id: "c", text: "Water with a little soap, so the oil spreads", correct: false, explanation: "Water isn't a carrier, because oil just floats on it." },
+      { id: "d", text: "A small bottle for taking oils in your bag", correct: false, explanation: "It does sound like that. A carrier is the oil you dilute with." },
     ] },
-    { id: "f23", type: "mcq", prompt: "Which compound family makes cold-pressed citrus oils phototoxic?", options: [
-      { id: "a", text: "Furanocoumarins (e.g. bergapten)", correct: true },
-      { id: "b", text: "Carrier fatty acids", correct: false },
-      { id: "c", text: "Menthol", correct: false },
-      { id: "d", text: "Vitamin C", correct: false },
+    { id: "f23", lessonId: "l6-phototoxicity", type: "mcq", prompt: "What makes pressed citrus oils react with the sun?", options: [
+      { id: "a", text: "Compounds called furanocoumarins", correct: true, explanation: "Bergamot labeled FCF has had them taken out." },
+      { id: "b", text: "The vitamin C from the fruit", correct: false, explanation: "Vitamin C stays in the juice. It isn't in the oil." },
+      { id: "c", text: "The menthol that cools your skin", correct: false, explanation: "Menthol is in mint, and it causes a different set of problems." },
+      { id: "d", text: "The sugar left over from the peel", correct: false, explanation: "Oils don't contain sugar." },
     ] },
-    { id: "f24", type: "mcq", prompt: "How does sensitization differ from irritation?", options: [
-      { id: "a", text: "Sensitization is a learned immune response that can be long-lasting", correct: true },
-      { id: "b", text: "Sensitization is always temporary", correct: false },
-      { id: "c", text: "They are identical", correct: false },
-      { id: "d", text: "Irritation only affects pets", correct: false },
+    { id: "f24", lessonId: "l7-sensitization", type: "mcq", prompt: "How is an allergy to an oil different from simple irritation?", options: [
+      { id: "a", text: "An allergy can last for years", correct: true, explanation: "Irritation fades once the oil is gone. An allergy can flare at the next tiny drop." },
+      { id: "b", text: "An allergy only happens to children", correct: false, explanation: "Anyone can develop one, at any age." },
+      { id: "c", text: "An allergy shows up on the first try", correct: false, explanation: "It usually builds over repeated use. Irritation is the quick one." },
+      { id: "d", text: "An allergy goes away if you use more", correct: false, explanation: "Using more makes it worse." },
     ] },
-    { id: "f25", type: "true-false", prompt: "Diffusing essential oils continuously in a sealed room a pet can't leave is safe for the pet.", options: [
-      { id: "t", text: "True", correct: false },
-      { id: "f", text: "False", correct: true },
+    { id: "f25", lessonId: "l8-pets", type: "true-false", prompt: "Running a diffuser all day is fine for a pet that can't leave the room.", options: [
+      { id: "t", text: "True", correct: false, explanation: "The oil builds up in the air and on their fur." },
+      { id: "f", text: "False", correct: true, explanation: "Keep it short, open a door and let them choose to leave." },
     ] },
-    { id: "f26", type: "true-false", prompt: "Essential oil bottles should be stored locked away from children.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f26", lessonId: "l9-special-cautions", type: "true-false", prompt: "Oil bottles should be locked away from children.", options: [
+      { id: "t", text: "True", correct: true, explanation: "A mouthful of some oils can kill a small child. If one is swallowed, call poison control right away." },
+      { id: "f", text: "False", correct: false, explanation: "Poison centers hear about swallowed oils often, and a high shelf isn't always enough." },
     ] },
-    { id: "f27", type: "true-false", prompt: "Steam-distilled and FCF (furanocoumarin-free) citrus oils are essentially non-phototoxic.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f27", lessonId: "l6-phototoxicity", type: "true-false", prompt: "Steam-distilled citrus and bergamot marked FCF are safe choices before going out in the sun.", options: [
+      { id: "t", text: "True", correct: true, explanation: "Both are made without the part that reacts with sunlight." },
+      { id: "f", text: "False", correct: false, explanation: "The sun warning is for pressed citrus. These two are low risk, once diluted." },
     ] },
-    { id: "f28", type: "mcq", prompt: "If an essential oil gets in someone's eye, poison centers advise…", options: [
-      { id: "a", text: "Rinsing under gently running lukewarm water for 15 minutes, then calling poison control", correct: true },
-      { id: "b", text: "Waiting to see whether it stops stinging", correct: false },
-      { id: "c", text: "Adding a second oil to neutralize it", correct: false },
-      { id: "d", text: "Rubbing the eye to spread it out", correct: false },
+    { id: "f28", lessonId: "l10-hot-oils", type: "mcq", prompt: "Oil splashes in someone's eye. What do poison centers say to do?", options: [
+      { id: "a", text: "Rinse with lukewarm water for 15 minutes", correct: true, explanation: "Start right away, then call poison control. See a doctor if it still hurts or looks blurry." },
+      { id: "b", text: "Rinse with carrier oil until the sting stops", correct: false, explanation: "Carrier oil is for skin. Eyes need running water." },
+      { id: "c", text: "Keep the eye closed and wait for an hour", correct: false, explanation: "Waiting gives the oil time to do more harm." },
+      { id: "d", text: "Rub the eye gently so the tears clear it", correct: false, explanation: "Rubbing can scratch the eye and spread the oil." },
     ] },
-    { id: "f29", type: "mcq", prompt: "Which oil is almost pure methyl salicylate and can be fatal to a small child if swallowed?", options: [
-      { id: "a", text: "Wintergreen", correct: true },
-      { id: "b", text: "Lavender", correct: false },
-      { id: "c", text: "Frankincense", correct: false },
-      { id: "d", text: "Sweet orange", correct: false },
+    { id: "f29", lessonId: "l9-special-cautions", type: "mcq", prompt: "Which oil is so concentrated that a teaspoon can kill a small child?", options: [
+      { id: "a", text: "Wintergreen", correct: true, explanation: "It is almost pure methyl salicylate, a strong relative of aspirin. Most homes are better off without it." },
+      { id: "b", text: "Sweet orange", correct: false, explanation: "It should stay out of reach too, but it isn't the one known for this." },
+      { id: "c", text: "Frankincense", correct: false, explanation: "No oil is a drink, but this one isn't famous for deadly small doses." },
+      { id: "d", text: "Chamomile", correct: false, explanation: "This is one of the gentler oils, though it still needs to be locked away." },
     ] },
   ],
 };

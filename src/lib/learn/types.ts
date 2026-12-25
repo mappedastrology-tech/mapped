@@ -60,7 +60,7 @@ export type LessonBlock =
       kind: "flip";
       prompt: string;
       instructions?: string;
-      /** Face-down artwork. Omit for the generic ornate back. */
+      /** Face-down artwork. Leave out for the full moon. */
       back?: string;
       /** `reversed` lands the card upside down, for the lesson on reversals. */
       cards: { img: string; name: string; label?: string; title?: string; caption?: string; reversed?: boolean }[];
@@ -79,7 +79,8 @@ export type LessonBlock =
       prompt: string;
       instructions?: string;
       image?: string;
-      items: { glyph: string; name: string; meta?: string; blurb: string; accent?: string }[];
+      /** `img` is shown in place of the glyph where Mapped has art for it. */
+      items: { glyph: string; img?: string; name: string; meta?: string; blurb: string; accent?: string }[];
     }
   /** A teaching diagram with numbered pins; tap each to reveal its annotation. */
   | {

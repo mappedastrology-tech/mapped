@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { fillsCard } from "@/lib/learn/cardArt";
 import CardTable, { showUnderTable } from "../CardTable";
 
 type Card = { img: string; name: string; label?: string; title?: string; caption?: string; reversed?: boolean };
@@ -28,7 +29,7 @@ export default function FlipBlock({ prompt, instructions, cards, back, children 
   prompt: string;
   instructions?: string;
   cards: Card[];
-  /** Artwork for the face-down side. Tarot lessons pass /images/tarot/backside.webp. */
+  /** Artwork for the face-down side. Tarot lessons pass /images/tarot/backside.webp; the rest get the full moon. */
   back?: string;
   children?: ReactNode;
 }) {
@@ -85,13 +86,14 @@ export default function FlipBlock({ prompt, instructions, cards, back, children 
             }}
           >
             <span className="lt-flip" style={{ transform: isUp ? "rotateY(180deg)" : undefined }}>
-              <span className="lt-face" style={back ? undefined : { background: "#2f2650", border: "1px solid #a5796f" }}>
+              <span className={`lt-face ${back ? "" : "lt-back"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {back && <img src={back} alt="" />}
+                <img src={back ?? "/moons/full-moon.webp"} alt="" />
               </span>
-              <span className="lt-face" style={{ transform: "rotateY(180deg)" }}>
+              <span className={`lt-face ${fillsCard(c.img) ? "" : "lt-cutout"}`} style={{ transform: "rotateY(180deg)" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={c.img} alt="" style={c.reversed ? { transform: "rotate(180deg)" } : undefined} />
+                {!fillsCard(c.img) && <b aria-hidden="true">{c.name}</b>}
               </span>
             </span>
           </button>
