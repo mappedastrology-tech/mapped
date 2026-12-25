@@ -7,8 +7,10 @@
  * for each group: Partner (or Your home), Family, then Friends. Every person
  * is a real button with their initial, their name, and under it who they are
  * to you, so two people with the same name (a father and a son) never look
- * alike. Tapping someone lights them and their lines up, dims the rest, and
- * opens a small card under the tree with a button into their page.
+ * alike. Tapping a person opens their page. With a mouse or a keyboard, the
+ * person you're on lights up with their lines and the rest dim. You and Your
+ * places light up when tapped and open a small card under the tree, with a
+ * button to your transits or your map.
  *
  * Phones get one tree going down the page, three people to a row. Wider
  * screens get one column per group under a bar from You.
@@ -51,6 +53,13 @@ const SIGN_CODE: Record<string, string> = {
   Aries: "Ari", Taurus: "Tau", Gemini: "Gem", Cancer: "Can", Leo: "Leo", Virgo: "Vir",
   Libra: "Lib", Scorpio: "Sco", Sagittarius: "Sag", Capricorn: "Cap", Aquarius: "Aqu", Pisces: "Pis",
 };
+
+/** One sentence on a person's star, for the top of their page. */
+export function starSentence(firstName: string, sun: string | null | undefined): string {
+  const star = sun ? SIGN_STARS[sun] : undefined;
+  if (!star) return `Add a birthday to give ${firstName} a star on your map.`;
+  return `${firstName}'s star on your map is ${star.star}. It is ${star.line.charAt(0).toLowerCase()}${star.line.slice(1)}`;
+}
 
 /** A four-pointed star, drawn at the centre of a box `size` wide. */
 function StarGlyph({ size, color, hollow }: { size: number; color: string; hollow?: boolean }) {
@@ -219,8 +228,13 @@ export default function ConnectionsTree({
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const [sel, setSel] = useState<string | null>(null);
+  // The open card: only You and Your places have one.
+  const [sel, setSel] = useState<"you" | "places" | null>(null);
+  // The star under the mouse or the keyboard focus.
+  const [hover, setHover] = useState<string | null>(null);
+  const lit = hover ?? sel;
 
   // Track the tree's own width; the observer reports it once on start.
   useEffect(() => {
@@ -239,10 +253,20 @@ export default function ConnectionsTree({
     return () => window.removeEventListener("keydown", onKey);
   }, [sel]);
 
+  // On a phone the card opens under a tall tree, so bring it into view.
+  useEffect(() => {
+    if (!sel) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    cardRef.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+  }, [sel]);
+
   const layout: Layout | null = width
     ? (width >= WIDE_FROM ? wideLayout : phoneLayout)(width, people, homeLabel)
     : null;
   const height = layout?.height ?? 420;
+  // As wide as the gap between two people, so a tap near the edge of one name
+  // never opens the person beside them.
+  const tapWidth = width >= WIDE_FROM ? 110 : Math.min(116, Math.floor((width - 30) / 3));
 
   // A fixed scatter of faint stars behind the tree.
   useEffect(() => {
@@ -270,7 +294,11 @@ export default function ConnectionsTree({
   }, [width, height]);
 
   const selNode = layout?.nodes.find((n) => n.id === sel) ?? null;
-  const toggle = (id: string) => setSel((cur) => (cur === id ? null : id));
+  // By id, never by name: two people can share a name.
+  const tap = (n: Node) => {
+    if (n.kind === "person") onSelectPerson(n.id);
+    else setSel((cur) => (cur === n.id ? null : n.id));
+  };
 
   const colorOf = (n: Node) => (n.kind === "you" ? YOU_COLOR : n.kind === "places" ? PLACES_COLOR : GROUP_COLORS[n.p.group] ?? YOU_COLOR);
   const youLine = userSun ? `${userSun} sun` : "Your chart";
@@ -280,16 +308,16 @@ export default function ConnectionsTree({
   };
 
   const sheet = (() => {
-    if (!selNode) return null;
+    if (!selNode || selNode.kind === "person") return null;
     const color = colorOf(selNode);
-    const name = selNode.kind === "you" ? "You" : selNode.kind === "places" ? "Your places" : selNode.p.name;
-    const sub = selNode.kind === "you" ? youLine : selNode.kind === "places" ? "Where your chart lands on Earth" : selNode.p.relation;
-    const go = selNode.kind === "you" ? "Your transits" : selNode.kind === "places" ? "Open map" : "More about this connection";
-    const act = selNode.kind === "you" ? onSelectSelf : selNode.kind === "places" ? onOpenPlaces : () => onSelectPerson(selNode.id);
     const star = starOf(selNode);
     const isPlaces = selNode.kind === "places";
+    const name = isPlaces ? "Your places" : "You";
+    const sub = isPlaces ? "Where your chart lands on Earth" : youLine;
+    const go = isPlaces ? "Open map" : "Your transits";
+    const act = isPlaces ? onOpenPlaces : onSelectSelf;
     return (
-      <div role="region" aria-label={`${name}, ${sub}`} className="relative" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", margin: "10px auto 0", maxWidth: 460, gap: 12, padding: "12px 34px 12px 14px", borderRadius: 18, background: "#10121e", border: "1px solid rgba(226,199,133,.35)" }}>
+      <div ref={cardRef} role="region" aria-label={`${name}, ${sub}`} className="relative" style={{ scrollMarginBottom: 110, display: "flex", flexWrap: "wrap", alignItems: "center", margin: "10px auto 0", maxWidth: 460, gap: 12, padding: "12px 34px 12px 14px", borderRadius: 18, background: "#10121e", border: "1px solid rgba(226,199,133,.35)" }}>
         {isPlaces ? (
           <span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: 999, flex: "0 0 auto", display: "grid", placeItems: "center", border: `1.5px solid ${color}`, color, fontFamily: "var(--font-ui)", fontWeight: 600, fontSize: 17 }}>◎</span>
         ) : (
@@ -300,7 +328,7 @@ export default function ConnectionsTree({
           <span className="block truncate" style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "#c9bda5" }}>{sub}</span>
           {!isPlaces && (
             <span className="block" style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, lineHeight: 1.4, color: "#e2c785", marginTop: 3 }}>
-              {star ? `★ ${star.star}. ${star.line}` : "Add a birthday to give them a star."}
+              {star ? `★ ${star.star}. ${star.line}` : "Add your birthday to get your star."}
             </span>
           )}
         </span>
@@ -323,8 +351,8 @@ export default function ConnectionsTree({
             {/* The stars sit under the lines, so each line runs straight through a star's middle. */}
             {layout.nodes.map((n) => {
               const color = colorOf(n);
-              const on = sel === n.id;
-              const dim = !!sel && !on && n.kind !== "you";
+              const on = lit === n.id;
+              const dim = !!lit && !on && n.kind !== "you";
               const size = n.kind === "you" ? 52 : 44;
               const glow = on ? `drop-shadow(0 0 10px ${color})` : `drop-shadow(0 0 6px ${color}99)`;
               return (
@@ -348,13 +376,13 @@ export default function ConnectionsTree({
             })}
             <svg aria-hidden="true" width={width} height={height} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
               {layout.lines.map((l, i) => {
-                const lit = !!sel && l.ids.includes(sel);
+                const lineLit = !!lit && l.ids.includes(lit);
                 return (
                   <line
                     key={i}
                     x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2}
                     stroke={l.color}
-                    strokeOpacity={sel && l.ids.length && !lit ? 0.15 : l.dashed ? 0.8 : 0.6}
+                    strokeOpacity={lit && l.ids.length && !lineLit ? 0.15 : l.dashed ? 0.8 : 0.6}
                     strokeWidth={l.dashed ? 1.6 : 1.4}
                     strokeDasharray={l.dashed ? "4 5" : undefined}
                     style={{ transition: "stroke-opacity .2s" }}
@@ -372,24 +400,28 @@ export default function ConnectionsTree({
               </div>
             ))}
             {layout.nodes.map((n) => {
-              const on = sel === n.id;
-              const dim = !!sel && !on && n.kind !== "you";
+              const on = lit === n.id;
+              const dim = !!lit && !on && n.kind !== "you";
               const isYou = n.kind === "you";
               const name = isYou ? "You" : n.kind === "places" ? "Your places" : n.p.name;
               const sub = isYou ? youLine : n.kind === "places" ? "Your map" : n.p.relation;
               const star = starOf(n);
               const half = isYou ? 26 : 22;
               const text = (t: string, style: CSSProperties) => (
-                <span aria-hidden="true" style={{ maxWidth: 116, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: "var(--font-ui)", padding: "0 4px", borderRadius: 4, background: "rgba(7,9,19,.88)", ...style }}>{t}</span>
+                <span aria-hidden="true" style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: "var(--font-ui)", padding: "0 4px", borderRadius: 4, background: "rgba(7,9,19,.88)", ...style }}>{t}</span>
               );
               return (
                 <button
                   key={n.id}
-                  onClick={() => toggle(n.id)}
-                  aria-pressed={on}
+                  onClick={() => tap(n)}
+                  onPointerEnter={(e) => { if (e.pointerType === "mouse") setHover(n.id); }}
+                  onPointerLeave={() => setHover(null)}
+                  onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setHover(n.id); }}
+                  onBlur={() => setHover(null)}
+                  aria-expanded={n.kind === "person" ? undefined : sel === n.id}
                   aria-label={`${name}, ${sub}${star ? `, star ${star.star}` : ""}`}
                   style={{
-                    position: "absolute", left: n.x, top: n.y, transform: `translate(-50%, -${half}px)`, width: 116,
+                    position: "absolute", left: n.x, top: n.y, transform: `translate(-50%, -${half}px)`, width: tapWidth,
                     display: "flex", flexDirection: "column", alignItems: "center", gap: 0,
                     background: "none", border: "none", padding: 0, cursor: "pointer", color: "inherit",
                     filter: dim ? "brightness(.5) saturate(.6)" : undefined, transition: "filter .2s",

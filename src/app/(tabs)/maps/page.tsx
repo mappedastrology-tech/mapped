@@ -42,6 +42,7 @@ import { WORLD_COUNTRY_PATHS } from "@/lib/worldPaths";
 import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
 import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
 import ConnectionsLanding from "./ConnectionsLanding";
+import { starSentence } from "./ConnectionsTree";
 import PersonOverview from "./PersonOverview";
 import { chartCalcParams, chartSystemFromChart, chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { degreeInSign } from "@/lib/astro/degrees";
@@ -4269,6 +4270,10 @@ export default function MapsTab() {
               {bt.rising && !timeMissing(selected) && ` · ${SIGN_FULL[bt.rising]} Rising`}
             </p>
           )}
+          <p className="text-muted text-[13px] leading-snug mt-1.5 mx-auto max-w-[300px]">
+            <span aria-hidden="true" className="text-brass">★ </span>
+            {starSentence(firstName, selected.big_three?.sun)}
+          </p>
           <div className="flex items-center justify-center gap-4 mt-2">
             <button
               onClick={() => openEditForm(selected)}
