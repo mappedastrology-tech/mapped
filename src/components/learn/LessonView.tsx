@@ -162,7 +162,7 @@ export default function LessonView({ courseId, lessonId }: { courseId: string; l
 
         {/* Continue */}
         {quizDone && (
-          <div ref={endRef} tabIndex={-1} className="lt-in mt-4 flex flex-col gap-2" style={{ outline: "none" }}>
+          <div ref={endRef} tabIndex={-1} className="lt-in flex flex-col gap-2" style={{ outline: "none", paddingTop: 16 }}>
             <div role="status" className="mb-2">
               {!save ? (
                 <p className="text-center text-[14px] py-2" style={{ color: "var(--foreground-secondary)" }}>Saving your lesson…</p>

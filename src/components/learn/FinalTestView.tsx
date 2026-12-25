@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { getCourse, passThresholdFor, domainAccent } from "@/lib/learn/registry";
 import { sampleQuestions, type QuizScore } from "@/lib/learn/quiz";
@@ -10,7 +10,7 @@ import { detectNewAchievements } from "@/lib/learn/achievementsNotify";
 import { useToast } from "@/components/Toast";
 import type { Lesson, QuizQuestion } from "@/lib/learn/types";
 import LibraryHeader from "./LibraryHeader";
-import { PrimaryPill, LessonTitle, InfoPanel } from "./LessonChrome";
+import { PrimaryPill } from "./LessonChrome";
 import { NotSaved, SignedOutNotice, useRetryWhenOnline } from "./SaveNotice";
 import Quiz from "./Quiz";
 import Certificate from "./Certificate";
@@ -105,7 +105,7 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
   }
 
   return (
-    <main className="min-h-screen lib-felt lt">
+    <main className="min-h-screen lib-felt lt" style={{ "--lt-pin": "134px" } as CSSProperties}>
       {confetti && <Confetti />}
       <LibraryHeader
         title="Final test"
@@ -117,45 +117,43 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
       {phase === "taking" && (
         <Quiz key={attemptKey} questions={questions} onComplete={handleComplete} passThreshold={threshold} title="Final test" showResult={false} />
       )}
-      <div className={`max-w-lg mx-auto px-5 pb-28 ${phase === "taking" && !finished ? "" : "py-6"}`}>
-        {phase === "intro" && (
-          /* Styled like the rest of Learn: the uppercase display title, an
-             info panel, the gold pill. It was a plain card with a memo emoji
-             and a rectangular button from another part of the app. */
-          <div className="text-center">
-            <LessonTitle eyebrow={course.title} title="Final test" size={23} />
-            <InfoPanel eyebrow="How it works" accent={domainAccent(course.domain)} style={{ marginTop: 20, textAlign: "left" }}>
-              {size} questions, drawn at random from a larger bank. Score{" "}
-              <strong style={{ color: "#f5efe0" }}>{Math.round(threshold * 100)}%</strong> or more to pass and earn your
-              certificate. Retake it as often as you like — each try draws a fresh set.
-            </InfoPanel>
-            <div style={{ marginTop: 22 }}>
-              <PrimaryPill full onClick={start}>Begin test</PrimaryPill>
+      {phase === "intro" && (
+        <>
+          <div className="lt-sky lt-hero" style={{ paddingTop: 26 }}>
+            <div className="lt-in">
+              <p className="lt-label">{course.title}</p>
+              <h2 className="lt-title" style={{ fontSize: 36, marginTop: 6 }}>Final test</h2>
+              <p>{size} questions, a new mix every time.</p>
             </div>
           </div>
-        )}
-
+          <div className="lt-in lt-read">
+            <div className="hd-panel lt-panel hd-peach">
+              <p className="lt-label">How it works</p>
+              <h3>Get {Math.ceil(size * threshold)} right and you pass</h3>
+              <p>You get a certificate when you do. If it takes more than one try, that is fine, and you can take it as often as you like.</p>
+            </div>
+            <PrimaryPill full onClick={start}>Begin test</PrimaryPill>
+          </div>
+        </>
+      )}
+      {phase === "taking" && finished && (
+        <div ref={resultRef} tabIndex={-1} className="lt-sky lt-ask">
+          {/* One result, shown once, with the pass mark on the ring. */}
+          <div className="lt-in">
+            <ScoreRing pct={pct} passPct={Math.round(threshold * 100)} passed={passed} />
+            <h2 className="lt-title" style={{ fontSize: 34, marginTop: 14 }}>{resultHeading(pct, Math.round(threshold * 100), passed)}</h2>
+            <p className="lt-hint">
+              {score ? `${score.correct} of ${score.total} right. ` : ""}
+              {resultLine(pct, Math.round(threshold * 100), passed, toReview.length)}
+            </p>
+          </div>
+        </div>
+      )}
+      <div className="lt-in" style={{ paddingTop: phase === "taking" && !finished ? 0 : 16, paddingBottom: 112 }}>
         {phase === "taking" && (
           <>
             {finished && (
-              <div ref={resultRef} tabIndex={-1} className="flex flex-col gap-3">
-                {/* One result, shown once. The quiz's own card used to sit
-                    above this one, so a fail showed the score twice with two
-                    different messages. */}
-                <div className="text-center">
-                  <ScoreRing pct={pct} passPct={Math.round(threshold * 100)} passed={passed} />
-                  <p
-                    className="uppercase"
-                    style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 500, letterSpacing: "0.07em", color: "var(--lib-ink)", marginTop: 16 }}
-                  >
-                    {resultHeading(pct, Math.round(threshold * 100), passed)}
-                  </p>
-                  <p style={{ fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.6, color: "var(--lib-body)", marginTop: 8 }}>
-                    {score ? `${score.correct} of ${score.total} right. ` : ""}
-                    {resultLine(pct, Math.round(threshold * 100), passed, toReview.length)}
-                  </p>
-                </div>
-
+              <div className="flex flex-col gap-3">
                 <div role="status">
                   {!save ? (
                     <p className="text-center text-[14px] py-2" style={{ color: "var(--foreground-secondary)" }}>Saving your result…</p>
@@ -179,7 +177,7 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
                         not the first five lessons of the course. */}
                     {toReview.length > 0 && (
                       <div className="text-center">
-                        <p className="uppercase" style={{ fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700, letterSpacing: "0.2em", color: "var(--lib-muted)", marginTop: 6 }}>
+                        <p className="lt-label" style={{ marginTop: 6 }}>
                           Go back over
                         </p>
                         <div className="flex flex-wrap justify-center gap-1.5 mt-3">
@@ -189,16 +187,16 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
                               href={`/library/${courseId}/${lesson.id}`}
                               className="lib-press"
                               style={{
-                                padding: "8px 14px", borderRadius: 999, minHeight: 36,
+                                padding: "8px 16px", borderRadius: 999, minHeight: 44,
                                 display: "inline-flex", alignItems: "center", gap: 6,
-                                fontFamily: "var(--font-serif-lib)", fontSize: 12.5,
+                                fontSize: 15, fontWeight: 600,
                                 background: "var(--lib-card)", color: "var(--lib-ink)",
-                                border: "0.5px solid color-mix(in srgb, var(--brass) 25%, transparent)",
+                                border: "1px solid var(--lib-card-border)",
                               }}
                             >
                               {lesson.title}
                               {missed > 1 && (
-                                <span style={{ fontFamily: "var(--font-body)", fontSize: 10, color: "var(--lib-muted)" }}>· {missed} missed</span>
+                                <span style={{ fontSize: 14, fontWeight: 400, color: "var(--lib-muted)" }}>· {missed} missed</span>
                               )}
                             </Link>
                           ))}
@@ -209,7 +207,7 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
                     <div className="mt-4">
                       <PrimaryPill full arrow={false} onClick={start}>Take a fresh set</PrimaryPill>
                     </div>
-                    <Link href={`/library/${courseId}`} className="block text-center w-full py-2.5 text-[12px]" style={{ color: "var(--lib-muted)" }}>
+                    <Link href={`/library/${courseId}`} className="block text-center w-full py-3 text-[14px] font-semibold" style={{ color: "var(--brass)" }}>
                       Back to course
                     </Link>
                   </>

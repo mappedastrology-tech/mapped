@@ -72,7 +72,7 @@ export const tarotFoundations: Course = {
               { id: "t", text: "True", correct: true, explanation: "Correct — the images are prompts that help you reflect and find your own meaning." },
               { id: "f", text: "False", correct: false, explanation: "Reflection and self-inquiry are exactly where tarot's value lives." },
             ] },
-            { id: "q6", type: "recall", prompt: "Type the word for a tool whose open-ended images invite you to read your own meaning into them.", options: [], answer: "projective", accept: ["projective tool", "projection"], explanation: "Projective tools (like the inkblot test) work because ambiguity lets you surface your own thoughts." },
+            { id: "q6", type: "recall", prompt: "A picture that shows you your own thoughts is what kind of tool?", options: [], answer: "projective", accept: ["projective tool", "projection"], explanation: "Projective tools (like the inkblot test) work because ambiguity lets you surface your own thoughts." },
           ],
         },
         {
@@ -124,7 +124,7 @@ export const tarotFoundations: Course = {
               { id: "t", text: "True", correct: false, explanation: "No — the Egyptian origin is a debunked myth." },
               { id: "f", text: "False", correct: true, explanation: "Correct — the cards trace to 15th-century Italy." },
             ] },
-            { id: "q6", type: "recall", prompt: "Type the artist's surname now restored to the deck's name 'Rider–Waite–___'.", options: [], answer: "Smith", accept: ["colman smith", "pamela colman smith"], explanation: "Pamela Colman Smith illustrated all 78 cards and is increasingly credited by name." },
+            { id: "q6", type: "recall", prompt: "Whose last name finishes the deck's full name? Rider, Waite and…", options: [], answer: "Smith", accept: ["colman smith", "pamela colman smith"], explanation: "Pamela Colman Smith illustrated all 78 cards and is increasingly credited by name." },
           ],
         },
         {
@@ -174,7 +174,7 @@ export const tarotFoundations: Course = {
               { id: "t", text: "True", correct: true, explanation: "Correct — from the Latin 'arcanum.'" },
               { id: "f", text: "False", correct: false, explanation: "It does mean secrets/mysteries." },
             ] },
-            { id: "q6", type: "recall", prompt: "Type the total number of cards in a full tarot deck.", options: [], answer: "78", accept: ["seventy-eight", "seventy eight"], explanation: "78 = 22 Major Arcana + 56 Minor Arcana." },
+            { id: "q6", type: "recall", prompt: "How many cards are in a full tarot deck?", options: [], answer: "78", accept: ["seventy-eight", "seventy eight"], explanation: "78 = 22 Major Arcana + 56 Minor Arcana." },
           ],
         },
       ],
@@ -308,7 +308,7 @@ export const tarotFoundations: Course = {
               { id: "t", text: "True", correct: false, explanation: "No — they're a symbolic association framework, not physics." },
               { id: "f", text: "False", correct: true, explanation: "Correct — the elements are a memory and meaning system." },
             ] },
-            { id: "q6", type: "recall", prompt: "Type the suit (and modern element) of the material/money suit: 'Pentacles, the suit of ___.'", options: [], answer: "earth", accept: ["earth element", "money", "coins", "coin", "work", "wealth", "the material world", "material world", "the body"], explanation: "Pentacles = Earth = money, work, the body, the material world." },
+            { id: "q6", type: "recall", prompt: "Which element do Pentacles belong to?", options: [], answer: "earth", accept: ["earth element", "the earth"], explanation: "Pentacles are earth, so they are about money, work and your body." },
           ],
         },
         {
@@ -436,7 +436,7 @@ export const tarotFoundations: Course = {
               { id: "t", text: "True", correct: false, explanation: "No — it's a memory aid, not a claim of number-magic." },
               { id: "f", text: "False", correct: true, explanation: "Correct — keep it framed as an honest reading scaffold." },
             ] },
-            { id: "q6", type: "recall", prompt: "Type the number whose 'core feeling' across the suits is disruption, conflict, or the necessary stumble.", options: [], answer: "five", accept: ["5", "the five", "fives"], explanation: "Fives are the friction point in every suit — grief, fighting, exclusion, squabbling." },
+            { id: "q6", type: "recall", prompt: "Which number brings a stumble or a fight in every suit?", options: [], answer: "five", accept: ["5", "the five", "fives"], explanation: "Fives are the friction point in every suit — grief, fighting, exclusion, squabbling." },
           ],
         },
         {
@@ -502,7 +502,7 @@ export const tarotFoundations: Course = {
               { id: "t", text: "True", correct: true, explanation: "Correct — it may be a person or a facet of yourself." },
               { id: "f", text: "False", correct: false, explanation: "It can absolutely represent your own energy." },
             ] },
-            { id: "q6", type: "recall", prompt: "Type the court rank that represents a beginner, a student, or an incoming message.", options: [], answer: "page", accept: ["the page", "pages", "princess"], explanation: "Pages are the youthful students of their suit — curiosity, potential, and news." },
+            { id: "q6", type: "recall", prompt: "Which court card is the beginner, and often brings a message?", options: [], answer: "page", accept: ["the page", "pages", "princess"], explanation: "Pages are the youthful students of their suit — curiosity, potential, and news." },
           ],
         },
         {
@@ -735,7 +735,7 @@ export const tarotFoundations: Course = {
               { id: "t", text: "True", correct: false, explanation: "No — avoid reading on absent people; respect their privacy and your limits." },
               { id: "f", text: "False", correct: true, explanation: "Correct — keep readings consenting and agency-centered." },
             ] },
-            { id: "q6", type: "recall", prompt: "Type the one word for the permission you should get before reading for or about someone.", options: [], answer: "consent", accept: ["permission"], explanation: "Get consent first — never read for or about someone without it." },
+            { id: "q6", type: "recall", prompt: "What should you get from someone before you read their cards?", options: [], answer: "consent", accept: ["permission"], explanation: "Get consent first — never read for or about someone without it." },
           ],
         },
       ],
