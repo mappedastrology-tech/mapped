@@ -1,0 +1,27 @@
+<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" fill="none">
+<circle cx="80" cy="80" r="78" fill="#1a2548"/>
+<circle cx="80" cy="80" r="74" stroke="#c9a961" stroke-opacity=".7" stroke-width="1.5"/>
+<circle cx="80" cy="80" r="30" stroke="#c9a961" stroke-opacity=".5"/>
+<path d="M110.0 80.0L154.0 80.0" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M106.0 65.0L144.1 43.0" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M95.0 54.0L117.0 15.9" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M80.0 50.0L80.0 6.0" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M65.0 54.0L43.0 15.9" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M54.0 65.0L15.9 43.0" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M50.0 80.0L6.0 80.0" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M54.0 95.0L15.9 117.0" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M65.0 106.0L43.0 144.1" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M80.0 110.0L80.0 154.0" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M95.0 106.0L117.0 144.1" stroke="#c9a961" stroke-opacity=".3"/>
+<path d="M106.0 95.0L144.1 117.0" stroke="#c9a961" stroke-opacity=".3"/>
+<circle cx="26.0" cy="81.9" r="6" fill="#EDE6D6"/>
+<circle cx="30.3" cy="101.1" r="6" fill="#EDE6D6"/>
+<circle cx="39.9" cy="116.1" r="6" fill="#EDE6D6"/>
+<circle cx="53.8" cy="127.2" r="6" fill="#EDE6D6"/>
+<circle cx="72.5" cy="133.5" r="6" fill="#EDE6D6"/>
+<circle cx="89.4" cy="133.2" r="6" fill="#EDE6D6"/>
+<circle cx="107.8" cy="126.3" r="6" fill="#EDE6D6"/>
+<circle cx="121.4" cy="114.7" r="6" fill="#EDE6D6"/>
+<circle cx="130.4" cy="99.4" r="6" fill="#EDE6D6"/>
+<circle cx="134.0" cy="81.9" r="6" fill="#EDE6D6"/>
+</svg>
