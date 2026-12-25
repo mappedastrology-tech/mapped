@@ -22,7 +22,7 @@ import "./person.css";
 export type PersonTab = "overview" | "synastry" | "chart" | "composite" | "transits" | "solar";
 const TABS: [PersonTab, string][] = [["overview", "Overview"], ["synastry", "Compat"], ["chart", "Chart"], ["composite", "Composite"], ["transits", "Transits"], ["solar", "Solar"]];
 
-interface Top { art: ReactNode; rel?: ReactNode; title: string; line?: ReactNode; score?: ReactNode; step?: ReactNode; pair?: string[] }
+interface Top { art: ReactNode; rel?: ReactNode; title: string; line?: ReactNode; score?: number; when?: ReactNode; step?: ReactNode; pair?: string[] }
 
 export interface PersonPageProps {
   person: Person;
@@ -117,8 +117,12 @@ export default function PersonPage(props: PersonPageProps) {
             {top.pair && <div className="pp-pair">{top.pair.map((x) => <span key={x}>{x}</span>)}</div>}
             {top.rel && <p className="pp-rel">{top.rel}</p>}
             {top.step}
-            <h1 className={big(top.title)} style={top.rel || top.step ? undefined : { marginTop: 18 }}>{top.title}</h1>
-            {top.score && <p className="pp-score">{top.score}</p>}
+            {/* The score leads and the words sit under it. The heading says both, so a screen reader that lands on it hears the number too. */}
+            {top.score !== undefined && <p className="pp-score" aria-hidden="true">{top.score}</p>}
+            <h1 className={top.score !== undefined ? "pp-said" : big(top.title)} style={top.score !== undefined || top.rel || top.step ? undefined : { marginTop: 18 }}>
+              {top.score !== undefined && <span className="sr-only">{`Score ${top.score}. `}</span>}{top.title}
+            </h1>
+            {top.when && <p className="pp-when">{top.when}</p>}
             {top.line && <p className="pp-line">{top.line}</p>}
           </>
         )}

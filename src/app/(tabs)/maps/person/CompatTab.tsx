@@ -15,7 +15,7 @@ type Built = ReturnType<typeof buildAreas<ReadingLink>>;
 export function compatTop(p: Person, yourSun: string | null, reading: ConnectionReading<ReadingLink>, built: Built) {
   return {
     art: <PairArt you={yourSun} them={p.sun} score={reading.score} />, pair: ["You", p.first],
-    title: reading.label, score: reading.all.length ? `Score ${reading.score}` : undefined,
+    title: reading.label, score: reading.all.length ? reading.score : undefined,
     line: reading.all.length ? inTwoLines(built.areas, p.category) : reading.overview[0],
   };
 }
