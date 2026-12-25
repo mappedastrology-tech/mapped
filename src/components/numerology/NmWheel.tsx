@@ -113,7 +113,7 @@ export default function NmWheel({ slices, middle, picked, onPick, label }: {
 }
 
 /** How much of the wheel the close-up shows, in the wheel's own units. */
-const VIEW = { x: C - 124, y: -7, w: 248, h: 150 };
+const VIEW = { x: C - 134, y: -7, w: 268, h: 166 };
 
 export function NmCloseUp({ slices, picked, onPick, onBack }: { slices: NmSlice[]; picked: number; onPick: (digit: number) => void; onBack: () => void }) {
   const turned = useTurn(-(picked - 1) * STEP);

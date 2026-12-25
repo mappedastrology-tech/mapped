@@ -19,6 +19,8 @@ export default function NumLab() {
   const [full, setFull] = useState("");
   const [married, setMarried] = useState("");
   const desktop = useIsDesktop();
+  const [go, setGo] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setGo(true), 1500); return () => clearTimeout(t); }, []);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     if (p.get("theme")) document.documentElement.setAttribute("data-theme", p.get("theme")!);
@@ -43,17 +45,22 @@ export default function NumLab() {
   if (!q) return null;
   if (q.has("frames")) {
     return (
-      <div style={{ display: "flex", gap: 24, padding: 24, background: "#d0c8b6", minHeight: "100dvh", width: "max-content" }}>
-        {q.getAll("f").map((f, i) => <iframe key={i} title={`frame ${i}`} src={`/num-lab?${f}`} width={390} height={844} style={{ border: 0, borderRadius: 30, flex: "none" }} />)}
+      <div style={{ height: "100dvh", overflow: "hidden", background: "#d0c8b6" }}>
+        <style>{"body > iframe, netlify-drawer { display: none !important; }"}</style>
+        <div style={{ display: "flex", gap: 24, padding: 24, width: "max-content", zoom: Number(q.get("z") ?? 1), marginTop: -Number(q.get("up") ?? 0) }}>
+          {go && q.getAll("f").map((f, i) => <iframe key={i} title={`frame ${i}`} src={`/num-lab?${f}`} width={390} height={844} style={{ border: 0, borderRadius: 30, flex: "none" }} />)}
+        </div>
       </div>
     );
   }
   const who = PEOPLE[q.get("who") ?? "juniper"];
   const first = who.name.split(" ")[0];
   const reading = <NumerologyReading birthDate={who.date} firstName={first} suggestedName={first} fullName={full} marriedName={married} system="pythagorean" now={new Date(2026, 11, 25)} onSaveName={setFull} onSaveMarriedName={setMarried} />;
-  if (desktop) return <div className="h-dvh overflow-y-auto"><WebEmbed maxWidth={1000}>{reading}</WebEmbed></div>;
+  const clean = <style>{"*::-webkit-scrollbar { display: none; } * { scrollbar-width: none; } body > iframe, netlify-drawer { display: none !important; }"}</style>;
+  if (desktop) return <div className="h-dvh overflow-y-auto">{clean}<WebEmbed maxWidth={1000}>{reading}</WebEmbed></div>;
   return (
     <div className="flex flex-col h-dvh">
+      {clean}
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain"><TopBar /><div className="pb-24">{reading}</div></div>
       <BottomNav />
     </div>

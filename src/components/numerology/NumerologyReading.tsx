@@ -137,7 +137,7 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
         <h1 className="flex flex-col items-center">
           <span className="text-[24px] lg:text-[28px] leading-[1.1] tracking-[0.14em] uppercase" style={{ fontFamily: "var(--font-greeting)", fontWeight: 400 }}>Your numbers.</span>
           {firstName && (
-            <span className="leading-[1.18] max-w-full break-words" style={{ fontFamily: "var(--font-script)", fontWeight: 400, color: "var(--nm-name)", fontSize: greetingNameSize(firstName) - 8 }}>{firstName}</span>
+            <span className="leading-[1.18] mt-1 max-w-full break-words" style={{ fontFamily: "var(--font-script)", fontWeight: 400, color: "var(--nm-name)", fontSize: greetingNameSize(firstName) - 8 }}>{firstName}</span>
           )}
         </h1>
       </header>
@@ -209,7 +209,7 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
                 onBack={wholeCycle}
               />
               <div ref={reading}>
-                <YearReading number={year ?? profile.personalYear} personalYear={profile.personalYear} thisYear={now.getFullYear()} />
+                <YearReading closeUp={year != null} number={year ?? profile.personalYear} personalYear={profile.personalYear} thisYear={now.getFullYear()} />
               </div>
             </div>
             <Chapters profile={profile} />
@@ -231,10 +231,10 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
 
 // ── Building blocks ─────────────────────────────────────────────────────────
 
-function Panel({ tone, label, title, art, children }: { tone: Tone; label?: string; title: string; art?: number; children: ReactNode }) {
+function Panel({ tone, label, title, art, artOnPhone = true, children }: { tone: Tone; label?: string; title: string; art?: number; artOnPhone?: boolean; children: ReactNode }) {
   return (
     <section className={`hd-${tone} hd-panel relative`}>
-      {art != null && <Art n={art} size={76} className="float-right ml-3 -mt-1 -mr-1" />}
+      {art != null && <Art n={art} size={76} className={`float-right ml-3 -mt-1 -mr-1 ${artOnPhone ? "" : "hidden lg:block"}`} />}
       {label && <p className="hd-label text-[13px] font-semibold mb-1">{label}</p>}
       <h2 tabIndex={-1} className="text-[28px] leading-[1.1] outline-none" style={HEADING}>{title}</h2>
       <div className={`${BODY} mt-2 flex flex-col gap-2.5`} style={{ clear: art != null ? "right" : undefined }}>{children}</div>
@@ -348,7 +348,7 @@ function SliceReading({ open, complete, positions, personalYear, onBack, onYear 
       {mine.map((c) => {
         const info = CORE_INFO[c.id], a = getArchetype(c.value);
         return (
-          <Panel key={c.id} tone={info.tone} label={`${info.name} · ${info.from}`} title={`${numberWord(c.value)}, ${theTitle(c.value)}`} art={c.value}>
+          <Panel key={c.id} tone={info.tone} label={`${info.name} · ${info.from}`} title={`${numberWord(c.value)}, ${theTitle(c.value)}`} art={c.value} artOnPhone={false}>
             <p className="font-semibold">{info.about}</p>
             <p>{getMeaning(c.id, c.value)}</p>
             {a && (
@@ -362,7 +362,7 @@ function SliceReading({ open, complete, positions, personalYear, onBack, onYear 
         );
       })}
       {!mine.length && (
-        <Panel tone="paper" label={complete ? "Not one of your main numbers" : "Not one of your numbers so far"} title={`${numberWord(open.digit)}, ${theTitle(open.digit)}`} art={open.digit}>
+        <Panel tone="paper" label={complete ? "Not one of your main numbers" : "Not one of your numbers so far"} title={`${numberWord(open.digit)}, ${theTitle(open.digit)}`} art={open.digit} artOnPhone={false}>
           <p>{getArchetype(open.digit)?.essence}</p>
         </Panel>
       )}
@@ -409,12 +409,12 @@ function yearWheelSlices(personalYear: number, thisYear: number): NmSlice[] {
   });
 }
 
-function YearReading({ number, personalYear, thisYear }: { number: number; personalYear: number; thisYear: number }) {
+function YearReading({ number, personalYear, thisYear, closeUp }: { closeUp: boolean; number: number; personalYear: number; thisYear: number }) {
   const y = thisYear + number - personalYear;
   const now = y === thisYear;
   const next = personalYear === 9 ? 1 : personalYear + 1;
   return (
-    <Panel tone="peach" label={now ? `This year · ${y}` : y === thisYear + 1 ? `Next year · ${y}` : String(y)} title={`${numberWord(number)}, ${YEAR_WORD[number].title}`} art={number}>
+    <Panel tone="peach" label={now ? `This year · ${y}` : y === thisYear + 1 ? `Next year · ${y}` : String(y)} title={`${numberWord(number)}, ${YEAR_WORD[number].title}`} art={number} artOnPhone={!closeUp}>
       <p>{getMeaning("personalYear", number)}</p>
       <Sub label={y < thisYear ? "What that year asked for" : "Try this"}>{getApplication("personalYear", number)}</Sub>
       {now && <Sub label="Next year, from January 1">Your number for {thisYear + 1} is {numberWord(next).toLowerCase()}, {YEAR_WORD[next].title}.</Sub>}
@@ -465,6 +465,8 @@ function Chapters({ profile }: { profile: NonNullable<ReturnType<typeof computeN
 function NameForm({ start, button, label, onSave, onCancel }: { start: string; button: string; label: string; onSave: (name: string) => void; onCancel?: () => void }) {
   const [typed, setTyped] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
+  /** A one-word name they have already been asked about. */
+  const [asked, setAsked] = useState("");
   const value = typed ?? start;
   return (
     <form
@@ -475,6 +477,11 @@ function NameForm({ start, button, label, onSave, onCancel }: { start: string; b
         const cleaned = value.trim().replace(/\s+/g, " ");
         if (!cleaned) { setProblem("Write your name first."); return; }
         if (!canReadName(cleaned)) { setProblem("Mapped can only read the letters A to Z here. Write your name the way it sounds in English letters."); return; }
+        if (!cleaned.includes(" ") && asked !== cleaned) {
+          setAsked(cleaned);
+          setProblem(`Add your middle and last name too. If ${cleaned} is your whole birth name, press the button again.`);
+          return;
+        }
         setProblem("");
         onSave(cleaned);
       }}

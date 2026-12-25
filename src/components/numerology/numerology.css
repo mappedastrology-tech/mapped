@@ -26,6 +26,8 @@
 .nw-tap:focus { outline: none; }
 .nw-tap:focus-visible .nw-edge { stroke: var(--nw-ring); stroke-width: 3; }
 @media (hover: hover) { .nw-tap:hover .nw-fill { filter: brightness(1.05); } }
+/* Titles take focus so a screen reader says them. They are not buttons, so they show no outline. */
+.nm-page .hd-panel h2:focus-visible { outline: none; }
 .nm-letter { width: 38px; padding: 5px 0 4px; border-radius: 10px; border: 1px solid var(--hd-line); text-align: center; }
 .nm-vowel { background: var(--hd-accent); color: var(--hd-on); }
 .nm-field { width: 100%; min-height: 50px; padding: 0 15px; border-radius: 13px; font-size: 16px; background: #fff; color: #2b2440; border: 1.5px solid #8a3a1f; }
