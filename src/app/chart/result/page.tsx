@@ -14,7 +14,8 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import ChartWheel, { SIGN_NAMES } from "@/components/ChartWheel";
+import { SIGN_NAMES } from "@/components/ChartWheel";
+import ChartSlices from "@/components/chart/ChartSlices";
 import SignPlate from "@/components/SignPlate";
 import Interpretations from "@/components/Interpretations";
 import AuthModal from "@/components/AuthModal";
@@ -197,9 +198,13 @@ export default function ChartResult() {
       </div>
 
       {/* Chart Wheel — the hero visual */}
-      <div className="mb-8 relative">
-        <div className="absolute inset-0 bg-terracotta/5 rounded-full blur-2xl" />
-        <ChartWheel planets={planets} houses={houses} ascendant={chartData.unknownTime ? null : chartData.ascendant?.absPosition} midheaven={chartData.unknownTime ? null : chartData.midheaven?.absPosition} />
+      <div className="mb-8 -mx-4">
+        <ChartSlices
+          planets={planets}
+          houses={unknownTime ? [] : houses}
+          aspects={chartData.aspects}
+          ascendant={unknownTime ? null : chartData.ascendant?.absPosition}
+        />
       </div>
 
       {/* Big 3 pills */}

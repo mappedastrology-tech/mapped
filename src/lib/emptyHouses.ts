@@ -30,7 +30,7 @@ export const HOUSE_AREA: Record<number, string> = {
 };
 
 /** Short form of each house's area, to join two houses in one sentence. */
-const HOUSE_SHORT: Record<number, string> = {
+export const HOUSE_SHORT: Record<number, string> = {
   1: "how you come across", 2: "your money and belongings", 3: "everyday talk and learning",
   4: "home and family", 5: "fun, romance and creativity", 6: "your daily routines and work",
   7: "your close partnerships", 8: "shared money and big changes", 9: "travel, study and your beliefs",

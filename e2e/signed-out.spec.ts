@@ -143,10 +143,16 @@ test.describe("a chart without an account", () => {
     // It used to end on /welcome, with the chart made and never shown.
     await page.waitForURL(/\/chart\/result/);
     await expect(page.getByRole("heading", { name: "Test Visitor" })).toBeInViewport();
-    await expect(page.getByRole("img", { name: "Birth chart wheel" })).toBeInViewport();
+    // A group, not an image: its slices and planets are buttons.
+    await expect(page.getByRole("group", { name: /^Birth chart wheel/ })).toBeInViewport();
     await expect(page.getByRole("heading", { name: "Save your chart" })).toBeAttached();
     // The save form below took focus on load and dragged the page down to it.
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // A slice opens up close, and the small wheel goes back.
+    await page.getByRole("group", { name: /^Birth chart wheel/ }).getByRole("button").first().click();
+    await expect(page.getByRole("group", { name: /^Close-up of/ })).toBeVisible();
+    await page.getByRole("button", { name: /whole chart/i }).first().click();
+    await expect(page.getByRole("group", { name: /^Birth chart wheel/ })).toBeVisible();
     // Stops here on purpose: saving creates a real account.
     await expectHealthy(page, w, "chart result, signed out");
   });

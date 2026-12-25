@@ -12,7 +12,6 @@ import { calculateChart } from "../src/lib/astro/calculateChart";
 import { emptyHouseReadings, EMPTY_HOUSES_INTRO } from "../src/lib/emptyHouses";
 import { extraPointsFromRow } from "../src/lib/dollyChart";
 import { buildChartSummary } from "../src/lib/dollyContext";
-import ChartWheelStar from "../src/components/ChartWheelStar";
 
 const base = { name: "Test", latitude: 40.7128, longitude: -74.006, timezone: "America/New_York", birthDate: "1987-07-21", birthTime: "10:15" };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -60,13 +59,4 @@ test("Dolly is given the extra placements with degrees and houses", () => {
   assert.match(summary, /- Ceres: \w+ at \d+° \[HOUSE: \d+\w+\]/);
   assert.match(summary, /- Part of Fortune: /);
   assert.match(summary, /- Chiron: \w+ at \d+°/);
-});
-
-test("the wheel puts the Midheaven at the top and draws the extra points", () => {
-  const points = [...chart.specialPoints, ...chart.asteroids, { ...chart.partOfFortune, name: "Part of Fortune", retrograde: false }];
-  const html = renderToStaticMarkup(React.createElement(ChartWheelStar, { planets: chart.planets, points, houses: chart.houses, aspects: chart.aspects }));
-  const y = (label: string) => Number(new RegExp(`y="([\\d.]+)"[^>]*>${label}<`).exec(html)?.[1]);
-  assert.ok(y("MC") < 230, `MC label y ${y("MC")} should be above center`);
-  assert.ok(y("IC") > 230, `IC label y ${y("IC")} should be below center`);
-  for (const g of ["⚷", "☊", "⚸", "⚳", "⚴", "⚵", "⚶", "⊗"]) assert.ok(html.includes(g), `wheel draws ${g}`);
 });

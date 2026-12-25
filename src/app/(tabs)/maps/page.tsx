@@ -27,7 +27,8 @@ import { TierBPlaceholder } from "@/components/BirthTimeCue";
 import { SIGN_FULL } from "@/lib/knowledge";
 import InfoTip from "@/components/InfoTip";
 import CitySearch, { type LocationResult } from "@/components/CitySearch";
-import ChartWheel, { SIGN_NAMES } from "@/components/ChartWheel";
+import { SIGN_NAMES } from "@/components/ChartWheel";
+import ChartSlices from "@/components/chart/ChartSlices";
 import PlacementAccordion from "@/components/PlacementAccordion";
 import DateWheel from "@/components/DateWheel";
 import { generateYearSummary, SR_PLANET_HOUSE_HIGHLIGHTS } from "@/lib/solar-return-interpretations";
@@ -5289,9 +5290,8 @@ export default function MapsTab() {
         {personTab === "chart" && (
           <>
             {personPlanets.length > 0 && (
-                  <div className="mb-6 relative">
-                    <div className="absolute inset-0 bg-terracotta/5 rounded-full blur-2xl" />
-                    <ChartWheel planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} midheaven={selected.unknown_time ? null : (selected.midheaven as { absPosition?: number } | null)?.absPosition} />
+                  <div className="mb-6">
+                    <ChartSlices someoneElse planets={personPlanets} houses={selected.unknown_time ? [] : personHouses} aspects={(selected.aspects || []) as { p1Name: string; p2Name: string; aspect: string }[]} />
                   </div>
                 )}
 
