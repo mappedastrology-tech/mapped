@@ -80,9 +80,9 @@ export const astrologyIntermediate: Course = {
             ] },
             { id: "q5", type: "recall", prompt: "Type the planet that rules Capricorn, which makes it the chart ruler for a Capricorn Ascendant.", options: [], answer: "Saturn", accept: ["saturn"], explanation: "Saturn rules Capricorn, so it's the chart ruler for a Capricorn Rising." },
             { id: "q6", type: "mcq", prompt: "Mapped names a Scorpio Ascendant's chart ruler as…", options: [
-              { id: "a", text: "Pluto, traditionally Mars", correct: true, explanation: "Correct. The modern ruler comes first, with the traditional ruler alongside it." },
-              { id: "b", text: "Mars only", correct: false, explanation: "Mars is Scorpio's traditional ruler. Mapped names Pluto first and keeps Mars alongside it." },
-              { id: "c", text: "Venus", correct: false, explanation: "Venus rules Taurus and Libra." },
+              { id: "a", text: "Pluto, and Mars as well", correct: true, explanation: "Correct. The modern ruler comes first, with the traditional ruler alongside it." },
+              { id: "b", text: "Mars, and nothing else", correct: false, explanation: "Mars is Scorpio's traditional ruler. Mapped names Pluto first and keeps Mars alongside it." },
+              { id: "c", text: "Venus, and Mars as well", correct: false, explanation: "Venus rules Taurus and Libra." },
             ] },
           ],
         },
@@ -151,7 +151,7 @@ export const astrologyIntermediate: Course = {
             ] },
             { id: "q4", type: "mcq", prompt: "Mercury is in Capricorn, and Saturn is in Virgo. What is that called?", options: [
               { id: "a", text: "A mutual reception", correct: true, explanation: "Each planet is staying in the sign the other one rules, so they help each other." },
-              { id: "b", text: "An opposition", correct: false, explanation: "An opposition needs two planets straight across from each other. Virgo and Capricorn are four signs apart." },
+              { id: "b", text: "An opposition aspect", correct: false, explanation: "An opposition needs two planets straight across from each other. Virgo and Capricorn are four signs apart." },
               { id: "c", text: "A stellium", correct: false, explanation: "A stellium is three or more planets in the same sign or house." },
               { id: "d", text: "A detriment", correct: false, explanation: "Mercury's detriment signs are Sagittarius and Pisces, and Saturn's are Cancer and Leo." },
             ] },
@@ -212,7 +212,7 @@ export const astrologyIntermediate: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "You see a small R beside Mercury on a birth chart. What does it tell you?", options: [
-              { id: "a", text: "Mercury looked as if it was moving backward that day", correct: true, explanation: "R is short for retrograde, the backward drift that planets seem to have when seen from Earth." },
+              { id: "a", text: "Mercury looked as if it was moving backward", correct: true, explanation: "R is short for retrograde, the backward drift that planets seem to have when seen from Earth." },
               { id: "b", text: "Mercury is the planet that rules the whole chart", correct: false, explanation: "The chart ruler is the planet that rules the rising sign. The chart doesn't mark it with an R." },
               { id: "c", text: "Mercury was rising in the east at that moment", correct: false, explanation: "A planet that was rising sits near the left edge of the wheel, by the Ascendant." },
               { id: "d", text: "Mercury is sitting in one of the signs it rules", correct: false, explanation: "That is being at home, and you find it by checking the sign." },
@@ -230,7 +230,7 @@ export const astrologyIntermediate: Course = {
               { id: "d", text: "It could be anywhere", correct: false, explanation: "Saturn's R only appears when the Sun is on the far side of the wheel." },
             ] },
             { id: "q4", type: "mcq", prompt: "How do astrologers read Mars retrograde in a birth chart?", options: [
-              { id: "a", text: "The drive is there, and it builds up inside first", correct: true, explanation: "The planet keeps its whole meaning. A birth retrograde says it works on the inside before it shows." },
+              { id: "a", text: "The drive builds up on the inside first", correct: true, explanation: "The planet keeps its whole meaning. A birth retrograde says it works on the inside before it shows." },
               { id: "b", text: "The person was born without much drive", correct: false, explanation: "Nothing is missing. The drive tends to stay out of sight until it comes out all at once." },
               { id: "c", text: "The person is always the first to start a fight", correct: false, explanation: "Holding back comes first with this one. The reaction often turns up later." },
               { id: "d", text: "Mars doesn't count until it moves forward again", correct: false, explanation: "Every planet in a birth chart counts, whichever way it seemed to be moving." },
@@ -298,7 +298,7 @@ export const astrologyIntermediate: Course = {
               { id: "d", text: "In the 3rd house too", correct: false, explanation: "The nodes are opposite points, so they never share a house." },
             ] },
             { id: "q2", type: "mcq", prompt: "Why do your nodes' houses say more about you than their signs do?", options: [
-              { id: "a", text: "Everyone born within about a year and a half shares the signs", correct: true, explanation: "The nodes move slowly through the signs. The houses depend on your own time and place of birth." },
+              { id: "a", text: "Most people your age have the same signs", correct: true, explanation: "The nodes move slowly through the signs. The houses depend on your own time and place of birth." },
               { id: "b", text: "The nodes are points, so they don't have signs of their own", correct: false, explanation: "They are points, and they still fall in a sign, the same way a planet does." },
               { id: "c", text: "Signs only matter when you read the Sun, Moon and Rising", correct: false, explanation: "The sign matters here too. It describes how to go about the growing." },
               { id: "d", text: "The signs of the nodes change every few hours", correct: false, explanation: "The houses are what change through the day. The nodes keep their signs for about a year and a half." },
@@ -337,15 +337,15 @@ export const astrologyIntermediate: Course = {
               { id: "c", text: "Fastest-moving planet", correct: false, explanation: "That's the Moon." },
             ] },
             { id: "q2", type: "mcq", prompt: "Chiron's placement points to…", options: [
-              { id: "a", text: "A core wound that can become a source of healing for others", correct: true, explanation: "Yes — wound into gift." },
-              { id: "b", text: "Your lucky numbers", correct: false, explanation: "That's not astrology." },
-              { id: "c", text: "Your career success", correct: false, explanation: "That's more the 10th house/MC." },
-              { id: "d", text: "Your daily routine", correct: false, explanation: "That's closer to the 6th house." },
+              { id: "a", text: "A sore spot that can help you heal others", correct: true, explanation: "Yes — wound into gift." },
+              { id: "b", text: "The lucky numbers that you should play", correct: false, explanation: "That's not astrology." },
+              { id: "c", text: "The success you'll have in your career", correct: false, explanation: "That's more the 10th house/MC." },
+              { id: "d", text: "The daily routine that suits you the best", correct: false, explanation: "That's closer to the 6th house." },
             ] },
             { id: "q3", type: "mcq", prompt: "Why is Chiron's house often more personal than its sign?", options: [
-              { id: "a", text: "It moves slowly, so a whole age group shares its sign", correct: true, explanation: "Right — ~50-year orbit means the sign is generational; house is individual." },
-              { id: "b", text: "Its sign is random", correct: false, explanation: "The sign isn't random; it's just slow-moving and shared." },
-              { id: "c", text: "Houses don't matter for Chiron", correct: false, explanation: "Houses matter a great deal for Chiron." },
+              { id: "a", text: "Most people your age share its sign", correct: true, explanation: "Right — ~50-year orbit means the sign is generational; house is individual." },
+              { id: "b", text: "Its sign is picked for you at random", correct: false, explanation: "The sign isn't random; it's just slow-moving and shared." },
+              { id: "c", text: "Houses don't matter when you read Chiron", correct: false, explanation: "Houses matter a great deal for Chiron." },
             ] },
             { id: "q4", type: "true-false", prompt: "Chiron's house shows where you may develop an ability to help others through a struggle you know.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — the wound becomes a gift." },
@@ -371,20 +371,20 @@ export const astrologyIntermediate: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Black Moon Lilith represents…", options: [
-              { id: "a", text: "Your raw, untamed, suppressed-then-reclaimed power", correct: true, explanation: "Correct — the wild, unapologetic self." },
-              { id: "b", text: "Your daily routine", correct: false, explanation: "That's more the 6th house." },
-              { id: "c", text: "A major planet", correct: false, explanation: "It's a calculated point, not a body." },
+              { id: "a", text: "The wild part of you that got hushed", correct: true, explanation: "Correct — the wild, unapologetic self." },
+              { id: "b", text: "The daily routine that keeps you going", correct: false, explanation: "That's more the 6th house." },
+              { id: "c", text: "A major planet out beyond Pluto", correct: false, explanation: "It's a calculated point, not a body." },
             ] },
             { id: "q2", type: "mcq", prompt: "Black Moon Lilith is most commonly defined as…", options: [
-              { id: "a", text: "The empty focus of the Moon's elliptical orbit", correct: true, explanation: "Right — a geometric point, not an object." },
-              { id: "b", text: "A large moon of Saturn", correct: false, explanation: "It isn't a moon at all." },
-              { id: "c", text: "The Moon's North Node", correct: false, explanation: "That's a different point entirely." },
-              { id: "d", text: "A bright star in Scorpio", correct: false, explanation: "It isn't a star." },
+              { id: "a", text: "An empty point in the Moon's orbit", correct: true, explanation: "Right — a geometric point, not an object." },
+              { id: "b", text: "A large moon that goes around Saturn", correct: false, explanation: "It isn't a moon at all." },
+              { id: "c", text: "Another name for the Moon's North Node", correct: false, explanation: "That's a different point entirely." },
+              { id: "d", text: "A bright star in the sign of Scorpio", correct: false, explanation: "It isn't a star." },
             ] },
             { id: "q3", type: "mcq", prompt: "Modern and feminist readings tend to frame Lilith as a symbol of…", options: [
-              { id: "a", text: "Autonomy and refusing to be diminished", correct: true, explanation: "Yes — reclaimed as empowerment rather than menace." },
-              { id: "b", text: "Wealth and luck", correct: false, explanation: "That's not the Lilith theme." },
-              { id: "c", text: "Strict obedience", correct: false, explanation: "Lilith is the opposite of submission in the myth." },
+              { id: "a", text: "Refusing to make yourself small", correct: true, explanation: "Yes — reclaimed as empowerment rather than menace." },
+              { id: "b", text: "Wealth and a run of good luck", correct: false, explanation: "That's not the Lilith theme." },
+              { id: "c", text: "Strict obedience to the rules", correct: false, explanation: "Lilith is the opposite of submission in the myth." },
             ] },
             { id: "q4", type: "true-false", prompt: "There is more than one 'Lilith' used in astrology (e.g., Black Moon Lilith and Asteroid Lilith).", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — they're different points and sit in different places." },
@@ -428,24 +428,24 @@ export const astrologyIntermediate: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "The horizon axis (Ascendant–Descendant) splits the chart into…", options: [
-              { id: "a", text: "An upper (public) half and a lower (private) half", correct: true, explanation: "Correct — above vs. below the horizon." },
+              { id: "a", text: "A public half and a private half", correct: true, explanation: "Correct — above vs. below the horizon." },
               { id: "b", text: "A fire half and a water half", correct: false, explanation: "Elements aren't how hemispheres are defined." },
               { id: "c", text: "A fast half and a slow half", correct: false, explanation: "Speed isn't the basis of the split." },
             ] },
             { id: "q2", type: "mcq", prompt: "The eastern (left) half of the chart, around the Ascendant, emphasizes…", options: [
-              { id: "a", text: "Self-direction and personal agency", correct: true, explanation: "Yes — the 'self' side of the meridian axis." },
+              { id: "a", text: "Yourself and your own choices", correct: true, explanation: "Yes — the 'self' side of the meridian axis." },
               { id: "b", text: "Other people and relationships", correct: false, explanation: "That's the western half." },
-              { id: "c", text: "Money only", correct: false, explanation: "That's far too narrow." },
+              { id: "c", text: "Money, and nothing besides that", correct: false, explanation: "That's far too narrow." },
             ] },
             { id: "q3", type: "mcq", prompt: "How many quadrants does the chart divide into, and how many houses each?", options: [
-              { id: "a", text: "Four quadrants of three houses each", correct: true, explanation: "Right — two crossing axes make four quadrants spanning houses 1–3, 4–6, 7–9, and 10–12." },
-              { id: "b", text: "Two quadrants of six houses each", correct: false, explanation: "Those are hemispheres, not quadrants." },
-              { id: "c", text: "Twelve quadrants of one house each", correct: false, explanation: "Those would just be the houses themselves." },
+              { id: "a", text: "Four, with three houses each", correct: true, explanation: "Right — two crossing axes make four quadrants spanning houses 1–3, 4–6, 7–9, and 10–12." },
+              { id: "b", text: "Two, with six houses in each", correct: false, explanation: "Those are hemispheres, not quadrants." },
+              { id: "c", text: "Twelve, with one house in each", correct: false, explanation: "Those would just be the houses themselves." },
             ] },
             { id: "q4", type: "mcq", prompt: "The four angles of the chart are the…", options: [
-              { id: "a", text: "Ascendant, IC, Descendant, and Midheaven", correct: true, explanation: "Correct — the most sensitive points where the axes meet the wheel." },
-              { id: "b", text: "Sun, Moon, Mercury, and Venus", correct: false, explanation: "Those are planets, not angles." },
-              { id: "c", text: "Aries, Cancer, Libra, and Capricorn", correct: false, explanation: "Those are the cardinal signs, not the chart's angles." },
+              { id: "a", text: "Ascendant, IC, Descendant and Midheaven", correct: true, explanation: "Correct — the most sensitive points where the axes meet the wheel." },
+              { id: "b", text: "The Sun, the Moon, Mercury and also Venus", correct: false, explanation: "Those are planets, not angles." },
+              { id: "c", text: "The signs Aries, Cancer, Libra and Capricorn", correct: false, explanation: "Those are the cardinal signs, not the chart's angles." },
             ] },
             { id: "q5", type: "true-false", prompt: "Hemisphere and quadrant emphasis is best used as a quick orientation tool before reading individual placements.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — it's the 'forest before the trees.'" },
@@ -515,7 +515,7 @@ export const astrologyIntermediate: Course = {
               { id: "d", text: "A Splash", correct: false, explanation: "A Splash is spread all the way around, with no big gap." },
             ] },
             { id: "q4", type: "mcq", prompt: "What does the empty part of a chart suggest?", options: [
-              { id: "a", text: "Something the person keeps reaching toward", correct: true, explanation: "Astrologers read the gap as a pull. It often shows what someone wants to grow into." },
+              { id: "a", text: "Something the person reaches toward", correct: true, explanation: "Astrologers read the gap as a pull. It often shows what someone wants to grow into." },
               { id: "b", text: "A part of life that will never happen", correct: false, explanation: "Everyone has empty houses, and everyone still has a home, a job and a love life to sort out." },
               { id: "c", text: "A mistake in the birth time", correct: false, explanation: "Ten planets can't fill twelve signs, so every chart has some empty space." },
               { id: "d", text: "A planet nobody has found yet", correct: false, explanation: "It's a lovely thought. The gap is read as a pull toward that part of life." },
@@ -561,8 +561,8 @@ export const astrologyIntermediate: Course = {
           quiz: [
             { id: "q1", type: "mcq", prompt: "Which of these is a stellium?", options: [
               { id: "a", text: "Moon, Mars and Jupiter in Pisces", correct: true, explanation: "Three planets share one sign, and three is enough." },
-              { id: "b", text: "Venus and Mars in Taurus", correct: false, explanation: "Two planets together make a conjunction if they're close. A stellium starts at three." },
-              { id: "c", text: "Sun in Aries, Moon in Libra", correct: false, explanation: "Those two signs are straight across from each other, so this is an opposition." },
+              { id: "b", text: "Venus and Mars, both in Taurus", correct: false, explanation: "Two planets together make a conjunction if they're close. A stellium starts at three." },
+              { id: "c", text: "The Sun in Aries, the Moon in Libra", correct: false, explanation: "Those two signs are straight across from each other, so this is an opposition." },
               { id: "d", text: "Saturn alone in the 10th house", correct: false, explanation: "One planet can be very important, and it still isn't a group." },
             ] },
             { id: "q2", type: "mcq", prompt: "Four planets sit together in Gemini. Which planet is their host?", options: [
@@ -572,9 +572,9 @@ export const astrologyIntermediate: Course = {
               { id: "d", text: "The Sun", correct: false, explanation: "The Sun rules Leo. The host is always the ruler of the sign the group is in." },
             ] },
             { id: "q3", type: "mcq", prompt: "Why do the Sun, Mercury and Venus end up in one sign so often?", options: [
-              { id: "a", text: "Mercury and Venus always stay near the Sun", correct: true, explanation: "Both orbit closer to the Sun than we do, so from Earth they never appear far from it." },
+              { id: "a", text: "Two of them always stay near the Sun", correct: true, explanation: "Both orbit closer to the Sun than we do, so from Earth they never appear far from it." },
               { id: "b", text: "All three of them rule the same sign", correct: false, explanation: "The Sun rules Leo, Mercury rules Gemini and Virgo, and Venus rules Taurus and Libra." },
-              { id: "c", text: "They are the three slowest planets", correct: false, explanation: "They are among the fastest. The slow ones are Uranus, Neptune and Pluto." },
+              { id: "c", text: "They are the three slowest planets of all", correct: false, explanation: "They are among the fastest. The slow ones are Uranus, Neptune and Pluto." },
               { id: "d", text: "Charts always draw them side by side", correct: false, explanation: "A chart draws each planet where it really was. These three are often close together in the sky." },
             ] },
             { id: "q4", type: "mcq", prompt: "Theo's stellium is in the 6th house. Which house is likely to get neglected?", options: [
@@ -595,7 +595,7 @@ export const astrologyIntermediate: Course = {
 
   finalTest: [
     { id: "f1", type: "mcq", prompt: "The chart ruler is the planet ruling your…", lessonId: "l1-chart-ruler", options: [
-      { id: "a", text: "Rising (Ascendant) sign", correct: true, explanation: "Your rising sign frames the whole wheel, so the planet that rules it gets to steer." },
+      { id: "a", text: "Rising sign", correct: true, explanation: "Your rising sign frames the whole wheel, so the planet that rules it gets to steer." },
       { id: "b", text: "Sun sign", correct: false, explanation: "The Sun sign has a ruler too. The chart ruler goes with the rising sign." },
       { id: "c", text: "Moon sign", correct: false, explanation: "The Moon sign has a ruler too. The chart ruler goes with the rising sign." },
       { id: "d", text: "Midheaven sign", correct: false, explanation: "The Midheaven's ruler says something about work. The chart ruler goes with the rising sign." },
@@ -632,12 +632,12 @@ export const astrologyIntermediate: Course = {
     ] },
     { id: "f7", type: "mcq", prompt: "Two planets are each in the sign the other one rules. What is that called?", lessonId: "l2-dignities", options: [
       { id: "a", text: "Mutual reception", correct: true, explanation: "Each planet is staying in the other one's home, so they look after each other." },
-      { id: "b", text: "An opposition", correct: false, explanation: "An opposition is two planets straight across the wheel from each other." },
+      { id: "b", text: "An opposition aspect", correct: false, explanation: "An opposition is two planets straight across the wheel from each other." },
       { id: "c", text: "A stellium", correct: false, explanation: "A stellium is three or more planets in one sign or house." },
-      { id: "d", text: "Exaltation", correct: false, explanation: "Exaltation is one planet being an honored guest in a sign." },
+      { id: "d", text: "An exaltation", correct: false, explanation: "Exaltation is one planet being an honored guest in a sign." },
     ] },
     { id: "f8", type: "mcq", prompt: "How do astrologers read Mars retrograde in someone's birth chart?", lessonId: "l3-retrogrades", options: [
-      { id: "a", text: "Their drive builds up inside before it shows", correct: true, explanation: "The drive is all there. It builds up out of sight, and then it comes out at once." },
+      { id: "a", text: "Their drive builds up before it shows", correct: true, explanation: "The drive is all there. It builds up out of sight, and then it comes out at once." },
       { id: "b", text: "They were born with no drive at all", correct: false, explanation: "Nothing is missing from the chart. Mars still means drive and anger." },
       { id: "c", text: "They always react faster than anyone else", correct: false, explanation: "This Mars tends to hold back at first, so the reaction often comes late." },
       { id: "d", text: "Mars starts to count when they turn thirty", correct: false, explanation: "Every planet in a birth chart counts from the day you're born." },
@@ -661,9 +661,9 @@ export const astrologyIntermediate: Course = {
       { id: "d", text: "The 10th house too", correct: false, explanation: "The nodes are opposite points, so they never share a house." },
     ] },
     { id: "f12", type: "mcq", prompt: "Someone's nodes are in the 1st and 7th houses. What are they learning to balance?", lessonId: "l4-nodes", options: [
-      { id: "a", text: "Doing it yourself, and doing it with someone", correct: true, explanation: "The 1st house is you on your own, and the 7th is you with a partner." },
+      { id: "a", text: "Your own way, and a partner's way", correct: true, explanation: "The 1st house is you on your own, and the 7th is you with a partner." },
       { id: "b", text: "Home, and the life other people see", correct: false, explanation: "That is the 4th and 10th houses." },
-      { id: "c", text: "Keeping busy, and letting go", correct: false, explanation: "That is the 6th and 12th houses." },
+      { id: "c", text: "Keeping busy, and letting everything go", correct: false, explanation: "That is the 6th and 12th houses." },
       { id: "d", text: "What is yours, and what you share", correct: false, explanation: "That is the 2nd and 8th houses." },
     ] },
     { id: "f13", type: "mcq", prompt: "The lunar nodes complete a full cycle through the zodiac in about…", lessonId: "l4-nodes", options: [
@@ -673,40 +673,40 @@ export const astrologyIntermediate: Course = {
       { id: "d", text: "29.5 days", correct: false, explanation: "That is about how long it takes to get from one new moon to the next." },
     ] },
     { id: "f14", type: "mcq", prompt: "Chiron is the…", lessonId: "l5-chiron", options: [
-      { id: "a", text: "Wounded healer — a core wound that becomes a gift", correct: true, explanation: "In the myth, Chiron could heal everyone except himself. In a chart, it marks a sore spot that teaches you to help others." },
-      { id: "b", text: "Ruler of Aries", correct: false, explanation: "Mars rules Aries. Chiron isn't the ruler of any sign in Mapped." },
+      { id: "a", text: "Wounded healer of the chart", correct: true, explanation: "In the myth, Chiron could heal everyone except himself. In a chart, it marks a sore spot that teaches you to help others." },
+      { id: "b", text: "Planet that rules Aries", correct: false, explanation: "Mars rules Aries. Chiron isn't the ruler of any sign in Mapped." },
       { id: "c", text: "Fastest-moving body in the chart", correct: false, explanation: "The Moon moves the fastest. Chiron takes about 50 years to go around." },
       { id: "d", text: "Point across from the North Node", correct: false, explanation: "The South Node is the point across from the North Node. Chiron is a real, icy object." },
     ] },
     { id: "f15", type: "mcq", prompt: "Why is Chiron's house often more personal than its sign?", lessonId: "l5-chiron", options: [
-      { id: "a", text: "It moves slowly, so an age group shares its sign", correct: true, explanation: "Chiron takes about 50 years to go around, so people your age have it in the same sign. The house is yours." },
-      { id: "b", text: "Its sign is chosen at random", correct: false, explanation: "The sign is a real position in the sky. It just changes slowly." },
-      { id: "c", text: "Houses don't matter for Chiron", correct: false, explanation: "The house is the most personal part of reading Chiron." },
+      { id: "a", text: "Most people your age share its sign", correct: true, explanation: "Chiron takes about 50 years to go around, so people your age have it in the same sign. The house is yours." },
+      { id: "b", text: "Its sign is chosen for you at random", correct: false, explanation: "The sign is a real position in the sky. It just changes slowly." },
+      { id: "c", text: "Houses don't matter when you read Chiron", correct: false, explanation: "The house is the most personal part of reading Chiron." },
       { id: "d", text: "Its sign changes every few hours", correct: false, explanation: "Chiron can stay in one sign for years, which is why so many people share it." },
     ] },
     { id: "f16", type: "mcq", prompt: "Black Moon Lilith represents…", lessonId: "l6-lilith", options: [
-      { id: "a", text: "Your raw, untamed, reclaimed power", correct: true, explanation: "Lilith is the part of you that got told to quiet down, and the relief of not doing it." },
-      { id: "b", text: "Daily routine", correct: false, explanation: "Daily routine is the 6th house." },
-      { id: "c", text: "A major planet", correct: false, explanation: "Lilith is a point worked out from the Moon's orbit. There is nothing there to land on." },
-      { id: "d", text: "Your finances", correct: false, explanation: "Your own money is the 2nd house." },
+      { id: "a", text: "The wild part of you that got hushed", correct: true, explanation: "Lilith is the part of you that got told to quiet down, and the relief of not doing it." },
+      { id: "b", text: "The daily routine that keeps you going", correct: false, explanation: "Daily routine is the 6th house." },
+      { id: "c", text: "A major planet out beyond Pluto", correct: false, explanation: "Lilith is a point worked out from the Moon's orbit. There is nothing there to land on." },
+      { id: "d", text: "The money you earn and spend", correct: false, explanation: "Your own money is the 2nd house." },
     ] },
     { id: "f17", type: "mcq", prompt: "Black Moon Lilith is most commonly defined as…", lessonId: "l6-lilith", options: [
-      { id: "a", text: "The empty focus of the Moon's elliptical orbit", correct: true, explanation: "The Moon's orbit is a slightly squashed circle with two center points. Earth sits at one, and Lilith is the empty one." },
-      { id: "b", text: "A moon of Jupiter", correct: false, explanation: "It has Moon in the name, and it is a point in our own Moon's orbit. It isn't a moon." },
-      { id: "c", text: "The Moon's North Node", correct: false, explanation: "The North Node is where the Moon's path crosses the Sun's path. That is a different point." },
-      { id: "d", text: "A fixed star", correct: false, explanation: "A fixed star is a real star. Lilith is a point with nothing in it." },
+      { id: "a", text: "An empty point in the Moon's orbit", correct: true, explanation: "The Moon's orbit is a slightly squashed circle with two center points. Earth sits at one, and Lilith is the empty one." },
+      { id: "b", text: "A small moon that goes around Jupiter", correct: false, explanation: "It has Moon in the name, and it is a point in our own Moon's orbit. It isn't a moon." },
+      { id: "c", text: "Another name for the Moon's North Node", correct: false, explanation: "The North Node is where the Moon's path crosses the Sun's path. That is a different point." },
+      { id: "d", text: "A fixed star that never seems to move", correct: false, explanation: "A fixed star is a real star. Lilith is a point with nothing in it." },
     ] },
     { id: "f18", type: "mcq", prompt: "The horizon axis (Ascendant–Descendant) splits the chart into…", lessonId: "l7-hemispheres-quadrants", options: [
-      { id: "a", text: "An upper (public) half and a lower (private) half", correct: true, explanation: "The line runs across the middle like the real horizon. The top half was the sky you could see." },
+      { id: "a", text: "A public half and a private half", correct: true, explanation: "The line runs across the middle like the real horizon. The top half was the sky you could see." },
       { id: "b", text: "A fire half and a water half", correct: false, explanation: "Fire and water are elements, and they belong to the signs all around the wheel." },
       { id: "c", text: "An odd half and an even half", correct: false, explanation: "Odd and even houses take turns around the wheel, so one line can't split them." },
       { id: "d", text: "A fast half and a slow half", correct: false, explanation: "Fast and slow planets can turn up anywhere on the wheel." },
     ] },
     { id: "f19", type: "mcq", prompt: "The chart's four angles are the…", lessonId: "l7-hemispheres-quadrants", options: [
-      { id: "a", text: "Ascendant, IC, Descendant, and Midheaven", correct: true, explanation: "They are the left, bottom, right and top points of the wheel." },
-      { id: "b", text: "Sun, Moon, Mercury, and Venus", correct: false, explanation: "Those are planets, and they can be anywhere on the wheel." },
-      { id: "c", text: "Four cardinal signs", correct: false, explanation: "The cardinal signs are Aries, Cancer, Libra and Capricorn. The angles can fall in any sign." },
-      { id: "d", text: "Four lunar nodes", correct: false, explanation: "There are only two lunar nodes, North and South." },
+      { id: "a", text: "Ascendant, IC, Descendant and Midheaven", correct: true, explanation: "They are the left, bottom, right and top points of the wheel." },
+      { id: "b", text: "Sun, Moon, Mercury and Venus", correct: false, explanation: "Those are planets, and they can be anywhere on the wheel." },
+      { id: "c", text: "Four signs that start the seasons", correct: false, explanation: "The cardinal signs are Aries, Cancer, Libra and Capricorn. The angles can fall in any sign." },
+      { id: "d", text: "Four lunar nodes, one in each corner", correct: false, explanation: "There are only two lunar nodes, North and South." },
     ] },
     { id: "f20", type: "mcq", prompt: "Planets in the upper (south) half emphasize…", lessonId: "l7-hemispheres-quadrants", options: [
       { id: "a", text: "Public, outer life", correct: true, explanation: "The top half of the wheel was above the horizon when you were born, so it is the part others can see." },
@@ -715,28 +715,28 @@ export const astrologyIntermediate: Course = {
       { id: "d", text: "Daily chores", correct: false, explanation: "Daily chores are the 6th house, in the lower half." },
     ] },
     { id: "f21", type: "mcq", prompt: "A 'Bowl' chart has planets…", lessonId: "l8-shapes", options: [
-      { id: "a", text: "All in one half of the chart", correct: true, explanation: "One half is full and the other is empty, like a bowl seen from the side." },
-      { id: "b", text: "Spread all around", correct: false, explanation: "That is a Splash." },
-      { id: "c", text: "In a tiny cluster", correct: false, explanation: "That is a Bundle, packed into about a third of the wheel." },
-      { id: "d", text: "Only on the angles", correct: false, explanation: "The angles don't decide the shape. You look at how the planets are spread out." },
+      { id: "a", text: "In one half of the wheel", correct: true, explanation: "One half is full and the other is empty, like a bowl seen from the side." },
+      { id: "b", text: "Spread all the way around", correct: false, explanation: "That is a Splash." },
+      { id: "c", text: "Packed into a tiny cluster", correct: false, explanation: "That is a Bundle, packed into about a third of the wheel." },
+      { id: "d", text: "Sitting only on the angles", correct: false, explanation: "The angles don't decide the shape. You look at how the planets are spread out." },
     ] },
     { id: "f22", type: "mcq", prompt: "A 'Bucket' shape is a Bowl plus…", lessonId: "l8-shapes", options: [
-      { id: "a", text: "A single opposite planet (the 'handle')", correct: true, explanation: "The lone planet is the handle, and astrologers read it first." },
-      { id: "b", text: "A second full bowl", correct: false, explanation: "Two groups facing each other make a Seesaw." },
-      { id: "c", text: "An empty 1st house", correct: false, explanation: "Every chart has empty houses, so they don't change the shape." },
-      { id: "d", text: "A retrograde Sun", correct: false, explanation: "The Sun is never retrograde." },
+      { id: "a", text: "One planet on the other side", correct: true, explanation: "The lone planet is the handle, and astrologers read it first." },
+      { id: "b", text: "A second bowl that is just as full", correct: false, explanation: "Two groups facing each other make a Seesaw." },
+      { id: "c", text: "A 1st house with nothing in it", correct: false, explanation: "Every chart has empty houses, so they don't change the shape." },
+      { id: "d", text: "A Sun that is moving backward", correct: false, explanation: "The Sun is never retrograde." },
     ] },
     { id: "f23", type: "mcq", prompt: "Which of these is a stellium?", lessonId: "l9-stelliums", options: [
-      { id: "a", text: "Moon, Mars and Saturn in the 4th house", correct: true, explanation: "Three planets share one house, and three is enough to make a stellium." },
-      { id: "b", text: "Venus and Mars in Taurus", correct: false, explanation: "Two planets close together make a conjunction. A stellium starts at three." },
+      { id: "a", text: "Moon, Mars and Saturn in the 4th", correct: true, explanation: "Three planets share one house, and three is enough to make a stellium." },
+      { id: "b", text: "Venus and Mars, both in Taurus", correct: false, explanation: "Two planets close together make a conjunction. A stellium starts at three." },
       { id: "c", text: "Sun in Leo, Moon in Aquarius", correct: false, explanation: "These two are straight across from each other, which is an opposition." },
-      { id: "d", text: "Pluto alone in the 1st house", correct: false, explanation: "One planet can be very important, and it still isn't a group." },
+      { id: "d", text: "Pluto on its own in the 1st house", correct: false, explanation: "One planet can be very important, and it still isn't a group." },
     ] },
     { id: "f24", type: "mcq", prompt: "When a stellium fills a sign, which planet gains added importance?", lessonId: "l9-stelliums", options: [
-      { id: "a", text: "The ruler (dispositor) of that sign", correct: true, explanation: "The sign's ruler is the host for the whole group, so its own house shows where the energy ends up." },
-      { id: "b", text: "The brightest planet", correct: false, explanation: "How bright a planet looks doesn't matter here. Astrologers look at who rules the sign." },
-      { id: "c", text: "The Sun, always", correct: false, explanation: "The Sun is only the host when the group is in Leo." },
-      { id: "d", text: "None — rulers are irrelevant", correct: false, explanation: "The ruler matters more than usual, because it is hosting several planets at once." },
+      { id: "a", text: "The planet that rules the sign", correct: true, explanation: "The sign's ruler is the host for the whole group, so its own house shows where the energy ends up." },
+      { id: "b", text: "The planet that looks the brightest", correct: false, explanation: "How bright a planet looks doesn't matter here. Astrologers look at who rules the sign." },
+      { id: "c", text: "The Sun, whichever sign it is", correct: false, explanation: "The Sun is only the host when the group is in Leo." },
+      { id: "d", text: "None, since rulers don't matter here", correct: false, explanation: "The ruler matters more than usual, because it is hosting several planets at once." },
     ] },
     { id: "f25", type: "true-false", prompt: "The lunar nodes are calculated points, not physical bodies.", lessonId: "l4-nodes", options: [
       { id: "t", text: "True", correct: true, explanation: "They mark where the Moon's path crosses the Sun's path. If you flew there, you'd find nothing." },
