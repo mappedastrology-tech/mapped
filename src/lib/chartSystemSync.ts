@@ -20,7 +20,7 @@
 import { supabase } from "./supabase";
 import { calculateChart } from "./astro/calculateChart";
 import { chartCalcParams, chartSystemFromRow, type ChartSystem } from "./astro/vedic/system";
-import { isResolvedZone } from "./astro/birthTimezone";
+import { isResolvedZone, resolveBirthOffset } from "./astro/birthTimezone";
 
 interface PgError { code?: string; message?: string }
 
@@ -252,6 +252,74 @@ export async function applyBirthTimezone(userId: string, timezone: string): Prom
   await markSynastryStale(userId, result);
   clearCachedChartCopies(userId);
   return result;
+}
+
+/** Did the estimate behind a chart with no stored zone put the birth at a different moment than `zone` does? */
+export function zoneMovesBirth(row: Pick<BirthRow, "birth_date" | "birth_time" | "latitude" | "longitude" | "timezone">, zone: string): boolean {
+  if (!row.birth_date || row.latitude == null || row.longitude == null) return false;
+  const [y, m, d] = row.birth_date.split("-").map(Number);
+  const [hh, mm] = (row.birth_time || "12:00").split(":").map(Number);
+  const offset = (tz: string | null | undefined) =>
+    resolveBirthOffset(tz, row.latitude!, row.longitude!, y, m, d, hh + (mm || 0) / 60).offsetHours;
+  return offset(row.timezone) !== offset(zone);
+}
+
+/**
+ * The zone to read the user's own birth time in, for a page that shows a
+ * birth-minute feature before the You page (which does the same) was opened.
+ * A chart saved before zones were stored gets its real zone looked up and
+ * saved. When the lookup can't be reached the stored value comes back as is.
+ */
+export async function resolveOwnBirthZone(userId: string, row: Omit<BirthRow, "id">): Promise<string | null> {
+  const stored = row.timezone ?? null;
+  if (isResolvedZone(stored) || row.latitude == null || row.longitude == null) return stored;
+  const zone = await fetchBirthTimezone(row.latitude, row.longitude, 5000);
+  if (!zone) return stored;
+  try {
+    if (zoneMovesBirth(row, zone)) await applyBirthTimezone(userId, zone);
+    else await supabase.from("charts").update({ timezone: zone }).eq("user_id", userId);
+  } catch (err) {
+    console.warn("[zones] Couldn't save the birth time zone:", err);
+  }
+  return zone;
+}
+
+/**
+ * People added to Connections before zones were stored (Oct 2026) have none,
+ * so their birth time was read on an estimated zone. In places like Nashville
+ * or Boise the estimate is an hour out, which moves their rising sign and
+ * houses and can change their Human Design type. Look each one up once and
+ * keep it on the row. A person whose birth moment moves is rebuilt, and their
+ * stored synastry is marked stale so the Maps page recalculates it on open.
+ *
+ * Rows that can't be resolved (offline, no coordinates) come back unchanged.
+ */
+export async function fillConnectionZones<T extends BirthRow>(rows: T[], sys: ChartSystem): Promise<T[]> {
+  const lookups = new Map<string, Promise<string | null>>();
+  return Promise.all(rows.map(async (row) => {
+    if (isResolvedZone(row.timezone) || row.latitude == null || row.longitude == null) return row;
+    const key = `${row.latitude},${row.longitude}`;
+    if (!lookups.has(key)) lookups.set(key, fetchBirthTimezone(row.latitude, row.longitude, 5000));
+    const zone = await lookups.get(key)!;
+    if (!zone) return row;
+    const moved = zoneMovesBirth(row, zone);
+    const filled: T = {
+      ...row,
+      timezone: zone,
+      ...(moved && row.synastry ? { synastry: { ...row.synastry, version: 0 } } : {}),
+    };
+    try {
+      const chart = moved ? recalc(filled, sys) : null;
+      const { error } = await supabase
+        .from("connections")
+        .update({ ...(chart ? chartColumns(chart) : {}), timezone: zone, ...(moved ? { synastry: filled.synastry ?? null } : {}) })
+        .eq("id", row.id);
+      if (error) console.warn("[zones] Couldn't save a connection's time zone:", error.message);
+    } catch (err) {
+      console.warn("[zones] Couldn't save a connection's time zone:", err);
+    }
+    return filled;
+  }));
 }
 
 /** Stored synastry was computed against the user's old chart; reuse the Maps page's stale path. */
