@@ -11,6 +11,7 @@ const PEOPLE: Record<string, { name: string; date: string }> = {
   juniper: { name: "Juniper Belle Lane", date: "1995-10-23" },
   odette: { name: "Odette Rose Quinn", date: "1994-04-16" },
   same: { name: "Mary Ann Sayer", date: "1979-11-11" },
+  delphine: { name: "Delphine Grace Moore", date: "1984-08-21" },
   long: { name: "Bartholomew Christopherson Featherstonehaugh", date: "1962-12-31" },
 };
 

@@ -24,7 +24,7 @@ export default function NmSheet({ number, label, title, onClose, children }: { n
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { close.current(); return; }
       if (e.key !== "Tab" || !box.current) return;
-      const stops = [...box.current.querySelectorAll<HTMLElement>("button")];
+      const stops = [...box.current.querySelectorAll<HTMLElement>("button:not([tabindex])")];
       const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
       if (e.shiftKey && (at === first || at === box.current)) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
@@ -43,14 +43,18 @@ export default function NmSheet({ number, label, title, onClose, children }: { n
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby="nm-sheet-title" tabIndex={-1} className="nm-sheet relative w-full max-w-lg mx-auto outline-none" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={onClose}
-          aria-label="Close"
+          tabIndex={-1}
+          aria-hidden="true"
           className="nm-grab block w-full h-9 shrink-0"
           onPointerDown={(e) => { pull.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
           onPointerMove={(e) => { if (pull.current != null && box.current) box.current.style.transform = `translateY(${moved(e.clientY)}px)`; }}
           onPointerUp={(e) => { const far = moved(e.clientY); pull.current = null; if (box.current) box.current.style.transform = ""; if (far > 70) onClose(); }}
           onPointerCancel={() => { pull.current = null; if (box.current) box.current.style.transform = ""; }}
         />
-        <div className="overflow-y-auto overscroll-contain px-6 pb-10 flex-1 min-h-0">
+        <button onClick={onClose} aria-label="Close" className="nm-close absolute right-3 top-3 z-[1] w-11 h-11 rounded-full flex items-center justify-center">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+        <div className="overflow-y-auto overscroll-contain px-6 pt-2 pb-10 flex-1 min-h-0">
           <p aria-hidden="true" className="nm-lead text-center" style={{ fontFamily: "var(--font-display)", fontSize: 212, lineHeight: 0.76, height: 164, letterSpacing: "-0.03em" }}>{number}</p>
           <p className="text-center text-[14.5px] mt-5">{label}</p>
           <h2 id="nm-sheet-title" className="text-center text-[34px] leading-[1.1]" style={{ fontFamily: "var(--font-display)", fontWeight: 400, textWrap: "balance" }}>{title}</h2>

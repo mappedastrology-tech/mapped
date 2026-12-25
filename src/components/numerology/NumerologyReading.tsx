@@ -16,7 +16,7 @@
  * a first name on its own gives three wrong ones.
  */
 
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { computeNumerology, nameParts, type NumerologySystem } from "@/lib/numerology";
 import { getArchetype, getMeaning, KARMIC_DEBT } from "@/lib/numerologyMeanings";
 import { getApplication } from "@/lib/numerologyApplications";
@@ -72,6 +72,17 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
   const headerHeight = useHeaderHeight();
   const tabRow = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const aboveTabs = useRef<HTMLDivElement>(null);
+  /** The pinned row only needs something behind it once the page slides under it. */
+  const [pinned, setPinned] = useState(false);
+
+  useEffect(() => {
+    const mark = aboveTabs.current;
+    if (!mark) return;
+    const watch = new IntersectionObserver(([e]) => setPinned(!e.isIntersecting && e.boundingClientRect.top <= headerHeight + 1), { rootMargin: `-${Math.ceil(headerHeight) + 1}px 0px 0px 0px` });
+    watch.observe(mark);
+    return () => watch.disconnect();
+  }, [headerHeight]);
 
   const hasName = !!fullName.trim() && canReadName(fullName);
   const profile = useMemo(() => computeNumerology(hasName ? fullName : "", birthDate, { system, now }), [hasName, fullName, birthDate, system, now]);
@@ -116,7 +127,8 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
       </header>
 
       {/* The pinned row, the same control as Day, Week and Month on the Almanac */}
-      <div ref={tabRow} className="nm-pin sticky z-[30] -mx-[18px] px-[18px] py-2.5" style={{ top: headerHeight }}>
+      <div ref={aboveTabs} aria-hidden="true" className="h-px" />
+      <div ref={tabRow} data-pinned={pinned || undefined} className="nm-pin sticky z-[30] -mx-[18px] px-[18px] py-2.5" style={{ top: headerHeight }}>
         <div role="tablist" aria-label="Parts of your numbers" onKeyDown={onTabKey} className="nm-tabs flex">
           {TABS.map((t) => (
             <button
