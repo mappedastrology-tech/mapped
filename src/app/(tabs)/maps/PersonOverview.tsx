@@ -29,6 +29,7 @@ export default function PersonOverview({
   longitude,
   timezone,
   bigThree,
+  moonLabel,
   onEdit,
 }: {
   name: string;
@@ -39,6 +40,8 @@ export default function PersonOverview({
   longitude: number | null;
   timezone: string | null;
   bigThree: { sun: string; moon: string; rising: string } | null;
+  /** Both signs ("Libra or Scorpio") when the birth time is unknown and the Moon changed sign that day. */
+  moonLabel: string;
   onEdit: () => void;
 }) {
   const first = name.split(" ")[0] || name;
@@ -86,7 +89,7 @@ export default function PersonOverview({
       {section("Astrology", bigThree ? (
         <div>
           {fact("Sun", SIGN_FULL[bigThree.sun] ?? bigThree.sun, "Who they are at the core")}
-          {fact("Moon", SIGN_FULL[bigThree.moon] ?? bigThree.moon, "What they need to feel safe")}
+          {fact("Moon", moonLabel, "What they need to feel safe")}
           {fact("Rising", unknownTime || !bigThree.rising ? "Needs a birth time" : SIGN_FULL[bigThree.rising] ?? bigThree.rising, "How they come across")}
         </div>
       ) : missing(`${first}'s chart isn't calculated yet.`))}
