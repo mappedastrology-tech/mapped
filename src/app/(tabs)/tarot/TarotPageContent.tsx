@@ -68,6 +68,12 @@ interface UserChart {
    Main Component
    ═══════════════════════════════════════════ */
 
+// Solid panels for the phone card screens, so no background art shows behind
+// the words. Colors follow the desktop reading row (cream, tan, light rose).
+const PANEL = { backgroundColor: "var(--rd-panel)", border: "1px solid var(--rd-line)" } as const;
+const TILE = { backgroundColor: "var(--rd-tile)", border: "1px solid var(--rd-line)" } as const;
+const SHADOW_PANEL = { backgroundColor: "var(--rd-shadow)", border: "1px solid var(--rd-line)" } as const;
+
 export default function TarotTab() {
   const router = useRouter();
 
@@ -79,6 +85,9 @@ export default function TarotTab() {
   const [deckTab, setDeckTab] = useState<DeckTab>("my-decks");
   const [justPurchasedDeck, setJustPurchasedDeck] = useState<string | null>(null);
   const [ownedStoreDecks, setOwnedStoreDecks] = useState<string[]>([]);
+  // Until ownership has loaded, oracle decks show a neutral row, so a deck the
+  // person owns never flashes as "In the Deck Store".
+  const [decksLoaded, setDecksLoaded] = useState(false);
 
   // Store deep-links: ?deck_purchased=<id> (back from Stripe success) opens the
   // store with a success banner; ?store=1 (checkout cancelled) reopens the store.
@@ -104,7 +113,7 @@ export default function TarotTab() {
     let alive = true;
     (async () => {
       const { owned } = await fetchDeckEntitlements().catch(() => NO_ENTITLEMENTS);
-      if (alive) setOwnedStoreDecks([...owned]);
+      if (alive) { setOwnedStoreDecks([...owned]); setDecksLoaded(true); }
     })();
     return () => { alive = false; };
   }, [justPurchasedDeck]);
@@ -763,26 +772,26 @@ export default function TarotTab() {
         </div>
 
         {/* Card header */}
-        <div className="text-center mb-4">
+        <div className="text-center mb-2 rounded-xl px-4 py-3" style={PANEL}>
           <h1 className="text-xl text-foreground mb-1" style={{ fontFamily: "var(--font-heading)" }}>
             {oCard.animal}
             {oReversed && <span className="text-muted text-sm ml-2">(Reversed)</span>}
           </h1>
           <span className="text-xs tracking-widest uppercase text-terracotta/70">{oCard.keyword}</span>
           {oCard.suit && <p className="text-muted text-xs mt-1.5">{oCard.suit}</p>}
-          {oCard.message && <p className="text-terracotta text-lg italic mt-2" style={{ fontFamily: "var(--deco)" }}>{oCard.message}</p>}
+          {oCard.message && <p className="text-terracotta text-lg italic mt-2 leading-snug" style={{ fontFamily: "var(--deco)" }}>{oCard.message}</p>}
         </div>
 
         {/* What the picture shows */}
         {oCard.onCard && (
-          <div className="mb-4">
+          <div className="mb-2 rounded-xl px-4 py-3" style={PANEL}>
             <p className="text-muted text-[9px] uppercase tracking-widest mb-1">On the card</p>
             <p className="text-muted text-sm leading-relaxed italic">{oCard.onCard}</p>
           </div>
         )}
 
         {/* Meaning */}
-        <div className="mb-5">
+        <div className="mb-2 rounded-xl px-4 py-3" style={PANEL}>
           {oReversed
             ? <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed meaning</p>
             : oCard.shadow && <p className="text-muted text-[9px] uppercase tracking-widest mb-1">What it means</p>}
@@ -797,7 +806,7 @@ export default function TarotTab() {
 
         {/* Decks that read reversals: show the reversed meaning under an upright card */}
         {!oCard.shadow && !oReversed && oCard.reversed && (
-          <div className="mb-5">
+          <div className="mb-2 rounded-xl px-4 py-3" style={SHADOW_PANEL}>
             <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed</p>
             <p className="text-muted text-xs mb-1">What it means if it comes up upside down:</p>
             <p className="text-secondary text-sm leading-relaxed">{oCard.reversed}</p>
@@ -806,7 +815,7 @@ export default function TarotTab() {
 
         {/* Shadow: the same behaviour taken one step too far */}
         {oCard.shadow && (
-          <div className="mb-5">
+          <div className="mb-2 rounded-xl px-4 py-3" style={SHADOW_PANEL}>
             <p className="text-muted text-[9px] uppercase tracking-widest mb-1">The shadow</p>
             <p className="text-muted text-xs mb-1">The same habit taken one step too far:</p>
             <p className="text-secondary text-sm leading-relaxed">{oCard.shadow}</p>
@@ -815,28 +824,26 @@ export default function TarotTab() {
 
         {/* Media recommendations */}
         {oCard.media && (
-          <div className="rounded-lg bg-foreground/3 border border-foreground/15 p-4 mb-5">
-            <span className="text-[9px] tracking-widest uppercase text-muted block mb-2.5">For this card</span>
-            <div className="space-y-2">
-              {([
-                ["Read", oCard.media.book],
-                ["Watch", oCard.media.film],
-                ["Listen", oCard.media.song],
-                ["Try", oCard.media.try],
-              ] as const).filter(([, v]) => !!v).map(([label, value]) => (
-                <div key={label} className="flex items-start gap-3">
-                  <span className="text-terracotta/80 text-xs font-semibold w-12 shrink-0">{label}</span>
-                  <p className="text-muted text-xs leading-relaxed">{value}</p>
-                </div>
-              ))}
-            </div>
+          <div className="grid grid-cols-2 gap-2 mb-4">
+            {([
+              ["Read", oCard.media.book],
+              ["Watch", oCard.media.film],
+              ["Listen", oCard.media.song],
+              ["Try", oCard.media.try],
+            ] as const).filter(([, v]) => !!v).map(([label, value]) => (
+              <div key={label} className="rounded-xl px-3 py-2.5" style={TILE}>
+                <span className="text-terracotta text-[9px] font-semibold uppercase tracking-widest block mb-1">{label}</span>
+                <p className="text-secondary text-xs leading-snug">{value}</p>
+              </div>
+            ))}
           </div>
         )}
 
         {/* Talk to Dolly */}
         <button
           onClick={() => goToDolly()}
-          className="w-full py-3 rounded-xl border border-foreground/15 bg-foreground/3 text-muted text-sm flex items-center justify-center gap-2 active:bg-foreground/6 transition-colors mb-4"
+          className="w-full py-3 rounded-xl text-muted text-sm flex items-center justify-center gap-2 active:opacity-80 transition-opacity mb-2"
+          style={PANEL}
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" stroke="currentColor" strokeLinecap="round">
             <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
@@ -856,7 +863,8 @@ export default function TarotTab() {
             );
             setTimeout(() => setCopiedShare(null), 2000);
           }}
-          className="w-full py-3 rounded-xl border border-foreground/15 text-muted text-sm flex items-center justify-center gap-2 active:bg-foreground/6 transition-colors mb-4"
+          className="w-full py-3 rounded-xl text-muted text-sm flex items-center justify-center gap-2 active:opacity-80 transition-opacity mb-4"
+          style={PANEL}
         >
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
@@ -906,6 +914,7 @@ export default function TarotTab() {
         )}
 
         {/* Card header */}
+        <div className="mb-2 rounded-xl px-4 py-3" style={PANEL}>
         <div className="flex items-center justify-between mb-3">
           <h1 className="text-xl text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
             {card.name}
@@ -920,9 +929,10 @@ export default function TarotTab() {
             <span key={kw} className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: `${suitColor}15`, color: `${suitColor}cc` }}>{kw}</span>
           ))}
         </div>
+        </div>
 
         {/* Main meaning */}
-        <div className="mb-4">
+        <div className="mb-2 rounded-xl px-4 py-3" style={PANEL}>
           <p className="text-secondary text-sm leading-relaxed">
             {deep ? (reversed ? deep.reversed : deep.upright) : (reversed ? card.reversedMeaning : card.uprightMeaning)}
           </p>
@@ -930,7 +940,7 @@ export default function TarotTab() {
 
         {/* Advice */}
         {deep?.advice && (
-          <div className="rounded-lg bg-foreground/3 border border-foreground/15 p-3 mb-4">
+          <div className="rounded-xl px-4 py-3 mb-2" style={TILE}>
             <span className="text-[9px] tracking-widest uppercase text-muted block mb-1">The Takeaway</span>
             <p className="text-muted text-xs leading-relaxed italic">{deep.advice}</p>
           </div>
@@ -938,13 +948,13 @@ export default function TarotTab() {
 
         {/* Context meanings */}
         {deep && (
-          <div className="space-y-3 mb-4">
+          <div className="space-y-2 mb-2">
             {[
               { key: "love", label: "Love & Relationships", icon: "♡", text: deep.love },
               { key: "career", label: "Career & Finances", icon: "◆", text: deep.career },
               { key: "spiritual", label: "Spiritual Growth", icon: "✦", text: deep.spiritual },
             ].map(ctx => (
-              <div key={ctx.key} className="rounded-lg border border-foreground/15 p-3" style={{ background: `${suitColor}05` }}>
+              <div key={ctx.key} className="rounded-xl px-4 py-3" style={PANEL}>
                 <span className="text-[9px] tracking-widest uppercase block mb-1" style={{ color: `${suitColor}88` }}>
                   {ctx.icon} {ctx.label}
                 </span>
@@ -957,7 +967,7 @@ export default function TarotTab() {
 
         {/* AstroTarot insight */}
         {isAstro && astroInsight && (
-          <div className="mt-1 pl-3 border-l-2 mb-4" style={{ borderColor: `${suitColor}44` }}>
+          <div className="rounded-xl px-4 py-3 mb-2" style={{ ...PANEL, borderLeft: `3px solid ${suitColor}66` }}>
             <span className="text-[9px] tracking-widest uppercase block mb-1" style={{ color: suitColor }}>✦ Your Chart&apos;s Take</span>
             <p className="text-muted text-xs leading-relaxed italic">{astroInsight}</p>
           </div>
@@ -966,7 +976,8 @@ export default function TarotTab() {
         {/* Talk to Dolly */}
         <button
           onClick={() => goToDolly(detailCard)}
-          className="w-full py-3 rounded-xl border border-foreground/15 bg-foreground/3 text-muted text-sm flex items-center justify-center gap-2 active:bg-foreground/6 transition-colors mb-4"
+          className="w-full py-3 rounded-xl text-muted text-sm flex items-center justify-center gap-2 active:opacity-80 transition-opacity mb-2"
+          style={PANEL}
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" stroke="currentColor" strokeLinecap="round">
             <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
@@ -989,7 +1000,8 @@ export default function TarotTab() {
             );
             setTimeout(() => setCopiedShare(null), 2000);
           }}
-          className="w-full py-3 rounded-xl border border-foreground/15 text-muted text-sm flex items-center justify-center gap-2 active:bg-foreground/6 transition-colors mb-4"
+          className="w-full py-3 rounded-xl text-muted text-sm flex items-center justify-center gap-2 active:opacity-80 transition-opacity mb-4"
+          style={PANEL}
         >
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
@@ -1106,7 +1118,21 @@ export default function TarotTab() {
               heading so "My Decks" doesn't read as if they already own them. */}
           {[...ORACLE_DECK_REGISTRY].sort((a, b) => Number(ownedStoreDecks.includes(b.id)) - Number(ownedStoreDecks.includes(a.id))).map((deck, i, arr) => {
             const isOwned = ownedStoreDecks.includes(deck.id);
-            const firstUnowned = !isOwned && (i === 0 || ownedStoreDecks.includes(arr[i - 1].id));
+            const firstUnowned = decksLoaded && !isOwned && (i === 0 || ownedStoreDecks.includes(arr[i - 1].id));
+            if (!decksLoaded) {
+              return (
+                <div key={deck.id} className="flex flex-col gap-4" aria-busy="true" style={{ opacity: 0.6, pointerEvents: "none" }}>
+                  <DeckRow
+                    tag={`Oracle · ${deck.cardCount} cards`}
+                    name={deck.name}
+                    sub={deck.description}
+                    count={`${deck.cardCount} cards`}
+                    covers={[0, 1, 2].map((i) => deck.cards[Math.min(i, deck.cards.length - 1)]?.image || `/oracle/${deck.id}/${i + 1}.webp`)}
+                    onClick={() => {}}
+                  />
+                </div>
+              );
+            }
             return (
               <div key={deck.id} className="flex flex-col gap-4">
               {firstUnowned && (
