@@ -10,6 +10,10 @@ export interface Person {
   sun: string | null; moon: string | null; rising: string | null;
   /** Both signs ("Libra or Scorpio") when the Moon changed sign that day. */
   moonLabel: string;
+  /** Planets that changed sign that day, when there is no birth time to tell which side. */
+  unsure?: string[];
+  /** Both Sun signs, when the Sun is one of them. `sun` is null then. */
+  sunLabel?: string;
 }
 export interface MadeChart {
   bigThree?: { sun?: string; moon?: string; rising?: string };

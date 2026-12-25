@@ -16,6 +16,7 @@ import {
   findAspect,
   assignHouse,
 } from "./constants";
+import { isPoint, linkLimit } from "./linkRules";
 
 // ---------- Types ----------
 
@@ -233,6 +234,9 @@ export function calculateComposite(data: CompositeInput) {
       );
       if (result) {
         const [aspectName, orb] = result;
+        // Chiron and the node keep to the same few degrees here as between two charts.
+        const [a, b] = [allBodies[i].name, allBodies[j].name];
+        if ((isPoint(a) || isPoint(b)) && orb > linkLimit(aspectName, a, b)) continue;
         aspects.push({
           p1Name: allBodies[i].name,
           p2Name: allBodies[j].name,

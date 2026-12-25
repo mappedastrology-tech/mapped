@@ -15,6 +15,7 @@ import {
   angleDiff,
   findAspect,
 } from "./constants";
+import { findLink, isPersonal, toneOf } from "./linkRules";
 import {
   FATED_BODIES,
   evaluateFatedMark,
@@ -532,7 +533,11 @@ function generateThemes(
 // 10: the Moon is left out when a birth time is unknown, South Node links that
 //    only restate a North Node link are gone, every link is kept instead of the
 //    30 tightest, and themes name the link they rest on.
-export const SYNASTRY_VERSION = 10;
+// 11: links between two people keep to the limits in linkRules.ts (they were 5
+//    to 8 degrees for every pair, about 58 links a couple), and the counts of
+//    easy and tense links leave out points and planets a generation shares and
+//    no longer call every conjunction easy.
+export const SYNASTRY_VERSION = 11;
 
 export function calculateSynastry(
   chart1: ChartData,
@@ -568,7 +573,9 @@ export function calculateSynastry(
 
   for (const p1 of allPoints1) {
     for (const p2 of allPoints2) {
-      const result = findAspect(p1.absPosition, p2.absPosition, ASPECTS);
+      const result = ctx === "city"
+        ? findAspect(p1.absPosition, p2.absPosition, ASPECTS)
+        : findLink(p1.name, p1.absPosition, p2.name, p2.absPosition);
       if (result) {
         const [aspectName, orb] = result;
         const entry: CrossAspect = {
@@ -611,12 +618,10 @@ export function calculateSynastry(
 
   const themes = generateThemes(crossAspects, chart1, chart2, ctx);
 
-  const harmony = crossAspects.filter(
-    (a) => ["trine", "sextile", "conjunction"].includes(a.aspect) && a.orb < 5,
-  ).length;
-  const tension = crossAspects.filter(
-    (a) => ["square", "opposition"].includes(a.aspect) && a.orb < 5,
-  ).length;
+  // Easy and tense links between planets. A mixed one is counted in neither.
+  const counted = crossAspects.filter(isPersonal);
+  const harmony = counted.filter((a) => toneOf(a) === 0).length;
+  const tension = counted.filter((a) => toneOf(a) === 2).length;
 
   return {
     version: SYNASTRY_VERSION,

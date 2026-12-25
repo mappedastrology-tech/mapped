@@ -3,7 +3,8 @@
 /** How two charts get along, one panel for each part of life, with every link between them inside the panel it belongs to. */
 import { SIGN_FULL } from "@/lib/knowledge";
 import { fillNames } from "@/lib/astro/connectionCopy";
-import { isEasy, type ConnectionReading, type ReadingLink } from "@/lib/astro/connectionReading";
+import type { ConnectionReading, ReadingLink } from "@/lib/astro/connectionReading";
+import { toneOf } from "@/lib/astro/linkRules";
 import { inTwoLines, linkSky, linkText, VERDICT, type buildAreas } from "@/lib/astro/person/areas";
 import { TRAIT, type SignKey } from "@/lib/astro/person/signs";
 import { PairArt } from "./art";
@@ -14,7 +15,7 @@ type Built = ReturnType<typeof buildAreas<ReadingLink>>;
 export function compatTop(p: Person, yourSun: string | null, reading: ConnectionReading<ReadingLink>, built: Built) {
   return {
     art: <PairArt you={yourSun} them={p.sun} score={reading.score} />, pair: ["You", p.first],
-    title: reading.label, score: reading.all.length ? `Score ${reading.score}` : undefined,
+    title: reading.label, score: reading.all.length ? reading.score : undefined,
     line: reading.all.length ? inTwoLines(built.areas, p.category) : reading.overview[0],
   };
 }
@@ -24,10 +25,10 @@ export default function CompatTab({ p, built, yours, theirs, onEdit, youNoTime }
 }) {
   const n = p.first;
   const row = (l: ReadingLink, before: ReadingLink[], said = false, planet?: string) => (
-    <Row key={`${l.p1Name}|${l.p2Name}`} plain name={`Your ${l.p1Name} and ${n}'s ${l.p2Name}`} right={VERDICT[isEasy(l) ? 0 : 2]}>
-      {said ? <p>This is the strongest link here, and the lines above come from it.</p> : <p>{linkText(l, before, n, p.category)}</p>}
+    <Row key={`${l.p1Name}|${l.p2Name}`} plain name={`Your ${l.p1Name} and ${n}'s ${l.p2Name}`} right={VERDICT[toneOf(l)]}>
+      {said ? <p>The lines above come from this link.</p> : <p>{linkText(l, before, n, p.category)}</p>}
       <h4>For the curious</h4>
-      <p>{linkSky(l, planet)}</p>
+      <p>{linkSky(l, planet, p.noTime || youNoTime)}</p>
     </Row>
   );
   const side = (who: string, planet: string, sign: string | null, reader: boolean) => (

@@ -5,7 +5,8 @@
  */
 import { BODY_MEANS, linkMeaning, pairKey } from "../connectionCopy";
 import { chartLinkAstrology } from "./chartLinks";
-import { isEasy, type ReadingLink, type Relationship } from "../connectionReading";
+import type { ReadingLink, Relationship } from "../connectionReading";
+import { isPoint, linkStrength, toneOf } from "../linkRules";
 import { SIGN_KEYS, type SignKey } from "./signs";
 
 export type AreaId = "love" | "feelings" | "talking" | "everyday" | "conflict";
@@ -25,7 +26,6 @@ export function areasFor(rel: Relationship): AreaInfo[] {
   ];
 }
 
-const POINTS = new Set(["North Node", "South Node", "Chiron", "Lilith", "Vertex"]);
 /** Two different personal planets can only go to one part of life. */
 const PAIR_HOME: Record<string, AreaId> = {
   "Mars|Venus": "love", "Moon|Venus": "love", "Sun|Venus": "love", "Mercury|Venus": "talking",
@@ -35,14 +35,11 @@ const PAIR_HOME: Record<string, AreaId> = {
 const HOME: Record<string, AreaId> = { Venus: "love", Moon: "feelings", Mercury: "talking", Mars: "conflict", Sun: "everyday" };
 
 export function areaOf(l: { p1Name: string; p2Name: string; aspect: string }): AreaId | null {
-  if (POINTS.has(l.p1Name) || POINTS.has(l.p2Name)) return null;
+  if (isPoint(l.p1Name) || isPoint(l.p2Name)) return null;
   const both = PAIR_HOME[pairKey(l)];
   if (both) return both;
   return HOME[l.p1Name] ?? HOME[l.p2Name] ?? null;
 }
-
-const WEIGHT: Record<string, number> = { Sun: 3, Moon: 3, Venus: 3, Mars: 3, Mercury: 3, Jupiter: 1.6, Saturn: 1.6 };
-const pull = (l: ReadingLink) => ((WEIGHT[l.p1Name] ?? 1) + (WEIGHT[l.p2Name] ?? 1)) * Math.max(0.05, 1 - l.orb / 10);
 
 /** How far apart two signs are, 0 to 6. */
 const apart = (a: string, b: string) => {
@@ -52,7 +49,7 @@ const apart = (a: string, b: string) => {
 /** When no planets meet here, the two signs still say how alike the habits are. */
 const BY_SIGN: [Verdict, string, string][] = [
   [0, "You're alike here, so you rarely have to explain yourselves.", "Being this similar can also mean the same blind spot, so ask someone else now and then."],
-  [1, "You go about this in different ways, even though you're close in other things.", "Ask before you assume that the other person works the way you do."],
+  [1, "You go about this in different ways, so it isn't always obvious why the other one does it like that.", "Ask before you assume that the other person works the way you do."],
   [0, "You're different enough here to be interesting, and similar enough to get along.", "Try each other's way of doing it once in a while."],
   [1, "You each want this to go your own way.", "Say what you need early, and take turns choosing."],
   [0, "You come at this in a similar spirit, so it takes little effort.", "Easy things get taken for granted, so say it when you appreciate it."],
@@ -77,7 +74,8 @@ export function splitLead(text: string): [string, string] {
 
 export function verdictOf(links: ReadingLink[]): Verdict {
   let easy = 0, all = 0;
-  for (const l of links) { const w = pull(l); all += w; if (isEasy(l)) easy += w; }
+  // A mixed link counts half each way, as it does in the score.
+  for (const l of links) { const w = linkStrength(l); all += w; easy += w * (1 - toneOf(l) / 2); }
   const share = all ? easy / all : 0.5;
   return share >= 0.62 ? 0 : share > 0.36 ? 1 : 2;
 }
@@ -90,11 +88,11 @@ export function buildAreas<L extends ReadingLink>(
   const rest: L[] = [];
   for (const l of all) { const id = areaOf(l); if (id) groups[id].push(l); else rest.push(l); }
   const areas = areasFor(rel).map((info): Area<L> => {
-    const links = groups[info.id].sort((a, b) => pull(b) - pull(a));
+    const links = groups[info.id].sort((a, b) => linkStrength(b) - linkStrength(a));
     if (links.length) {
       const verdict = verdictOf(links);
       // The words at the top should agree with the mark beside them.
-      const lead = links.find((l) => (verdict === 2 ? !isEasy(l) : verdict === 0 ? isEasy(l) : true)) ?? links[0];
+      const lead = links.find((l) => verdict === 1 || toneOf(l) === verdict) ?? links[0];
       const [first, more] = splitLead(linkMeaning(lead, other, rel === "partner"));
       return { ...info, verdict, lead: first, more, links: [lead, ...links.filter((l) => l !== lead)], ledByLink: true };
     }
@@ -104,8 +102,8 @@ export function buildAreas<L extends ReadingLink>(
     return { ...info, verdict, lead, more, links, ledByLink: false };
   });
   // Growth points first, then the slow planets that whole generations share.
-  const isPoint = (l: L) => POINTS.has(l.p1Name) || POINTS.has(l.p2Name);
-  rest.sort((a, b) => Number(isPoint(b)) - Number(isPoint(a)) || (b.fatedWeight ?? 0) - (a.fatedWeight ?? 0) || a.orb - b.orb);
+  const pointed = (l: L) => isPoint(l.p1Name) || isPoint(l.p2Name);
+  rest.sort((a, b) => Number(pointed(b)) - Number(pointed(a)) || (b.fatedWeight ?? 0) - (a.fatedWeight ?? 0) || a.orb - b.orb);
   return { areas, rest };
 }
 
@@ -130,12 +128,18 @@ export const ALL_AREA_COPY = { BY_SIGN };
 /** What the row says when it opens. The same two planets the other way around don't get the whole text twice. */
 export function linkText(l: ReadingLink, before: ReadingLink[], other: string, rel: Relationship): string {
   const text = linkMeaning(l, other, rel === "partner");
-  const mirrored = before.some((b) => pairKey(b) === pairKey(l) && isEasy(b) === isEasy(l));
+  const mirrored = before.some((b) => pairKey(b) === pairKey(l) && toneOf(b) === toneOf(l));
   return mirrored ? `This goes both ways. ${splitLead(text)[0]}` : text;
 }
-/** The planets the panel hasn't explained yet, then the angle. */
-export function linkSky(l: ReadingLink, explained?: string): string {
+/**
+ * The planets the panel hasn't explained yet, then the angle. Without a birth
+ * time a planet can be up to a degree from where the chart has it, so the
+ * distance is rounded then.
+ */
+export function linkSky(l: ReadingLink, explained?: string, noTime = false): string {
   const the = (b: string) => (/^(Sun|Moon|North Node|South Node|Vertex)$/.test(b) ? `The ${b}` : b);
   const what = [...new Set([l.p1Name, l.p2Name])].filter((b) => b !== explained && BODY_MEANS[b]).map((b) => `${the(b)} stands for ${BODY_MEANS[b]}.`);
-  return [...what, chartLinkAstrology(l)].join(" ");
+  if (noTime) what.push(chartLinkAstrology({ aspect: l.aspect }), `It's within about ${Math.floor(l.orb) + 1}° of exact, and a missing birth time can move that a little.`);
+  else what.push(chartLinkAstrology(l));
+  return what.join(" ");
 }

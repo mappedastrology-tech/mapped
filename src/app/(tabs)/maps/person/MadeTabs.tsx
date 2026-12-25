@@ -91,7 +91,7 @@ export function yearTop(p: Person, c: MadeChart | null, year: number, when: stri
     ),
     title: rise ? YEAR_TITLE[rise] : `${p.first}'s birthday year`,
     line: `This chart is drawn for ${p.first}'s birthday, and it describes the year that follows.`,
-    score: when ? `It starts ${when}.` : undefined,
+    when: when ? `It starts ${when}.` : undefined,
   };
 }
 export function SolarTab({ p, c, onEdit }: { p: Person; c: MadeChart; onEdit: () => void }) {
