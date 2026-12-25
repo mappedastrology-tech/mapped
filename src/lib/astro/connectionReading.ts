@@ -9,6 +9,7 @@
  */
 
 import { hasCopy, linkTopic, mirrorToNorthNode, pairKey, type Link } from "./connectionCopy";
+import { balanceOf, inReach, isPersonal, isPoint, linkStrength, toneOf } from "./linkRules";
 
 export interface ReadingLink extends Link {
   orb: number;
@@ -47,51 +48,15 @@ export interface ConnectionReading<L extends ReadingLink = ReadingLink> {
   all: L[];
 }
 
-// ───────────────────────── Weights (unchanged) ─────────────────────────
-
-const ASPECT_WEIGHT: Record<string, number> = {
-  conjunction: 1.0, trine: 0.9, sextile: 0.7, square: -0.5, opposition: -0.3, quincunx: -0.2,
-};
-
-const BODY_WEIGHT: Record<string, number> = {
-  Sun: 3, Moon: 3, Venus: 4, Mars: 3, Mercury: 2,
-  Jupiter: 2, Saturn: 1.5, Neptune: 1, Pluto: 1.5, Uranus: 0.8,
-  "North Node": 1.5, "South Node": 1, Chiron: 1.2,
-};
-
-/** The score reads the tightest links only, as it always has. */
-const SCORED_LINKS = 30;
-
-const POINTS = new Set(["North Node", "South Node", "Chiron", "Lilith", "Vertex"]);
-const OUTER = new Set(["Uranus", "Neptune", "Pluto"]);
-
-/**
- * Conjunctions are neither easy nor hard by themselves: it depends on the two
- * planets. These are the pairs astrologers read as demanding when they meet.
- */
-const HARD_MEETINGS = new Set([
-  "Mars|Mars", "Mars|Saturn", "Mars|Pluto", "Mars|Uranus", "Mars|Neptune", "Mars|Moon",
-  "Moon|Saturn", "Moon|Pluto", "Moon|Uranus",
-  "Saturn|Sun", "Pluto|Sun", "Mercury|Saturn", "Mercury|Pluto", "Mercury|Neptune",
-  "Saturn|Venus", "Pluto|Venus", "Uranus|Venus",
-  "Saturn|Uranus", "Neptune|Saturn", "Pluto|Saturn", "Jupiter|Pluto", "Neptune|Sun",
-]);
-
-export function isEasy(link: Link): boolean {
-  if (link.aspect === "trine" || link.aspect === "sextile") return true;
-  return link.aspect === "conjunction" && !HARD_MEETINGS.has(pairKey(link));
-}
-
-function strength(link: ReadingLink): number {
-  const pair = ((BODY_WEIGHT[link.p1Name] ?? 1) + (BODY_WEIGHT[link.p2Name] ?? 1)) / 2;
-  return Math.abs(ASPECT_WEIGHT[link.aspect] ?? 0) * pair * Math.max(0, 1 - link.orb / 10);
-}
+/** A trine, a sextile, or two planets that are glad to meet. */
+export const isEasy = (link: Link): boolean => toneOf(link) === 0;
 
 // ───────────────────────── Links ─────────────────────────
 
 /**
  * One entry per real link. Readings saved before version 10 still hold each
  * node link twice, and Moon links that an unknown birth time can't support.
+ * Ones saved before version 11 hold links that are too far from exact.
  */
 export function distinctLinks<L extends ReadingLink>(links: L[], noYourMoon = false, noTheirMoon = false): L[] {
   const seen = new Set<string>();
@@ -100,7 +65,7 @@ export function distinctLinks<L extends ReadingLink>(links: L[], noYourMoon = fa
     if ((noYourMoon && raw.p1Name === "Moon") || (noTheirMoon && raw.p2Name === "Moon")) continue;
     const link = mirrorToNorthNode(raw);
     const id = `${link.p1Name}|${link.p2Name}`;
-    if (seen.has(id) || !hasCopy(link)) continue;
+    if (seen.has(id) || !hasCopy(link) || !inReach(link)) continue;
     seen.add(id);
     out.push(link);
   }
@@ -111,7 +76,7 @@ export function distinctLinks<L extends ReadingLink>(links: L[], noYourMoon = fa
 function pick<L extends ReadingLink>(links: L[], count: number, used: Set<string>): L[] {
   const out: L[] = [];
   const perBody = new Map<string, number>();
-  for (const link of [...links].sort((a, b) => strength(b) - strength(a))) {
+  for (const link of [...links].sort((a, b) => linkStrength(b) - linkStrength(a))) {
     if (out.length === count) break;
     const key = pairKey(link);
     if (used.has(key)) continue;
@@ -126,28 +91,26 @@ function pick<L extends ReadingLink>(links: L[], count: number, used: Set<string
 
 // ───────────────────────── Score ─────────────────────────
 
-function scoreOf(links: ReadingLink[], syn: ReadingInput): number {
-  let total = 0;
-  let sum = 0;
-  for (const link of links.slice(0, SCORED_LINKS)) {
-    const pair = ((BODY_WEIGHT[link.p1Name] ?? 1) + (BODY_WEIGHT[link.p2Name] ?? 1)) / 2;
-    const w = pair * Math.max(0, 1 - link.orb / 10);
-    total += w;
-    sum += (ASPECT_WEIGHT[link.aspect] ?? 0) * w;
-  }
-  let score = Math.round(50 + (total > 0 ? sum / total : 0) * 40);
-  score += Math.min(syn.fatedContacts.length * 3, 12);
-  const ratio = syn.harmony / Math.max(syn.harmony + syn.tension, 1);
-  if (ratio > 0.65) score += 5;
-  if (ratio > 0.8) score += 5;
-  return Math.max(15, Math.min(98, score));
+/**
+ * How easily two charts get along, from 10 to 98. It starts at 50, where easy
+ * links and demanding ones weigh the same. Easy links raise it and demanding
+ * ones lower it, by how close they are and which planets they join. The nodes,
+ * Chiron, Lilith and the Vertex are about growth, not ease, so they stay out.
+ *
+ * It is a judgment and not a measurement. The slope is set so that two people
+ * picked at random land near 59, two out of three of them between 46 and 73,
+ * and every label below gets used. tests/connectionAccuracy.test.ts holds it there.
+ */
+const SLOPE = 70;
+export function scoreOf(links: ReadingLink[]): number {
+  return Math.max(10, Math.min(98, Math.round(50 + SLOPE * balanceOf(links))));
 }
 
 function labelFor(score: number, partner: boolean): string {
   if (score >= 85) return partner ? "A close match" : "A close bond";
   if (score >= 75) return "Deep bond";
   if (score >= 65) return "Strong connection";
-  if (score >= 55) return partner ? "Strong pull" : "Natural fit";
+  if (score >= 55) return "Natural fit";
   if (score >= 45) return "Room to grow";
   if (score >= 35) return "Takes patience";
   return "Very different";
@@ -175,13 +138,11 @@ export function buildConnectionReading<L extends ReadingLink>(
     };
   }
 
-  const score = scoreOf(all, { ...syn, fatedContacts: contacts });
+  const score = scoreOf(all);
 
   // Uranus, Neptune and Pluto move so slowly that whole generations share
   // their links, so they say little about two particular people.
-  const personal = all.filter(
-    (l) => !POINTS.has(l.p1Name) && !POINTS.has(l.p2Name) && !(OUTER.has(l.p1Name) && OUTER.has(l.p2Name)),
-  );
+  const personal = all.filter(isPersonal);
 
   // A pair with its own theme card is explained there.
   const themes = syn.themes.filter(
@@ -194,7 +155,7 @@ export function buildConnectionReading<L extends ReadingLink>(
   // One per point first, so the section doesn't open with three node lines.
   const point = (l: Link) => ["Chiron", "Lilith", "Vertex"].find((p) => l.p1Name === p || l.p2Name === p) ?? "Node";
   const pointed = contacts
-    .filter((l) => POINTS.has(l.p1Name) || POINTS.has(l.p2Name))
+    .filter((l) => isPoint(l.p1Name) || isPoint(l.p2Name))
     .sort((a, b) => (b.fatedWeight ?? 0) - (a.fatedWeight ?? 0) || a.orb - b.orb);
   const seenPair = new Set<string>();
   const seenPoint = new Set<string>();
@@ -223,18 +184,19 @@ export function buildConnectionReading<L extends ReadingLink>(
 function overviewFor(personal: ReadingLink[], other: string, partner: boolean): string[] {
   const easy = personal.filter(isEasy);
   const hard = personal.filter((l) => !isEasy(l));
-  const share = easy.length / Math.max(personal.length, 1);
+  // The same balance the score reads, so the sentence and the number agree.
+  const balance = balanceOf(personal);
   const out: string[] = [
-    share >= 0.6
+    balance >= 0.2
       ? `Most of the links between your chart and ${other}'s are easy ones, so being together tends to feel natural.`
-      : share >= 0.45
+      : balance >= -0.1
         ? `Your chart and ${other}'s have a fairly even mix of easy links and harder ones.`
         : `More of the links between your chart and ${other}'s take effort than come easily, so patience goes a long way here.`,
   ];
   const seen = new Set<string>();
   const topics = (links: ReadingLink[], count: number) => {
     const found: string[] = [];
-    for (const l of [...links].sort((a, b) => strength(b) - strength(a))) {
+    for (const l of [...links].sort((a, b) => linkStrength(b) - linkStrength(a))) {
       const t = linkTopic(l, partner);
       if (!t || seen.has(t)) continue;
       seen.add(t);

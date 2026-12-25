@@ -20,7 +20,7 @@
 
 import { getUtcOffsetHours } from "./calculateChart";
 import { SIGN_NAMES } from "./constants";
-import { getPlanetLongitude, julday } from "./ephemeris";
+import { getPlanetLongitude, julday, type PlanetName } from "./ephemeris";
 import { ayanamsaDegrees, type AyanamsaName } from "./vedic/ayanamsa";
 import { birthPhaseForAngle, norm360, type BirthMoonPhase } from "./birthMoonPhase";
 
@@ -41,10 +41,10 @@ export interface MoonRange {
   changesSign: boolean;
 }
 
-function moonSignAt(year: number, month: number, day: number, localHour: number, input: MoonRangeInput): string {
+function signAt(body: PlanetName, year: number, month: number, day: number, localHour: number, input: MoonRangeInput): string {
   const offset = getUtcOffsetHours(input.latitude, input.longitude, year, month, day, localHour);
   const jd = julday(year, month, day, localHour - offset);
-  let lon = getPlanetLongitude(jd, "Moon");
+  let lon = getPlanetLongitude(jd, body);
   if (input.zodiacSystem === "sidereal") {
     lon = (((lon - ayanamsaDegrees(jd, input.ayanamsa ?? "lahiri")) % 360) + 360) % 360;
   }
@@ -52,11 +52,19 @@ function moonSignAt(year: number, month: number, day: number, localHour: number,
 }
 
 export function moonSignRange(input: MoonRangeInput): MoonRange | null {
+  return signRange("Moon", input);
+}
+
+/**
+ * The same check for a slower planet. The Sun changes sign on about 1 date in
+ * 30, so without a birth time even a Sun sign can be one of two.
+ */
+export function signRange(body: PlanetName, input: MoonRangeInput): MoonRange | null {
   const [year, month, day] = String(input.birthDate || "").split("-").map(Number);
   if (!year || !month || !day) return null;
   if (!Number.isFinite(input.latitude) || !Number.isFinite(input.longitude)) return null;
-  const start = moonSignAt(year, month, day, 0, input);
-  const end = moonSignAt(year, month, day, 23 + 59 / 60, input);
+  const start = signAt(body, year, month, day, 0, input);
+  const end = signAt(body, year, month, day, 23 + 59 / 60, input);
   return { start, end, changesSign: start !== end };
 }
 

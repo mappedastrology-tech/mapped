@@ -26,7 +26,7 @@ interface Top { art: ReactNode; rel?: ReactNode; title: string; line?: ReactNode
 
 export interface PersonPageProps {
   person: Person;
-  you: { planets: Body[] | null; noTime: boolean };
+  you: { planets: Body[] | null; noTime: boolean; unsure?: string[] };
   tab: PersonTab;
   onTab: (t: PersonTab) => void;
   onBack: () => void;
@@ -63,9 +63,9 @@ export default function PersonPage(props: PersonPageProps) {
       })
     : transits.data), [transits.data, p.noTime]);
 
-  const signs = (list: Body[] | null, moon: string | null) => Object.fromEntries((list ?? []).map((b) => [b.name, b.name === "Moon" ? moon : b.sign])) as Record<string, string | null>;
-  const yours = useMemo(() => signs(props.you.planets, props.you.noTime ? null : props.you.planets?.find((b) => b.name === "Moon")?.sign ?? null), [props.you.planets, props.you.noTime]);
-  const theirs = useMemo(() => signs(planets, p.moon), [planets, p.moon]);
+  const signs = (list: Body[] | null, moon: string | null, unsure: string[] = []) => Object.fromEntries((list ?? []).map((b) => [b.name, b.name === "Moon" ? moon : unsure.includes(b.name) ? null : b.sign])) as Record<string, string | null>;
+  const yours = useMemo(() => signs(props.you.planets, props.you.noTime ? null : props.you.planets?.find((b) => b.name === "Moon")?.sign ?? null, props.you.unsure), [props.you.planets, props.you.noTime, props.you.unsure]);
+  const theirs = useMemo(() => signs(planets, p.moon, p.unsure), [planets, p.moon, p.unsure]);
   const built = useMemo(() => {
     if (!reading) return null;
     const b = buildAreas(reading.all, n, p.category, yours, theirs);

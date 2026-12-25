@@ -20,7 +20,7 @@ import { JumpRow, Lead, Panel, Row, Sub } from "./ui";
 import type { Person } from "./types";
 
 export function overviewTop(p: Person) {
-  return { art: <OneArt sign={p.sun} />, rel: p.relationship, title: p.name, line: inOneLine(p.first, p.sun, p.moon) };
+  return { art: <OneArt sign={p.sun} />, rel: p.relationship, title: p.name, line: p.sunLabel ? `${p.first} was born on a day when the Sun changed signs, so the birth time decides between ${p.sunLabel.replace(" or ", " and ")}.` : inOneLine(p.first, p.sun, p.moon) };
 }
 
 export default function OverviewTab({ p, onEdit }: { p: Person; onEdit: () => void }) {
@@ -45,7 +45,7 @@ export default function OverviewTab({ p, onEdit }: { p: Person; onEdit: () => vo
       <JumpRow items={[{ id: "pp-signs", label: "Signs" }, { id: "pp-number", label: "Life Path" }, { id: "pp-design", label: "Human Design" }]} />
       <Panel id="pp-signs" tone="s2" title={`${n} at a glance`}>
         <div className="pp-rows">
-          <Row name={`Who ${n} is`} small="Sun" right={p.sun ? SIGN_FULL[p.sun] : "Not known"}>{p.sun ? sign("Sun", p.sun) : add("Add a birth date", `The Sun sign comes from ${n}'s birth date.`)}</Row>
+          <Row name={`Who ${n} is`} small="Sun" right={p.sun ? SIGN_FULL[p.sun] : p.sunLabel || "Not known"}>{p.sun ? sign("Sun", p.sun) : p.sunLabel ? add("Add the birth time", `The Sun changed signs on the day ${n} was born, so the birth time decides which one it is.`) : add("Add a birth date", `The Sun sign comes from ${n}'s birth date.`)}</Row>
           <Row name={`How ${n} feels`} small="Moon" right={p.moonLabel || "Not known"}>
             {p.moon ? sign("Moon", p.moon) : add("Add the birth time", `The Moon changed signs on the day ${n} was born, so the birth time decides which one it is.`)}
           </Row>

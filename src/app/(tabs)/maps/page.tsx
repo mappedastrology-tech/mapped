@@ -17,9 +17,10 @@ import { supabase } from "@/lib/supabase";
 import { calculateChart } from "@/lib/astro/calculateChart";
 import { birthTimeToUtcHour, isResolvedZone } from "@/lib/astro/birthTimezone";
 import { fetchBirthTimezone, fillConnectionZones } from "@/lib/chartSystemSync";
-import { SYNASTRY_VERSION } from "@/lib/astro/calculateSynastry";
+import { SYNASTRY_VERSION, calculateSynastry } from "@/lib/astro/calculateSynastry";
 import { buildConnectionReading, type ConnectionReading, type Relationship } from "@/lib/astro/connectionReading";
-import { moonSignRange } from "@/lib/astro/moonRange";
+import { balanceOf, toneOf } from "@/lib/astro/linkRules";
+import { moonSignRange, signRange } from "@/lib/astro/moonRange";
 import PersonPage, { type PersonTab } from "./person/PersonPage";
 import type { Asp, Body, Person } from "./person/types";
 import { usePaywall } from "@/hooks/usePaywall";
@@ -1011,6 +1012,29 @@ function moonText(conn: Connection, sys: { zodiacSystem?: string; ayanamsa?: str
   return sign ? full(sign) : "";
 }
 
+/** The Sun, Mercury, Venus or Mars, when it changed sign on a birth date with no time. Usually none did. */
+function unsureSigns(
+  date: string | null | undefined, latitude: number | null | undefined, longitude: number | null | undefined,
+  sys: { zodiacSystem?: string; ayanamsa?: string } | null,
+): { planet: string; label: string }[] {
+  if (!date || latitude == null || longitude == null) return [];
+  return (["Sun", "Mercury", "Venus", "Mars"] as const).flatMap((planet) => {
+    try {
+      const r = signRange(planet, {
+        birthDate: date, latitude, longitude,
+        zodiacSystem: sys?.zodiacSystem, ayanamsa: (sys?.ayanamsa as "lahiri" | "krishnamurti" | "raman" | undefined) ?? null,
+      });
+      return r?.changesSign ? [{ planet, label: `${SIGN_FULL[r.start] || r.start} or ${SIGN_FULL[r.end] || r.end}` }] : [];
+    } catch { return []; }
+  });
+}
+
+/** The same links at the same distances, whatever else the saved copy holds. */
+function sameComparison(a: SynastryData | null | undefined, b: SynastryData): boolean {
+  const id = (s: SynastryData) => JSON.stringify([(s as { version?: number }).version ?? 0, s.crossAspects.map((l) => [l.p1Name, l.p2Name, l.aspect, l.orb])]);
+  return !!a && Array.isArray(a.crossAspects) && id(a) === id(b);
+}
+
 // Compute a chart's Vertex (fated point) from birth data. Returns null when the
 // birth time is unknown or data is incomplete — synastry then simply skips it.
 function chartVertex(
@@ -1147,7 +1171,8 @@ function saveTimeline(entries: TimelineEntry[], uid?: string | null) {
 const familyKey = (uid?: string | null) => `mapped:familyAnalysis:${uid || "anon"}`;
 const familyMembers = (conns: Connection[]) => conns.filter((c) => c.category === "family");
 function familySignature(conns: Connection[]): string {
-  return familyMembers(conns)
+  // The version is part of it, so notes made by older rules are offered again.
+  return `${SYNASTRY_VERSION}|` + familyMembers(conns)
     .map((c) => `${c.id}:${c.relationship}:${c.birth_date}:${c.birth_time || ""}`)
     .sort()
     .join("|");
@@ -1890,13 +1915,12 @@ function generateFamilyAnalysis(
 
     // Synastry friction & harmony with you
     if (parent.synastry) {
-      const hardAspects = parent.synastry.crossAspects.filter(
-        a => ["square", "opposition"].includes(a.aspect) && a.orb < 6
-      ).sort((a, b) => a.orb - b.orb);
-
-      const softAspects = parent.synastry.crossAspects.filter(
-        a => ["conjunction", "trine", "sextile"].includes(a.aspect) && a.orb < 5
-      ).sort((a, b) => a.orb - b.orb);
+      // Only links that have something to say here, closest first. A meeting
+      // counts as hard or easy by its two planets.
+      const said = (texts: Record<string, string>) => (a: CrossAspect) => !!texts[`${a.p2Name}→${a.p1Name}`];
+      const byOrb = (a: CrossAspect, b: CrossAspect) => a.orb - b.orb;
+      const hardAspects = parent.synastry.crossAspects.filter((a) => toneOf(a) === 2).filter(said(HARD_ASPECT_FAMILY)).sort(byOrb);
+      const softAspects = parent.synastry.crossAspects.filter((a) => toneOf(a) === 0).filter(said(SOFT_ASPECT_FAMILY)).sort(byOrb);
 
       const usedH = new Set<string>();
       for (const asp of hardAspects.slice(0, 4)) {
@@ -1943,17 +1967,26 @@ function generateFamilyAnalysis(
     if (!sib.big_three || !sib.synastry) continue;
     const sibLabel = sib.name || sib.relationship;
     const { harmony, tension } = sib.synastry;
-    if (harmony > tension) {
+    // Weighed the way the score is: easy links are more common than hard ones,
+    // so counting them called nearly every pair of siblings easy.
+    const balance = balanceOf(sib.synastry.crossAspects);
+    if (balance >= 0.2) {
       siblingNotes.push({
         trait: `Alliance with ${sibLabel}`,
         source: `${harmony} harmonious · ${tension} challenging`,
         description: `You and ${sibLabel} have more ease than friction. This sibling bond is a resource, especially when navigating the harder family dynamics.`,
       });
-    } else if (tension > harmony) {
+    } else if (balance <= -0.1) {
       siblingNotes.push({
         trait: `Tension with ${sibLabel}`,
         source: `${tension} challenging · ${harmony} harmonious`,
         description: `You and ${sibLabel} push each other's buttons. This sibling dynamic mirrors some of the family patterns — the friction is where the inherited stuff plays out between equals.`,
+      });
+    } else {
+      siblingNotes.push({
+        trait: `A bit of both with ${sibLabel}`,
+        source: `${harmony} harmonious · ${tension} challenging`,
+        description: `You and ${sibLabel} have easy links and harder ones in fairly even measure, so some things between you flow and others take a talk.`,
       });
     }
   }
@@ -2227,6 +2260,7 @@ export default function MapsTab() {
       } catch { /* continue without auth */ }
 
       let foundChart = false;
+      let own: UserChart | null = null;
       // Connections are recalculated in the USER's system so synastry and
       // comparisons never mix zodiacs (a tropical Venus vs a sidereal Mars).
       let userSystem: ChartSystem = chartSystemFromRow(null);
@@ -2239,7 +2273,7 @@ export default function MapsTab() {
           .limit(1)
           .single();
         if (chartData) {
-          setUserChart({
+          own = {
             planets: chartData.planets || [],
             specialPoints: chartData.special_points || [],
             houses: chartData.houses || [],
@@ -2254,7 +2288,8 @@ export default function MapsTab() {
             longitude: chartData.longitude,
             timezone: chartData.timezone,
             ...chartSystemFromRow(chartData),
-          });
+          };
+          setUserChart(own);
           userSystem = chartSystemFromRow(chartData);
           foundChart = true;
         }
@@ -2266,7 +2301,7 @@ export default function MapsTab() {
           if (stored) {
             const parsed = JSON.parse(stored);
             if (parsed.planets && parsed.bigThree) {
-              setUserChart({
+              own = {
                 planets: parsed.planets || [],
                 specialPoints: parsed.specialPoints || [],
                 houses: parsed.houses || [],
@@ -2278,7 +2313,8 @@ export default function MapsTab() {
                 longitude: parsed.longitude,
                 timezone: parsed.timezone,
                 ...chartSystemFromChart(parsed),
-              });
+              };
+              setUserChart(own);
               userSystem = chartSystemFromChart(parsed);
             }
           }
@@ -2295,6 +2331,12 @@ export default function MapsTab() {
             // Recalculate every connection's chart client-side to ensure
             // correct timezone + Placidus house cusps.
             const zoned = await fillConnectionZones(conns as any[], userSystem);
+            // Compare again from today's charts, too. The saved comparison went
+            // stale whenever the reader changed their own birth time or a time
+            // zone was corrected, because nothing worked it out again.
+            const mine = own?.planets?.length
+              ? { planets: own.planets, specialPoints: own.specialPoints, unknownTime: !!own.unknownTime, vertex: userVertex(own) }
+              : null;
             const recalculated = zoned.map((conn: any) => {
               if (!conn.birth_date || conn.latitude == null || conn.longitude == null) return conn;
               try {
@@ -2319,6 +2361,13 @@ export default function MapsTab() {
                   aspects: fresh.aspects,
                   special_points: fresh.specialPoints || null,
                   midheaven: fresh.midheaven || null,
+                  ...(mine ? {
+                    synastry: calculateSynastry(
+                      mine as any,
+                      { planets: fresh.planets, specialPoints: fresh.specialPoints || [], unknownTime: timeMissing(conn), vertex: fresh.vertex ?? null } as any,
+                      conn.category,
+                    ),
+                  } : {}),
                 };
               } catch (err) {
                 console.error("[maps recalc] Failed for", conn.name, err);
@@ -2326,6 +2375,12 @@ export default function MapsTab() {
               }
             });
             setConnections(recalculated);
+            // Dolly reads the saved copy, so keep it in step with the page.
+            for (const conn of recalculated) {
+              const was = zoned.find((c: any) => c.id === conn.id) as any;
+              if (!conn.synastry || conn.synastry === was?.synastry || sameComparison(was?.synastry, conn.synastry)) continue;
+              void supabase.from("connections").update({ synastry: conn.synastry }).eq("id", conn.id).then(() => {}, () => {});
+            }
           } else {
             // Signed-in user has no connections yet — start empty, don't load someone else's localStorage
             setConnections([]);
@@ -4251,11 +4306,13 @@ export default function MapsTab() {
     const firstName = String(selected.name || "").split(" ")[0] || "them";
     const moonLabel = moonText(selected, userChart);
     const noTime = timeMissing(selected);
+    const open = noTime ? unsureSigns(selected.birth_date, selected.latitude, selected.longitude, userChart) : [];
+    const sunLabel = open.find((x) => x.planet === "Sun")?.label;
     const person: Person = {
       name: String(selected.name || "Them"), first: firstName === "them" ? "Them" : firstName, relationship: RELATIONSHIP_OPTIONS.find((r) => r.value === selected.relationship)?.label ?? selected.relationship,
       category: selected.category as Relationship, birthDate: selected.birth_date, birthTime: selected.birth_time, noTime,
       city: selected.city_name, latitude: selected.latitude, longitude: selected.longitude, timezone: selected.timezone,
-      sun: bt?.sun || null, rising: noTime ? null : bt?.rising || null, moonLabel,
+      sun: sunLabel ? null : bt?.sun || null, sunLabel, unsure: open.map((x) => x.planet), rising: noTime ? null : bt?.rising || null, moonLabel,
       // The code for the one sign it can be, or nothing when it could be either of two.
       moon: Object.keys(SIGN_FULL).find((k) => SIGN_FULL[k] === moonLabel) ?? null,
     };
@@ -4273,7 +4330,7 @@ export default function MapsTab() {
       });
     /** Share and save, for whichever tab is open. */
     const personTools = (tab: PersonTab, title: string) => {
-      const them = [{ label: "Sun", value: SIGN_FULL[bt?.sun ?? ""] ?? "" }, { label: "Moon", value: moonLabel }, { label: "Rising", value: noTime ? "" : SIGN_FULL[bt?.rising ?? ""] ?? "" }].filter((x) => x.value);
+      const them = [{ label: "Sun", value: sunLabel ?? SIGN_FULL[bt?.sun ?? ""] ?? "" }, { label: "Moon", value: moonLabel }, { label: "Rising", value: noTime ? "" : SIGN_FULL[bt?.rising ?? ""] ?? "" }].filter((x) => x.value);
       const text = (x: { label: string; value: string }[]) => x.map((i) => `${i.value} ${i.label}`).join(" · ") || undefined;
       if (tab === "chart") return (
         <>
@@ -4311,7 +4368,10 @@ export default function MapsTab() {
       <PersonPage
         key={selected.id}
         person={person}
-        you={{ planets: (userChart?.planets as Body[] | undefined) ?? null, noTime: !!userChart?.unknownTime }}
+        you={{
+          planets: (userChart?.planets as Body[] | undefined) ?? null, noTime: !!userChart?.unknownTime,
+          unsure: userChart?.unknownTime ? unsureSigns(userChart.birthDate, userChart.latitude, userChart.longitude, userChart).map((x) => x.planet) : undefined,
+        }}
         tab={personTab}
         onTab={openPersonTab}
         onBack={() => { setSelectedId(null); setPersonTab("overview"); }}
