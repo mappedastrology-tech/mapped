@@ -102,6 +102,12 @@
 
 /* ═══ BASE (Night mode — default) ═══ */
 :root {
+  /* Phone card screen panels (oracle and tarot card detail). */
+  --rd-panel: #241d16;
+  --rd-tile: #2c241b;
+  --rd-shadow: #33241f;
+  --rd-line: rgba(201, 169, 97, 0.22);
+
 
   /* Surface behind a keyed art plate. The plates are painted on white, so the
      feathered edge carries a little paper with it — invisible on a light page,
@@ -265,6 +271,12 @@
 
 /* ═══ NIGHT MODE (explicit — matches :root) ═══ */
 [data-theme="dark"] {
+  /* Phone card screen panels (oracle and tarot card detail). */
+  --rd-panel: #241d16;
+  --rd-tile: #2c241b;
+  --rd-shadow: #33241f;
+  --rd-line: rgba(201, 169, 97, 0.22);
+
   --background: #14110E;
   --background-card: #221C16;
   --background-card-hover: #2C251D;
@@ -464,6 +476,12 @@
 
 /* ═══ DAY MODE — cream canvas with dark content ═══ */
 [data-theme="light"] {
+  /* Phone card screen panels, matching the desktop reading row. */
+  --rd-panel: #FBF6EA;
+  --rd-tile: #F1E7CF;
+  --rd-shadow: #F5E3DC;
+  --rd-line: rgba(127, 94, 25, 0.18);
+
 
   /* Light theme: the page is already close to the paper the plates were
      painted on, so the tile only needs to read as a surface, not rescue an edge. */
