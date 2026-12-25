@@ -41,7 +41,7 @@ function months(start: Date) {
 type UCard = {
   name: string; keyword: string; meaning: string; image: string;
   shadow?: string; suit?: string;
-  onCard?: string; question?: string; shadowLabel?: string; shadowNote?: string;
+  message?: string; onCard?: string; question?: string; shadowLabel?: string; shadowNote?: string;
   extras?: { label: string; value: string }[];
 };
 type WebDeck = { id: string; label: string; back: string; cards: UCard[] };
@@ -63,7 +63,7 @@ const WEB_DECKS: WebDeck[] = [
     back: d.backImage,
     cards: d.cards.map((c) => ({
       name: c.animal, keyword: c.keyword, meaning: c.meaning, image: c.image,
-      shadow: c.shadow ?? c.reversed, suit: c.suit, onCard: c.onCard, question: c.question,
+      shadow: c.shadow ?? c.reversed, suit: c.suit, message: c.message, onCard: c.onCard, question: c.question,
       ...(!c.shadow && c.reversed ? REVERSED_LABEL : {}),
       extras: c.media
         ? ([["Read", c.media.book], ["Watch", c.media.film], ["Listen", c.media.song], ["Try", c.media.try]] as const)
