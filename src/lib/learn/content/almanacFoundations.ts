@@ -33,7 +33,7 @@ export const almanacFoundations: Course = {
           estMinutes: 5,
           blocks: [
             { kind: "text", text: "The Moon doesn't make its own light — it reflects the Sun. As the Moon orbits Earth, we see different amounts of its sunlit half from our angle. That changing view is the cycle of phases. Crucially, half the Moon is *always* lit (the half facing the Sun); phases are just about how much of that lit half is turned toward us." },
-            { kind: "flip", prompt: "One Moon, four looks", instructions: "Turn each card to see how much of the lit side we get", cards: [
+            { kind: "flip", prompt: "One Moon, three looks", instructions: "Turn each card to see how much of the lit side we get", cards: [
               { img: "/moons/new-moon.webp", name: "New", label: "None of it", title: "New moon", caption: "The lit side faces the Sun and away from us. The Moon is up there all day, and you can't see it." },
               { img: "/moons/first-quarter.webp", name: "Quarter", label: "Half of it", title: "Quarter moon", caption: "We see it from the side, so it looks like half a pie. The name is because it's a quarter of the way around." },
               { img: "/moons/full-moon.webp", name: "Full", label: "All of it", title: "Full moon", caption: "We're looking straight at the lit side. It comes up around sunset and stays all night." },
