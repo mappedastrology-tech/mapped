@@ -21,7 +21,7 @@ export interface SectLightInfo {
   sectLightSign: string;       // abbreviation e.g. "Sco"
   sectLightHouse: string | null;
   benefic: string;             // sect benefic (Jupiter for day, Venus for night)
-  malefic: string;             // sect malefic (Saturn for day, Mars for night)
+  malefic: string;             // the harder planet for this sect (Mars for day, Saturn for night)
   summary: string;
 }
 
@@ -81,7 +81,9 @@ export function getSectLight(
   const sectPlanet = isDayChart ? sun : moon;
 
   const benefic = isDayChart ? "Jupiter" : "Venus";
-  const malefic = isDayChart ? "Saturn" : "Mars";
+  // Saturn belongs to the day and Mars to the night, so each is easier in its own
+  // sect. The one out of place asks the most: Mars by day, Saturn by night.
+  const malefic = isDayChart ? "Mars" : "Saturn";
 
   const signFull = SIGN_FULL[sectPlanet.sign] || sectPlanet.sign;
   const summary = isDayChart

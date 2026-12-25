@@ -284,13 +284,13 @@ export function getSectInterpretation(isDayChart: boolean): SectInterpretation {
     return {
       title: "Day chart",
       summary:
-        "You were born during the day, so the Sun is your guide. Jupiter is your luckiest planet — your best source of opportunities and growth. Saturn is where your toughest lessons show up. You thrive when things are clear, visible, and out in the open. Conscious effort works better for you than intuition alone.",
+        "You were born during the day, so the Sun is your guide. Jupiter is your luckiest planet — your best source of opportunities and growth. Mars is the planet that asks the most of you, so anger, rushing and conflict are where the hard lessons show up. Saturn is steadier for you than for people born at night. You thrive when things are clear, visible, and out in the open. Conscious effort works better for you than intuition alone.",
     };
   }
   return {
     title: "Night chart",
     summary:
-      "You were born at night, so the Moon is your guide. Venus is your luckiest planet — your best source of pleasure, connection, and grace. Mars is where your biggest challenges and frustrations live. You thrive on intuition, subtlety, and emotional intelligence. You read between the lines better than most.",
+      "You were born at night, so the Moon is your guide. Venus is your luckiest planet — your best source of pleasure, connection, and grace. Saturn is the planet that asks the most of you, so limits, delays and self-doubt are where the hard lessons show up. Mars is easier for you to use well than for people born during the day. You thrive on intuition, subtlety, and emotional intelligence. You read between the lines better than most.",
   };
 }
 
@@ -436,7 +436,7 @@ export function getFinalDispositorInterpretation(
 ): { title: string; summary: string } {
   return {
     title: "Your chart's boss",
-    summary: `${planet} is the one planet that all the others ultimately answer to through a chain of sign rulership. Think of it as the CEO of your psyche — its themes color everything. When ${planet} is doing well (when you're honoring what it represents), your whole life feels more aligned. When it's stressed, everything else feels harder too. This is rare — most charts don't have a single planet in charge.`,
+    summary: `${planet} is the one planet that all the others ultimately answer to through a chain of sign rulership. Think of it as the CEO of your psyche — its themes color everything. When ${planet} is doing well (when you're honoring what it represents), your whole life feels more aligned. When it's stressed, everything else feels harder too. About one chart in five has a single planet in charge like this.`,
   };
 }
 

@@ -742,9 +742,9 @@ function personalizePattern(pattern: ChartPattern, planets: Planet[]): string {
       return `• ${p} — ${info.planetMeaning}`;
     });
 
-    let text = `Most people have their planets scattered around the chart. You have ${pattern.planets.length} all packed into ${locDisplay}`;
+    let text = `You have ${pattern.planets.length} planets together in ${locDisplay}`;
     if (houseNum && houseMeaning) text += ` (the area of ${houseMeaning})`;
-    text += ` — that's extremely rare.\n\n`;
+    text += `. Many charts have a group like this, and it shows where a lot of your attention goes.\n\n`;
 
     // Explain what it FEELS like in concrete terms
     if (isSign && signFull) {
@@ -773,7 +773,7 @@ function personalizePattern(pattern: ChartPattern, planets: Planet[]): string {
     } else {
       text += `imagine ${pattern.planets.length} people all trying to talk at once in the same room — that's your inner life around ${(houseNum ? houseMeaning : signFull) || "this area"}. `;
     }
-    text += `You have extraordinary depth here that most people can't match. `;
+    text += `You can build real depth here. `;
     text += `But it also means other parts of life can feel underdeveloped by comparison. `;
     text += `The key is to lean into this as your superpower while deliberately giving attention to the areas that don't come as naturally.`;
     return text;
@@ -1370,8 +1370,8 @@ function SpecialFindingsSection({
   return (
     <section>
       <SectionHeader
-        title="Rare findings"
-        subtitle="Most people don't have these. They make your chart distinctive."
+        title="Your chart's own details"
+        subtitle="Almost every chart has a few of these. Which ones you have is what makes it yours."
       />
       {finalDispositor && (() => {
         const interp = getFinalDispositorInterpretation(finalDispositor);
@@ -1493,7 +1493,7 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
     analysis.cadentPlanets.length > 0 ||
     analysis.houseEmphasis.length > 0;
   const emptyReadings = emptyHouseReadings(planets, houses ?? []);
-  const rareCount =
+  const detailCount =
     analysis.mutualReceptions.length +
     (analysis.finalDispositor ? 1 : 0) +
     analysis.singletons.length +
@@ -1509,8 +1509,8 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
           to open the tab at all. */}
       <GroupLabel>What stands out</GroupLabel>
 
-      {rareCount > 0 && (
-        <InsightSection tone="peach" title="Rare findings" count={n(rareCount, "finding")}>
+      {detailCount > 0 && (
+        <InsightSection tone="peach" title="Your chart's own details" count={n(detailCount, "finding")}>
           <SpecialFindingsSection
             mutualReceptions={analysis.mutualReceptions}
             finalDispositor={analysis.finalDispositor}
@@ -1528,7 +1528,7 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
       )}
 
       {degreeCount > 0 && (
-        <InsightSection tone="lilac" title="Notable degrees" count={n(degreeCount, "planet")}>
+        <InsightSection tone="lilac" title="Notable degrees" count={n(degreeCount, "placement")}>
           <CriticalDegreesSection
             criticalDegrees={analysis.criticalDegrees}
             combustPlanets={analysis.combustPlanets}
