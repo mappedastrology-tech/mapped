@@ -15,6 +15,10 @@
 [data-theme="dark"] .nm-page .hd-clay { --hd-bg: #6f321f; --hd-ink: #fff5ee; --hd-line: #945038; --hd-accent: #ffd2bb; --nm-lead: #ffd2bb; }
 .nm-page .hd-panel { border-radius: 18px; padding: 18px; }
 
+/* On a laptop the web shell lays a night sky with trees behind every page. Here
+   it is the plain dark background phones get (Taylor's pick, Dec 25 2026). */
+body:has(.nm-page) .web-sky { background: #14110e url("/backgrounds/dark-felt.webp") 0 0 / 512px repeat !important; }
+
 /* The two circles. In dark mode the page shows through their panel. */
 .nm-hero { padding: 18px 0 22px; border-radius: 22px; background: #2f2650; color: #fbf4ee; border: 1px solid #4b3f78; }
 [data-theme="dark"] .nm-hero { background: rgba(47, 38, 80, 0.5); border-color: rgba(240, 180, 156, 0.28); }
