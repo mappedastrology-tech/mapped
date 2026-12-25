@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { CalloutTone, LessonBlock } from "@/lib/learn/types";
+import { splitRich } from "@/lib/learn/richText";
 import SortBlock from "./blocks/SortBlock";
 import FlipBlock from "./blocks/FlipBlock";
 import MatchBlock from "./blocks/MatchBlock";
@@ -18,12 +19,12 @@ const TONE: Record<CalloutTone, { label: string; panel: string }> = {
 };
 const SWAP: Record<string, string> = { "hd-peach": "hd-lilac", "hd-lilac": "hd-peach", "hd-plum": "hd-lilac" };
 
-/** Renders simple bold markdown (**text**) inline. */
+/** Renders **bold** and *italic* inline. */
 function RichText({ text }: { text: string }) {
   return (
     <>
-      {text.split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
-        p.startsWith("**") && p.endsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong> : <span key={i}>{p}</span>,
+      {splitRich(text).map((p, i) =>
+        p.style === "bold" ? <strong key={i}>{p.text}</strong> : p.style === "italic" ? <em key={i}>{p.text}</em> : <span key={i}>{p.text}</span>,
       )}
     </>
   );

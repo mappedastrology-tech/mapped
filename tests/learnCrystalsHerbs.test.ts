@@ -1,11 +1,11 @@
-/** Crystals, Chakras, Herbalism and Essential Oils: something to play in nearly every lesson, with art that exists. */
+/** The eight shorter topics, Crystals to Runes: something to play in nearly every lesson, with art that exists. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { getCourse, getLesson, courseLessons } from "../src/lib/learn/registry";
 import { fillsCard } from "../src/lib/learn/cardArt";
 
-const COURSES = ["crystals", "chakras", "herbalism", "essential-oils"].map((d) => getCourse(`${d}-foundations`)!);
+const COURSES = ["crystals", "chakras", "herbalism", "essential-oils", "almanac", "meditation", "dreams", "runes"].map((d) => getCourse(`${d}-foundations`)!);
 const GAMES = ["flip", "sort", "match", "explore"];
 
 test("nearly every lesson has something to play, and it comes after the teaching", () => {
@@ -57,4 +57,24 @@ test("the games agree with the safety notes", () => {
   assert.match(sortOf("herbalism", "l9-clinician").get("Chest pain")!, /help now/);
   assert.match(sortOf("essential-oils", "l8-pets").get("Tea tree on an itchy spot")!, /Not safe/);
   assert.match(sortOf("essential-oils", "l6-phototoxicity").get("Pressed bergamot")!, /covered/);
+  assert.match(sortOf("almanac", "l2-eclipses").get("You need eclipse glasses")!, /Sun/);
+  for (const s of ["In the pool", "In the bath", "Behind the wheel"]) assert.match(sortOf("meditation", "l11-safety-habit").get(s)!, /Never/);
+  for (const s of ["You're pregnant", "You have epilepsy"]) assert.match(sortOf("meditation", "l11-safety-habit").get(s)!, /doctor/);
+  assert.match(sortOf("meditation", "l15-when-hard").get("Panic that keeps coming back")!, /help/);
+  assert.match(sortOf("dreams", "l9-lucid").get("Practicing when life feels unreal")!, /Leave/);
+});
+
+test("each rune and each moon is the picture it says it is", () => {
+  let checked = 0;
+  for (const l of courseLessons(getCourse("runes-foundations")!)) for (const b of l.blocks) {
+    const shown = b.kind === "explore" ? b.items.map((x) => [x.name, x.img] as const) : b.kind === "match" ? b.pairs.map((x) => [x.cue, x.img] as const) : [];
+    for (const [name, img] of shown) if (img) { assert.equal(img, `/images/learn/rune-${name.toLowerCase()}.webp`); checked++; }
+  }
+  for (const l of courseLessons(getCourse("almanac-foundations")!)) for (const b of l.blocks) {
+    const shown = b.kind === "explore" ? b.items.map((x) => [x.name, x.img] as const) : b.kind === "match" ? b.pairs.map((x) => [x.cue, x.img] as const) : [];
+    for (const [name, img] of shown) if (img?.startsWith("/moons/")) {
+      assert.equal(img, `/moons/${name.toLowerCase().replace("last quarter", "third-quarter").replace(" ", "-")}.webp`); checked++;
+    }
+  }
+  assert.ok(checked >= 48, String(checked));
 });

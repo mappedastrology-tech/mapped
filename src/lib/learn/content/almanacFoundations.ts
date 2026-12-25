@@ -33,6 +33,11 @@ export const almanacFoundations: Course = {
           estMinutes: 5,
           blocks: [
             { kind: "text", text: "The Moon doesn't make its own light — it reflects the Sun. As the Moon orbits Earth, we see different amounts of its sunlit half from our angle. That changing view is the cycle of phases. Crucially, half the Moon is *always* lit (the half facing the Sun); phases are just about how much of that lit half is turned toward us." },
+            { kind: "flip", prompt: "One Moon, three looks", instructions: "Turn each card to see how much of the lit side we get", cards: [
+              { img: "/moons/new-moon.webp", name: "New", label: "None of it", title: "New moon", caption: "The lit side faces the Sun and away from us. The Moon is up there all day, and you can't see it." },
+              { img: "/moons/first-quarter.webp", name: "Quarter", label: "Half of it", title: "Quarter moon", caption: "We see it from the side, so it looks like half a pie. The name is because it's a quarter of the way around." },
+              { img: "/moons/full-moon.webp", name: "Full", label: "All of it", title: "Full moon", caption: "We're looking straight at the lit side. It comes up around sunset and stays all night." },
+            ] },
             { kind: "list", items: [
               "**New moon** — the Moon is between Earth and Sun, so its lit side faces away from us (it looks dark).",
               "**Full moon** — Earth is between the Moon and Sun, so we see the whole lit face.",
@@ -51,21 +56,21 @@ export const almanacFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Moon phases are caused by…", options: [
-              { id: "a", text: "How much of the Moon's sunlit half faces Earth as it orbits", correct: true, explanation: "Correct — it's our changing view of the lit side." },
-              { id: "b", text: "Earth's shadow falling on the Moon", correct: false, explanation: "That's a lunar eclipse, not the monthly phases." },
-              { id: "c", text: "The Moon producing its own light", correct: false, explanation: "The Moon only reflects sunlight." },
-              { id: "d", text: "The Moon spinning faster than Earth", correct: false, explanation: "Spin rate isn't what makes the phases." },
+              { id: "a", text: "We see more or less of its sunlit half", correct: true, explanation: "Correct — it's our changing view of the lit side." },
+              { id: "b", text: "Earth's shadow slides across it each month", correct: false, explanation: "That's a lunar eclipse, not the monthly phases." },
+              { id: "c", text: "The Moon makes its own light, bright and dim", correct: false, explanation: "The Moon only reflects sunlight." },
+              { id: "d", text: "The Moon is spinning faster than Earth", correct: false, explanation: "Spin rate isn't what makes the phases." },
             ] },
             { id: "q2", type: "mcq", prompt: "At a new moon, the Moon is…", options: [
-              { id: "a", text: "Between Earth and the Sun, with its lit side facing away", correct: true, explanation: "Yes — so it appears dark to us." },
-              { id: "b", text: "On the far side of Earth from the Sun", correct: false, explanation: "That's a full moon." },
-              { id: "c", text: "In Earth's shadow", correct: false, explanation: "That would be an eclipse." },
+              { id: "a", text: "Between Earth and the Sun, lit side away", correct: true, explanation: "Yes — so it appears dark to us." },
+              { id: "b", text: "On the far side of Earth from the Sun, fully lit", correct: false, explanation: "That's a full moon." },
+              { id: "c", text: "Sitting inside Earth's shadow", correct: false, explanation: "That would be an eclipse." },
             ] },
             { id: "q3", type: "mcq", prompt: "Why is the synodic month (~29.5 days) longer than the sidereal month (~27.3 days)?", options: [
-              { id: "a", text: "Earth moves along its orbit, so the Moon must travel a bit farther to repeat a phase", correct: true, explanation: "Right — the Moon has to 'catch up' to the new Sun–Earth line." },
-              { id: "b", text: "The Moon slows down at full moon", correct: false, explanation: "Its speed isn't the cause." },
-              { id: "c", text: "The Moon shrinks and grows", correct: false, explanation: "The Moon's size is constant." },
-              { id: "d", text: "Clouds delay the phase", correct: false, explanation: "Weather has nothing to do with orbital periods." },
+              { id: "a", text: "Earth moves too, so the Moon has to catch up", correct: true, explanation: "Right — the Moon has to 'catch up' to the new Sun–Earth line." },
+              { id: "b", text: "The Moon slows down every time it gets to full", correct: false, explanation: "Its speed isn't the cause." },
+              { id: "c", text: "The Moon shrinks and then it grows again", correct: false, explanation: "The Moon's size is constant." },
+              { id: "d", text: "Clouds hold the next phase back a day or two", correct: false, explanation: "Weather has nothing to do with orbital periods." },
             ] },
             { id: "q4", type: "true-false", prompt: "We always see the same face of the Moon.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — the Moon is tidally locked to Earth." },
@@ -97,29 +102,33 @@ export const almanacFoundations: Course = {
             ] },
             { kind: "callout", tone: "safety", title: "Never look at the Sun directly", text: "A solar eclipse is the one sky event with a real hazard: looking at the Sun, even mostly covered, can permanently damage your eyes. Use certified eclipse glasses or a pinhole projector. A lunar eclipse, by contrast, is completely safe to watch with the naked eye." },
             { kind: "callout", tone: "tradition", title: "Eclipses in folklore", text: "Across cultures, eclipses were read as omens — a dragon or wolf 'swallowing' the Sun or Moon. The honest version is just as dramatic: a precise, predictable alignment we can now forecast centuries ahead. The wonder is real; the swallowing isn't." },
+            { kind: "sort", prompt: "Sun or Moon?", instructions: "Tap which eclipse each one goes with", groups: [
+              { name: "Eclipse of the Sun", items: ["It comes at new moon", "You need eclipse glasses", "The Moon blocks the light"] },
+              { name: "Eclipse of the Moon", items: ["It comes at full moon", "Bare eyes are fine", "It can turn red"] },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A solar eclipse happens when…", options: [
-              { id: "a", text: "The Moon passes between the Sun and Earth (at a new moon)", correct: true, explanation: "Correct — the Moon's shadow falls on Earth." },
-              { id: "b", text: "Earth passes between the Sun and Moon", correct: false, explanation: "That's a lunar eclipse." },
-              { id: "c", text: "The Moon glows red on its own", correct: false, explanation: "The Moon doesn't glow on its own." },
-              { id: "d", text: "The Sun moves behind Earth", correct: false, explanation: "The Sun isn't the body that moves into a shadow here." },
+              { id: "a", text: "The Moon passes between the Sun and Earth", correct: true, explanation: "Correct — the Moon's shadow falls on Earth." },
+              { id: "b", text: "Earth passes between the Sun and the Moon", correct: false, explanation: "That's a lunar eclipse." },
+              { id: "c", text: "The Moon glows red with its own light", correct: false, explanation: "The Moon doesn't glow on its own." },
+              { id: "d", text: "The Sun moves around behind Earth", correct: false, explanation: "The Sun isn't the body that moves into a shadow here." },
             ] },
             { id: "q2", type: "mcq", prompt: "A lunar eclipse occurs at…", options: [
-              { id: "a", text: "A full moon, when Earth's shadow falls on the Moon", correct: true, explanation: "Yes — Earth between Sun and Moon." },
-              { id: "b", text: "A new moon", correct: false, explanation: "That's when solar eclipses can occur." },
-              { id: "c", text: "Any random night", correct: false, explanation: "It requires a specific alignment at full moon." },
+              { id: "a", text: "A full moon, inside Earth's shadow", correct: true, explanation: "Yes — Earth between Sun and Moon." },
+              { id: "b", text: "A new moon, when the sky is darkest", correct: false, explanation: "That's when solar eclipses can occur." },
+              { id: "c", text: "Any random night of the month", correct: false, explanation: "It requires a specific alignment at full moon." },
             ] },
             { id: "q3", type: "mcq", prompt: "Why isn't there an eclipse every month?", options: [
-              { id: "a", text: "The Moon's orbit is tilted ~5°, so it usually misses the Sun–Earth line", correct: true, explanation: "Correct — alignment only happens near the nodes." },
-              { id: "b", text: "The Moon disappears some months", correct: false, explanation: "It doesn't disappear; it's just misaligned." },
-              { id: "c", text: "Clouds block it", correct: false, explanation: "It's about orbital geometry, not weather." },
-              { id: "d", text: "The Sun turns off", correct: false, explanation: "Obviously not — it's about alignment." },
+              { id: "a", text: "Its tilted orbit usually misses the line", correct: true, explanation: "Correct — alignment only happens near the nodes." },
+              { id: "b", text: "The Moon disappears for some of the months", correct: false, explanation: "It doesn't disappear; it's just misaligned." },
+              { id: "c", text: "Clouds get in the way of most of them", correct: false, explanation: "It's about orbital geometry, not weather." },
+              { id: "d", text: "The Sun turns itself off now and then", correct: false, explanation: "Obviously not — it's about alignment." },
             ] },
             { id: "q4", type: "mcq", prompt: "Why does a totally eclipsed Moon look coppery-red?", options: [
-              { id: "a", text: "It's lit by sunlight bent and reddened through Earth's atmosphere", correct: true, explanation: "Right — the same reason sunsets are red." },
-              { id: "b", text: "The Moon catches fire", correct: false, explanation: "Nothing burns; it's refracted sunlight." },
-              { id: "c", text: "Mars reflects onto it", correct: false, explanation: "Mars has nothing to do with it." },
+              { id: "a", text: "Earth's air bends red sunlight onto it", correct: true, explanation: "Right — the same reason sunsets are red." },
+              { id: "b", text: "The surface of the Moon catches fire for an hour", correct: false, explanation: "Nothing burns; it's refracted sunlight." },
+              { id: "c", text: "Mars is shining its red light onto the Moon", correct: false, explanation: "Mars has nothing to do with it." },
             ] },
             { id: "q5", type: "true-false", prompt: "It is safe to look directly at a solar eclipse without eye protection.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — looking at the Sun, even mostly covered, can permanently damage your eyes." },
@@ -143,6 +152,12 @@ export const almanacFoundations: Course = {
             ] },
             { kind: "text", text: "These four points anchor the solar year and many seasonal traditions — they're the astronomical backbone behind festivals worldwide. The seasons are flipped between hemispheres: when it's the June solstice (summer in the north), it's the shortest day and winter in the south." },
             { kind: "callout", tone: "history", title: "Why 'equinox' and 'solstice'?", text: "'Equinox' is Latin for 'equal night' (aequus + nox). 'Solstice' means 'Sun stands still' (sol + sistere) — around the solstice the Sun's noon height barely changes for several days, as if it pauses before reversing direction along the horizon." },
+            { kind: "match", prompt: "Four turning points", instructions: "Tap the day each one describes, for the north", pairs: [
+              { cue: "Spring equinox", img: "/rituals/time-spring-equinox.webp", match: "Day and night are equal, and days win from here" },
+              { cue: "Summer solstice", img: "/rituals/time-summer-solstice.webp", match: "The longest day of the year" },
+              { cue: "Autumn equinox", img: "/rituals/time-autumn-equinox.webp", match: "Day and night are equal, and nights win from here" },
+              { cue: "Winter solstice", img: "/rituals/time-winter-solstice.webp", match: "The shortest day of the year" },
+            ] },
             { kind: "keyfacts", items: [
               "Seasons are caused by Earth's ~23.5° axial tilt, not its distance from the Sun.",
               "Equinox = day and night nearly equal everywhere.",
@@ -159,19 +174,19 @@ export const almanacFoundations: Course = {
               { id: "d", text: "Solar eclipses", correct: false, explanation: "Eclipses are unrelated to seasons." },
             ] },
             { id: "q2", type: "mcq", prompt: "On an equinox…", options: [
-              { id: "a", text: "Day and night are nearly equal; the Sun is over the equator", correct: true, explanation: "Yes — 'equinox' means 'equal night.'" },
-              { id: "b", text: "The day is longest", correct: false, explanation: "That's the summer solstice." },
-              { id: "c", text: "The Moon is full", correct: false, explanation: "Equinoxes are solar events, unrelated to moon phase." },
+              { id: "a", text: "Day and night are nearly equal", correct: true, explanation: "Yes — 'equinox' means 'equal night.'" },
+              { id: "b", text: "The day is the longest of the year", correct: false, explanation: "That's the summer solstice." },
+              { id: "c", text: "The Moon is always full that night", correct: false, explanation: "Equinoxes are solar events, unrelated to moon phase." },
             ] },
             { id: "q3", type: "mcq", prompt: "The winter solstice is…", options: [
-              { id: "a", text: "The shortest day, when your hemisphere tilts most from the Sun", correct: true, explanation: "Correct." },
-              { id: "b", text: "The longest day", correct: false, explanation: "That's the summer solstice." },
+              { id: "a", text: "The shortest day of your year", correct: true, explanation: "Correct." },
+              { id: "b", text: "The longest day of your year", correct: false, explanation: "That's the summer solstice." },
               { id: "c", text: "When day and night are equal", correct: false, explanation: "That's an equinox." },
             ] },
             { id: "q4", type: "mcq", prompt: "When it's the June solstice (summer in the Northern Hemisphere), the Southern Hemisphere is having…", options: [
-              { id: "a", text: "Its winter, with the shortest day", correct: true, explanation: "Right — the hemispheres have opposite seasons." },
-              { id: "b", text: "Its summer too", correct: false, explanation: "Seasons are reversed between hemispheres." },
-              { id: "c", text: "An eclipse", correct: false, explanation: "Unrelated to the solstice." },
+              { id: "a", text: "Its winter, and the shortest day", correct: true, explanation: "Right — the hemispheres have opposite seasons." },
+              { id: "b", text: "Its summer too, with long, warm days", correct: false, explanation: "Seasons are reversed between hemispheres." },
+              { id: "c", text: "An eclipse that the north can't see", correct: false, explanation: "Unrelated to the solstice." },
             ] },
             { id: "q5", type: "true-false", prompt: "Earth is closest to the Sun during Northern-Hemisphere summer.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — Earth is closest in early January, during N. Hemisphere winter." },
@@ -192,6 +207,10 @@ export const almanacFoundations: Course = {
               ["Neap tide", "First & last quarter (Sun ⟂ Moon)", "Smallest range — modest highs and lows"],
             ] },
             { kind: "callout", tone: "history", title: "The Sun helps too", text: "The Sun also raises tides, but at about half the Moon's strength because it's so far away. When Sun and Moon line up (new and full moon) their pulls add — that's a 'spring' tide (nothing to do with the season; it means the water 'springs' up). At the quarters they work at right angles and partly cancel — a gentler 'neap' tide." },
+            { kind: "sort", prompt: "Big tide or small tide?", instructions: "Tap where each one belongs", groups: [
+              { name: "Spring tide, the big one", items: ["New moon", "Full moon", "Sun and Moon in a line"] },
+              { name: "Neap tide, the small one", items: ["First quarter", "Last quarter", "Sun and Moon at a right angle"] },
+            ] },
             { kind: "keyfacts", items: [
               "The Moon's *differential* gravity raises two ocean bulges.",
               "Most coasts see two high and two low tides per ~24h 50m.",
@@ -202,15 +221,15 @@ export const almanacFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Why does most of Earth get TWO high tides per day?", options: [
-              { id: "a", text: "There are two bulges — one toward the Moon, one on the far side", correct: true, explanation: "Correct — Earth rotates through both bulges." },
-              { id: "b", text: "The Moon orbits twice a day", correct: false, explanation: "The Moon takes ~27 days to orbit, not half a day." },
-              { id: "c", text: "The Sun and Moon each make one", correct: false, explanation: "Both bulges come from the Moon's differential gravity." },
-              { id: "d", text: "Tides have nothing to do with the Moon", correct: false, explanation: "The Moon is the main driver of tides." },
+              { id: "a", text: "The Moon raises two bulges in the oceans", correct: true, explanation: "Correct — Earth rotates through both bulges." },
+              { id: "b", text: "The Moon goes all the way around us twice a day", correct: false, explanation: "The Moon takes ~27 days to orbit, not half a day." },
+              { id: "c", text: "The Sun makes one tide and the Moon the other", correct: false, explanation: "Both bulges come from the Moon's differential gravity." },
+              { id: "d", text: "Tides don't have anything to do with the Moon", correct: false, explanation: "The Moon is the main driver of tides." },
             ] },
             { id: "q2", type: "mcq", prompt: "Spring tides (the largest range) happen at…", options: [
-              { id: "a", text: "New moon and full moon, when Sun and Moon align", correct: true, explanation: "Yes — their pulls add together." },
-              { id: "b", text: "Only in the spring season", correct: false, explanation: "'Spring' here means the water springs up, not the season." },
-              { id: "c", text: "The quarter moons", correct: false, explanation: "Those give the smallest (neap) tides." },
+              { id: "a", text: "The new moon and the full moon", correct: true, explanation: "Yes — their pulls add together." },
+              { id: "b", text: "Any time in spring, and only then", correct: false, explanation: "'Spring' here means the water springs up, not the season." },
+              { id: "c", text: "The two quarter moons", correct: false, explanation: "Those give the smallest (neap) tides." },
             ] },
             { id: "q3", type: "mcq", prompt: "Compared with the Moon, the Sun's tide-raising pull is…", options: [
               { id: "a", text: "About half as strong", correct: true, explanation: "Correct — the Sun is far more massive but much farther away." },
@@ -242,6 +261,12 @@ export const almanacFoundations: Course = {
               "**Latest sunrise** = ~2 weeks *after* the solstice (early January).",
               "The exact offsets depend on your latitude.",
             ] },
+            { kind: "match", prompt: "When does it happen?", instructions: "For somewhere around New York", pairs: [
+              { cue: "Early December", match: "The earliest sunset" },
+              { cue: "Around December 21", match: "The shortest day" },
+              { cue: "Early January", match: "The latest sunrise" },
+              { cue: "Around June 21", match: "The longest day" },
+            ] },
             { kind: "keyfacts", items: [
               "The solstice is the shortest day but not the earliest sunset.",
               "The equation of time = sundial time minus clock time.",
@@ -251,20 +276,20 @@ export const almanacFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "In the Northern Hemisphere, the earliest sunset of the year falls…", options: [
-              { id: "a", text: "About two weeks before the winter solstice", correct: true, explanation: "Correct — sunset starts getting later again before the shortest day." },
-              { id: "b", text: "Exactly on the winter solstice", correct: false, explanation: "The solstice is the shortest day, but not the earliest sunset." },
-              { id: "c", text: "On the summer solstice", correct: false, explanation: "That's the longest day, with the latest sunset." },
+              { id: "a", text: "Two weeks or so before the winter solstice", correct: true, explanation: "Correct — sunset starts getting later again before the shortest day." },
+              { id: "b", text: "Right on the winter solstice, the shortest day", correct: false, explanation: "The solstice is the shortest day, but not the earliest sunset." },
+              { id: "c", text: "On the summer solstice, the longest day", correct: false, explanation: "That's the longest day, with the latest sunset." },
               { id: "d", text: "On the spring equinox", correct: false, explanation: "Unrelated to earliest sunset." },
             ] },
             { id: "q2", type: "mcq", prompt: "The mismatch between earliest sunset and the solstice is explained by…", options: [
-              { id: "a", text: "The equation of time (Earth's elliptical orbit + axial tilt)", correct: true, explanation: "Right — solar noon drifts relative to clock noon." },
-              { id: "b", text: "The Moon's phase", correct: false, explanation: "Phases don't shift sunset times this way." },
-              { id: "c", text: "Daylight saving clocks", correct: false, explanation: "It happens even without clock changes." },
+              { id: "a", text: "The equation of time", correct: true, explanation: "Right — solar noon drifts relative to clock noon." },
+              { id: "b", text: "The phase the Moon is in that week", correct: false, explanation: "Phases don't shift sunset times this way." },
+              { id: "c", text: "Clocks changing for daylight saving", correct: false, explanation: "It happens even without clock changes." },
             ] },
             { id: "q3", type: "mcq", prompt: "The analemma is…", options: [
-              { id: "a", text: "The figure-8 the Sun traces if photographed at the same clock time all year", correct: true, explanation: "Correct — a picture of the equation of time plus tilt." },
-              { id: "b", text: "A type of eclipse", correct: false, explanation: "It's not an eclipse." },
-              { id: "c", text: "The Moon's monthly path", correct: false, explanation: "It's about the Sun, not the Moon." },
+              { id: "a", text: "The figure eight the Sun traces in a year", correct: true, explanation: "Correct — a picture of the equation of time plus tilt." },
+              { id: "b", text: "An eclipse where the Sun makes a bright ring", correct: false, explanation: "It's not an eclipse." },
+              { id: "c", text: "The path the Moon takes across the sky each month", correct: false, explanation: "It's about the Sun, not the Moon." },
             ] },
             { id: "q4", type: "true-false", prompt: "The winter solstice is the shortest day of the year (least daylight).", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — it has the least daylight, even though it isn't the earliest sunset." },
@@ -287,14 +312,14 @@ export const almanacFoundations: Course = {
           blocks: [
             { kind: "text", text: "The continuous cycle of phases is conventionally split into eight named stages — four 'principal' phases (new, first quarter, full, last quarter) and four 'intermediate' ones (the crescents and gibbous moons) between them." },
             { kind: "explore", prompt: "The eight moon phases", instructions: "Tap a phase to learn it", items: [
-              { glyph: "🌑", name: "New Moon", meta: "Beginnings", accent: "#5b6bb5", blurb: "The Moon sits between Earth and Sun, its lit side turned away from us. A time for intentions and fresh starts." },
-              { glyph: "🌒", name: "Waxing Crescent", meta: "Intention", accent: "#6a9a4a", blurb: "A sliver returns. Energy builds; take first steps toward what you set." },
-              { glyph: "🌓", name: "First Quarter", meta: "Action", accent: "#c9881f", blurb: "Half-lit and climbing. A decision point — push through resistance." },
-              { glyph: "🌔", name: "Waxing Gibbous", meta: "Refinement", accent: "#c9a227", blurb: "Almost full. Adjust, refine and stay the course." },
-              { glyph: "🌕", name: "Full Moon", meta: "Culmination", accent: "#d4b878", blurb: "Fully lit. Things come to light — celebration, clarity, release." },
-              { glyph: "🌖", name: "Waning Gibbous", meta: "Gratitude", accent: "#a8842c", blurb: "The light recedes. Share, give thanks and digest what came." },
-              { glyph: "🌗", name: "Last Quarter", meta: "Release", accent: "#8e6bb5", blurb: "Half-lit and falling. Let go of what no longer serves." },
-              { glyph: "🌘", name: "Waning Crescent", meta: "Rest", accent: "#6c5ce7", blurb: "The final sliver. Rest, reflect and prepare for the next new moon." },
+              { glyph: "🌑", img: "/moons/new-moon.webp", name: "New Moon", meta: "Beginnings", accent: "#5b6bb5", blurb: "The Moon sits between Earth and Sun, its lit side turned away from us. A time for intentions and fresh starts." },
+              { glyph: "🌒", img: "/moons/waxing-crescent.webp", name: "Waxing Crescent", meta: "Intention", accent: "#6a9a4a", blurb: "A sliver returns. Energy builds; take first steps toward what you set." },
+              { glyph: "🌓", img: "/moons/first-quarter.webp", name: "First Quarter", meta: "Action", accent: "#c9881f", blurb: "Half-lit and climbing. A decision point — push through resistance." },
+              { glyph: "🌔", img: "/moons/waxing-gibbous.webp", name: "Waxing Gibbous", meta: "Refinement", accent: "#c9a227", blurb: "Almost full. Adjust, refine and stay the course." },
+              { glyph: "🌕", img: "/moons/full-moon.webp", name: "Full Moon", meta: "Culmination", accent: "#d4b878", blurb: "Fully lit. Things come to light — celebration, clarity, release." },
+              { glyph: "🌖", img: "/moons/waning-gibbous.webp", name: "Waning Gibbous", meta: "Gratitude", accent: "#a8842c", blurb: "The light recedes. Share, give thanks and digest what came." },
+              { glyph: "🌗", img: "/moons/third-quarter.webp", name: "Last Quarter", meta: "Release", accent: "#8e6bb5", blurb: "Half-lit and falling. Let go of what no longer serves." },
+              { glyph: "🌘", img: "/moons/waning-crescent.webp", name: "Waning Crescent", meta: "Rest", accent: "#6c5ce7", blurb: "The final sliver. Rest, reflect and prepare for the next new moon." },
             ] },
             { kind: "table", headers: ["Phase", "Sky fact", "Traditional theme"], rows: [
               ["New moon", "Rises & sets with the Sun; invisible", "Intention, fresh starts, planting seeds"],
@@ -308,11 +333,17 @@ export const almanacFoundations: Course = {
             ] },
             { kind: "callout", tone: "tradition", title: "A rhythm of build and release", text: "The waxing half (new → full) is traditionally for building and growing; the waning half (full → new) is for releasing and resting. Many people set intentions at the new moon and reflect or let go at the full moon. This is symbolic ritual, not a claim about the Moon affecting outcomes — and used that way it's a meaningful structure." },
             { kind: "callout", tone: "culture", title: "Named full moons", text: "Many almanacs print folk names for each month's full moon — Wolf Moon (January), Snow Moon (February), Harvest Moon (the full moon nearest the autumn equinox), and so on. Most of these names come from North American and European seasonal folklore and were popularized by 20th-century almanacs; they're tradition and storytelling, not astronomy." },
+            { kind: "match", prompt: "What is the Moon asking for?", instructions: "Tap the phase that fits", pairs: [
+              { cue: "New moon", img: "/moons/new-moon.webp", match: "Decide what you want to start" },
+              { cue: "First quarter", img: "/moons/first-quarter.webp", match: "Push through the hard part" },
+              { cue: "Full moon", img: "/moons/full-moon.webp", match: "Celebrate, and let something go" },
+              { cue: "Waning crescent", img: "/moons/waning-crescent.webp", match: "Get some rest before it starts over" },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "The new moon is traditionally a time for…", options: [
-              { id: "a", text: "Setting intentions and fresh starts", correct: true, explanation: "Correct — planting seeds for the cycle." },
-              { id: "b", text: "Celebrating culmination", correct: false, explanation: "That's the full moon." },
+              { id: "a", text: "Intentions and fresh starts", correct: true, explanation: "Correct — planting seeds for the cycle." },
+              { id: "b", text: "Celebrating what you finished", correct: false, explanation: "That's the full moon." },
               { id: "c", text: "Nothing in particular", correct: false, explanation: "It marks the start of the cycle." },
               { id: "d", text: "The final harvest", correct: false, explanation: "That's a seasonal/festival theme, not the new moon." },
             ] },
@@ -322,13 +353,13 @@ export const almanacFoundations: Course = {
               { id: "c", text: "Eclipses only", correct: false, explanation: "Eclipses are separate events." },
             ] },
             { id: "q3", type: "mcq", prompt: "A 'gibbous' moon is one that is…", options: [
-              { id: "a", text: "More than half lit, but not yet full", correct: true, explanation: "Correct — between quarter and full." },
-              { id: "b", text: "Less than half lit", correct: false, explanation: "That's a crescent." },
-              { id: "c", text: "Completely dark", correct: false, explanation: "That's the new moon." },
+              { id: "a", text: "More than half lit, but not full", correct: true, explanation: "Correct — between quarter and full." },
+              { id: "b", text: "Less than half lit, like a thin slice", correct: false, explanation: "That's a crescent." },
+              { id: "c", text: "Completely dark, with nothing to see", correct: false, explanation: "That's the new moon." },
             ] },
             { id: "q4", type: "mcq", prompt: "The full moon, as a sky fact, …", options: [
-              { id: "a", text: "Rises around sunset and sets around sunrise", correct: true, explanation: "Right — it's opposite the Sun, so it's up all night." },
-              { id: "b", text: "Rises and sets with the Sun", correct: false, explanation: "That's the new moon." },
+              { id: "a", text: "Rises around sunset", correct: true, explanation: "Right — it's opposite the Sun, so it's up all night." },
+              { id: "b", text: "Rises and sets along with the Sun", correct: false, explanation: "That's the new moon." },
               { id: "c", text: "Is only visible at midday", correct: false, explanation: "The full moon is a nighttime object." },
             ] },
             { id: "q5", type: "true-false", prompt: "The 'Harvest Moon' name is astronomy, not folklore.", options: [
@@ -357,6 +388,15 @@ export const almanacFoundations: Course = {
             { kind: "callout", tone: "history", title: "Where the order comes from", text: "The day-rulers follow from the ancient 'Chaldean order' of the seven classical planets by apparent speed (Saturn, Jupiter, Mars, Sun, Venus, Mercury, Moon). Assign planets hour by hour around that cycle and the planet ruling the first hour of each day lands on exactly this weekday sequence — a neat piece of ancient mathematics, not coincidence." },
             { kind: "callout", tone: "tradition", title: "Planetary hours", text: "The tradition goes further, dividing each day and night into 'planetary hours' that cycle through the seven planets in the Chaldean order, starting with the day's ruler at dawn. It's a niche timing practice — the day rulers above are the part most people use." },
             { kind: "callout", tone: "culture", title: "English keeps Norse names", text: "English Tuesday–Friday swapped the Roman gods for Norse equivalents: Tiw (Mars) → Tuesday, Woden (Mercury) → Wednesday, Thor (Jupiter) → Thursday, Frigg (Venus) → Friday. The planetary logic is the same; only the local gods changed." },
+            { kind: "match", prompt: "Which day would you pick?", instructions: "Tap the day that suits each plan", pairs: [
+              { cue: "Sunday", img: "/images/learn/almanac-sunday-sun.webp", match: "Do something that makes you feel like yourself" },
+              { cue: "Monday", img: "/images/learn/almanac-monday-moon.webp", match: "Stay home and see how you feel" },
+              { cue: "Tuesday", img: "/images/learn/almanac-tuesday-mars.webp", match: "Do the thing you've been scared to do" },
+              { cue: "Wednesday", img: "/images/learn/almanac-wednesday-mercury.webp", match: "Send the email, or learn something" },
+              { cue: "Thursday", img: "/images/learn/almanac-thursday-jupiter.webp", match: "Ask for more than you usually do" },
+              { cue: "Friday", img: "/images/learn/almanac-friday-venus.webp", match: "Go on a date" },
+              { cue: "Saturday", img: "/images/learn/almanac-saturday-saturn.webp", match: "Say no, and finish what's left" },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Which planet rules Monday?", options: [
@@ -366,17 +406,17 @@ export const almanacFoundations: Course = {
               { id: "d", text: "Venus", correct: false, explanation: "Venus rules Friday." },
             ] },
             { id: "q2", type: "mcq", prompt: "Friday is traditionally ruled by…", options: [
-              { id: "a", text: "Venus (love, beauty, money)", correct: true, explanation: "Yes — a day for Venusian themes; cf. French 'vendredi.'" },
+              { id: "a", text: "Venus", correct: true, explanation: "Yes — a day for Venusian themes; cf. French 'vendredi.'" },
               { id: "b", text: "Jupiter", correct: false, explanation: "Jupiter rules Thursday." },
               { id: "c", text: "Mercury", correct: false, explanation: "Mercury rules Wednesday." },
             ] },
             { id: "q3", type: "mcq", prompt: "The weekday-ruler order comes from…", options: [
-              { id: "a", text: "The Chaldean order of the seven classical planets, applied hour by hour", correct: true, explanation: "Correct — an ancient hour-counting scheme." },
-              { id: "b", text: "Random medieval choice", correct: false, explanation: "It traces to a specific planetary scheme." },
-              { id: "c", text: "The phases of the Moon", correct: false, explanation: "It's the planets, not lunar phases." },
+              { id: "a", text: "An old planet order, counted hour by hour", correct: true, explanation: "Correct — an ancient hour-counting scheme." },
+              { id: "b", text: "A choice that a medieval king made at random", correct: false, explanation: "It traces to a specific planetary scheme." },
+              { id: "c", text: "The phases of the Moon, one after another", correct: false, explanation: "It's the planets, not lunar phases." },
             ] },
             { id: "q4", type: "mcq", prompt: "Thursday's ruler, Jupiter, traditionally governs…", options: [
-              { id: "a", text: "Growth, luck, and abundance", correct: true, explanation: "Right — Jupiter's expansive theme." },
+              { id: "a", text: "Growth and luck", correct: true, explanation: "Right — Jupiter's expansive theme." },
               { id: "b", text: "Discipline and endings", correct: false, explanation: "That's Saturn (Saturday)." },
               { id: "c", text: "Courage and conflict", correct: false, explanation: "That's Mars (Tuesday)." },
             ] },
@@ -392,13 +432,17 @@ export const almanacFoundations: Course = {
           objective: "Describe the eight festivals of the seasonal wheel.",
           estMinutes: 5,
           blocks: [
-            { kind: "sort", prompt: "Sort the Wheel of the Year", instructions: "Tap the season each festival falls in", groups: [
-              { name: "Spring", accent: "#6a9a4a", items: ["Ostara", "Beltane"] },
-              { name: "Summer", accent: "#c9881f", items: ["Litha", "Lughnasadh"] },
-              { name: "Autumn", accent: "#a8842c", items: ["Mabon", "Samhain"] },
-              { name: "Winter", accent: "#5b6bb5", items: ["Yule", "Imbolc"] },
-            ] },
             { kind: "text", text: "The 'Wheel of the Year' is a modern seasonal calendar (assembled in the mid-20th century from older European folk traditions) of eight festivals: the four solar points (solstices and equinoxes) plus four 'cross-quarter' days that fall roughly midway between them." },
+            { kind: "explore", prompt: "Eight stops on the wheel", instructions: "Tap a festival to see what it marks", items: [
+              { glyph: "✶", img: "/images/learn/almanac-yule.webp", name: "Yule", meta: "Winter solstice", accent: "#5b6bb5", blurb: "The longest night. People lit a big log and kept it going, because the light was about to come back." },
+              { glyph: "✶", img: "/images/learn/almanac-imbolc.webp", name: "Imbolc", meta: "Early February", accent: "#6c8a9c", blurb: "The first small signs of spring. Ewes have milk again, and it's tied to Brigid, whose cross is woven from rushes." },
+              { glyph: "✶", img: "/images/learn/almanac-ostara.webp", name: "Ostara", meta: "Spring equinox", accent: "#6a9a4a", blurb: "Day and night are even. Eggs, nests and everything about to hatch." },
+              { glyph: "✶", img: "/images/learn/almanac-beltane.webp", name: "Beltane", meta: "Early May", accent: "#c0398a", blurb: "Everything is in bloom. Hawthorn, ribbons, bonfires and a lot of flirting." },
+              { glyph: "✶", img: "/images/learn/almanac-litha.webp", name: "Litha", meta: "Summer solstice", accent: "#c9a227", blurb: "The longest day. The Sun is at its highest, and the light starts to shrink after this." },
+              { glyph: "✶", img: "/images/learn/almanac-lughnasadh.webp", name: "Lughnasadh", meta: "Early August", accent: "#c9881f", blurb: "The first harvest. The first grain comes in and becomes the first loaf." },
+              { glyph: "✶", img: "/images/learn/almanac-mabon.webp", name: "Mabon", meta: "Autumn equinox", accent: "#a8842c", blurb: "The second harvest. Apples, grapes, and a table worth being thankful for." },
+              { glyph: "✶", img: "/images/learn/almanac-samhain.webp", name: "Samhain", meta: "Late October", accent: "#8a5a3c", blurb: "The last harvest, and a time to remember the dead. It's where a lot of Halloween comes from." },
+            ] },
             { kind: "table", headers: ["Festival", "Roughly when", "Type", "Marks"], rows: [
               ["Yule", "Winter solstice", "Solar", "The longest night; the return of the light"],
               ["Imbolc", "Early February", "Cross-quarter", "First stirrings of spring"],
@@ -411,6 +455,12 @@ export const almanacFoundations: Course = {
             ] },
             { kind: "callout", tone: "history", title: "Older roots, modern wheel", text: "The four cross-quarter days (Imbolc, Beltane, Lughnasadh, Samhain) descend from Gaelic seasonal festivals; the solar four were added to round out the cycle. The unified eight-spoked 'Wheel' as we know it is a 1950s–60s synthesis — genuinely beautiful, but newer than it often sounds." },
             { kind: "callout", tone: "culture", title: "Familiar echoes", text: "You already meet the wheel in mainstream holidays: Samhain underlies Halloween, Yule overlaps the winter-holiday season, Imbolc relates to Groundhog Day, and Beltane to May Day. Harvest festivals worldwide cluster around Lughnasadh and Mabon." },
+            { kind: "sort", prompt: "Sort the Wheel of the Year", instructions: "Tap the season each festival falls in", groups: [
+              { name: "Spring", accent: "#6a9a4a", items: ["Ostara", "Beltane"] },
+              { name: "Summer", accent: "#c9881f", items: ["Litha", "Lughnasadh"] },
+              { name: "Autumn", accent: "#a8842c", items: ["Mabon", "Samhain"] },
+              { name: "Winter", accent: "#5b6bb5", items: ["Yule", "Imbolc"] },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "The Wheel of the Year has how many festivals?", options: [
@@ -425,9 +475,9 @@ export const almanacFoundations: Course = {
               { id: "c", text: "Mabon", correct: false, explanation: "Mabon is the autumn equinox." },
             ] },
             { id: "q3", type: "mcq", prompt: "'Cross-quarter' days fall…", options: [
-              { id: "a", text: "Roughly midway between the solstices and equinoxes", correct: true, explanation: "Yes — the midpoints of the seasons." },
-              { id: "b", text: "Only on full moons", correct: false, explanation: "They're solar/seasonal, not lunar." },
-              { id: "c", text: "On the equinoxes themselves", correct: false, explanation: "Those are the quarter days, not cross-quarter." },
+              { id: "a", text: "About midway between solstice and equinox", correct: true, explanation: "Yes — the midpoints of the seasons." },
+              { id: "b", text: "Only on nights when the Moon is completely full", correct: false, explanation: "They're solar/seasonal, not lunar." },
+              { id: "c", text: "On the two equinoxes themselves", correct: false, explanation: "Those are the quarter days, not cross-quarter." },
             ] },
             { id: "q4", type: "mcq", prompt: "Which modern holiday most directly echoes Samhain?", options: [
               { id: "a", text: "Halloween", correct: true, explanation: "Correct — Samhain underlies Halloween." },
@@ -456,6 +506,10 @@ export const almanacFoundations: Course = {
             { kind: "callout", tone: "evidence", title: "What the evidence says", text: "Controlled studies have not found reliable evidence that the moon's phase affects plant germination or growth (beyond the Moon's real effect on ocean tides). Even a full moon is roughly 400,000 times dimmer than sunlight — far too weak to drive photosynthesis. What actually matters is soil, water, temperature, day length, and the timing of the real seasons." },
             { kind: "callout", tone: "history", title: "Why the belief persisted", text: "Almanacs that printed moon-planting tables also printed genuinely useful frost dates, day lengths, and seasonal timing — so gardens did better when people followed them, and the moon got the credit. Bundling good seasonal advice with the lunar rule made the lunar rule look like it worked." },
             { kind: "callout", tone: "tip", title: "So is it useless?", text: "Not necessarily — as a gentle scheduling rhythm and a way to stay connected to the sky, moon gardening can be a lovely practice. Just hold the 'it makes plants grow better' claim loosely, and let the real garden science (frost dates, soil, sun) do the heavy lifting." },
+            { kind: "sort", prompt: "What does the tomato care about?", instructions: "Tap where each one belongs", groups: [
+              { name: "It really helps", items: ["Good soil", "Enough water", "Knowing your last frost date", "Hours of sun"] },
+              { name: "It's a nice habit", items: ["Planting on a waxing moon", "Pulling carrots as it wanes", "Picking on the full moon"] },
+            ] },
             { kind: "keyfacts", items: [
               "No reliable evidence that moon phase changes plant growth.",
               "Full moonlight is roughly 400,000× dimmer than sunlight.",
@@ -465,19 +519,19 @@ export const almanacFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "What does controlled research say about lunar gardening?", options: [
-              { id: "a", text: "No reliable evidence the moon's phase affects plant growth", correct: true, explanation: "Correct — beyond tides, no demonstrated effect." },
-              { id: "b", text: "It dramatically increases yields", correct: false, explanation: "Studies don't support that." },
-              { id: "c", text: "Moonlight is as strong as sunlight", correct: false, explanation: "Full moonlight is roughly 400,000 times dimmer." },
-              { id: "d", text: "It only works on root crops", correct: false, explanation: "No reliable phase effect was found at all." },
+              { id: "a", text: "The moon's phase makes no clear difference", correct: true, explanation: "Correct — beyond tides, no demonstrated effect." },
+              { id: "b", text: "It makes every kind of crop grow far better", correct: false, explanation: "Studies don't support that." },
+              { id: "c", text: "Moonlight is just as strong as sunlight is", correct: false, explanation: "Full moonlight is roughly 400,000 times dimmer." },
+              { id: "d", text: "It works well, but only on root crops", correct: false, explanation: "No reliable phase effect was found at all." },
             ] },
             { id: "q2", type: "mcq", prompt: "What actually drives plant growth?", options: [
-              { id: "a", text: "Soil, water, temperature, light, and the real seasons", correct: true, explanation: "Yes — the measurable factors." },
-              { id: "b", text: "The phase of the moon", correct: false, explanation: "No reliable evidence for that." },
-              { id: "c", text: "The day of the week", correct: false, explanation: "Not a factor in plant biology." },
+              { id: "a", text: "Soil, water, light and warmth", correct: true, explanation: "Yes — the measurable factors." },
+              { id: "b", text: "The phase the moon is in that night", correct: false, explanation: "No reliable evidence for that." },
+              { id: "c", text: "The day of the week you plant on", correct: false, explanation: "Not a factor in plant biology." },
             ] },
             { id: "q3", type: "mcq", prompt: "Why did moon-planting rules seem to 'work' in old almanacs?", options: [
-              { id: "a", text: "They were bundled with genuinely useful frost dates and seasonal timing", correct: true, explanation: "Correct — the good seasonal advice got the credit attributed to the moon." },
-              { id: "b", text: "The moon really controls germination", correct: false, explanation: "No reliable evidence supports that." },
+              { id: "a", text: "They came with frost dates and seasonal tips", correct: true, explanation: "Correct — the good seasonal advice got the credit attributed to the moon." },
+              { id: "b", text: "The moon really does control when seeds sprout", correct: false, explanation: "No reliable evidence supports that." },
               { id: "c", text: "Gardeners imagined their whole harvest", correct: false, explanation: "The harvests were real; the cause was seasonal, not lunar." },
             ] },
             { id: "q4", type: "true-false", prompt: "Moon gardening can still be a pleasant scheduling rhythm, even without a proven growth effect.", options: [
@@ -513,28 +567,32 @@ export const almanacFoundations: Course = {
               "**Spot an eclipse:** flagged on its date, with the path or visibility noted.",
             ] },
             { kind: "callout", tone: "history", title: "A very old format", text: "Almanacs are among the oldest printed books — Babylonian and medieval astronomers tabulated planetary positions long before print. Benjamin Franklin's 'Poor Richard's Almanack' (1732–58) blended the genuine astronomy with proverbs and humor, the same mix you still see today." },
+            { kind: "sort", prompt: "Count on it, or enjoy it?", instructions: "Tap how to take each part of an almanac", groups: [
+              { name: "Count on it", items: ["Tonight's sunset", "The next eclipse", "The date of the full moon"] },
+              { name: "Enjoy it", items: ["Snow predicted for next March", "The best day to cut your hair", "A proverb about onions"] },
+            ] },
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "An ephemeris is best described as…", options: [
-              { id: "a", text: "A day-by-day table of where the Sun, Moon, and planets are", correct: true, explanation: "Correct — the strict astronomical table." },
-              { id: "b", text: "A weather forecast for the year", correct: false, explanation: "That's the unreliable lore, not the ephemeris." },
-              { id: "c", text: "A calendar of personal lucky days", correct: false, explanation: "Not what an ephemeris is." },
-              { id: "d", text: "A map of constellations only", correct: false, explanation: "It's positions over time, not a star map." },
+              { id: "a", text: "A daily table of where the planets are", correct: true, explanation: "Correct — the strict astronomical table." },
+              { id: "b", text: "A weather forecast for the whole year ahead", correct: false, explanation: "That's the unreliable lore, not the ephemeris." },
+              { id: "c", text: "A calendar of your own lucky days", correct: false, explanation: "Not what an ephemeris is." },
+              { id: "d", text: "A map that shows only constellations", correct: false, explanation: "It's positions over time, not a star map." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which part of an old almanac is genuinely reliable?", options: [
-              { id: "a", text: "The astronomical tables — sunrise/sunset, phases, eclipses, planet positions", correct: true, explanation: "Right — computed to the minute." },
-              { id: "b", text: "The year-ahead weather predictions", correct: false, explanation: "Long-range forecasts have no demonstrated skill." },
-              { id: "c", text: "The 'best days' for luck", correct: false, explanation: "That's folklore, not science." },
+              { id: "a", text: "The sunrise, moon and eclipse tables", correct: true, explanation: "Right — computed to the minute." },
+              { id: "b", text: "The weather forecast for the whole year ahead", correct: false, explanation: "Long-range forecasts have no demonstrated skill." },
+              { id: "c", text: "The list of best days for good luck", correct: false, explanation: "That's folklore, not science." },
             ] },
             { id: "q3", type: "mcq", prompt: "In an ephemeris, the symbol ☌ between two bodies means they are in…", options: [
-              { id: "a", text: "Conjunction — at the same spot in the sky", correct: true, explanation: "Correct — opposition (☍) is the opposite." },
+              { id: "a", text: "Conjunction", correct: true, explanation: "Correct — opposition (☍) is the opposite." },
               { id: "b", text: "Opposition", correct: false, explanation: "That's ☍, the opposite symbol." },
               { id: "c", text: "Eclipse", correct: false, explanation: "Eclipses are flagged separately." },
             ] },
             { id: "q4", type: "mcq", prompt: "To find tonight's moon phase in an almanac, you…", options: [
-              { id: "a", text: "Locate today's date between the two nearest phase symbols", correct: true, explanation: "Right — interpolate between the marked phases." },
-              { id: "b", text: "Read the weather column", correct: false, explanation: "Weather doesn't tell you the phase." },
-              { id: "c", text: "Check the proverbs page", correct: false, explanation: "Proverbs are decoration." },
+              { id: "a", text: "Find today between the two nearest phases", correct: true, explanation: "Right — interpolate between the marked phases." },
+              { id: "b", text: "Read what the weather column says for that day", correct: false, explanation: "Weather doesn't tell you the phase." },
+              { id: "c", text: "Look it up on the page of proverbs", correct: false, explanation: "Proverbs are decoration." },
             ] },
             { id: "q5", type: "true-false", prompt: "The year-ahead weather forecasts in traditional almanacs are scientifically reliable.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — long-range almanac forecasts show no skill above chance." },
@@ -559,6 +617,12 @@ export const almanacFoundations: Course = {
             ] },
             { kind: "callout", tone: "tip", title: "Keep it grounded", text: "The astronomy (phases, eclipses, seasons, tides) is real and exact — a beautiful, reliable clock. The meanings you attach are tradition and personal ritual, not mechanism. Used that way, an almanac rhythm is a meaningful structure, not a forecast." },
             { kind: "callout", tone: "safety", title: "Stay in the symbolic lane", text: "Treat all of this as reflection and ritual, never as guidance for health, money, or major decisions. The Moon's phase has no demonstrated effect on those — so let an almanac rhythm add meaning and routine, not replace medical, financial, or practical judgment." },
+            { kind: "match", prompt: "Give each one a small job", instructions: "Tap the moment that suits it", pairs: [
+              { cue: "New moon", img: "/moons/new-moon.webp", match: "Pick one thing to start" },
+              { cue: "Full moon", img: "/moons/full-moon.webp", match: "Look at how it's going" },
+              { cue: "Solstice", img: "/rituals/time-summer-solstice.webp", match: "Notice that the season has turned" },
+              { cue: "Friday", img: "/images/learn/almanac-friday-venus.webp", match: "Do something nice with someone you love" },
+            ] },
             { kind: "keyfacts", items: [
               "Anchor reflection to real, predictable cycles.",
               "Astronomy = exact clock; meanings = personal tradition.",
@@ -568,20 +632,20 @@ export const almanacFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "An almanac practice is best understood as…", options: [
-              { id: "a", text: "A rhythm of reflection and ritual anchored to real sky cycles", correct: true, explanation: "Yes — structure and meaning, not prediction." },
-              { id: "b", text: "A way to predict the future precisely", correct: false, explanation: "It's a rhythm, not a forecast." },
-              { id: "c", text: "A replacement for a calendar app", correct: false, explanation: "It's about meaning, not scheduling logistics." },
-              { id: "d", text: "A medical planning tool", correct: false, explanation: "It should never guide health decisions." },
+              { id: "a", text: "A rhythm for reflection, tied to the sky", correct: true, explanation: "Yes — structure and meaning, not prediction." },
+              { id: "b", text: "A way to predict the future down to the day", correct: false, explanation: "It's a rhythm, not a forecast." },
+              { id: "c", text: "A replacement for the calendar on your phone", correct: false, explanation: "It's about meaning, not scheduling logistics." },
+              { id: "d", text: "A tool for planning medical care", correct: false, explanation: "It should never guide health decisions." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which part of an almanac practice is literally real and exact?", options: [
-              { id: "a", text: "The astronomy — phases, eclipses, seasons, and tides", correct: true, explanation: "Correct — a reliable celestial clock." },
-              { id: "b", text: "The predictive meaning of each phase", correct: false, explanation: "That's tradition, not mechanism." },
-              { id: "c", text: "Nothing is real", correct: false, explanation: "The astronomy is genuinely precise." },
+              { id: "a", text: "Phases, eclipses, seasons and tides", correct: true, explanation: "Correct — a reliable celestial clock." },
+              { id: "b", text: "What each phase says will happen to you", correct: false, explanation: "That's tradition, not mechanism." },
+              { id: "c", text: "None of it, because it's all made up", correct: false, explanation: "The astronomy is genuinely precise." },
             ] },
             { id: "q3", type: "mcq", prompt: "A healthy way to use a lunar/seasonal rhythm is to…", options: [
-              { id: "a", text: "Add meaning and routine, while keeping medical and financial choices separate", correct: true, explanation: "Right — symbolic structure, not life advice." },
-              { id: "b", text: "Decide medical treatment by moon phase", correct: false, explanation: "No — the phase has no demonstrated health effect." },
-              { id: "c", text: "Time investments to the full moon", correct: false, explanation: "No basis for that; keep finance separate." },
+              { id: "a", text: "Let it add meaning and a bit of routine", correct: true, explanation: "Right — symbolic structure, not life advice." },
+              { id: "b", text: "Pick medical treatment by the moon's phase", correct: false, explanation: "No — the phase has no demonstrated health effect." },
+              { id: "c", text: "Time your investments to the full moon", correct: false, explanation: "No basis for that; keep finance separate." },
             ] },
             { id: "q4", type: "true-false", prompt: "The meanings attached to moon phases are tradition and personal ritual, not proven mechanisms.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — hold them as meaningful ritual, not forecast." },
@@ -598,165 +662,165 @@ export const almanacFoundations: Course = {
   ],
 
   finalTest: [
-    { id: "f1", type: "mcq", prompt: "Moon phases are caused by…", options: [
-      { id: "a", text: "Our changing view of the Moon's sunlit half", correct: true },
-      { id: "b", text: "Earth's shadow on the Moon", correct: false },
-      { id: "c", text: "The Moon making its own light", correct: false },
-      { id: "d", text: "Clouds", correct: false },
+    { id: "f1", lessonId: "l1-moon-phases", type: "mcq", prompt: "Why does the Moon look different from one night to the next?", options: [
+      { id: "a", text: "We see more or less of its sunlit side", correct: true, explanation: "Half of it is always lit. What changes is how much of that half is turned toward us." },
+      { id: "b", text: "Earth's shadow slowly creeps across it", correct: false, explanation: "That only happens in a lunar eclipse, a few times a year at most." },
+      { id: "c", text: "It gets brighter and dimmer by itself", correct: false, explanation: "The Moon has no light of its own. It reflects the Sun." },
+      { id: "d", text: "High clouds cover a part of it", correct: false, explanation: "Clouds can hide the Moon, but they don't shape its phases." },
     ] },
-    { id: "f2", type: "mcq", prompt: "At a new moon, the Moon is…", options: [
-      { id: "a", text: "Between Earth and the Sun", correct: true },
-      { id: "b", text: "Behind Earth from the Sun", correct: false },
-      { id: "c", text: "In Earth's shadow", correct: false },
-      { id: "d", text: "Closest to Earth", correct: false },
+    { id: "f2", lessonId: "l1-moon-phases", type: "mcq", prompt: "At new moon, where is the Moon?", options: [
+      { id: "a", text: "Between Earth and the Sun", correct: true, explanation: "Its lit side faces away from us, so there's nothing to see." },
+      { id: "b", text: "On the far side of Earth from the Sun", correct: false, explanation: "That's a full moon, when we see the whole lit face." },
+      { id: "c", text: "Inside Earth's shadow", correct: false, explanation: "That's a lunar eclipse, and it only happens at a full moon." },
+      { id: "d", text: "As close to Earth as it ever gets", correct: false, explanation: "The closest point is called perigee, and it can land on any phase." },
     ] },
-    { id: "f3", type: "mcq", prompt: "The synodic month (~29.5 days) is longer than the sidereal month (~27.3 days) because…", options: [
-      { id: "a", text: "Earth moves along its orbit, so the Moon must catch up to repeat a phase", correct: true },
-      { id: "b", text: "The Moon slows down", correct: false },
-      { id: "c", text: "The Moon shrinks", correct: false },
-      { id: "d", text: "Of clouds", correct: false },
+    { id: "f3", lessonId: "l1-moon-phases", type: "mcq", prompt: "The Moon circles Earth in about 27 days. Why are new moons 29.5 days apart?", options: [
+      { id: "a", text: "Earth moved too, so it has to catch up", correct: true, explanation: "Earth travels around the Sun the whole time, and the Moon needs about two more days to line up again." },
+      { id: "b", text: "It slows down a lot at the full moon", correct: false, explanation: "Its speed does change a little, but the extra days don't come from that." },
+      { id: "c", text: "The calendar rounds it up to a month", correct: false, explanation: "The 29.5 days are measured in the sky." },
+      { id: "d", text: "It stops for a night at each quarter", correct: false, explanation: "The Moon never stops. It only looks half lit that night." },
     ] },
-    { id: "f4", type: "mcq", prompt: "A solar eclipse happens at…", options: [
-      { id: "a", text: "A new moon, when the Moon is between Sun and Earth", correct: true },
-      { id: "b", text: "A full moon", correct: false },
-      { id: "c", text: "Any night", correct: false },
-      { id: "d", text: "An equinox", correct: false },
+    { id: "f4", lessonId: "l2-eclipses", type: "mcq", prompt: "A solar eclipse can only happen at…", options: [
+      { id: "a", text: "New moon", correct: true, explanation: "The Moon has to be between the Sun and Earth to block the light." },
+      { id: "b", text: "Full moon", correct: false, explanation: "That's when a lunar eclipse can happen." },
+      { id: "c", text: "First quarter", correct: false, explanation: "The Moon is off to the side then, so nothing lines up." },
+      { id: "d", text: "Any phase, if it is close", correct: false, explanation: "Distance changes how much of the Sun it covers. The line-up only works at new moon." },
     ] },
-    { id: "f5", type: "mcq", prompt: "A lunar eclipse happens at…", options: [
-      { id: "a", text: "A full moon, when Earth's shadow falls on the Moon", correct: true },
-      { id: "b", text: "A new moon", correct: false },
-      { id: "c", text: "A solstice", correct: false },
-      { id: "d", text: "First quarter", correct: false },
+    { id: "f5", lessonId: "l2-eclipses", type: "mcq", prompt: "What turns the Moon red in a total lunar eclipse?", options: [
+      { id: "a", text: "Sunlight bent through Earth's air", correct: true, explanation: "Our air filters out the blue and bends the red light into the shadow. It's every sunset on Earth at once." },
+      { id: "b", text: "Heat from the Sun on its surface", correct: false, explanation: "The Moon is in shadow at that moment, so it's cooling down." },
+      { id: "c", text: "Light from Mars, the red planet", correct: false, explanation: "Mars is far too faint to light up the Moon." },
+      { id: "d", text: "Red dust that the shadow kicks up", correct: false, explanation: "A shadow can't move dust, and there's no wind on the Moon." },
     ] },
-    { id: "f6", type: "mcq", prompt: "Why isn't there an eclipse every month?", options: [
-      { id: "a", text: "The Moon's orbit is tilted, so it usually misses the alignment", correct: true },
-      { id: "b", text: "The Moon vanishes", correct: false },
-      { id: "c", text: "Eclipses are random", correct: false },
-      { id: "d", text: "The Sun moves", correct: false },
+    { id: "f6", lessonId: "l2-eclipses", type: "mcq", prompt: "Why don't we get an eclipse every month?", options: [
+      { id: "a", text: "The Moon's path is tilted", correct: true, explanation: "It's tilted about 5 degrees, so most months the Moon passes a little above or below the line." },
+      { id: "b", text: "The Moon is usually too far away", correct: false, explanation: "Its distance is fine. Most months it simply misses the line." },
+      { id: "c", text: "Clouds hide most of them", correct: false, explanation: "Clouds can spoil your view, but the eclipse still happens above them." },
+      { id: "d", text: "They come at random", correct: false, explanation: "They can be worked out centuries ahead." },
     ] },
-    { id: "f7", type: "mcq", prompt: "The two points where the Moon's orbit crosses Earth's orbital plane are called…", options: [
-      { id: "a", text: "The nodes", correct: true },
-      { id: "b", text: "The poles", correct: false },
-      { id: "c", text: "The quarters", correct: false },
-      { id: "d", text: "The tropics", correct: false },
+    { id: "f7", lessonId: "l2-eclipses", type: "mcq", prompt: "The Moon's tilted path crosses Earth's path at two points. What are they called?", options: [
+      { id: "a", text: "The nodes", correct: true, explanation: "An eclipse needs a new or full moon near one of them." },
+      { id: "b", text: "The poles", correct: false, explanation: "Those are the top and bottom of a spinning planet." },
+      { id: "c", text: "The quarters", correct: false, explanation: "Those are the two phases when the Moon looks half lit." },
+      { id: "d", text: "The tropics", correct: false, explanation: "Those are lines on Earth's map, north and south of the equator." },
     ] },
-    { id: "f8", type: "mcq", prompt: "The seasons are caused by…", options: [
-      { id: "a", text: "Earth's axial tilt", correct: true },
-      { id: "b", text: "Distance from the Sun", correct: false },
-      { id: "c", text: "Moon phases", correct: false },
-      { id: "d", text: "Eclipses", correct: false },
+    { id: "f8", lessonId: "l3-seasons", type: "mcq", prompt: "Why do we have seasons?", options: [
+      { id: "a", text: "Earth is tilted", correct: true, explanation: "For part of the year the tilt gives your half of Earth a higher Sun and longer days." },
+      { id: "b", text: "Earth gets closer to the Sun in summer", correct: false, explanation: "Earth is closest in early January, in the middle of northern winter." },
+      { id: "c", text: "The Moon pulls the weather around", correct: false, explanation: "The Moon moves the tides. It doesn't make the seasons." },
+      { id: "d", text: "The Sun burns hotter for half the year", correct: false, explanation: "The heat it gives off barely changes over a year." },
     ] },
-    { id: "f9", type: "mcq", prompt: "On an equinox…", options: [
-      { id: "a", text: "Day and night are nearly equal", correct: true },
-      { id: "b", text: "The day is longest", correct: false },
-      { id: "c", text: "The Moon is full", correct: false },
-      { id: "d", text: "The Sun doesn't rise", correct: false },
+    { id: "f9", lessonId: "l3-seasons", type: "mcq", prompt: "What is special about an equinox?", options: [
+      { id: "a", text: "Day and night are nearly equal", correct: true, explanation: "The Sun is over the equator, and the word means equal night." },
+      { id: "b", text: "It is the longest day of the year", correct: false, explanation: "That's the summer solstice." },
+      { id: "c", text: "The Moon is always full that night", correct: false, explanation: "Equinoxes come from the Sun. The Moon can be in any phase." },
+      { id: "d", text: "Earth is closest to the Sun that day", correct: false, explanation: "That comes in early January." },
     ] },
-    { id: "f10", type: "mcq", prompt: "Earth is closest to the Sun during…", options: [
-      { id: "a", text: "Early January (N. Hemisphere winter)", correct: true },
-      { id: "b", text: "Mid-summer in the north", correct: false },
-      { id: "c", text: "The spring equinox", correct: false },
-      { id: "d", text: "An eclipse", correct: false },
+    { id: "f10", lessonId: "l3-seasons", type: "mcq", prompt: "When is Earth closest to the Sun?", options: [
+      { id: "a", text: "Early January", correct: true, explanation: "It's about 3 million miles closer than in July, in the middle of northern winter." },
+      { id: "b", text: "Late June", correct: false, explanation: "Earth is nearly at its farthest then. The far point comes in early July." },
+      { id: "c", text: "Late March", correct: false, explanation: "That's the spring equinox, when Earth is about halfway between near and far." },
+      { id: "d", text: "It never changes", correct: false, explanation: "Earth's path is a slight oval, so the distance does change." },
     ] },
-    { id: "f11", type: "mcq", prompt: "Why does most of Earth get two high tides a day?", options: [
-      { id: "a", text: "Two ocean bulges — one toward the Moon, one on the far side", correct: true },
-      { id: "b", text: "The Moon orbits twice a day", correct: false },
-      { id: "c", text: "The Sun makes one and the Moon the other", correct: false },
-      { id: "d", text: "Tides aren't related to the Moon", correct: false },
+    { id: "f11", lessonId: "l4-tides", type: "mcq", prompt: "Why do most coasts get two high tides a day?", options: [
+      { id: "a", text: "The Moon raises two bulges of water", correct: true, explanation: "One is on the side facing the Moon and one is on the far side. Earth turns through both." },
+      { id: "b", text: "The Moon goes around us twice a day", correct: false, explanation: "It takes about 27 days to go around once." },
+      { id: "c", text: "The Sun makes one, the Moon makes one", correct: false, explanation: "The Moon makes both. The Sun makes them bigger or smaller." },
+      { id: "d", text: "The wind changes direction at night", correct: false, explanation: "Wind makes waves. Tides come from gravity." },
     ] },
-    { id: "f12", type: "mcq", prompt: "Spring tides (the largest range) occur at…", options: [
-      { id: "a", text: "New and full moon", correct: true },
-      { id: "b", text: "The quarter moons", correct: false },
-      { id: "c", text: "Only in springtime", correct: false },
-      { id: "d", text: "During eclipses only", correct: false },
+    { id: "f12", lessonId: "l4-tides", type: "mcq", prompt: "You want to see the biggest difference between high and low tide. When do you go?", options: [
+      { id: "a", text: "At new or full moon", correct: true, explanation: "The Sun and Moon pull along the same line, which makes a spring tide." },
+      { id: "b", text: "At either quarter moon", correct: false, explanation: "Those are neap tides, the gentlest ones." },
+      { id: "c", text: "On any day in April", correct: false, explanation: "The spring in spring tide means to leap up. It can be any month." },
+      { id: "d", text: "Only during an eclipse", correct: false, explanation: "You get these tides about twice a month, eclipse or no eclipse." },
     ] },
-    { id: "f13", type: "mcq", prompt: "The earliest sunset in the Northern Hemisphere falls…", options: [
-      { id: "a", text: "About two weeks before the winter solstice", correct: true },
-      { id: "b", text: "Exactly on the winter solstice", correct: false },
-      { id: "c", text: "On the summer solstice", correct: false },
-      { id: "d", text: "On the spring equinox", correct: false },
+    { id: "f13", lessonId: "l5-analemma", type: "mcq", prompt: "In the north, when is the earliest sunset of the year?", options: [
+      { id: "a", text: "A couple of weeks before the winter solstice", correct: true, explanation: "Around New York it comes near December 7, so evenings are getting longer before winter even starts." },
+      { id: "b", text: "Right on the winter solstice, in late December", correct: false, explanation: "That's the shortest day. The earliest sunset has already been and gone." },
+      { id: "c", text: "The day the clocks go back in the fall", correct: false, explanation: "The clock change moves the numbers, but sunsets keep getting earlier for weeks after." },
+      { id: "d", text: "In early January, just after New Year", correct: false, explanation: "That's when the latest sunrise comes." },
     ] },
-    { id: "f14", type: "mcq", prompt: "The difference between sundial time and clock time is called…", options: [
-      { id: "a", text: "The equation of time", correct: true },
-      { id: "b", text: "The synodic month", correct: false },
-      { id: "c", text: "A solstice", correct: false },
-      { id: "d", text: "An eclipse", correct: false },
+    { id: "f14", lessonId: "l5-analemma", type: "mcq", prompt: "A sundial and your clock disagree by a few minutes. What is that gap called?", options: [
+      { id: "a", text: "The equation of time", correct: true, explanation: "Earth's tilt and its oval path make the real Sun run a little fast or slow through the year." },
+      { id: "b", text: "The synodic month", correct: false, explanation: "That's the 29.5 days from one new moon to the next." },
+      { id: "c", text: "Daylight saving time", correct: false, explanation: "That's a whole hour, and people change it on purpose." },
+      { id: "d", text: "The solstice", correct: false, explanation: "That's the longest or the shortest day." },
     ] },
-    { id: "f15", type: "mcq", prompt: "The new moon traditionally signals…", options: [
-      { id: "a", text: "Intention and fresh starts", correct: true },
-      { id: "b", text: "Culmination", correct: false },
-      { id: "c", text: "Final harvest", correct: false },
-      { id: "d", text: "Nothing", correct: false },
+    { id: "f15", lessonId: "l6-eight-phases", type: "mcq", prompt: "What is the new moon traditionally for?", options: [
+      { id: "a", text: "Setting an intention", correct: true, explanation: "It's the dark start of the cycle, so people use it to begin things." },
+      { id: "b", text: "Celebrating what you finished", correct: false, explanation: "That's the full moon's job." },
+      { id: "c", text: "Letting go of what is over", correct: false, explanation: "That suits the waning half, after the full moon." },
+      { id: "d", text: "Bringing in a harvest", correct: false, explanation: "That goes with the later phases, when something is ready." },
     ] },
-    { id: "f16", type: "mcq", prompt: "The full moon traditionally signals…", options: [
-      { id: "a", text: "Culmination and release", correct: true },
-      { id: "b", text: "New beginnings", correct: false },
-      { id: "c", text: "Deep rest", correct: false },
-      { id: "d", text: "Planting seeds", correct: false },
+    { id: "f16", lessonId: "l6-eight-phases", type: "mcq", prompt: "What is this phase traditionally about?", cards: [{ img: "/moons/full-moon.webp", alt: "The full moon" }], options: [
+      { id: "a", text: "Seeing clearly, and letting go", correct: true, explanation: "The Moon is as lit as it gets, so tradition ties it to clarity, celebration and release." },
+      { id: "b", text: "Starting something from nothing", correct: false, explanation: "That's the new moon." },
+      { id: "c", text: "Taking a first small step", correct: false, explanation: "That's the waxing crescent, when the first sliver comes back." },
+      { id: "d", text: "Resting before it all begins again", correct: false, explanation: "That's the waning crescent, the last sliver." },
     ] },
-    { id: "f17", type: "mcq", prompt: "A 'gibbous' moon is…", options: [
-      { id: "a", text: "More than half lit but not yet full", correct: true },
-      { id: "b", text: "Less than half lit", correct: false },
-      { id: "c", text: "Completely dark", correct: false },
-      { id: "d", text: "Exactly half lit", correct: false },
+    { id: "f17", lessonId: "l6-eight-phases", type: "mcq", prompt: "This Moon is called gibbous. What does that mean?", cards: [{ img: "/moons/waxing-gibbous.webp", alt: "A Moon that is mostly lit, with a dark edge on the left" }], options: [
+      { id: "a", text: "More than half of it is lit", correct: true, explanation: "It's past half and not yet full. The word comes from an old one for a hump." },
+      { id: "b", text: "Less than half of it is lit", correct: false, explanation: "That's a crescent." },
+      { id: "c", text: "Exactly half of it is lit", correct: false, explanation: "That's a quarter moon." },
+      { id: "d", text: "It is about to be eclipsed", correct: false, explanation: "An eclipse needs a full or a new moon." },
     ] },
-    { id: "f18", type: "mcq", prompt: "Which planet rules Monday?", options: [
-      { id: "a", text: "The Moon", correct: true },
-      { id: "b", text: "Mars", correct: false },
-      { id: "c", text: "Venus", correct: false },
-      { id: "d", text: "Saturn", correct: false },
+    { id: "f18", lessonId: "l7-planetary-days", type: "mcq", prompt: "Monday is named for…", options: [
+      { id: "a", text: "The Moon", correct: true, explanation: "Monday is Moon day, and French keeps it too, in lundi." },
+      { id: "b", text: "Mars", correct: false, explanation: "Mars has Tuesday, which is mardi in French." },
+      { id: "c", text: "Saturn", correct: false, explanation: "Saturn has Saturday, and you can still hear it in the name." },
+      { id: "d", text: "Jupiter", correct: false, explanation: "Jupiter has Thursday, by way of Thor." },
     ] },
-    { id: "f19", type: "mcq", prompt: "Friday is traditionally ruled by…", options: [
-      { id: "a", text: "Venus", correct: true },
-      { id: "b", text: "Jupiter", correct: false },
-      { id: "c", text: "Mercury", correct: false },
-      { id: "d", text: "The Sun", correct: false },
+    { id: "f19", lessonId: "l7-planetary-days", type: "mcq", prompt: "A copper mirror is an old sign for Venus. Which day is hers?", cards: [{ img: "/images/learn/almanac-friday-venus.webp", alt: "A round copper hand mirror" }], options: [
+      { id: "a", text: "Friday", correct: true, explanation: "French still says so, because vendredi is Venus day." },
+      { id: "b", text: "Thursday", correct: false, explanation: "That one is Jupiter's." },
+      { id: "c", text: "Wednesday", correct: false, explanation: "That one is Mercury's." },
+      { id: "d", text: "Sunday", correct: false, explanation: "The Sun keeps that one." },
     ] },
-    { id: "f20", type: "mcq", prompt: "The Wheel of the Year has…", options: [
-      { id: "a", text: "Eight festivals", correct: true },
-      { id: "b", text: "Four festivals", correct: false },
-      { id: "c", text: "Twelve festivals", correct: false },
-      { id: "d", text: "Two festivals", correct: false },
+    { id: "f20", lessonId: "l8-wheel-of-year", type: "mcq", prompt: "How many festivals are on the Wheel of the Year?", options: [
+      { id: "a", text: "Eight", correct: true, explanation: "Two solstices, two equinoxes, and four days in between." },
+      { id: "b", text: "Four", correct: false, explanation: "That counts only the solstices and equinoxes." },
+      { id: "c", text: "Twelve", correct: false, explanation: "That would be one a month, and the wheel has fewer." },
+      { id: "d", text: "Thirteen", correct: false, explanation: "Some years have thirteen full moons, but the wheel goes by the Sun." },
     ] },
-    { id: "f21", type: "mcq", prompt: "Which falls on the winter solstice?", options: [
-      { id: "a", text: "Yule", correct: true },
-      { id: "b", text: "Beltane", correct: false },
-      { id: "c", text: "Samhain", correct: false },
-      { id: "d", text: "Imbolc", correct: false },
+    { id: "f21", lessonId: "l8-wheel-of-year", type: "mcq", prompt: "A burning log and holly mark the longest night of the year. Which festival is it?", cards: [{ img: "/images/learn/almanac-yule.webp", alt: "A glowing log with a sprig of holly" }], options: [
+      { id: "a", text: "Yule", correct: true, explanation: "It falls on the winter solstice, when the light starts to come back." },
+      { id: "b", text: "Samhain", correct: false, explanation: "That's at the end of October, when the harvest is over." },
+      { id: "c", text: "Imbolc", correct: false, explanation: "That's in early February, at the first signs of spring." },
+      { id: "d", text: "Litha", correct: false, explanation: "That's the summer solstice, the longest day." },
     ] },
-    { id: "f22", type: "mcq", prompt: "'Cross-quarter' days fall…", options: [
-      { id: "a", text: "Midway between the solstices and equinoxes", correct: true },
-      { id: "b", text: "On full moons", correct: false },
-      { id: "c", text: "On the equinoxes", correct: false },
-      { id: "d", text: "On new moons", correct: false },
+    { id: "f22", lessonId: "l8-wheel-of-year", type: "mcq", prompt: "What is a cross-quarter day?", options: [
+      { id: "a", text: "A day about halfway from solstice to equinox", correct: true, explanation: "Imbolc, Beltane, Lughnasadh and Samhain are the four." },
+      { id: "b", text: "A day when the Moon reaches a quarter phase", correct: false, explanation: "The name sounds like it, but these days go by the Sun." },
+      { id: "c", text: "A day when light and dark are the same length", correct: false, explanation: "That's an equinox." },
+      { id: "d", text: "A day when two planets cross paths", correct: false, explanation: "The planets have nothing to do with it." },
     ] },
-    { id: "f23", type: "mcq", prompt: "An ephemeris is…", options: [
-      { id: "a", text: "A day-by-day table of Sun, Moon, and planet positions", correct: true },
-      { id: "b", text: "A year-ahead weather forecast", correct: false },
-      { id: "c", text: "A list of lucky days", correct: false },
-      { id: "d", text: "A constellation map", correct: false },
+    { id: "f23", lessonId: "l10-read-almanac", type: "mcq", prompt: "What is an ephemeris?", options: [
+      { id: "a", text: "A daily table of where the planets are", correct: true, explanation: "Each row is a date, and each column gives a planet's sign and degree." },
+      { id: "b", text: "A weather forecast for the whole year", correct: false, explanation: "Old almanacs printed those too, but an ephemeris sticks to the sky." },
+      { id: "c", text: "A list of days that are lucky for you", correct: false, explanation: "It gives positions, with no luck attached." },
+      { id: "d", text: "A map of the constellations", correct: false, explanation: "That's a star chart." },
     ] },
-    { id: "f24", type: "mcq", prompt: "What does research say about lunar gardening?", options: [
-      { id: "a", text: "No reliable evidence the moon's phase affects plant growth", correct: true },
-      { id: "b", text: "It strongly boosts yields", correct: false },
-      { id: "c", text: "Moonlight matches sunlight", correct: false },
-      { id: "d", text: "It's been definitively proven", correct: false },
+    { id: "f24", lessonId: "l9-moon-gardening", type: "mcq", prompt: "Does planting by the moon make plants grow better?", options: [
+      { id: "a", text: "Good studies haven't found that it does", correct: true, explanation: "Soil, water, warmth and day length do the work. It can still be a nice way to keep a schedule." },
+      { id: "b", text: "Yes, because moonlight feeds them at night", correct: false, explanation: "A full moon is about 400,000 times dimmer than the Sun." },
+      { id: "c", text: "Yes, but only what grows underground", correct: false, explanation: "That's an old rule, and tests haven't backed it up." },
+      { id: "d", text: "Yes, because it pulls water up the stem", correct: false, explanation: "It moves oceans. Its pull on a tomato plant is far too small to matter." },
     ] },
-    { id: "f25", type: "true-false", prompt: "The astronomy behind phases, eclipses, seasons, and tides is real and exact.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f25", lessonId: "l11-almanac-rhythm", type: "true-false", prompt: "The sky dates in an almanac are exact, and the meanings are tradition.", options: [
+      { id: "t", text: "True", correct: true, explanation: "Phases, eclipses and seasons can be worked out years ahead. What they mean to you is up to you." },
+      { id: "f", text: "False", correct: false, explanation: "The dates come from real orbits, and people added the meanings." },
     ] },
-    { id: "f26", type: "true-false", prompt: "The meanings attached to moon phases are tradition, not proven mechanisms.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f26", lessonId: "l11-almanac-rhythm", type: "true-false", prompt: "The moon's phase is a good reason to change a medicine or move your money.", options: [
+      { id: "t", text: "True", correct: false, explanation: "The phase has no known effect on either one. Talk to a doctor, or to someone who knows money." },
+      { id: "f", text: "False", correct: true, explanation: "Keep the moon for reflection, and take those two to a doctor or a money expert." },
     ] },
-    { id: "f27", type: "true-false", prompt: "It is safe to look directly at a solar eclipse without eye protection.", options: [
-      { id: "t", text: "True", correct: false },
-      { id: "f", text: "False", correct: true },
+    { id: "f27", lessonId: "l2-eclipses", type: "true-false", prompt: "It is safe to look at a mostly covered Sun without eclipse glasses.", options: [
+      { id: "t", text: "True", correct: false, explanation: "Even a thin sliver of Sun can damage your eyes for good, and it doesn't hurt while it happens." },
+      { id: "f", text: "False", correct: true, explanation: "Use certified eclipse glasses or a pinhole projector. A lunar eclipse is safe to watch." },
     ] },
-    { id: "f28", type: "true-false", prompt: "There is a permanently 'dark side' of the Moon that never receives sunlight.", options: [
-      { id: "t", text: "True", correct: false },
-      { id: "f", text: "False", correct: true },
+    { id: "f28", lessonId: "l1-moon-phases", type: "true-false", prompt: "One side of the Moon is always dark.", options: [
+      { id: "t", text: "True", correct: false, explanation: "There's a far side that we never see from Earth, and it gets as much sunlight as ours." },
+      { id: "f", text: "False", correct: true, explanation: "Every part gets sunlight over a month. The far side is only hidden from us." },
     ] },
   ],
 };

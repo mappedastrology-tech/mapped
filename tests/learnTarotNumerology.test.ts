@@ -11,7 +11,7 @@ import type { Course, LessonBlock } from "../src/lib/learn/types";
 const TAROT = getCourse("tarot-foundations")!;
 const NUM = getCourse("numerology-foundations")!;
 /** Every topic whose questions have been rewritten so far. */
-const DONE = [TAROT, NUM, ...["crystals", "chakras", "herbalism", "essential-oils"].map((d) => getCourse(`${d}-foundations`)!)];
+const DONE = [TAROT, NUM, ...["crystals", "chakras", "herbalism", "essential-oils", "almanac", "meditation", "dreams", "runes"].map((d) => getCourse(`${d}-foundations`)!)];
 const blocks = (c: Course, id: string) => getLesson(c, id)!.blocks;
 const text = (c: Course, id: string) => JSON.stringify(blocks(c, id));
 const of = <K extends LessonBlock["kind"]>(c: Course, id: string, kind: K) =>
