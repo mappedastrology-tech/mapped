@@ -57,7 +57,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     term: "Aspect",
     short: "The angle between two planets in your chart. Certain angles create harmony (trines, sextiles) and others create tension (squares, oppositions).",
-    full: "Aspects are the relationships between planets based on their geometric angles. On your chart page they're listed under Patterns. A conjunction (0°, ☌) merges two planets' energies. A trine (120°, △) creates natural flow and talent. A sextile (60°, ⚹) offers opportunities. A square (90°, □) creates friction and growth through challenge. An opposition (180°, ☍) creates tension between two parts of yourself that need balancing. The most interesting charts usually have a mix — tension is what creates drive and growth.",
+    full: "Aspects are the relationships between planets based on their geometric angles. On your chart page they're listed under Insights. A conjunction (0°, ☌) merges two planets' energies. A trine (120°, △) creates natural flow and talent. A sextile (60°, ⚹) offers opportunities. A square (90°, □) creates friction and growth through challenge. An opposition (180°, ☍) creates tension between two parts of yourself that need balancing. The most interesting charts usually have a mix — tension is what creates drive and growth.",
     category: "basics",
   },
 

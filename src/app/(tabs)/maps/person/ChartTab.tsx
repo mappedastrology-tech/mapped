@@ -2,17 +2,16 @@
 
 /**
  * Their birth chart, on the same wheel and in the same panels as your own
- * chart page: tap a slice to zoom in, tap a planet to read about it, with the
- * planets, the patterns and the birth details underneath.
+ * chart page: tap a slice to zoom in, tap a planet to read about it, and switch
+ * to a list of every planet, the insights and the birth details.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import ChartSlices, { BodyArt, PLANET_ART, type ChartHandle } from "@/components/chart/ChartSlices";
+import ChartSlices, { PLANET_ART, type ChartHandle } from "@/components/chart/ChartSlices";
 import { Panel, Part } from "@/components/chart/PlacementPanels";
-import { signPlateSrc } from "@/components/SignPlate";
+import ChartList, { PointsSwitch, type ListItem } from "@/components/chart/ChartList";
 import { SIGN_FULL, fetchPlacementKnowledge } from "@/lib/knowledge";
-import { degreeInSign } from "@/lib/astro/degrees";
-import { HOUSE_TITLE, ORDINAL, PLANET_JOB, aboutThem } from "@/lib/chartWheel/words";
-import { useHeaderHeight } from "@/lib/useHeaderHeight";
+import { houseToNum } from "@/lib/chartAnalysis";
+import { HOUSE_TITLE, HOUSE_WORD, ORDINAL, aboutThem } from "@/lib/chartWheel/words";
 import { aboutPerson } from "@/lib/astro/person/aboutPerson";
 import { chartLinkAstrology, chartLinkMeaning, chartLinkName, distinctChartLinks, isEasyChartLink, withName } from "@/lib/astro/person/chartLinks";
 import { SELF, type SignKey } from "@/lib/astro/person/signs";
@@ -20,9 +19,7 @@ import { VERDICT } from "@/lib/astro/person/areas";
 import { LinkRows, Row } from "./ui";
 import type { Asp, Body, Cusp, Person } from "./types";
 
-const TILE_TONES = ["peach", "plum", "clay", "lilac", "paper", "lilac", "plum", "paper", "peach", "lilac", "paper", "peach"];
-const TABS = [{ key: "planets", label: "Planets" }, { key: "patterns", label: "Patterns" }, { key: "details", label: "Details" }] as const;
-const JOB: Record<string, string> = { ...Object.fromEntries(Object.entries(PLANET_JOB).map(([k, v]) => [k, aboutThem(v)])), Rising: "How people first see them", Saturn: "What they take seriously" };
+const TABS = [{ key: "chart", label: "Chart" }, { key: "list", label: "List" }, { key: "insights", label: "Insights" }, { key: "details", label: "Details" }] as const;
 const longDate = (iso: string) => { const d = new Date(`${iso}T12:00:00Z`); return isNaN(+d) ? "" : d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }); };
 const clock = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
@@ -54,8 +51,8 @@ function Reading({ body, noTime, n }: { body: Body; noTime: boolean; n: string }
 export default function ChartTab({ p, planets, houses, points, aspects, wholeSign, tools, onEdit }: {
   p: Person; planets: Body[]; houses: Cusp[]; points: Body[]; aspects: Asp[]; wholeSign: boolean; tools: ReactNode; onEdit: () => void;
 }) {
-  const n = p.first, chart = useRef<ChartHandle>(null), rest = useRef<HTMLDivElement>(null), header = useHeaderHeight();
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("planets");
+  const n = p.first, chart = useRef<ChartHandle>(null), [showPoints, setShowPoints] = useState(false);
+  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("chart");
   const cusps = p.noTime ? [] : houses;
   const first = cusps.find((h) => h.number === 1);
   // A whole-sign cusp is the start of the sign and not the rising degree, so the corner is left off the wheel there.
@@ -81,59 +78,39 @@ export default function ChartTab({ p, planets, houses, points, aspects, wholeSig
       </>
     );
   };
-  const open = (name: string) => {
-    chart.current?.open(name);
-    // The tiles sit below the wheel, so come back up to what opened.
-    requestAnimationFrame(() => document.querySelector(".pp-chart .cs-page")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  };
-  const place = (b: Body) => p.noTime && b.name === "Moon" ? p.moonLabel : `${SIGN_FULL[b.sign] ?? b.sign}${Number.isFinite(b.position) ? ` ${degreeInSign(b.position)}°` : ""}${b.retrograde && PLANET_ART[b.name] ? " R" : ""}`;
+  const item = (b: Body): ListItem => ({ name: b.name, absPosition: b.absPosition, house: p.noTime ? null : houseToNum(b.house), retrograde: b.retrograde, signs: p.noTime && b.name === "Moon" && p.moonLabel.includes(" or ") ? p.moonLabel : undefined });
 
   return (
     <div className="pp-chart">
       <ChartSlices ref={chart} pin someoneElse planets={planets} houses={cusps} points={bodies.filter((b) => !PLANET_ART[b.name])}
-        ascendant={null} reading={reading}
-        footer={(
+        ascendant={null} reading={reading} showPoints={showPoints}
+        tabs={TABS} tab={tab} onTab={(k) => setTab(k as typeof tab)}
+        header={(
           <>
             <h1 className="cs-name">{n}</h1>
             <p>{[longDate(p.birthDate), p.noTime ? "Time unknown" : p.birthTime && clock(p.birthTime), p.city].filter(Boolean).join(" · ")}</p>
-            <div className="cs-pills"><button type="button" onClick={onEdit}>Edit details</button></div>
           </>
         )}
+        footer={<div className="cs-pills"><button type="button" onClick={onEdit}>Edit details</button></div>}
         lead={p.noTime && (
-          <Panel tone="paper" title={`${n}'s birth time is unknown`}>
+          <div className="cs-panels"><Panel tone="paper" title={`${n}'s birth time is unknown`}>
             <Part>{`The rising sign and the houses can't be worked out without it, so the slices are the twelve signs instead. The Moon moves quickly, so it could be a few degrees away from where it's drawn.${p.moonLabel.includes(" or ") ? ` It's in ${p.moonLabel}.` : ""}`}</Part>
             <button type="button" className="cs-button" onClick={onEdit}>Add the birth time</button>
-          </Panel>
+          </Panel></div>
         )}
       >
-        <div ref={rest} style={{ scrollMarginTop: header }} />
-        <div className="cs-tabs" role="tablist" aria-label={`${n}'s chart`}>
-          {TABS.map((t) => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => { setTab(t.key); rest.current?.scrollIntoView({ block: "start" }); }}>{t.label}</button>)}
-        </div>
-        <div className="cs-panels pp-hd">
-          {tab === "planets" && (
-            <>
-              <div className="cs-tiles">
-                {[...planets, ...(rising ? [rising] : [])].map((b, i) => (
-                  <button key={b.name} type="button" className={`cs-tile hd-${TILE_TONES[i % TILE_TONES.length]}`} onClick={() => open(b.name)}>
-                    <span>{JOB[b.name]}</span><b>{b.name === "Rising" ? "Rising sign" : b.name}</b><span>{place(b)}</span>
-                    {b.name === "Rising"
-                      // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={signPlateSrc(b.sign) ?? undefined} alt="" loading="lazy" />
-                      : <BodyArt name={b.name} size={94} />}
-                  </button>
-                ))}
-              </div>
-              {small.length > 0 && (
-                <Panel tone="paper" title="Smaller points">
-                  <ul className="mt-2">{small.map((b) => (
-                    <li key={b.name} className="hd-rule"><button type="button" className="w-full min-h-[56px] flex items-center gap-3 text-left text-[15.5px]" onClick={() => open(b.name)}><BodyArt name={b.name} size={30} /><span className="flex-1"><b>{b.name}</b> in {place(b)}</span><span aria-hidden="true">›</span></button></li>
-                  ))}</ul>
-                </Panel>
-              )}
-            </>
+        {tab === "list" && (
+          <ChartList title={`${n}\u2019s planets`} kicker={rising ? `${SIGN_FULL[rising.sign] ?? rising.sign} rising` : null} onOpen={(name) => chart.current?.open(name)}
+            wordOf={(h) => (h === 1 ? "Them" : HOUSE_WORD[h])}
+            groups={[{ title: "The planets", items: planets.map(item) }, { title: "Smaller points", items: [...(rising ? [rising] : []), ...small].map(item) }]} />
+        )}
+        {tab !== "list" && <div className="cs-panels pp-hd">
+          {tab === "chart" && small.length > 0 && (
+            <section className="hd-paper hd-panel">
+              <PointsSwitch on={showPoints} set={setShowPoints} />
+            </section>
           )}
-          {tab === "patterns" && (
+          {tab === "insights" && (
             <>
               {easy.length > 0 && <Panel tone="paper" title={`What comes easily to ${n}`}><LinkRows items={easy} render={link} /></Panel>}
               {hard.length > 0 && <Panel tone="lilac" title={`What takes ${n} some work`}><LinkRows items={hard} render={link} /></Panel>}
@@ -150,7 +127,7 @@ export default function ChartTab({ p, planets, houses, points, aspects, wholeSig
               <Panel tone="lilac" title="Share or save this chart"><div className="cs-pills" style={{ justifyContent: "flex-start" }}>{tools}</div></Panel>
             </>
           )}
-        </div>
+        </div>}
       </ChartSlices>
     </div>
   );

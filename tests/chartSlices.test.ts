@@ -36,7 +36,7 @@ test("planets fit inside their slice without touching", () => {
     const slices = slicesOf(c.houses);
     slices.forEach((s, i) => {
       const n = c.planets.filter((p: { absPosition: number }) => sliceIndexOf(slices, p.absPosition) === i).length;
-      const packed = packSlice(s.start, s.end, n, { outer: 139, inner: 56, max: 36, min: 9 });
+      const packed = packSlice(s.start, s.end, n, { outer: 141, inner: 60, max: 36, min: 9 });
       assert.equal(packed.length, n, `${c.birthDate} house ${s.house}: ${n} planets in ${spanDeg(s.start, s.end).toFixed(1)} degrees`);
       packed.forEach((a, k) => {
         const reach = (Math.asin(a.size / 2 / a.r) * 180) / Math.PI;
@@ -67,7 +67,7 @@ test("the drawn wheel shows every planet at its true degree, and no houses witho
     for (const p of c.planets) {
       const m = new RegExp(`data-dot="${p.name}" cx="([\\d.]+)" cy="([\\d.]+)"`).exec(html);
       assert.ok(m, p.name);
-      const deg = mod360((Math.atan2(186 - Number(m[2]), Number(m[1]) - 180) * 180) / Math.PI - 180 + asc);
+      const deg = mod360((Math.atan2(181 - Number(m[2]), Number(m[1]) - 180) * 180) / Math.PI - 180 + asc);
       assert.ok(Math.abs(turnDeg(deg, p.absPosition)) < 0.05, `${p.name} ${deg} ${p.absPosition}`);
       assert.ok(html.includes(`data-body="${p.name}"`));
     }
@@ -78,6 +78,26 @@ test("the drawn wheel shows every planet at its true degree, and no houses witho
   }
   const untimed = renderToStaticMarkup(React.createElement(ChartSlices, { planets: charts[0].planets, houses: [] }));
   assert.ok(!untimed.includes("data-rising") && !untimed.includes(">Rising<") && !/\d(st|nd|rd|th) house/.test(untimed));
+});
+
+test("the list names every planet and point, with its house and whether it is in fall", async () => {
+  const { default: ChartList } = await import("../src/components/chart/ChartList");
+  const { dignityOf } = await import("../src/components/chart/ChartSlices");
+  assert.equal(dignityOf("Sun", 199), "fall"); // Libra
+  assert.equal(dignityOf("Saturn", 292), "domicile"); // Capricorn
+  assert.equal(dignityOf("Mars", 293), "exaltation"); // Capricorn
+  assert.equal(dignityOf("Mars", 190), "detriment"); // Libra
+  assert.equal(dignityOf("Neptune", 284), null);
+  assert.equal(dignityOf("Juno", 199), null);
+  const c = calculateChart({ name: "Test", birthDate: "1988-10-12", birthTime: "15:20", ...PLACES[0] }) as unknown as { planets: { name: string; absPosition: number; house: number; retrograde: boolean }[]; asteroids: { name: string; absPosition: number; house: number; retrograde: boolean }[] };
+  const html = renderToStaticMarkup(React.createElement(ChartList, { title: "Test\u2019s planets", groups: [{ title: "The planets", items: c.planets }, { title: "Asteroids", items: c.asteroids }], onOpen: () => {}, wordOf: (h: number) => HOUSE_WORD[h] }));
+  for (const b of [...c.planets, ...c.asteroids]) assert.ok(html.includes(`<b>${b.name}</b>`), b.name);
+  assert.match(html, /<b>Sun<\/b><small>In fall<\/small>/);
+  assert.match(html, /<b>Mercury<\/b><small>Retrograde<\/small>/);
+  assert.match(html, /<b>Juno<\/b>/);
+  // The Moon could be in either sign when the birth time is unknown, so nothing is claimed about how it does there.
+  const moon = renderToStaticMarkup(React.createElement(ChartList, { title: "x", groups: [{ title: "p", items: [{ name: "Moon", absPosition: 221, signs: "Libra or Scorpio" }] }], onOpen: () => {}, wordOf: () => "" }));
+  assert.ok(moon.includes("Libra or Scorpio") && !moon.includes("In fall") && !moon.includes("°"));
 });
 
 test("every planet has a painting on disk, and every house has its words", () => {

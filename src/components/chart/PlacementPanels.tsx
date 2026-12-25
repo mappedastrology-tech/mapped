@@ -10,7 +10,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import InfoTip from "@/components/InfoTip";
 import { getGlossaryEntry } from "@/lib/glossary";
 import { fetchPlacementKnowledge } from "@/lib/knowledge";
-import { ORDINAL } from "@/lib/chartWheel/words";
+import { DIGNITY_MEANS, DIGNITY_NAME, ORDINAL } from "@/lib/chartWheel/words";
 import "@/components/humanDesign/humanDesign.css";
 
 export type Tone = "paper" | "peach" | "plum" | "lilac" | "clay";
@@ -36,7 +36,7 @@ export function Part({ label, children }: { label?: ReactNode; children: ReactNo
   );
 }
 
-const DIGNITY: Record<string, string> = { domicile: "At home here", exalted: "At its best here", detriment: "Works harder here", fall: "Finds it hard here" };
+const dignityLabel = (type: string) => (DIGNITY_NAME[type] ? `${DIGNITY_NAME[type]}: ${DIGNITY_MEANS[type]}` : type);
 
 type Knowledge = Awaited<ReturnType<typeof fetchPlacementKnowledge>>;
 
@@ -69,7 +69,7 @@ export function PlanetPanels({ name, sign, house, retrograde, children }: { name
       {s && (
         <Panel tone="paper" title="What it means for you">
           <Part>{s.summary}</Part>
-          {k?.dignity && <Part label={DIGNITY[k.dignity.dignity_type] ?? k.dignity.dignity_type}>{k.dignity.what_it_means}</Part>}
+          {k?.dignity && <Part label={dignityLabel(k.dignity.dignity_type)}>{k.dignity.what_it_means}</Part>}
         </Panel>
       )}
       {children}
@@ -98,8 +98,8 @@ export function PlanetPanels({ name, sign, house, retrograde, children }: { name
           {k.lifeMarkers.map((m, i) => <Part key={i} label={m.label}>{m.summary}</Part>)}
         </Panel>
       )}
-      {!s && !where && (
-        <Panel tone="paper"><Part>{k ? "There's no longer reading for this one yet." : "The longer reading didn't load. Check your connection and tap the planet again."}</Part></Panel>
+      {!k && (
+        <Panel tone="paper"><Part>{"The longer reading didn't load. Check your connection and tap the planet again."}</Part></Panel>
       )}
     </>
   );
