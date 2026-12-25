@@ -222,6 +222,20 @@ function nameNumber(
   };
 }
 
+export interface NamePart {
+  /** The name as written in A to Z, e.g. JOSE. */
+  word: string;
+  letters: { char: string; isVowel: boolean; value: number }[];
+}
+
+/** Every letter with the value and the vowel rule the numbers above use, for showing the working. */
+export function nameParts(fullName: string, system: NumerologySystem = "pythagorean"): NamePart[] {
+  return parseName(fullName).map((letters) => ({
+    word: letters.map((l) => l.char).join(""),
+    letters: letters.map((l) => ({ ...l, value: letterValue(l.char, system) })),
+  }));
+}
+
 /** Tally of how many letters map to each digit 1–9 (Pythagorean). */
 function letterTally(words: Letter[][]): Record<number, number> {
   const tally: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 };
