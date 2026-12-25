@@ -112,13 +112,6 @@ const CONFLICT_RULES: ConflictRule[] = [
     getWarning: (p1, s1, p2, s2) =>
       `Your ${p1} in ${s1} obsesses over details and wants perfection. Your ${p2} in ${s2} sees the grand vision and can't be bothered with specifics. You have big dreams but also high standards — which means you either execute perfectly or not at all. The growth is letting "good enough" exist on the way to great.`,
   },
-  // Control vs Surrender
-  {
-    signs: ["Sco", "Pis"],
-    theme: "Control vs. Surrender",
-    getWarning: (p1, s1, p2, s2) =>
-      `Your ${p1} in ${s1} wants to control, investigate, and hold power. Your ${p2} in ${s2} wants to dissolve, merge, and let go. Part of you grips tighter; another part wants to release everything. Both are valid ways of processing intensity. The wisdom is knowing when to hold on and when to let the current carry you.`,
-  },
   // Serious vs Playful
   {
     signs: ["Cap", "Leo"],
@@ -134,7 +127,13 @@ const CONFLICT_RULES: ConflictRule[] = [
   },
 ];
 
-/** Detect contradictions across all planets in a chart */
+/** The planets that change sign within weeks, so their signs belong to you and not to everyone your age. */
+const PERSONAL = new Set(["Sun", "Moon", "Mercury", "Venus", "Mars"]);
+/** These stay in one sign for years. Everyone born around then shares them, so they say nothing about an inner pull. */
+const GENERATIONAL = new Set(["Uranus", "Neptune", "Pluto"]);
+const isYourOwn = (a: string, b: string) => (PERSONAL.has(a) || PERSONAL.has(b)) && !GENERATIONAL.has(a) && !GENERATIONAL.has(b);
+
+/** Detect contradictions between the planets that are personal to this chart */
 export function detectContradictions(planets: Planet[]): Contradiction[] {
   const found: Contradiction[] = [];
   const seen = new Set<string>();
@@ -145,6 +144,7 @@ export function detectContradictions(planets: Planet[]): Contradiction[] {
       const p2 = planets[j];
 
       if (p1.sign === p2.sign) continue; // Same sign = no contradiction
+      if (!isYourOwn(p1.name, p2.name)) continue;
 
       for (const rule of CONFLICT_RULES) {
         const [s1, s2] = rule.signs;
