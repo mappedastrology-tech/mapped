@@ -163,7 +163,7 @@
 
 /* ── Questions ── */
 /* Tall enough that a question can always reach the top of the screen. */
-.lt-quiz { min-height: calc(100dvh - var(--lt-pin) - 62px); scroll-margin-top: var(--lt-pin); }
+.lt-quiz { min-height: calc(100dvh - var(--lt-pin) - 62px); scroll-margin-top: calc(var(--lt-pin) - 4px); }
 .lt-ask { padding: 24px 0 26px; text-align: center; }
 .lt-ask .lt-q { font-size: 29px; outline: none; text-wrap: balance; }
 .lt-dots { display: flex; gap: 5px; margin: 10px 0 18px; }
