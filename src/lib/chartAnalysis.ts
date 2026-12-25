@@ -246,26 +246,17 @@ function normalizeAngle(angle: number): number {
 
 // ─── Pattern Detection ─────────────────────────────────────────────────────────
 
-function detectStelliums(planets: Planet[]): ChartPattern[] {
+/**
+ * Three or more planets in one house. Stelliums by sign come from
+ * lib/contradictions.ts and have a panel of their own, so a house is only listed
+ * when it isn't that same group of planets again.
+ */
+function detectHouseStelliums(planets: Planet[]): ChartPattern[] {
   const patterns: ChartPattern[] = [];
-
-  // By sign
   const bySign: Record<string, string[]> = {};
-  for (const p of planets) {
-    if (!bySign[p.sign]) bySign[p.sign] = [];
-    bySign[p.sign].push(p.name);
-  }
-  for (const [sign, names] of Object.entries(bySign)) {
-    if (names.length >= 3) {
-      patterns.push({
-        type: 'stellium',
-        planets: names,
-        details: { location: sign, locationType: 'sign' },
-      });
-    }
-  }
+  for (const p of planets) (bySign[p.sign] ??= []).push(p.name);
+  const alreadyTold = new Set(Object.values(bySign).filter(names => names.length >= 3).map(names => names.join(',')));
 
-  // By house
   const byHouse: Record<number, string[]> = {};
   for (const p of planets) {
     const h = houseToNum(p.house);
@@ -275,7 +266,7 @@ function detectStelliums(planets: Planet[]): ChartPattern[] {
     }
   }
   for (const [house, names] of Object.entries(byHouse)) {
-    if (names.length >= 3) {
+    if (names.length >= 3 && !alreadyTold.has(names.join(','))) {
       patterns.push({
         type: 'stellium',
         planets: names,
@@ -350,6 +341,23 @@ function detectGrandTrines(aspects: Aspect[], planets: Planet[]): ChartPattern[]
   return patterns;
 }
 
+/** Widest gap from an exact 150° that still counts toward a yod. */
+const QUINCUNX_ORB = 3;
+
+/**
+ * The 150° links between planets. The chart's own aspect list has only the five
+ * major aspects, so without this no yod could ever be found.
+ */
+function quincunxesBetween(planets: Planet[]): Aspect[] {
+  const found: Aspect[] = [];
+  planets.forEach((a, i) => planets.slice(i + 1).forEach(b => {
+    const apart = normalizeAngle(a.absPosition - b.absPosition);
+    const orbit = Math.abs((apart > 180 ? 360 - apart : apart) - 150);
+    if (orbit <= QUINCUNX_ORB) found.push({ p1Name: a.name, p2Name: b.name, aspect: 'quincunx', orbit, aspectDegrees: 150 });
+  }));
+  return found;
+}
+
 function detectYods(aspects: Aspect[]): ChartPattern[] {
   const patterns: ChartPattern[] = [];
   const sextiles = aspects.filter(a => a.aspect === 'sextile');
@@ -369,7 +377,7 @@ function detectYods(aspects: Aspect[]): ChartPattern[] {
           patterns.push({
             type: 'yod',
             planets: [focal, p1Name, p2Name],
-            details: { focalPlanet: focal },
+            details: { apex: focal },
           });
         }
       }
@@ -635,7 +643,8 @@ function computeSect(planets: Planet[]): ChartAnalysis['sect'] {
     isDayChart,
     sectLight: isDayChart ? 'Sun' : 'Moon',
     benefic: isDayChart ? 'Jupiter' : 'Venus',
-    malefic: isDayChart ? 'Saturn' : 'Mars',
+    // The one out of its own sect asks the most (same as rulers.ts getSectLight).
+    malefic: isDayChart ? 'Mars' : 'Saturn',
   };
 }
 
@@ -939,19 +948,23 @@ export function analyzeChart(
   specialPoints?: Planet[],
   midheaven?: number,
 ): ChartAnalysis {
-  // Combine planets with special points for some calculations
+  // Chiron, the Nodes and Lilith are points, not planets. They can sit on a
+  // notable degree, but counting them as planets hid empty elements and made
+  // T-squares and stelliums look more than twice as common as they are.
   const allBodies = specialPoints ? [...planets, ...specialPoints] : planets;
+  const isPlanet = new Set(planets.map(p => p.name));
+  const planetAspects = aspects.filter(a => isPlanet.has(a.p1Name) && isPlanet.has(a.p2Name));
 
   // Pattern detection
-  const grandTrines = detectGrandTrines(aspects, planets);
+  const grandTrines = detectGrandTrines(planetAspects, planets);
   const patterns: ChartPattern[] = [
-    ...detectStelliums(allBodies),
-    ...detectTSquares(aspects),
+    ...detectHouseStelliums(planets),
+    ...detectTSquares(planetAspects),
     ...grandTrines,
-    ...detectYods(aspects),
-    ...detectKites(aspects, grandTrines),
-    ...detectGrandCrosses(aspects, planets),
-    ...detectMysticRectangles(aspects),
+    ...detectYods([...planetAspects.filter(a => a.aspect === 'sextile'), ...quincunxesBetween(planets)]),
+    ...detectKites(planetAspects, grandTrines),
+    ...detectGrandCrosses(planetAspects, planets),
+    ...detectMysticRectangles(planetAspects),
   ];
 
   return {
@@ -960,18 +973,18 @@ export function analyzeChart(
     dignities: computeDignities(planets),
     sect: computeSect(planets),
     moonPhase: computeMoonPhase(planets),
-    hemispheres: computeHemispheres(allBodies),
-    elementBalance: computeElementBalance(allBodies),
-    modalityBalance: computeModalityBalance(allBodies),
+    hemispheres: computeHemispheres(planets),
+    elementBalance: computeElementBalance(planets),
+    modalityBalance: computeModalityBalance(planets),
     tightAspects: findTightAspects(aspects),
     sunMoonAspect: findSunMoonAspect(aspects),
-    emptyHouses: findEmptyHouses(allBodies, houses),
-    houseEmphasis: findHouseEmphasis(allBodies),
-    angularPlanets: findAngularPlanets(allBodies),
-    cadentPlanets: findCadentPlanets(allBodies),
+    emptyHouses: findEmptyHouses(planets, houses),
+    houseEmphasis: findHouseEmphasis(planets),
+    angularPlanets: findAngularPlanets(planets),
+    cadentPlanets: findCadentPlanets(planets),
     retrogradePlanets: findRetrogradePlanets(planets),
-    singletons: findSingletons(allBodies),
-    unaspectedPlanets: findUnaspectedPlanets(planets, aspects),
+    singletons: findSingletons(planets),
+    unaspectedPlanets: findUnaspectedPlanets(planets, planetAspects),
     mutualReceptions: findMutualReceptions(planets),
     finalDispositor: findFinalDispositor(planets),
     combustPlanets: detectCombustPlanets(planets),
