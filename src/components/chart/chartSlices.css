@@ -1,0 +1,34 @@
+/*
+ * The birth chart wheel in clay and lavender (Taylor's pick, Dec 24 2026):
+ * twelve slices, and a close-up of the one you tap. Same palette as the Human
+ * Design page. Every text and background pair is at least 4.5 to 1.
+ */
+.cs { --cs-a: #f3c9b3; --cs-b: #ddd0ea; --cs-a0: #fbf1ea; --cs-b0: #f4eef8; --cs-ink: #2b2440; --cs-gap: #fff;
+  --cs-band: #5b4a7a; --cs-band-ink: #f9f5fc; --cs-on: #98472a; --cs-on-ink: #fff5ee; --cs-mid: #fbf7f3; --cs-lead: #8a3a1f;
+  --cs-close: #ddd0ea; --cs-ruler: #cbbbe0; --cs-win: #f3c9b3;
+  --cs-panel: #f3c9b3; --cs-panel-ink: #3a1c10; --cs-panel-line: #dba287; --cs-panel-lead: #8a3a1f; }
+[data-theme="dark"] .cs { --cs-a: #8a4b36; --cs-b: #51437c; --cs-a0: #38243a; --cs-b0: #2b2549; --cs-ink: #f5f0fb; --cs-gap: #14110E;
+  --cs-band: #d9cbef; --cs-band-ink: #1c1533; --cs-on: #f0b49c; --cs-on-ink: #2a120c; --cs-mid: #231f3a; --cs-lead: #f0b49c;
+  --cs-close: #322b57; --cs-ruler: #463c74; --cs-win: #8a4b36;
+  --cs-panel: #d98f72; --cs-panel-ink: #24100a; --cs-panel-line: #b56c50; --cs-panel-lead: #3d190c; }
+/* Clipped sideways: the wheel starts larger when it zooms back out, which would widen a phone's page for a moment. */
+.cs { color: var(--cs-ink); font-family: var(--font-body); overflow-x: clip; }
+.cs svg { display: block; width: 100%; height: auto; }
+.cs svg text { font-family: var(--font-body); }
+.cs-tap { cursor: pointer; }
+.cs-tap:focus { outline: none; }
+.cs-tap:focus-visible .cs-ring { stroke: var(--cs-ink); stroke-width: 3; }
+@media (hover: hover) { .cs-tap:hover .cs-fill { filter: brightness(1.05); } }
+.cs-close { background: var(--cs-close); border-radius: 22px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.cs-panel { background: var(--cs-panel); color: var(--cs-panel-ink); border: 1px solid var(--cs-panel-line); border-radius: 22px; padding: 16px 18px; }
+.cs-lead { color: var(--cs-panel-lead); }
+.cs-title { font-family: var(--font-display); font-size: 27px; line-height: 1.1; font-weight: 400; }
+.cs-title:focus { outline: none; }
+.cs button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.cs-row { border-top: 1px solid var(--cs-panel-line); }
+.cs-glyph { display: inline-block; width: 1.05em; height: 1.05em; background: currentColor; vertical-align: -0.16em; -webkit-mask: var(--g) center / contain no-repeat; mask: var(--g) center / contain no-repeat; }
+.cs-in { animation: cs-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: 50% 60%; }
+.cs-back { animation: cs-back 0.36s cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: 50% 50%; }
+@keyframes cs-in { from { opacity: 0; transform: scale(0.72); } to { opacity: 1; transform: none; } }
+@keyframes cs-back { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cs-in, .cs-back { animation: none; } }

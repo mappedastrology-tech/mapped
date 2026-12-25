@@ -29,7 +29,7 @@ const STARS = Array.from({ length: 34 }, (_, i) => {
 });
 
 /** Turns toward a new degree the short way round, unless the person asked for less motion. */
-function useTurn(target: number): number {
+export function useTurn(target: number): number {
   const [shown, setShown] = useState(target);
   const from = useRef(target);
   useEffect(() => {
