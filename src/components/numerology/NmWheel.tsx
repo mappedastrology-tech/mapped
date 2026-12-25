@@ -129,7 +129,7 @@ export function NmCloseUp({ slices, picked, onPick, onBack }: { slices: NmSlice[
     const dx = e.clientX - from.current;
     if (Math.abs(dx) > 8) moved.current = true;
     // The slice stays under the finger: pixels to wheel units to degrees at the paintings.
-    if (moved.current) setDrag((dx / (e.currentTarget.clientWidth || 358)) * VIEW.w * (180 / Math.PI / 110));
+    if (moved.current) setDrag((dx / (e.currentTarget.clientHeight || 220)) * VIEW.h * (180 / Math.PI / 110));
   };
   const onPointerEnd = () => {
     if (from.current == null) return;

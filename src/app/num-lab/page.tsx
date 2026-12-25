@@ -48,7 +48,7 @@ export default function NumLab() {
       <div style={{ height: "100dvh", overflow: "hidden", background: "#d0c8b6" }}>
         <style>{"body > iframe, netlify-drawer { display: none !important; }"}</style>
         <div style={{ display: "flex", gap: 24, padding: 24, width: "max-content", zoom: Number(q.get("z") ?? 1), marginTop: -Number(q.get("up") ?? 0) }}>
-          {go && q.getAll("f").map((f, i) => <iframe key={i} title={`frame ${i}`} src={`/num-lab?${f}`} width={390} height={844} style={{ border: 0, borderRadius: 30, flex: "none" }} />)}
+          {go && q.getAll("f").map((f, i) => <iframe key={i} title={`frame ${i}`} src={`/num-lab?${f}`} width={390} height={Number(q.get("h") ?? 844)} style={{ border: 0, borderRadius: 30, flex: "none" }} />)}
         </div>
       </div>
     );
