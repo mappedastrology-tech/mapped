@@ -113,6 +113,12 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
     chooseTab(next, true);
   }
 
+  /** The name box closes, so go back up to the circle the new number lands in. */
+  function saveNameOnMe(name: string) {
+    onSaveName(name);
+    requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
+  }
+
   const openCore = (id: CoreId) => setOpen({ kind: "core", id });
 
   return (
@@ -148,7 +154,7 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
       </div>
 
       <div ref={panel} id="nm-panel" role="tabpanel" aria-labelledby={`nm-tab-${tab}`} className="pt-1.5" style={{ scrollMarginTop: headerHeight + 66 }}>
-        {tab === "me" && <Me positions={positions} hasName={hasName} suggestedName={suggestedName} onSaveName={onSaveName} onOpen={openCore} />}
+        {tab === "me" && <Me positions={positions} hasName={hasName} suggestedName={suggestedName} onSaveName={saveNameOnMe} onOpen={openCore} />}
         {tab === "year" && <Year profile={profile} thisYear={thisYear} onOpen={setOpen} />}
         {tab === "name" && (
           <div className="flex flex-col gap-4">
