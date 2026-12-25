@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { getCourse, getLesson, courseLessons } from "../src/lib/learn/registry";
 import { plainNote } from "../src/lib/learn/answerNotes";
 import { computeNumerology, pythagoreanValue, reduceNumber } from "../src/lib/numerology";
+import { seededShuffle } from "../src/lib/learn/seededShuffle";
 import type { Course, LessonBlock } from "../src/lib/learn/types";
 
 const TAROT = getCourse("tarot-foundations")!;
@@ -115,8 +116,15 @@ test("the practice names come out the way the app works them out", () => {
   assert.deepEqual(core("June Mae Holt"), [7, 2, 5]);
   assert.equal(reduceNumber(sum("LEO"), true).value, 5);
   assert.equal(sum("ANN"), 11);
-  for (const p of of(NUM, "l7-pythagorean", "match")[0].pairs) assert.equal(sum(p.cue), Number(p.match.split(",")[0]), p.cue);
+  for (const p of of(NUM, "l7-pythagorean", "match")[0].pairs) assert.equal(sum(p.cue), parseInt(p.match, 10), p.cue);
   assert.equal(sum("UEAEO"), 20);
   assert.equal(sum("JNMHLT"), 23);
   assert.equal(getLesson(NUM, "l7-pythagorean")!.quiz.find((q) => q.id === "q5")!.answer, String(reduceNumber(sum("MAE"), true).value));
+});
+
+test("no matching game lists its answers in the same order as its cards", () => {
+  for (const c of [TAROT, NUM]) for (const l of courseLessons(c)) for (const m of of(c, l.id, "match")) {
+    const inOrder = m.pairs.map((p) => p.match);
+    assert.notDeepEqual(seededShuffle(inOrder, m.prompt), inOrder, `${l.id}: ${m.prompt}`);
+  }
 });

@@ -371,10 +371,10 @@ export const numerologyFoundations: Course = {
           blocks: [
             { kind: "text", text: "You have the letter chart and you know the three name numbers. Now you'll do a whole name from start to finish. We'll use somebody we made up, June Mae Holt, so nobody's secrets get out." },
             { kind: "callout", tone: "tip", title: "How to work without the chart", text: "The Pythagorean system counts A to I as 1 to 9, and then it starts again at J. So you can take any letter's place in the alphabet and reduce it. M is the 13th letter, and 1 + 3 = 4. T is the 20th, and 2 + 0 = 2." },
-            { kind: "match", prompt: "Add up June Mae Holt", instructions: "Tap a name, then tap what its letters add up to", pairs: [
-              { cue: "JUNE", match: "14, from 1 + 3 + 5 + 5" },
-              { cue: "MAE", match: "10, from 4 + 1 + 5" },
-              { cue: "HOLT", match: "19, from 8 + 6 + 3 + 2" },
+            { kind: "match", prompt: "Add up each part of June Mae Holt", instructions: "Work out the letters, tap a name, then tap its total", pairs: [
+              { cue: "JUNE", match: "14 altogether" },
+              { cue: "MAE", match: "10 altogether" },
+              { cue: "HOLT", match: "19 altogether" },
             ] },
             { kind: "table", headers: ["Number", "Which letters", "Add and reduce"], rows: [
               ["Expression", "All of them", "14 + 10 + 19 = 43, then 4 + 3 = 7"],
