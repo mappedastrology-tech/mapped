@@ -61,7 +61,8 @@ export type LessonBlock =
       instructions?: string;
       /** Face-down artwork. Omit for the generic ornate back. */
       back?: string;
-      cards: { img: string; name: string; caption?: string }[];
+      /** `reversed` lands the card upside down, for the lesson on reversals. */
+      cards: { img: string; name: string; caption?: string; reversed?: boolean }[];
     }
   /** Tap a cue (image or glyph), then tap its meaning. Self-checking recall. */
   | {

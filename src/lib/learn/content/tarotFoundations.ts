@@ -50,19 +50,19 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Tarot is best understood as…", options: [
-              { id: "a", text: "A projective tool for reflection and storytelling", correct: true, explanation: "Yes — the images prompt your own reflection." },
-              { id: "b", text: "A medical diagnostic system", correct: false, explanation: "Tarot makes no medical claims." },
-              { id: "c", text: "A way to read tomorrow's news", correct: false, explanation: "Tarot is a mirror for reflection, not a newsfeed." },
+              { id: "a", text: "A set of pictures to think with", correct: true, explanation: "The pictures get you thinking about your own life, and that is where a reading happens." },
+              { id: "b", text: "A way to read someone's mind", correct: false, explanation: "The cards can't tell you what another person is thinking." },
+              { id: "c", text: "A forecast for the week ahead", correct: false, explanation: "A card is something to think about. It isn't a schedule." },
             ] },
-            { id: "q2", type: "mcq", prompt: "When a card lands and feels strikingly relevant, the most useful response is to…", options: [
-              { id: "a", text: "Treat it as a prompt and ask where it fits in your own life", correct: true, explanation: "Correct — the card opens a question you can journal and reflect on." },
-              { id: "b", text: "Assume the event it pictures is fixed and unavoidable", correct: false, explanation: "A card is an invitation to reflect, not a verdict." },
-              { id: "c", text: "Stop reflecting because the answer is settled", correct: false, explanation: "The value is in the reflection the card sparks." },
+            { id: "q2", type: "mcq", prompt: "A card feels like it was drawn just for you. What is the most useful thing to do?", options: [
+              { id: "a", text: "Ask where it fits in your life", correct: true, explanation: "The card gives you the question. Writing about it for a few minutes is where it gets useful." },
+              { id: "b", text: "Wait for what it shows to happen", correct: false, explanation: "A card isn't an announcement. Nothing is on its way because you drew it." },
+              { id: "c", text: "Draw again until it changes", correct: false, explanation: "The card that lands hard is usually the one worth staying with." },
             ] },
             { id: "q3", type: "mcq", prompt: "Calling tarot a 'projective' tool means…", options: [
-              { id: "a", text: "Its ambiguous images invite you to read your own meaning into them", correct: true, explanation: "Right — like an inkblot, the openness is the mechanism." },
-              { id: "b", text: "It projects images onto a wall", correct: false, explanation: "Projective is a psychological term, not an optical one." },
-              { id: "c", text: "It predicts projected sales figures", correct: false, explanation: "Nothing to do with forecasting numbers." },
+              { id: "a", text: "You bring your own meaning to the pictures", correct: true, explanation: "It works like an inkblot. The picture is open, so your own thoughts fill it in." },
+              { id: "b", text: "The cards show pictures of your future", correct: false, explanation: "Projective is a word from psychology, and it is about what you see in a picture." },
+              { id: "c", text: "The reader decides what every card means", correct: false, explanation: "A reader can offer ideas, and the meaning that sticks is usually yours." },
             ] },
             { id: "q4", type: "true-false", prompt: "A tarot deck contains 78 cards.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — 22 Major + 56 Minor Arcana." },
@@ -102,9 +102,9 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Tarot originally began as…", options: [
-              { id: "a", text: "A card game in 15th-century Italy", correct: true, explanation: "Correct — 'tarocchi,' a playing-card game." },
-              { id: "b", text: "An ancient Egyptian sacred text", correct: false, explanation: "That's a debunked 18th-century myth." },
-              { id: "c", text: "A medieval medical chart", correct: false, explanation: "No — it was a card game." },
+              { id: "a", text: "A card game in 15th-century Italy", correct: true, explanation: "It was called tarocchi, and people played it to win." },
+              { id: "b", text: "A sacred book in ancient Egypt", correct: false, explanation: "That story was made up in the 1700s." },
+              { id: "c", text: "A fortune-telling set in medieval France", correct: false, explanation: "Telling fortunes with tarot came about three hundred years after the game." },
             ] },
             { id: "q2", type: "mcq", prompt: "The Rider–Waite–Smith deck was published in…", options: [
               { id: "a", text: "1909", correct: true, explanation: "Yes — illustrated by Pamela Colman Smith." },
@@ -112,9 +112,9 @@ export const tarotFoundations: Course = {
               { id: "c", text: "2001", correct: false, explanation: "Much earlier — 1909." },
             ] },
             { id: "q3", type: "mcq", prompt: "What was Pamela Colman Smith's key innovation in 1909?", options: [
-              { id: "a", text: "A unique illustrated scene on every Minor Arcana card", correct: true, explanation: "Right — that made the deck learnable from the images." },
-              { id: "b", text: "Adding a fifth suit", correct: false, explanation: "The deck kept four suits." },
-              { id: "c", text: "Inventing reversals", correct: false, explanation: "Reversals long predate her work." },
+              { id: "a", text: "A picture scene on all the Minor cards", correct: true, explanation: "You can guess at a card from its picture, which is why so many people learn on this deck." },
+              { id: "b", text: "A fifth suit to go with the other four", correct: false, explanation: "The deck has always had four suits." },
+              { id: "c", text: "The habit of reading cards upside down", correct: false, explanation: "People were already doing that in the 1700s." },
             ] },
             { id: "q4", type: "true-false", prompt: "Tarot was used for divination from its very beginning.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — divination use only began in the 1700s, about three centuries after the game." },
@@ -156,19 +156,19 @@ export const tarotFoundations: Course = {
               { id: "c", text: "78", correct: false, explanation: "That's the whole deck." },
             ] },
             { id: "q2", type: "mcq", prompt: "The Minor Arcana are organized into…", options: [
-              { id: "a", text: "Four suits of 14 cards each", correct: true, explanation: "Yes — Ace–Ten plus four courts, four times." },
-              { id: "b", text: "Two suits of 28", correct: false, explanation: "There are four suits, not two." },
-              { id: "c", text: "No suits at all", correct: false, explanation: "The Minors are defined by their suits." },
+              { id: "a", text: "Four suits of 14 cards", correct: true, explanation: "Each suit has Ace through Ten and four court cards." },
+              { id: "b", text: "Two suits of 28 cards", correct: false, explanation: "There are four suits: Wands, Cups, Swords and Pentacles." },
+              { id: "c", text: "Seven suits of 8 cards", correct: false, explanation: "That does add up to 56, but there are only four suits." },
             ] },
-            { id: "q3", type: "mcq", prompt: "When several Major Arcana appear in a reading, it usually signals…", options: [
-              { id: "a", text: "Significant, big-picture themes", correct: true, explanation: "Right — the Majors are the 'headline' cards." },
-              { id: "b", text: "That the deck is broken", correct: false, explanation: "It's a meaningful pattern, not a defect." },
-              { id: "c", text: "Only trivial daily matters", correct: false, explanation: "That's more the Minors' territory." },
+            { id: "q3", type: "mcq", prompt: "Several Major Arcana cards turn up in one reading. What does that usually mean?", options: [
+              { id: "a", text: "Something big is going on", correct: true, explanation: "The Majors are about the big chapters, so a lot of them means the question matters." },
+              { id: "b", text: "The cards weren't shuffled well", correct: false, explanation: "The Majors turn up together by chance all the time, and readers take it as a sign to slow down." },
+              { id: "c", text: "It's about small, everyday things", correct: false, explanation: "Everyday things belong to the Minor Arcana." },
             ] },
             { id: "q4", type: "mcq", prompt: "Within one suit, the 14 cards are made up of…", options: [
-              { id: "a", text: "Ten pips (Ace–Ten) plus four court cards", correct: true, explanation: "Correct — 10 + 4 = 14 per suit." },
-              { id: "b", text: "Fourteen pips, no courts", correct: false, explanation: "Each suit has four courts." },
-              { id: "c", text: "Twelve pips plus two courts", correct: false, explanation: "It's ten pips and four courts." },
+              { id: "a", text: "Ace to Ten, plus four court cards", correct: true, explanation: "Ten number cards and four court cards make 14." },
+              { id: "b", text: "Ace to Twelve, plus two court cards", correct: false, explanation: "The number cards stop at Ten, and there are four court cards." },
+              { id: "c", text: "Fourteen number cards and no courts", correct: false, explanation: "Every suit has a Page, a Knight, a Queen and a King." },
             ] },
             { id: "q5", type: "true-false", prompt: "'Arcana' roughly means 'secrets' or 'mysteries.'", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — from the Latin 'arcanum.'" },
@@ -224,9 +224,9 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "The 'Fool's Journey' is…", options: [
-              { id: "a", text: "Reading the Major Arcana in order as a story of growth", correct: true, explanation: "Yes — 0 (Fool) to 21 (World)." },
-              { id: "b", text: "A type of card game", correct: false, explanation: "It's a learning device, not a game." },
-              { id: "c", text: "A spread for money questions", correct: false, explanation: "It's a way to understand the Majors, not a spread." },
+              { id: "a", text: "The Major Arcana read as one story", correct: true, explanation: "The Fool sets out at 0 and arrives at the World, card 21." },
+              { id: "b", text: "A card game played with the Majors", correct: false, explanation: "Tarot did start as a game, but this is a way to remember the cards." },
+              { id: "c", text: "A spread for questions about travel", correct: false, explanation: "It is about the order of the Majors, and nobody has to pack." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which card sits at the END of the Fool's Journey?", options: [
               { id: "a", text: "The World (21)", correct: true, explanation: "Correct — completion and fulfillment." },
@@ -234,9 +234,9 @@ export const tarotFoundations: Course = {
               { id: "c", text: "The Tower (16)", correct: false, explanation: "The Tower is near the climb, not the end." },
             ] },
             { id: "q3", type: "mcq", prompt: "The Devil card is most fairly read as…", options: [
-              { id: "a", text: "Bondage or a trap you can choose to step out of", correct: true, explanation: "Right — it points to chosen chains, not arriving evil." },
-              { id: "b", text: "A literal demon", correct: false, explanation: "It's symbolic, about attachment and bondage." },
-              { id: "c", text: "Guaranteed good luck", correct: false, explanation: "That's far from its meaning." },
+              { id: "a", text: "A trap you can walk out of", correct: true, explanation: "It points at a habit or a tie that has a hold on you, and the chain is looser than it looks." },
+              { id: "b", text: "Someone evil coming into your life", correct: false, explanation: "Nobody is on their way. The card is about what has a hold on you." },
+              { id: "c", text: "A warning that you'll be punished", correct: false, explanation: "It has nothing to do with punishment. It asks what you feel stuck in." },
             ] },
             { id: "q4", type: "true-false", prompt: "The Death card usually signals transformation rather than literal death.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — it means an ending that enables renewal." },
@@ -254,11 +254,11 @@ export const tarotFoundations: Course = {
           objective: "Match each Minor Arcana suit to its element and theme.",
           estMinutes: 5,
           blocks: [
-            { kind: "sort", prompt: "Match each theme to its suit", instructions: "Tap a theme, then tap the suit that carries it", groups: [
-              { name: "Wands (Fire)", accent: "#c9881f", items: ["Passion", "Creativity", "Drive"] },
-              { name: "Cups (Water)", accent: "#5b6bb5", items: ["Love", "Emotion", "Intuition"] },
-              { name: "Swords (Air)", accent: "#9AA6C8", items: ["Intellect", "Conflict", "Truth"] },
-              { name: "Pentacles (Earth)", accent: "#6a9a4a", items: ["Money", "Work", "Body"] },
+            { kind: "flip", prompt: "Meet the four suits", instructions: "Tap each Ace to turn it over", back: "/images/tarot/backside.webp", cards: [
+              { img: "/images/tarot/wands-1.webp", name: "Wands", caption: "A stick with a flame on top. Fire, and the things you want to do." },
+              { img: "/images/tarot/cups-1.webp", name: "Cups", caption: "A cup so full it spills. Water, and the way you feel." },
+              { img: "/images/tarot/swords-1.webp", name: "Swords", caption: "One sharp blade. Air, and the way you think and argue." },
+              { img: "/images/tarot/pentacles-1.webp", name: "Pentacles", caption: "A coin with a star on it, and a seedling. Earth, and the things you can touch." },
             ] },
             { kind: "text", text: "Each of the four Minor suits maps to an element and a broad theme. This is the backbone of reading the Minors — learn these four pairings and you can make a reasonable read of any Minor card on sight." },
             { kind: "table", headers: ["Suit", "Element", "Theme"], rows: [
@@ -266,6 +266,12 @@ export const tarotFoundations: Course = {
               ["Cups", "Water", "Emotion, relationships, intuition"],
               ["Swords", "Air", "Thought, truth, conflict, communication"],
               ["Pentacles", "Earth", "Money, work, body, the material world"],
+            ] },
+            { kind: "sort", prompt: "Match each theme to its suit", instructions: "Tap a theme, then tap the suit that carries it", groups: [
+              { name: "Wands (Fire)", accent: "#c9881f", items: ["Passion", "Creativity", "Drive"] },
+              { name: "Cups (Water)", accent: "#5b6bb5", items: ["Love", "Emotion", "Intuition"] },
+              { name: "Swords (Air)", accent: "#9AA6C8", items: ["Intellect", "Conflict", "Truth"] },
+              { name: "Pentacles (Earth)", accent: "#6a9a4a", items: ["Money", "Work", "Body"] },
             ] },
             { kind: "callout", tone: "tip", title: "A quick gut-read", text: "See a lot of Cups? It's an emotional matter. Lots of Pentacles? Think work or money. Swords? Mental conflict or decisions. Wands? Drive and creativity." },
             { kind: "callout", tone: "history", title: "Where the suits come from", text: "Tarot's four suits descend from early Italian playing cards: Wands began as Batons or staves, Cups as chalices, Swords as blades, and Pentacles as Coins. Today's French-suited deck (hearts, diamonds, clubs, spades) split off from the same family — which is why a tarot deck feels like a richer cousin of an ordinary playing-card pack." },
@@ -279,9 +285,9 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Cups correspond to which element and theme?", options: [
-              { id: "a", text: "Water — emotion and relationships", correct: true, explanation: "Correct — Cups are the feeling suit." },
-              { id: "b", text: "Fire — action and passion", correct: false, explanation: "That's Wands." },
-              { id: "c", text: "Earth — money and work", correct: false, explanation: "That's Pentacles." },
+              { id: "a", text: "Water, for love and feelings", correct: true, explanation: "Cups hold water, and water is feelings." },
+              { id: "b", text: "Fire, for passion and ideas", correct: false, explanation: "That is Wands, the sticks with a flame on top." },
+              { id: "c", text: "Earth, for money and work", correct: false, explanation: "That is Pentacles, the coins with a star on them." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which suit deals with thought, truth, and conflict?", options: [
               { id: "a", text: "Swords (Air)", correct: true, explanation: "Yes — Swords are the mental/conflict suit." },
@@ -289,9 +295,9 @@ export const tarotFoundations: Course = {
               { id: "c", text: "Cups (Water)", correct: false, explanation: "Cups are emotional." },
             ] },
             { id: "q3", type: "mcq", prompt: "A spread full of Pentacles most likely concerns…", options: [
-              { id: "a", text: "Work, money, or the material world", correct: true, explanation: "Correct — Pentacles = Earth/material." },
-              { id: "b", text: "Romantic feelings", correct: false, explanation: "That's more Cups." },
-              { id: "c", text: "Mental conflict", correct: false, explanation: "That's more Swords." },
+              { id: "a", text: "Work, money or your body", correct: true, explanation: "Pentacles are coins, so they're about the things you can touch." },
+              { id: "b", text: "Love, family or friendship", correct: false, explanation: "That would be a spread full of Cups." },
+              { id: "c", text: "An argument or a hard choice", correct: false, explanation: "That would be a spread full of Swords." },
             ] },
             { id: "q4", type: "mcq", prompt: "Wands are associated with which element?", options: [
               { id: "a", text: "Fire", correct: true, explanation: "Yes — Wands carry drive, passion, and action." },
@@ -324,8 +330,24 @@ export const tarotFoundations: Course = {
               ["Nine", "Near-completion, intensity"],
               ["Ten", "Completion, the full cycle (its highs or burdens)"],
             ] },
+            { kind: "flip", prompt: "Watch one suit tell its story", instructions: "Turn the Cups over in order", back: "/images/tarot/backside.webp", cards: [
+              { img: "/images/tarot/cups-1.webp", name: "Ace of Cups", caption: "One cup, spilling over. A feeling begins." },
+              { img: "/images/tarot/cups-2.webp", name: "Two of Cups", caption: "Two cups side by side. Two people meet in the middle." },
+              { img: "/images/tarot/cups-5.webp", name: "Five of Cups", caption: "Three cups have tipped over. Two are still standing, which is easy to miss when you're sad." },
+              { img: "/images/tarot/cups-6.webp", name: "Six of Cups", caption: "Flowers float in every cup. Kindness, and old memories that feel good again." },
+              { img: "/images/tarot/cups-8.webp", name: "Eight of Cups", caption: "One cup has gone off on its own. It is time to leave something behind." },
+              { img: "/images/tarot/cups-10.webp", name: "Ten of Cups", caption: "Ten cups in a glowing ring. The feeling has come all the way home." },
+            ] },
             { kind: "callout", tone: "tip", title: "Mix and match", text: "Example: the Ten of Cups = completion (10) + emotion (Cups) = emotional fulfillment and harmony. The Five of Swords = conflict (5) + mind (Swords) = a fight, often won at a cost." },
             { kind: "text", text: "Because the number supplies the 'stage' and the suit supplies the 'subject,' you can reconstruct any of the 40 pip cards from two facts you already know. Practice with a few: Three of Pentacles = early results (3) + work (Pentacles) = collaboration and skilled progress on a job. Nine of Swords = near-completion intensity (9) + mind (Swords) = anxiety, the 3 a.m. spiral." },
+            { kind: "match", prompt: "Put the number and the suit together", instructions: "Tap a card, then tap what it says", pairs: [
+              { cue: "Ace of Wands", img: "/images/tarot/wands-1.webp", match: "The first spark of something you want to do" },
+              { cue: "Three of Pentacles", img: "/images/tarot/pentacles-3.webp", match: "Work that is starting to show results" },
+              { cue: "Five of Swords", img: "/images/tarot/swords-5.webp", match: "An argument where even the winner loses" },
+              { cue: "Six of Swords", img: "/images/tarot/swords-6.webp", match: "A calmer mind after a hard time" },
+              { cue: "Nine of Swords", img: "/images/tarot/swords-9.webp", match: "The worry that wakes you up at 3 a.m." },
+              { cue: "Ten of Cups", img: "/images/tarot/cups-10.webp", match: "A heart that is completely full" },
+            ] },
             { kind: "callout", tone: "tradition", title: "The fives are the low point — on purpose", text: "Across all four suits the Five is the friction card: the Five of Cups grieves, the Five of Swords fights dirty, the Five of Pentacles is left out in the cold, the Five of Wands squabbles. It's the midpoint stumble of the suit's story — and, helpfully, the place the cards most often point to something worth examining." },
             { kind: "keyfacts", items: [
               "Pip meaning = number's stage + suit's theme.",
@@ -336,24 +358,24 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "An Ace generally represents…", options: [
-              { id: "a", text: "A seed — pure potential and a beginning", correct: true, explanation: "Yes — Aces are the start of the suit's theme." },
-              { id: "b", text: "Completion of a cycle", correct: false, explanation: "That's the Ten." },
-              { id: "c", text: "Conflict and loss", correct: false, explanation: "That's more the Five." },
+              { id: "a", text: "A beginning, like a seed", correct: true, explanation: "An Ace is where the suit's story starts." },
+              { id: "b", text: "The end of a long story", correct: false, explanation: "That is the Ten." },
+              { id: "c", text: "A fight that gets messy", correct: false, explanation: "That is closer to a Five." },
             ] },
             { id: "q2", type: "mcq", prompt: "How would you read the Ten of Cups?", options: [
-              { id: "a", text: "Completion (10) + emotion (Cups) = emotional fulfillment", correct: true, explanation: "Exactly — combine number and suit." },
-              { id: "b", text: "Conflict in money matters", correct: false, explanation: "That mixes the wrong number and suit." },
-              { id: "c", text: "A new mental idea", correct: false, explanation: "That's closer to the Ace of Swords." },
+              { id: "a", text: "A heart that feels full", correct: true, explanation: "Ten is the end of the story, and Cups are feelings, so the feelings came out well." },
+              { id: "b", text: "An argument about money", correct: false, explanation: "Money is Pentacles, and arguments belong to the Fives." },
+              { id: "c", text: "A brand new idea at work", correct: false, explanation: "New things belong to the Aces." },
             ] },
             { id: "q3", type: "mcq", prompt: "Fives across the suits tend to bring…", options: [
-              { id: "a", text: "Conflict, loss, or challenge", correct: true, explanation: "Correct — Fives are the friction point." },
-              { id: "b", text: "Pure harmony", correct: false, explanation: "That's more the Six or Ten." },
-              { id: "c", text: "Nothing of note", correct: false, explanation: "Fives are notably challenging cards." },
+              { id: "a", text: "Trouble of some kind", correct: true, explanation: "Every suit hits a bump at Five." },
+              { id: "b", text: "Peace after a hard time", correct: false, explanation: "That is the Six, which comes right after." },
+              { id: "c", text: "The end of the story", correct: false, explanation: "That is the Ten." },
             ] },
-            { id: "q4", type: "mcq", prompt: "Reading the Three of Pentacles by 'number + suit' gives roughly…", options: [
-              { id: "a", text: "Early results (3) in work/material matters (Pentacles)", correct: true, explanation: "Right — collaboration and skilled progress on a job." },
-              { id: "b", text: "Emotional endings", correct: false, explanation: "That mixes in the wrong suit." },
-              { id: "c", text: "A pure new beginning", correct: false, explanation: "That's the Ace, not the Three." },
+            { id: "q4", type: "mcq", prompt: "You draw the Three of Pentacles. What does the number plus the suit give you?", options: [
+              { id: "a", text: "Early results at work", correct: true, explanation: "Three is the first results, and Pentacles are work and money." },
+              { id: "b", text: "The end of a love story", correct: false, explanation: "Love is Cups, and endings are Tens." },
+              { id: "c", text: "The first spark of an idea", correct: false, explanation: "The first spark is an Ace, and ideas like that are usually Wands." },
             ] },
             { id: "q5", type: "true-false", prompt: "A pip card's meaning can be reconstructed by combining its number's stage with its suit's theme.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — that's the core technique for the 40 pips." },
@@ -392,19 +414,19 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Across every suit, the Two tends to carry the theme of…", options: [
-              { id: "a", text: "Duality, partnership, or a choice", correct: true, explanation: "Yes — Twos are the decision/balance point." },
-              { id: "b", text: "Final completion", correct: false, explanation: "That's the Ten." },
-              { id: "c", text: "A pure beginning", correct: false, explanation: "That's the Ace." },
+              { id: "a", text: "A pair, a balance or a choice", correct: true, explanation: "Two of anything means there's another side to think about." },
+              { id: "b", text: "The end of the whole story", correct: false, explanation: "That is the Ten." },
+              { id: "c", text: "A spark before anything else", correct: false, explanation: "That is the Ace." },
             ] },
-            { id: "q2", type: "mcq", prompt: "What does the 'numerology' of the pips actually provide?", options: [
-              { id: "a", text: "A consistent memory scaffold for reading the number cards", correct: true, explanation: "Right — it organizes meaning, honestly framed." },
-              { id: "b", text: "Proof that numbers exert cosmic force", correct: false, explanation: "It makes no such claim." },
-              { id: "c", text: "A way to predict lottery numbers", correct: false, explanation: "Nothing of the sort." },
+            { id: "q2", type: "mcq", prompt: "What are the number meanings good for?", options: [
+              { id: "a", text: "Remembering the cards more easily", correct: true, explanation: "Ten number meanings and four suits get you through forty cards." },
+              { id: "b", text: "Proving that numbers have powers", correct: false, explanation: "They are a way to remember the cards. They don't prove anything." },
+              { id: "c", text: "Picking your lottery numbers well", correct: false, explanation: "Sadly, no. They only help you read the cards." },
             ] },
-            { id: "q3", type: "mcq", prompt: "Seeing several 'Fives' across different suits in one spread suggests…", options: [
-              { id: "a", text: "A repeated theme of disruption or challenge", correct: true, explanation: "Correct — repeated numbers amplify their shared theme." },
-              { id: "b", text: "That the spread is invalid", correct: false, explanation: "Repeats are meaningful, not errors." },
-              { id: "c", text: "Guaranteed good fortune", correct: false, explanation: "Fives lean toward friction, not luck." },
+            { id: "q3", type: "mcq", prompt: "You draw three Fives from different suits. What does that suggest?", options: [
+              { id: "a", text: "Friction in more than one place", correct: true, explanation: "Each Five is a bump, so three of them say the bumps are spread around." },
+              { id: "b", text: "The cards weren't shuffled right", correct: false, explanation: "Repeated numbers happen, and they're one of the easiest patterns to read." },
+              { id: "c", text: "Good luck coming from every side", correct: false, explanation: "Fives are the hard spot in each suit, so this one is a bit less cheerful." },
             ] },
             { id: "q4", type: "true-false", prompt: "Reading a single suit from Ace to Ten gives a 'spark to full result' story.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — each suit tells that arc in its own voice." },
@@ -430,8 +452,22 @@ export const tarotFoundations: Course = {
               ["Queen", "Inner mastery", "Nurturing, embodying the suit from within"],
               ["King", "Outer mastery", "Authority, leadership, the suit expressed outward"],
             ] },
+            { kind: "flip", prompt: "Meet the court of Cups", instructions: "Tap a card to see who lives in the cup", back: "/images/tarot/backside.webp", cards: [
+              { img: "/images/tarot/cups-11.webp", name: "Page of Cups", caption: "A little fish peeks over the edge. The beginner, curious about every feeling." },
+              { img: "/images/tarot/cups-12.webp", name: "Knight of Cups", caption: "A horse leaps right out of the water. The one who follows their heart, quickly." },
+              { img: "/images/tarot/cups-13.webp", name: "Queen of Cups", caption: "A swan floats and doesn't make a fuss. She knows her feelings from the inside." },
+              { img: "/images/tarot/cups-14.webp", name: "King of Cups", caption: "A lion sits up to his neck in water and stays calm. He leads without splashing." },
+            ] },
             { kind: "callout", tone: "tip", title: "Person or energy?", text: "A court card might be a literal person in your life, or it might be an energy you're being invited to embody. Let the surrounding cards and your question guide which." },
             { kind: "callout", tone: "tradition", title: "Court + suit = personality", text: "Blend the rank with the suit and a character appears. The Queen of Cups is emotionally wise and deeply caring; the Knight of Swords charges in with sharp ideas and zero patience; the King of Pentacles is the steady, prosperous provider; the Page of Wands is the eager spark of a new creative idea. Sixteen little personalities, all built from two facts." },
+            { kind: "match", prompt: "Who is this?", instructions: "Tap a card, then tap the person it sounds like", pairs: [
+              { cue: "Page of Wands", img: "/images/tarot/wands-11.webp", match: "The new kid with a brilliant idea and no plan yet" },
+              { cue: "Knight of Cups", img: "/images/tarot/cups-12.webp", match: "The romantic who has already written you a song" },
+              { cue: "Knight of Swords", img: "/images/tarot/swords-12.webp", match: "The one who jumps into every debate at full speed" },
+              { cue: "Queen of Swords", img: "/images/tarot/swords-13.webp", match: "The friend who tells you the truth, kindly and once" },
+              { cue: "King of Cups", img: "/images/tarot/cups-14.webp", match: "The calm one everybody calls when they're upset" },
+              { cue: "King of Pentacles", img: "/images/tarot/pentacles-14.webp", match: "The steady one whose bills are paid early" },
+            ] },
             { kind: "callout", tone: "history", title: "Why 'Page' and 'Knight'?", text: "The court ranks echo a medieval household: the page (a young attendant in training), the knight (the mounted man of action), and the king and queen at the head. Some decks rename them — Princess/Prince, or Daughter/Son/Mother/Father — but the four-step ladder of maturity is the same." },
             { kind: "callout", tone: "evidence", title: "Not literal fortune-telling about people", text: "A court card 'being' someone in your life is an interpretive choice, not a fact the card delivers. Held honestly, it's a prompt — 'who in my life is acting like this? am I?' — rather than a claim to identify a stranger or predict their behavior." },
             { kind: "keyfacts", items: [
@@ -443,9 +479,9 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A Page most often represents…", options: [
-              { id: "a", text: "A beginner, a message, or budding potential", correct: true, explanation: "Yes — Pages are youthful and message-bearing." },
-              { id: "b", text: "Established outward authority", correct: false, explanation: "That's the King." },
-              { id: "c", text: "Completion of a cycle", correct: false, explanation: "Courts aren't about cycle completion; that's the Ten." },
+              { id: "a", text: "A beginner or a message", correct: true, explanation: "Pages are new at it, and they often bring news." },
+              { id: "b", text: "The person who is in charge", correct: false, explanation: "That is the King." },
+              { id: "c", text: "The end of a long project", correct: false, explanation: "Endings belong to the Tens." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which court rank typically signals outward authority and leadership?", options: [
               { id: "a", text: "The King", correct: true, explanation: "Correct — mastery expressed outward." },
@@ -453,14 +489,14 @@ export const tarotFoundations: Course = {
               { id: "c", text: "The Knight", correct: false, explanation: "The Knight is action/pursuit." },
             ] },
             { id: "q3", type: "mcq", prompt: "The Knight is best summarized as…", options: [
-              { id: "a", text: "The doer — action, pursuit, energy at full tilt", correct: true, explanation: "Right — Knights charge after the suit's theme." },
-              { id: "b", text: "The quiet student", correct: false, explanation: "That's the Page." },
-              { id: "c", text: "Inner, nurturing mastery", correct: false, explanation: "That's the Queen." },
+              { id: "a", text: "Someone who charges ahead", correct: true, explanation: "A Knight wants the thing now and goes after it." },
+              { id: "b", text: "Someone who is just starting", correct: false, explanation: "That is the Page." },
+              { id: "c", text: "Someone who takes care of others", correct: false, explanation: "That is closer to the Queen." },
             ] },
             { id: "q4", type: "mcq", prompt: "How would you read the Queen of Cups?", options: [
-              { id: "a", text: "Inner mastery (Queen) + emotion (Cups) = emotionally wise and caring", correct: true, explanation: "Exactly — rank plus suit makes a personality." },
-              { id: "b", text: "Aggressive money-making", correct: false, explanation: "That mixes the wrong rank and suit." },
-              { id: "c", text: "A brand-new mental idea", correct: false, explanation: "That's closer to the Page of Swords." },
+              { id: "a", text: "Wise and kind about feelings", correct: true, explanation: "A Queen has mastered her suit on the inside, and Cups are feelings." },
+              { id: "b", text: "Quick to argue and very sharp", correct: false, explanation: "That is closer to the Knight of Swords." },
+              { id: "c", text: "Careful with money and plans", correct: false, explanation: "Money belongs to Pentacles." },
             ] },
             { id: "q5", type: "true-false", prompt: "A court card can represent an energy within you rather than another person.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — it may be a person or a facet of yourself." },
@@ -483,6 +519,16 @@ export const tarotFoundations: Course = {
               ["Excess / deficiency", "Too much or too little of the upright quality"],
               ["Shadow side", "The card's harder or hidden face is showing"],
             ] },
+            { kind: "flip", prompt: "Four cards, upside down", instructions: "Tap each card, and notice which way up it lands", back: "/images/tarot/backside.webp", cards: [
+              { img: "/images/tarot/cups-1.webp", name: "Ace of Cups, reversed", caption: "Blocked. There is a feeling here, and nobody has said it out loud yet.", reversed: true },
+              { img: "/images/tarot/swords-2.webp", name: "Two of Swords, reversed", caption: "Turned inward. You're making a decision quietly, on your own.", reversed: true },
+              { img: "/images/tarot/major-9.webp", name: "The Hermit, reversed", caption: "Too much. Time alone was good for you, and it has gone on a while.", reversed: true },
+              { img: "/images/tarot/major-17.webp", name: "The Star, reversed", caption: "The shadow side. Hope is still there, and it's hard to see tonight.", reversed: true },
+            ] },
+            { kind: "sort", prompt: "Which way up is it?", instructions: "Tap a meaning, then tap the way the card was facing", groups: [
+              { name: "Upright", accent: "#c9881f", items: ["Ace of Cups: a new feeling pours out", "The Hermit: a good rest on your own", "The Star: hope comes easily"] },
+              { name: "Reversed", accent: "#5b6bb5", items: ["Ace of Cups: a feeling stays bottled up", "The Hermit: alone for too long", "The Star: hope is hard to find"] },
+            ] },
             { kind: "callout", tone: "tradition", title: "Optional, not mandatory", text: "Plenty of skilled readers don't use reversals at all — they read every card upright and let nuance come from position and surrounding cards. It's a personal choice; pick the approach that helps you reflect." },
             { kind: "callout", tone: "tip", title: "A gentler default for beginners", text: "If reversals overwhelm you, read all cards upright at first and treat an upside-down card simply as a nudge toward the 'quieter' or 'less resolved' end of that card's meaning. You can add fuller reversal systems later, once the 78 uprights feel familiar." },
             { kind: "keyfacts", items: [
@@ -494,19 +540,19 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A reversed card is usually read as…", options: [
-              { id: "a", text: "A blocked, internalized, or shadow form of the upright meaning", correct: true, explanation: "Yes — that's the common approach." },
-              { id: "b", text: "A printing error", correct: false, explanation: "It's an intentional reading nuance." },
-              { id: "c", text: "Always the literal opposite, with no nuance", correct: false, explanation: "It's more nuanced than a strict opposite." },
+              { id: "a", text: "A blocked or quieter version", correct: true, explanation: "The meaning is still there. It is stuck, or it is turned inward." },
+              { id: "b", text: "The exact opposite, every time", correct: false, explanation: "It is usually softer than that. An upside-down Sun is a cloudy day, and the sun is still up there." },
+              { id: "c", text: "A sign to start the reading over", correct: false, explanation: "Nothing went wrong. The card just came out that way up." },
             ] },
             { id: "q2", type: "mcq", prompt: "Besides reversals, nuance in a reading also comes from…", options: [
-              { id: "a", text: "A card's position and the surrounding cards", correct: true, explanation: "Right — context shapes meaning." },
-              { id: "b", text: "The card's price", correct: false, explanation: "Irrelevant to meaning." },
-              { id: "c", text: "The time of day only", correct: false, explanation: "Position and context matter, not the clock." },
+              { id: "a", text: "The card's spot and its neighbors", correct: true, explanation: "The same card reads differently next to different cards." },
+              { id: "b", text: "How quickly you turned it over", correct: false, explanation: "Take as long as you like. Speed doesn't change the card." },
+              { id: "c", text: "Which hand you used to pick it up", correct: false, explanation: "Either hand works." },
             ] },
-            { id: "q3", type: "mcq", prompt: "A reasonable beginner-friendly approach to reversals is to…", options: [
-              { id: "a", text: "Read every card upright at first, adding reversals later", correct: true, explanation: "Yes — master the 78 uprights, then layer nuance in." },
-              { id: "b", text: "Reshuffle until nothing is reversed", correct: false, explanation: "Unnecessary — reversals are optional, not a problem to fix." },
-              { id: "c", text: "Discard any reversed card", correct: false, explanation: "You never discard drawn cards." },
+            { id: "q3", type: "mcq", prompt: "What is a good way to start with reversals?", options: [
+              { id: "a", text: "Read every card upright for now", correct: true, explanation: "Learn the 78 upright meanings first. The upside-down ones can wait." },
+              { id: "b", text: "Put the upside-down cards back", correct: false, explanation: "You can turn a card the right way up and still use it." },
+              { id: "c", text: "Stop when one turns up reversed", correct: false, explanation: "A reversed card is no reason to stop. Plenty of readers just turn it around." },
             ] },
             { id: "q4", type: "true-false", prompt: "Every reader must use reversals.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — using reversals is optional." },
@@ -536,6 +582,17 @@ export const tarotFoundations: Course = {
               "**Three cards** — a flexible classic: past / present / future, or situation / action / outcome, or mind / body / spirit.",
               "**Celtic Cross** — a ten-card spread covering the heart of the matter, challenges, past, future, hopes, and outcome. Powerful, but best once you know the cards.",
             ] },
+            { kind: "flip", prompt: "Try a three-card reading", instructions: "Turn them from left to right: past, present, future", back: "/images/tarot/backside.webp", cards: [
+              { img: "/images/tarot/cups-5.webp", name: "Past: Five of Cups", caption: "Something didn't work out, and it hurt. Two cups are still standing." },
+              { img: "/images/tarot/major-9.webp", name: "Present: The Hermit", caption: "A lantern and a pile of books. You're taking quiet time to work out what you want." },
+              { img: "/images/tarot/wands-1.webp", name: "Future: Ace of Wands", caption: "A stick that has just caught fire. A new idea could be worth following." },
+            ] },
+            { kind: "text", text: "Now read all three together. Something ended, you've been quiet since, and a new idea is starting to catch. The last card shows where things are leaning today. What you do about it is still up to you." },
+            { kind: "sort", prompt: "Pick a spread for the question", instructions: "Tap a question, then tap the spread that fits it", groups: [
+              { name: "One card", accent: "#c9881f", items: ["What should I keep in mind today?", "What is the theme of my week?"] },
+              { name: "Three cards", accent: "#5b6bb5", items: ["What led here, where am I, and what's next?", "What's going on, what can I do, and where does it go?"] },
+              { name: "Celtic Cross", accent: "#6a9a4a", items: ["What is under this big, tangled year?", "I want to look at my hopes, my fears and everyone involved"] },
+            ] },
             { kind: "callout", tone: "tip", title: "Position gives meaning", text: "The same card reads differently by position. The Tower in a 'challenge' spot reads differently than in an 'outcome' spot. Always read the card through the lens of the slot it landed in." },
             { kind: "text", text: "The classic ten-position Celtic Cross is the most-taught large spread. You don't need to memorize it today — just recognize that each slot frames the next card you turn over. Books number the first six positions in slightly different orders; this is the order Mapped's Celtic Cross reading uses." },
             { kind: "table", headers: ["#", "Position", "What it frames"], rows: [
@@ -557,19 +614,19 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A common three-card spread is…", options: [
-              { id: "a", text: "Past / present / future", correct: true, explanation: "Yes — one of the classic three-card layouts." },
-              { id: "b", text: "A 78-card layout", correct: false, explanation: "That's the whole deck, not a three-card spread." },
-              { id: "c", text: "A single position only", correct: false, explanation: "That's a one-card draw." },
+              { id: "a", text: "Past, present and future", correct: true, explanation: "Three spots, one card in each, and you read them from left to right." },
+              { id: "b", text: "King, Queen and Knight", correct: false, explanation: "Those are court cards. They can land in any spot." },
+              { id: "c", text: "Sun, Moon and rising sign", correct: false, explanation: "Those are from an astrology chart." },
             ] },
             { id: "q2", type: "mcq", prompt: "The Celtic Cross uses how many cards?", options: [
               { id: "a", text: "Ten", correct: true, explanation: "Correct — it's a ten-card spread." },
               { id: "b", text: "Three", correct: false, explanation: "Three is the small classic spread." },
               { id: "c", text: "Twenty-two", correct: false, explanation: "That's the count of the Major Arcana, not the spread." },
             ] },
-            { id: "q3", type: "mcq", prompt: "What must you do when designing your own spread?", options: [
-              { id: "a", text: "Define each position's meaning before dealing", correct: true, explanation: "Right — the frame must exist before the cards land." },
-              { id: "b", text: "Use only Major Arcana", correct: false, explanation: "No such requirement." },
-              { id: "c", text: "Always use exactly ten cards", correct: false, explanation: "Any number works if positions are defined." },
+            { id: "q3", type: "mcq", prompt: "You're making up your own spread. What comes first?", options: [
+              { id: "a", text: "Decide what each spot means", correct: true, explanation: "Name the spots before you deal, so the cards have a question to answer." },
+              { id: "b", text: "Take out all the Minor Arcana", correct: false, explanation: "You can use the whole deck. Most people do." },
+              { id: "c", text: "Lay out ten cards to be safe", correct: false, explanation: "Any number works. One card is a spread too." },
             ] },
             { id: "q4", type: "true-false", prompt: "A card's meaning can shift depending on its position in the spread.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — position is part of the meaning." },
@@ -606,19 +663,19 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Reading 'as narrative' means…", options: [
-              { id: "a", text: "Weaving the cards into one connected story", correct: true, explanation: "Yes — the cards comment on each other like sentences." },
-              { id: "b", text: "Reading each card as an isolated, separate fortune", correct: false, explanation: "That's the beginner habit narrative reading moves past." },
-              { id: "c", text: "Reading only the Major Arcana", correct: false, explanation: "Narrative reading uses the whole spread." },
+              { id: "a", text: "Telling one story with all the cards", correct: true, explanation: "Each card picks up where the last one stopped." },
+              { id: "b", text: "Reading each card as its own message", correct: false, explanation: "That is how most people start, and the story comes with practice." },
+              { id: "c", text: "Making up the story before you deal", correct: false, explanation: "The cards come first. The story grows out of what turned up." },
             ] },
             { id: "q2", type: "mcq", prompt: "A good first step before decoding individual cards is to…", options: [
-              { id: "a", text: "Take in the whole spread's mood, dominant suit, and repeats", correct: true, explanation: "Right — the overall pattern frames the details." },
-              { id: "b", text: "Immediately announce a prediction", correct: false, explanation: "That skips the reflective work entirely." },
-              { id: "c", text: "Remove the cards you dislike", correct: false, explanation: "You never cherry-pick the drawn cards." },
+              { id: "a", text: "Look at the whole spread at once", correct: true, explanation: "Notice the mood, which suit shows up most and any repeated numbers." },
+              { id: "b", text: "Say what is going to happen next", correct: false, explanation: "The cards give you something to think about. They can't promise what comes next." },
+              { id: "c", text: "Put back any card you don't like", correct: false, explanation: "The card you don't like often has the most to say." },
             ] },
-            { id: "q3", type: "mcq", prompt: "Why does building the cards into a story genuinely help, honestly framed?", options: [
-              { id: "a", text: "Humans understand their lives through narrative, so it clarifies your own thinking", correct: true, explanation: "Correct — the meaning-making is yours and useful." },
-              { id: "b", text: "Because the cards secretly know the future", correct: false, explanation: "No such claim — the value is reflective." },
-              { id: "c", text: "Because stories are required by the rules of the game", correct: false, explanation: "There's no such rule; it's a reading skill." },
+            { id: "q3", type: "mcq", prompt: "Why does turning the cards into a story help?", options: [
+              { id: "a", text: "Stories help people make sense of things", correct: true, explanation: "You do the connecting, and that is why it clears your head." },
+              { id: "b", text: "The cards know more than they're saying", correct: false, explanation: "The cards are paper. The connecting is all you." },
+              { id: "c", text: "The rules of tarot say you have to do it", correct: false, explanation: "There's no rule book. It is a skill people pick up because it works." },
             ] },
             { id: "q4", type: "true-false", prompt: "The direction a figure faces can be used to connect one card to another in a spread.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — directional cues read like body language." },
@@ -656,19 +713,19 @@ export const tarotFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "A responsible reader avoids…", options: [
-              { id: "a", text: "Diagnosing illness or predicting death", correct: true, explanation: "Correct — those cross ethical lines." },
-              { id: "b", text: "Asking open, reflective questions", correct: false, explanation: "Open questions are encouraged." },
-              { id: "c", text: "Considering card positions", correct: false, explanation: "That's normal, healthy practice." },
+              { id: "a", text: "Telling someone they're ill", correct: true, explanation: "That question belongs to a doctor, whatever card came up." },
+              { id: "b", text: "Asking open questions", correct: false, explanation: "Open questions are one of the best parts of a reading." },
+              { id: "c", text: "Looking at where each card fell", correct: false, explanation: "That is just reading the spread." },
             ] },
             { id: "q2", type: "mcq", prompt: "A healthier way to frame a question is…", options: [
-              { id: "a", text: "'What can I bring to this?' rather than 'what will happen to me?'", correct: true, explanation: "Yes — it centers your agency." },
-              { id: "b", text: "'Tell me my exact future'", correct: false, explanation: "That treats tarot as prediction, which it isn't." },
-              { id: "c", text: "'Which medication should I take?'", correct: false, explanation: "Never — that's medical advice tarot can't give." },
+              { id: "a", text: "'What can I bring to this?'", correct: true, explanation: "It asks about the part you can do something about." },
+              { id: "b", text: "'What is going to happen to me?'", correct: false, explanation: "That asks the cards for a promise, and they can't make one." },
+              { id: "c", text: "'Which medicine should I take?'", correct: false, explanation: "That one is for a doctor or a pharmacist." },
             ] },
             { id: "q3", type: "mcq", prompt: "When reading for another person, an ethical reader…", options: [
-              { id: "a", text: "Gets consent and offers interpretations as 'one way to see this'", correct: true, explanation: "Right — consent and humility, not verdicts." },
-              { id: "b", text: "Reads secretly on absent third parties", correct: false, explanation: "Avoid reading on people who aren't present." },
-              { id: "c", text: "Uses scary cards to sell more readings", correct: false, explanation: "Fear-selling is exactly what to avoid." },
+              { id: "a", text: "Asks first, and offers ideas gently", correct: true, explanation: "It is their life, so they get to decide what fits." },
+              { id: "b", text: "Reads about people who aren't there", correct: false, explanation: "Someone who isn't in the room hasn't said yes to a reading." },
+              { id: "c", text: "Uses a scary card to sell another one", correct: false, explanation: "Frightening people into paying is the thing to stay away from." },
             ] },
             { id: "q4", type: "true-false", prompt: "Tarot is an appropriate substitute for professional medical or legal advice.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — it's for reflection, never a substitute for professional advice." },
@@ -686,165 +743,165 @@ export const tarotFoundations: Course = {
   ],
 
   finalTest: [
-    { id: "f1", type: "mcq", prompt: "Tarot is best understood as…", options: [
-      { id: "a", text: "A projective tool for reflection", correct: true },
-      { id: "b", text: "A proven way to predict the future", correct: false },
-      { id: "c", text: "A medical system", correct: false },
-      { id: "d", text: "A branch of astronomy", correct: false },
+    { id: "f1", type: "mcq", prompt: "Tarot is best understood as…", lessonId: "l1-reflective-tool", options: [
+      { id: "a", text: "A set of pictures to think with", correct: true, explanation: "The pictures bring up your own thoughts, and that is what a reading works with." },
+      { id: "b", text: "A proven way to see the future", correct: false, explanation: "Nobody has shown that cards can tell the future." },
+      { id: "c", text: "A test of someone's character", correct: false, explanation: "A card shows a situation. It doesn't grade anyone." },
+      { id: "d", text: "A part of modern astronomy", correct: false, explanation: "Astronomy is the science of stars and planets, and it doesn't use cards." },
     ] },
-    { id: "f2", type: "mcq", prompt: "A full tarot deck has how many cards?", options: [
-      { id: "a", text: "78", correct: true },
-      { id: "b", text: "52", correct: false },
-      { id: "c", text: "22", correct: false },
-      { id: "d", text: "100", correct: false },
+    { id: "f2", type: "mcq", prompt: "A full tarot deck has how many cards?", lessonId: "l3-structure", options: [
+      { id: "a", text: "78", correct: true, explanation: "There are 22 Major Arcana and 56 Minor Arcana, and together they make 78." },
+      { id: "b", text: "52", correct: false, explanation: "That is an ordinary deck of playing cards without the jokers." },
+      { id: "c", text: "22", correct: false, explanation: "That is only the Major Arcana." },
+      { id: "d", text: "100", correct: false, explanation: "That is a nice round number, but it's 22 too many." },
     ] },
-    { id: "f3", type: "mcq", prompt: "Tarot originally began as…", options: [
-      { id: "a", text: "A 15th-century Italian card game", correct: true },
-      { id: "b", text: "An ancient Egyptian text", correct: false },
-      { id: "c", text: "A medieval medical tool", correct: false },
-      { id: "d", text: "A 20th-century invention", correct: false },
+    { id: "f3", type: "mcq", prompt: "Tarot originally began as…", lessonId: "l2-history", options: [
+      { id: "a", text: "A card game in Italy", correct: true, explanation: "It was called tarocchi, and it was played for about three hundred years before anyone told fortunes with it." },
+      { id: "b", text: "A sacred book in Egypt", correct: false, explanation: "That story was made up in France in the 1700s." },
+      { id: "c", text: "A doctor's chart in England", correct: false, explanation: "Tarot has never had anything to do with medicine." },
+      { id: "d", text: "A parlor trick in the 1900s", correct: false, explanation: "The game is from the 1400s. The most famous deck is the part from the 1900s." },
     ] },
-    { id: "f4", type: "mcq", prompt: "How many Major Arcana are there?", options: [
-      { id: "a", text: "22", correct: true },
-      { id: "b", text: "56", correct: false },
-      { id: "c", text: "14", correct: false },
-      { id: "d", text: "4", correct: false },
+    { id: "f4", type: "mcq", prompt: "How many Major Arcana are there?", lessonId: "l3-structure", options: [
+      { id: "a", text: "22", correct: true, explanation: "They run from the Fool at 0 to the World at 21, which makes 22." },
+      { id: "b", text: "56", correct: false, explanation: "That is how many Minor Arcana cards there are." },
+      { id: "c", text: "14", correct: false, explanation: "That is how many cards are in one suit." },
+      { id: "d", text: "4", correct: false, explanation: "That is how many suits there are." },
     ] },
-    { id: "f5", type: "mcq", prompt: "The Minor Arcana consist of…", options: [
-      { id: "a", text: "Four suits of 14 cards each", correct: true },
-      { id: "b", text: "Two suits of 28", correct: false },
-      { id: "c", text: "One suit of 56", correct: false },
-      { id: "d", text: "Twenty-two archetypes", correct: false },
+    { id: "f5", type: "mcq", prompt: "The Minor Arcana consist of…", lessonId: "l3-structure", options: [
+      { id: "a", text: "Four suits of 14 cards", correct: true, explanation: "Wands, Cups, Swords and Pentacles have 14 cards each, which makes 56." },
+      { id: "b", text: "Two suits of 28 cards", correct: false, explanation: "There are four suits." },
+      { id: "c", text: "One suit of 56 cards", correct: false, explanation: "The 56 cards are split between four suits." },
+      { id: "d", text: "Seven suits of 8 cards", correct: false, explanation: "It adds up to 56, but tarot only has four suits." },
     ] },
-    { id: "f6", type: "mcq", prompt: "Cups correspond to…", options: [
-      { id: "a", text: "Water — emotion and relationships", correct: true },
-      { id: "b", text: "Fire — action", correct: false },
-      { id: "c", text: "Earth — money", correct: false },
-      { id: "d", text: "Air — thought", correct: false },
+    { id: "f6", type: "mcq", prompt: "Cups correspond to…", lessonId: "l5-suits-elements", options: [
+      { id: "a", text: "Water and feelings", correct: true, explanation: "A cup holds water, and water stands for feelings." },
+      { id: "b", text: "Fire and passion", correct: false, explanation: "That is Wands." },
+      { id: "c", text: "Earth, money and work", correct: false, explanation: "That is Pentacles." },
+      { id: "d", text: "Air and thinking", correct: false, explanation: "That is Swords." },
     ] },
-    { id: "f7", type: "mcq", prompt: "Swords correspond to…", options: [
-      { id: "a", text: "Air — thought, truth, conflict", correct: true },
-      { id: "b", text: "Water — emotion", correct: false },
-      { id: "c", text: "Earth — the body", correct: false },
-      { id: "d", text: "Fire — passion", correct: false },
+    { id: "f7", type: "mcq", prompt: "Swords correspond to…", lessonId: "l5-suits-elements", options: [
+      { id: "a", text: "Air and thinking", correct: true, explanation: "A sword is sharp, and so is a clear thought." },
+      { id: "b", text: "Water and feelings", correct: false, explanation: "That is Cups." },
+      { id: "c", text: "Earth and the body", correct: false, explanation: "That is Pentacles." },
+      { id: "d", text: "Fire and passion", correct: false, explanation: "That is Wands." },
     ] },
-    { id: "f8", type: "mcq", prompt: "Wands correspond to…", options: [
-      { id: "a", text: "Fire — drive, passion, action", correct: true },
-      { id: "b", text: "Water — emotion", correct: false },
-      { id: "c", text: "Earth — money", correct: false },
-      { id: "d", text: "Air — conflict", correct: false },
+    { id: "f8", type: "mcq", prompt: "Wands correspond to…", lessonId: "l5-suits-elements", options: [
+      { id: "a", text: "Fire and passion", correct: true, explanation: "A wand is a stick that can catch fire, so it stands for drive and ideas." },
+      { id: "b", text: "Water and feelings", correct: false, explanation: "That is Cups." },
+      { id: "c", text: "Earth and money", correct: false, explanation: "That is Pentacles." },
+      { id: "d", text: "Air and conflict", correct: false, explanation: "That is Swords." },
     ] },
-    { id: "f9", type: "mcq", prompt: "The Death card most often means…", options: [
-      { id: "a", text: "Transformation and endings, not literal death", correct: true },
-      { id: "b", text: "Someone will die", correct: false },
-      { id: "c", text: "Nothing at all", correct: false },
-      { id: "d", text: "Financial gain", correct: false },
+    { id: "f9", type: "mcq", prompt: "The Death card most often means…", lessonId: "l4-major-arcana", options: [
+      { id: "a", text: "One thing ends and another begins", correct: true, explanation: "It is about an ending that makes room, like finishing school or leaving a job." },
+      { id: "b", text: "Someone in your life is going to die", correct: false, explanation: "The card is a symbol for change, and it can't predict a death." },
+      { id: "c", text: "You're about to lose a lot of money", correct: false, explanation: "Money troubles belong to the Pentacles, usually the Five." },
+      { id: "d", text: "You should cancel your plans for today", correct: false, explanation: "No card asks you to do that. This one is about change." },
     ] },
-    { id: "f10", type: "mcq", prompt: "The Devil card is best read as…", options: [
-      { id: "a", text: "Bondage or a trap you can choose to step out of", correct: true },
-      { id: "b", text: "A literal demon arriving", correct: false },
-      { id: "c", text: "Guaranteed wealth", correct: false },
-      { id: "d", text: "A printing error", correct: false },
+    { id: "f10", type: "mcq", prompt: "The Devil card is best read as…", lessonId: "l4-major-arcana", options: [
+      { id: "a", text: "A trap you can walk out of", correct: true, explanation: "It points at a habit or a tie that has a hold on you, and you can loosen it." },
+      { id: "b", text: "Someone evil coming to find you", correct: false, explanation: "Nobody is coming. The card is about what you feel stuck in." },
+      { id: "c", text: "A lot of money on its way", correct: false, explanation: "Money belongs to the Pentacles." },
+      { id: "d", text: "A punishment that you earned", correct: false, explanation: "The card isn't a judge. It asks what has a hold on you." },
     ] },
-    { id: "f11", type: "mcq", prompt: "An Ace in a suit represents…", options: [
-      { id: "a", text: "A seed / pure potential", correct: true },
-      { id: "b", text: "Completion", correct: false },
-      { id: "c", text: "Conflict", correct: false },
-      { id: "d", text: "Authority", correct: false },
+    { id: "f11", type: "mcq", prompt: "An Ace in a suit represents…", lessonId: "l6-minor-pips", options: [
+      { id: "a", text: "A seed, or a beginning", correct: true, explanation: "An Ace is the first card of the suit, so it is where the story starts." },
+      { id: "b", text: "The end of the story", correct: false, explanation: "That is the Ten." },
+      { id: "c", text: "A fight or a loss", correct: false, explanation: "That is the Five." },
+      { id: "d", text: "Someone who is in charge", correct: false, explanation: "That is a King, one of the court cards." },
     ] },
-    { id: "f12", type: "mcq", prompt: "Across the suits, the Fives tend to bring…", options: [
-      { id: "a", text: "Conflict, loss, or challenge", correct: true },
-      { id: "b", text: "Pure harmony", correct: false },
-      { id: "c", text: "A fresh beginning", correct: false },
-      { id: "d", text: "Final completion", correct: false },
+    { id: "f12", type: "mcq", prompt: "Across the suits, the Fives tend to bring…", lessonId: "l7-pip-numerology", options: [
+      { id: "a", text: "Trouble or loss", correct: true, explanation: "The Five is the bump in the middle of every suit's story." },
+      { id: "b", text: "Peace and harmony", correct: false, explanation: "That is the Six, right after the trouble." },
+      { id: "c", text: "A fresh beginning", correct: false, explanation: "That is the Ace." },
+      { id: "d", text: "A finished story", correct: false, explanation: "That is the Ten." },
     ] },
-    { id: "f13", type: "mcq", prompt: "How do you read a pip card like the Ten of Cups?", options: [
-      { id: "a", text: "Combine the number's stage (completion) with the suit's theme (emotion)", correct: true },
-      { id: "b", text: "Look up an unrelated random meaning", correct: false },
-      { id: "c", text: "Treat every Ten as identical regardless of suit", correct: false },
-      { id: "d", text: "Ignore the number entirely", correct: false },
+    { id: "f13", type: "mcq", prompt: "How do you read a pip card like the Ten of Cups?", lessonId: "l6-minor-pips", options: [
+      { id: "a", text: "Put the number and the suit together", correct: true, explanation: "Ten is the end of the story and Cups are feelings, so you get a full heart." },
+      { id: "b", text: "Read all four Tens in the same way", correct: false, explanation: "The suit changes the subject. A Ten of Swords is a much worse day." },
+      { id: "c", text: "Go by the suit and skip the number", correct: false, explanation: "The suit gives you the subject. You still need to know how far along the story is." },
+      { id: "d", text: "Go by the number and skip the suit", correct: false, explanation: "The number tells you how far along you are. You still need to know what it's about." },
     ] },
-    { id: "f14", type: "mcq", prompt: "Pip numerology (number themes across suits) is best described as…", options: [
-      { id: "a", text: "A memory scaffold for reading the number cards", correct: true },
-      { id: "b", text: "Proof that numbers carry cosmic power", correct: false },
-      { id: "c", text: "A way to predict lottery results", correct: false },
-      { id: "d", text: "An ancient Egyptian invention", correct: false },
+    { id: "f14", type: "mcq", prompt: "The number meanings, Ace to Ten, are best described as…", lessonId: "l7-pip-numerology", options: [
+      { id: "a", text: "A handy way to remember the cards", correct: true, explanation: "Ten numbers and four suits cover forty cards, so there's less to learn by heart." },
+      { id: "b", text: "Proof that numbers have real powers", correct: false, explanation: "They help you remember. They don't prove anything about numbers." },
+      { id: "c", text: "A method for picking lottery numbers", correct: false, explanation: "If it worked, tarot readers would have nicer cars." },
+      { id: "d", text: "A secret code from ancient Egypt", correct: false, explanation: "Tarot has no known tie to ancient Egypt." },
     ] },
-    { id: "f15", type: "mcq", prompt: "How many court cards are in a full deck?", options: [
-      { id: "a", text: "16", correct: true },
-      { id: "b", text: "4", correct: false },
-      { id: "c", text: "22", correct: false },
-      { id: "d", text: "40", correct: false },
+    { id: "f15", type: "mcq", prompt: "How many court cards are in a full deck?", lessonId: "l8-court-cards", options: [
+      { id: "a", text: "16", correct: true, explanation: "A Page, Knight, Queen and King in each of four suits makes 16." },
+      { id: "b", text: "4", correct: false, explanation: "That is how many there are in one suit." },
+      { id: "c", text: "22", correct: false, explanation: "That is how many Major Arcana cards there are." },
+      { id: "d", text: "40", correct: false, explanation: "That is how many number cards there are, Ace to Ten in four suits." },
     ] },
-    { id: "f16", type: "mcq", prompt: "A Page most often represents…", options: [
-      { id: "a", text: "A beginner, a message, or budding potential", correct: true },
-      { id: "b", text: "Outward authority", correct: false },
-      { id: "c", text: "Completion of a cycle", correct: false },
-      { id: "d", text: "A reversed card", correct: false },
+    { id: "f16", type: "mcq", prompt: "A Page most often represents…", lessonId: "l8-court-cards", options: [
+      { id: "a", text: "A beginner or a message", correct: true, explanation: "A Page is the student of the suit, and often brings news." },
+      { id: "b", text: "Someone who is in charge", correct: false, explanation: "That is the King." },
+      { id: "c", text: "The end of a long story", correct: false, explanation: "That is a Ten." },
+      { id: "d", text: "A card drawn upside down", correct: false, explanation: "That is called a reversal, and any card can do it." },
     ] },
-    { id: "f17", type: "mcq", prompt: "Which court card signals outward authority?", options: [
-      { id: "a", text: "The King", correct: true },
-      { id: "b", text: "The Page", correct: false },
-      { id: "c", text: "The Knight", correct: false },
-      { id: "d", text: "The Ace", correct: false },
+    { id: "f17", type: "mcq", prompt: "Which court card signals outward authority?", lessonId: "l8-court-cards", options: [
+      { id: "a", text: "The King", correct: true, explanation: "The King has mastered his suit and leads other people with it." },
+      { id: "b", text: "The Page", correct: false, explanation: "The Page is the beginner." },
+      { id: "c", text: "The Knight", correct: false, explanation: "The Knight is the one charging ahead." },
+      { id: "d", text: "The Ace", correct: false, explanation: "The Ace is a number card, and it stands for a beginning." },
     ] },
-    { id: "f18", type: "mcq", prompt: "A reversed card usually reads as…", options: [
-      { id: "a", text: "A blocked or internalized form of the upright meaning", correct: true },
-      { id: "b", text: "A printing defect", correct: false },
-      { id: "c", text: "Always the exact opposite", correct: false },
-      { id: "d", text: "Meaningless", correct: false },
+    { id: "f18", type: "mcq", prompt: "A reversed card usually reads as…", lessonId: "l9-reversals", options: [
+      { id: "a", text: "A blocked or quieter version", correct: true, explanation: "The meaning is still there. It is stuck, or it is turned inward." },
+      { id: "b", text: "A mistake in the printing", correct: false, explanation: "The card just came out of the deck that way up." },
+      { id: "c", text: "The exact opposite, every time", correct: false, explanation: "It is usually softer than a full opposite." },
+      { id: "d", text: "A card with no meaning at all", correct: false, explanation: "It still means something. You can also turn it upright and read it as usual." },
     ] },
-    { id: "f19", type: "mcq", prompt: "The Celtic Cross spread uses…", options: [
-      { id: "a", text: "Ten cards", correct: true },
-      { id: "b", text: "Three cards", correct: false },
-      { id: "c", text: "One card", correct: false },
-      { id: "d", text: "Seventy-eight cards", correct: false },
+    { id: "f19", type: "mcq", prompt: "The Celtic Cross spread uses…", lessonId: "l10-spreads", options: [
+      { id: "a", text: "Ten cards", correct: true, explanation: "It has ten spots, from the heart of the matter to where things are heading." },
+      { id: "b", text: "Three cards", correct: false, explanation: "Three cards is the smaller classic, often past, present and future." },
+      { id: "c", text: "One card", correct: false, explanation: "One card is a quick draw for the day." },
+      { id: "d", text: "Seventy-eight cards", correct: false, explanation: "That is the whole deck, and you'd need a bigger table." },
     ] },
-    { id: "f20", type: "mcq", prompt: "Reading 'as narrative' means…", options: [
-      { id: "a", text: "Weaving the cards into one connected story", correct: true },
-      { id: "b", text: "Reading each card as an isolated fortune", correct: false },
-      { id: "c", text: "Using only the Major Arcana", correct: false },
-      { id: "d", text: "Predicting exact dates", correct: false },
+    { id: "f20", type: "mcq", prompt: "Reading 'as narrative' means…", lessonId: "l11-narrative", options: [
+      { id: "a", text: "Telling one story with all the cards", correct: true, explanation: "Each card picks up where the last one stopped." },
+      { id: "b", text: "Reading every card as its own message", correct: false, explanation: "That is how most people start. A story links them together." },
+      { id: "c", text: "Using only the Major Arcana cards", correct: false, explanation: "You can tell a story with any cards that turn up." },
+      { id: "d", text: "Working out the dates things happen", correct: false, explanation: "The cards can't give you dates." },
     ] },
-    { id: "f21", type: "mcq", prompt: "The Rider–Waite–Smith deck dates from…", options: [
-      { id: "a", text: "1909", correct: true },
-      { id: "b", text: "Ancient Egypt", correct: false },
-      { id: "c", text: "1450", correct: false },
-      { id: "d", text: "1990", correct: false },
+    { id: "f21", type: "mcq", prompt: "The Rider–Waite–Smith deck dates from…", lessonId: "l2-history", options: [
+      { id: "a", text: "1909", correct: true, explanation: "The publisher was William Rider, and Pamela Colman Smith drew the pictures." },
+      { id: "b", text: "Ancient Egypt", correct: false, explanation: "Tarot has no known tie to ancient Egypt." },
+      { id: "c", text: "1450", correct: false, explanation: "That is about when the oldest surviving decks were painted in Italy." },
+      { id: "d", text: "1990", correct: false, explanation: "It is much older than that. Your great-grandparents could have owned one." },
     ] },
-    { id: "f22", type: "mcq", prompt: "Pamela Colman Smith's key contribution to the 1909 deck was…", options: [
-      { id: "a", text: "A unique illustrated scene on every Minor Arcana card", correct: true },
-      { id: "b", text: "Adding a fifth suit", correct: false },
-      { id: "c", text: "Inventing the card game", correct: false },
-      { id: "d", text: "Linking tarot to Egypt", correct: false },
+    { id: "f22", type: "mcq", prompt: "Pamela Colman Smith's key contribution to the 1909 deck was…", lessonId: "l2-history", options: [
+      { id: "a", text: "A scene on every Minor card", correct: true, explanation: "Most decks before hers only showed the right number of cups or coins." },
+      { id: "b", text: "A fifth suit for the deck", correct: false, explanation: "The deck still has four suits." },
+      { id: "c", text: "The card game called tarocchi", correct: false, explanation: "The game was already more than four hundred years old." },
+      { id: "d", text: "The link from tarot to Egypt", correct: false, explanation: "That was a French writer's idea in the 1700s, and it was wrong." },
     ] },
-    { id: "f23", type: "mcq", prompt: "A responsible reader will NOT…", options: [
-      { id: "a", text: "Diagnose illness or predict death", correct: true },
-      { id: "b", text: "Ask open, reflective questions", correct: false },
-      { id: "c", text: "Consider card positions", correct: false },
-      { id: "d", text: "Encourage the querent's agency", correct: false },
+    { id: "f23", type: "mcq", prompt: "A responsible reader will NOT…", lessonId: "l12-ethics", options: [
+      { id: "a", text: "Tell someone they are ill", correct: true, explanation: "That is for a doctor. No card can see it." },
+      { id: "b", text: "Ask open questions", correct: false, explanation: "Good readers do this all the time." },
+      { id: "c", text: "Look at where each card fell", correct: false, explanation: "That is part of reading any spread." },
+      { id: "d", text: "Leave the choices to you", correct: false, explanation: "A good reader does this. It's your life." },
     ] },
-    { id: "f24", type: "mcq", prompt: "Before reading for or about another person, you should…", options: [
-      { id: "a", text: "Get their consent", correct: true },
-      { id: "b", text: "Deliver the scariest interpretation", correct: false },
-      { id: "c", text: "Read secretly without telling them", correct: false },
-      { id: "d", text: "Promise an exact prediction", correct: false },
+    { id: "f24", type: "mcq", prompt: "Before reading for or about another person, you should…", lessonId: "l12-ethics", options: [
+      { id: "a", text: "Ask if it's okay with them", correct: true, explanation: "A reading is personal, so they should get to say yes first." },
+      { id: "b", text: "Read the scariest card first", correct: false, explanation: "Nobody thinks clearly when they're frightened." },
+      { id: "c", text: "Keep it a secret from them", correct: false, explanation: "They should know, and they should have agreed to it." },
+      { id: "d", text: "Promise them an exact date", correct: false, explanation: "The cards can't give anyone a date." },
     ] },
-    { id: "f25", type: "true-false", prompt: "Using reversals is mandatory for all readers.", options: [
-      { id: "t", text: "True", correct: false },
-      { id: "f", text: "False", correct: true },
+    { id: "f25", type: "true-false", prompt: "Using reversals is mandatory for all readers.", lessonId: "l9-reversals", options: [
+      { id: "t", text: "True", correct: false, explanation: "Plenty of good readers turn every card upright and leave it there." },
+      { id: "f", text: "False", correct: true, explanation: "It's your choice. You can add reversals later, or never." },
     ] },
-    { id: "f26", type: "true-false", prompt: "A card's position in a spread can change its meaning.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f26", type: "true-false", prompt: "A card's position in a spread can change its meaning.", lessonId: "l10-spreads", options: [
+      { id: "t", text: "True", correct: true, explanation: "The Tower in the past is something you lived through. In the future spot it is a nudge to check the foundations." },
+      { id: "f", text: "False", correct: false, explanation: "The spot asks the question and the card answers it, so the same card can say different things." },
     ] },
-    { id: "f27", type: "true-false", prompt: "Tarot has a scientifically demonstrated ability to predict future events.", options: [
-      { id: "t", text: "True", correct: false },
-      { id: "f", text: "False", correct: true },
+    { id: "f27", type: "true-false", prompt: "Tarot has a scientifically demonstrated ability to predict future events.", lessonId: "l1-reflective-tool", options: [
+      { id: "t", text: "True", correct: false, explanation: "Nobody has shown that cards can tell the future." },
+      { id: "f", text: "False", correct: true, explanation: "Tarot is for thinking things through. It has never been shown to predict anything." },
     ] },
-    { id: "f28", type: "true-false", prompt: "The Fool is numbered zero in the Major Arcana.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f28", type: "true-false", prompt: "The Fool is numbered zero in the Major Arcana.", lessonId: "l4-major-arcana", options: [
+      { id: "t", text: "True", correct: true, explanation: "The Fool is at zero because he hasn't started yet." },
+      { id: "f", text: "False", correct: false, explanation: "The Fool is card 0, and the Magician is card 1." },
     ] },
   ],
 };
