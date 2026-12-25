@@ -68,6 +68,17 @@ function ProseBlock({ b }: { b: Prose }) {
   return b.ordered ? <ol>{items}</ol> : <ul>{items}</ul>;
 }
 
+/**
+ * Short cells still line up in columns on a phone. When they are long, or there
+ * are too many of them to fit side by side, each row turns into an entry of its own.
+ */
+export function needsStacking(headers: string[], rows: string[][]): boolean {
+  if (headers.length <= 2) return false;
+  if (rows.some((r) => r.some((cell, i) => cell.length > (i === r.length - 1 ? 46 : 14)))) return true;
+  const widest = headers.map((h, i) => Math.max(...[h, ...rows.map((r) => r[i] ?? "")].flatMap((c) => c.split(/\s+/)).map((w) => w.length)));
+  return widest.reduce((n, w) => n + w * 8.5 + 10, 0) > 318;
+}
+
 /** Each panel's color. Two of one color in a row run together, so the second one changes. */
 function panelLooks(groups: (Prose[] | LessonBlock)[]): string[] {
   const looks: string[] = [];
@@ -106,7 +117,7 @@ function Reading({ blocks }: { blocks: LessonBlock[] }) {
           // The roles keep it a table for a screen reader when the phone layout
           // turns its rows into blocks.
           inside = (
-            <table role="table" className={`lt-rows ${b.headers.length > 2 ? "lt-wide" : ""}`}>
+            <table role="table" className={`lt-rows ${needsStacking(b.headers, b.rows) ? "lt-wide" : ""}`}>
               <thead role="rowgroup"><tr role="row">{b.headers.map((h, j) => <th key={j} role="columnheader" scope="col">{h}</th>)}</tr></thead>
               <tbody role="rowgroup">
                 {b.rows.map((row, ri) => (

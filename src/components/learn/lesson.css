@@ -91,8 +91,9 @@
 .lt-rows td { padding: 11px 14px 11px 0; border-top: 1px solid var(--hd-line); vertical-align: top; }
 .lt-rows td:last-child, .lt-rows th:last-child { padding-right: 0; }
 .lt-rows td:first-child { font-weight: 700; }
-/* Three columns don't fit on a phone, so each row becomes its own small entry. */
+/* Long columns don't fit side by side on a phone, so each row becomes its own small entry. */
 @media (max-width: 639px) {
+  .lt-rows { font-size: 15px; } .lt-rows th { padding-right: 10px; } .lt-rows td { padding-right: 10px; }
   .lt-rows.lt-wide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .lt-rows.lt-wide, .lt-rows.lt-wide tbody, .lt-rows.lt-wide tr, .lt-rows.lt-wide td { display: block; }
   .lt-rows.lt-wide tr { padding: 12px 0; border-top: 1px solid var(--hd-line); }
