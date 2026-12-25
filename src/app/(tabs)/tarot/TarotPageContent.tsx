@@ -770,6 +770,7 @@ export default function TarotTab() {
           </h1>
           <span className="text-xs tracking-widest uppercase text-terracotta/70">{oCard.keyword}</span>
           {oCard.suit && <p className="text-muted text-xs mt-1.5">{oCard.suit}</p>}
+          {oCard.message && <p className="text-terracotta text-lg italic mt-2" style={{ fontFamily: "var(--deco)" }}>{oCard.message}</p>}
         </div>
 
         {/* What the picture shows */}
@@ -1498,7 +1499,7 @@ export default function TarotTab() {
                           <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
                             {oc.card.animal}{oc.reversed ? " (Reversed)" : ""}
                           </p>
-                          <p className="text-muted text-[11px] mt-1">{oc.card.keyword}</p>
+                          <p className="text-muted text-[11px] mt-1">{oc.card.message ?? oc.card.keyword}</p>
                         </div>
                         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                           className={`text-muted mt-1 flex-shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`}>
