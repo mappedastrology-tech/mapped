@@ -391,56 +391,26 @@ function InsightSection({
   title,
   count,
   defaultOpen = false,
+  tone,
   children,
 }: {
   title: string;
   count?: string | null;
   defaultOpen?: boolean;
+  tone: "paper" | "peach" | "plum" | "lilac" | "clay";
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="mb-2.5">
+    <section className={`hd-${tone} hd-panel ci`}>
       <h2>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          className="w-full flex items-center gap-3 text-left transition-colors"
-          style={{
-            padding: "14px 16px",
-            borderRadius: 14,
-            background: "var(--background-card)",
-            border: "0.5px solid var(--border-card)",
-          }}
-        >
-          <span
-            className="flex-1 min-w-0 text-balance"
-            style={{ fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--foreground)" }}
-          >
-            {title}
-          </span>
-          {count ? (
-            <span
-              className="shrink-0 text-[10px] font-semibold uppercase"
-              style={{ letterSpacing: "0.08em", color: "var(--brass)" }}
-            >
-              {count}
-            </span>
-          ) : null}
-          <svg
-            aria-hidden="true"
-            width="16" height="16" viewBox="0 0 24 24" fill="none"
-            stroke="var(--foreground-muted)" strokeWidth="2"
-            strokeLinecap="round" strokeLinejoin="round"
-            className="shrink-0 transition-transform"
-            style={{ transform: open ? "rotate(180deg)" : "none" }}
-          >
-            <path d="M6 9l6 6 6-6" />
-          </svg>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="w-full min-h-[44px] flex items-center gap-3 text-left">
+          <span className="flex-1 min-w-0 cs-title">{title}</span>
+          {count ? <span className="hd-label shrink-0 text-[13.5px] font-semibold">{count}</span> : null}
+          <span aria-hidden="true" className={`shrink-0 text-[20px] leading-none transition-transform ${open ? "rotate-90" : ""}`}>›</span>
         </button>
       </h2>
-      {open ? <div className="pt-4 px-0.5">{children}</div> : null}
+      {open ? <div className="pt-3">{children}</div> : null}
     </section>
   );
 }
@@ -490,19 +460,19 @@ function InsightCard({ tone, eyebrow, title, subtitle, children }: {
   // structured; re-flowing it would mean parsing it back out of JSX.
   const paras = typeof children === "string" ? toParagraphs(children) : null;
   return (
-    <div style={{ background: "var(--insight-card)", borderRadius: 16, borderLeft: `3px solid ${accent}`, boxShadow: "var(--insight-shadow)", padding: "18px 20px", marginBottom: 14 }}>
+    <div className="hd-rule" style={{ padding: "18px 0" }}>
       {/* 600, not 700, and a shorter track: at 700/0.12em in a tone colour the
           eyebrow competed with the title directly under it. */}
-      <p style={{ color: accent, fontFamily: "var(--font-ui)", fontSize: 10.5, letterSpacing: "0.1em", fontWeight: 600, textTransform: "uppercase", margin: 0, marginBottom: 7 }}>{eyebrow}</p>
+      <p style={{ color: accent, fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: "0.04em", fontWeight: 600, textTransform: "uppercase", margin: 0, marginBottom: 7 }}>{eyebrow}</p>
       {/* 19, not 21: ten of these down a phone screen in a display face at
           21px is the "shouting" part of the complaint. */}
       <div style={{ marginBottom: 10, lineHeight: 1.25 }}>
-        <span style={{ fontFamily: "var(--font-heading)", fontSize: 19, color: "var(--insight-ink)" }}>{title}</span>
+        <span style={{ fontFamily: "var(--font-display)", fontSize: 23, color: "var(--insight-ink)" }}>{title}</span>
         {subtitle ? <span style={{ marginLeft: 8, fontSize: 13, color: "var(--insight-muted)" }}>{subtitle}</span> : null}
       </div>
       {/* 1.72 line height and a measure capped near 58 characters — the band
           where a paragraph stops needing to be re-read. */}
-      <div style={{ color: "var(--insight-body)", fontSize: 14.5, lineHeight: 1.72, maxWidth: "58ch", whiteSpace: paras ? "normal" : "pre-line" }}>
+      <div style={{ color: "var(--insight-body)", fontSize: 15.5, lineHeight: 1.6, maxWidth: "58ch", whiteSpace: paras ? "normal" : "pre-line" }}>
         {paras
           ? paras.map((t, i) => (
               <p key={i} style={{ margin: 0, marginBottom: i === paras.length - 1 ? 0 : 13 }}>{t}</p>
@@ -924,7 +894,7 @@ function PatternsSection({
   if (patterns.length === 0) return null;
 
   return (
-    <section className="mb-10">
+    <section>
       <SectionHeader
         title="Your chart patterns"
         subtitle="When planets form specific shapes in your chart, they create themes that run through your whole life."
@@ -989,7 +959,7 @@ function DignitiesSection({ dignities, planets }: { dignities: PlanetDignity[]; 
   };
 
   return (
-    <section className="mb-10">
+    <section>
       <SectionHeader
         title="Planet strengths"
         subtitle="Some signs make a planet stronger or weaker — like a fish in water vs. a fish on land."
@@ -1038,7 +1008,7 @@ function CriticalDegreesSection({
   if (criticalDegrees.length === 0 && combustPlanets.length === 0) return null;
 
   return (
-    <section className="mb-10">
+    <section>
       <SectionHeader
         title="Notable degrees"
         subtitle="Each sign spans 30°. Planets at the very start, end, or certain critical points carry extra weight."
@@ -1095,7 +1065,7 @@ function MoonPhaseSection({ moonPhase }: { moonPhase: ChartAnalysis["moonPhase"]
   const interp = getMoonPhaseInterpretation(moonPhase.phase);
 
   return (
-    <section className="mb-10">
+    <section>
       <SectionHeader title="Your birth moon" subtitle="" />
       <InsightCard
         tone="neutral"
@@ -1115,7 +1085,7 @@ function SectSection({ sect }: { sect: NonNullable<ChartAnalysis["sect"]> }) {
   const interp = getSectInterpretation(sect.isDayChart);
 
   return (
-    <section className="mb-10">
+    <section>
       <SectionHeader title="Day or night person" subtitle="Were you born while the Sun was up or down? This changes which planets help you most." />
       <InsightCard
         tone="neutral"
@@ -1178,14 +1148,14 @@ function BalanceSection({
   });
 
   return (
-    <section className="mb-10">
+    <section>
       <SectionHeader
         title="Your chart balance"
         subtitle="Every sign belongs to an element (fire, earth, air, water) and a mode (starter, sustainer, adapter). Here's your mix."
       />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Elements */}
-        <div style={{ background: "var(--insight-card)", borderRadius: 16, borderLeft: "3px solid var(--insight-neutral)", boxShadow: "var(--insight-shadow)", padding: "18px 20px" }}>
+        <div className="hd-rule" style={{ padding: "18px 0" }}>
           <p
             className="text-[11px] uppercase tracking-widest font-semibold mb-3"
             style={{ color: "var(--insight-neutral)", letterSpacing: "0.12em" }}
@@ -1202,7 +1172,7 @@ function BalanceSection({
         </div>
 
         {/* Modality */}
-        <div style={{ background: "var(--insight-card)", borderRadius: 16, borderLeft: "3px solid var(--insight-neutral)", boxShadow: "var(--insight-shadow)", padding: "18px 20px" }}>
+        <div className="hd-rule" style={{ padding: "18px 0" }}>
           <p
             className="text-[11px] uppercase tracking-widest font-semibold mb-3"
             style={{ color: "var(--insight-neutral)", letterSpacing: "0.12em" }}
@@ -1265,7 +1235,7 @@ function HouseMarkersSection({
   // the ten planets only.
 
   return (
-    <section className="mb-10">
+    <section>
       <SectionHeader
         title="House patterns"
         subtitle="Your chart has 12 houses — each one represents a different area of life (career, love, home, etc). Some houses are packed with planets, making those areas extra active."
@@ -1350,7 +1320,7 @@ function RetrogradesSection({ retrogradePlanets }: { retrogradePlanets: Retrogra
   if (retrogradePlanets.length === 0) return null;
 
   return (
-    <section className="mb-10">
+    <section>
       <SectionHeader
         title="Retrograde planets"
         subtitle="These planets appeared to move backward when you were born. Their energy turns inward — you experience their themes more privately and on your own terms."
@@ -1398,7 +1368,7 @@ function SpecialFindingsSection({
   if (!hasAnything) return null;
 
   return (
-    <section className="mb-10">
+    <section>
       <SectionHeader
         title="Rare findings"
         subtitle="Most people don't have these. They make your chart distinctive."
@@ -1482,14 +1452,7 @@ function SpecialFindingsSection({
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 function GroupLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p
-      className="text-[10px] font-bold uppercase mt-7 mb-2.5 first:mt-0"
-      style={{ letterSpacing: "0.18em", color: "var(--foreground-muted)" }}
-    >
-      {children}
-    </p>
-  );
+  return <p className="cs-title mt-5 px-1" style={{ color: "var(--foreground)" }}>{children}</p>;
 }
 
 const n = (count: number, one: string, many = `${one}s`) =>
@@ -1497,7 +1460,7 @@ const n = (count: number, one: string, many = `${one}s`) =>
 
 function EmptyHousesSection({ readings }: { readings: ReturnType<typeof emptyHouseReadings> }) {
   return (
-    <section className="mb-10">
+    <section>
       <InsightCard tone="neutral" eyebrow="WHAT AN EMPTY HOUSE IS" title="Empty houses">
         {EMPTY_HOUSES_INTRO.join("\n\n")}
       </InsightCard>
@@ -1539,7 +1502,7 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
   const degreeCount = analysis.criticalDegrees.length + analysis.combustPlanets.length;
 
   return (
-    <div className="w-full">
+    <div className="w-full grid gap-3">
       {/* Ordered by the question a person actually arrives with: what is unusual
           about me, then how is this chart put together, then what was the sky
           doing. The distinctive findings come first because they are the reason
@@ -1547,7 +1510,7 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
       <GroupLabel>What stands out</GroupLabel>
 
       {rareCount > 0 && (
-        <InsightSection title="Rare findings" count={n(rareCount, "finding")}>
+        <InsightSection tone="peach" title="Rare findings" count={n(rareCount, "finding")}>
           <SpecialFindingsSection
             mutualReceptions={analysis.mutualReceptions}
             finalDispositor={analysis.finalDispositor}
@@ -1559,13 +1522,13 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
       )}
 
       {analysis.patterns.length > 0 && (
-        <InsightSection title="Your chart patterns" count={n(analysis.patterns.length, "pattern")}>
+        <InsightSection tone="plum" title="Your chart patterns" count={n(analysis.patterns.length, "pattern")}>
           <PatternsSection patterns={analysis.patterns} planets={planets} />
         </InsightSection>
       )}
 
       {degreeCount > 0 && (
-        <InsightSection title="Notable degrees" count={n(degreeCount, "planet")}>
+        <InsightSection tone="lilac" title="Notable degrees" count={n(degreeCount, "planet")}>
           <CriticalDegreesSection
             criticalDegrees={analysis.criticalDegrees}
             combustPlanets={analysis.combustPlanets}
@@ -1576,7 +1539,7 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
 
       <GroupLabel>How your chart is built</GroupLabel>
 
-      <InsightSection title="Your chart balance" count="the mix">
+      <InsightSection tone="paper" title="Your chart balance" count="the mix">
         <BalanceSection
           elementBalance={analysis.elementBalance}
           modalityBalance={analysis.modalityBalance}
@@ -1584,14 +1547,14 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
       </InsightSection>
 
       {notableDignities.length > 0 && (
-        <InsightSection title="Planet strengths" count={n(notableDignities.length, "planet")}>
+        <InsightSection tone="clay" title="Planet strengths" count={n(notableDignities.length, "planet")}>
           <DignitiesSection dignities={analysis.dignities} planets={planets} />
         </InsightSection>
       )}
 
       {hasHouseMarkers && (
         <InsightSection
-          title="House patterns"
+          tone="lilac" title="House patterns"
           count="houses"
         >
           <HouseMarkersSection
@@ -1605,14 +1568,14 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
       )}
 
       {emptyReadings.length > 0 && (
-        <InsightSection title="Empty houses" count={n(emptyReadings.length, "empty house")}>
+        <InsightSection tone="paper" title="Empty houses" count={n(emptyReadings.length, "empty house")}>
           <EmptyHousesSection readings={emptyReadings} />
         </InsightSection>
       )}
 
       <GroupLabel>The sky you were born under</GroupLabel>
 
-      <InsightSection title="Your birth moon" count={analysis.moonPhase?.phase ?? null}>
+      <InsightSection tone="plum" title="Your birth moon" count={analysis.moonPhase?.phase ?? null}>
         <MoonPhaseSection moonPhase={analysis.moonPhase} />
       </InsightSection>
 
@@ -1620,7 +1583,7 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
           the section is left out rather than defaulting to "night". */}
       {analysis.sect && (
         <InsightSection
-          title="Day or night person"
+          tone="peach" title="Day or night person"
           count={analysis.sect.isDayChart ? "day" : "night"}
         >
           <SectSection sect={analysis.sect} />
@@ -1629,7 +1592,7 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
 
       {analysis.retrogradePlanets.length > 0 && (
         <InsightSection
-          title="Retrograde planets"
+          tone="lilac" title="Retrograde planets"
           count={n(analysis.retrogradePlanets.length, "planet")}
         >
           <RetrogradesSection retrogradePlanets={analysis.retrogradePlanets} />

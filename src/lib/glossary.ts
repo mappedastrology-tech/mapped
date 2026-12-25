@@ -20,13 +20,13 @@ export const GLOSSARY: GlossaryEntry[] = [
   },
   {
     term: "Sign",
-    short: "The zodiac sign a planet was in when you were born. It colors HOW that planet's energy expresses itself. On the chart wheel, the signs are the 12 symbols around the outer ring, and each planet sits inside one of them.",
+    short: "The zodiac sign a planet was in when you were born. It colors HOW that planet's energy expresses itself. On the chart wheel, the signs are the 12 names around the outer ring, and a dot under them marks where each planet sits.",
     full: "There are 12 zodiac signs, each with a distinct energy. When we say 'your Sun is in Scorpio,' we mean the Sun was moving through the Scorpio section of the sky when you were born. The sign modifies the planet — it tells you the style, flavor, and approach. Think of the planet as WHAT and the sign as HOW.",
     category: "basics",
   },
   {
     term: "House",
-    short: "The area of life where a planet's energy plays out. There are 12 houses, each ruling a different life domain — self, money, communication, home, creativity, etc. On the chart wheel, the houses are the 12 numbered slices, counted counterclockwise from the horizontal line on the left.",
+    short: "The area of life where a planet's energy plays out. There are 12 houses, each ruling a different life domain — self, money, communication, home, creativity, etc. On the chart wheel, the houses are the 12 slices. The 1st is the one just below the middle on the left, and they run counterclockwise from there.",
     full: "Houses are the 12 sections of your chart, each governing a different area of life. The 1st house is your identity and appearance. The 7th is partnerships. The 10th is career and public image. When a planet sits in a house, its energy gets channeled into that life area. So Sun in the 7th means your identity expresses through relationships. The house tells you WHERE in your life something happens.",
     category: "basics",
   },
@@ -44,7 +44,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   },
   {
     term: "Rising Sign",
-    short: "Also called the Ascendant. The sign that was rising on the eastern horizon when you were born. It shapes your outward personality and first impressions. On the chart wheel it's the left end of the horizontal line, labeled ASC.",
+    short: "Also called the Ascendant. The sign that was rising on the eastern horizon when you were born. It shapes your outward personality and first impressions. On the chart wheel it's named in the middle, and a short line on the far left marks its exact degree.",
     full: "Your Rising sign changes about every two hours on average (some signs rise faster than others, depending on how far north or south you were born), which is why birth time matters so much. Without a birth time there is no Rising sign. It determines the entire layout of your houses and is the lens through which people first experience you. If your Sun sign is who you are, your Rising sign is who you appear to be. Many people identify more with their Rising sign than their Sun sign, especially in social situations.",
     category: "basics",
   },
@@ -57,7 +57,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     term: "Aspect",
     short: "The angle between two planets in your chart. Certain angles create harmony (trines, sextiles) and others create tension (squares, oppositions).",
-    full: "Aspects are the relationships between planets based on their geometric angles. On the chart wheel they're the lines drawn across the middle. A conjunction (0°, ☌) merges two planets' energies. A trine (120°, △) creates natural flow and talent. A sextile (60°, ⚹) offers opportunities. A square (90°, □) creates friction and growth through challenge. An opposition (180°, ☍) creates tension between two parts of yourself that need balancing. The most interesting charts usually have a mix — tension is what creates drive and growth.",
+    full: "Aspects are the relationships between planets based on their geometric angles. On your chart page they're listed under Patterns. A conjunction (0°, ☌) merges two planets' energies. A trine (120°, △) creates natural flow and talent. A sextile (60°, ⚹) offers opportunities. A square (90°, □) creates friction and growth through challenge. An opposition (180°, ☍) creates tension between two parts of yourself that need balancing. The most interesting charts usually have a mix — tension is what creates drive and growth.",
     category: "basics",
   },
 

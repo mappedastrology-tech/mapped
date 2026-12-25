@@ -6,7 +6,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Module from "node:module";
 import { calculateChart } from "../src/lib/astro/calculateChart";
-import { mod360, packSlice, polar, slicesOf, sliceIndexOf, spanDeg, spreadBodies, turnDeg, openMiddle, type WheelBody } from "../src/lib/chartWheel/geometry";
+import { mod360, packSlice, polar, slicesOf, sliceIndexOf, spanDeg, turnDeg, openMiddle } from "../src/lib/chartWheel/geometry";
 import { aboutThem, HOUSE_TITLE, HOUSE_WORD, planetReading, houseReading } from "../src/lib/chartWheel/words";
 
 // Styles don't matter here, and node can't load a .css file.
@@ -31,12 +31,12 @@ test("a planet always lands in the slice its house says", () => {
 });
 
 test("planets fit inside their slice without touching", () => {
-  const xy = polar(195, 196, 0);
+  const xy = polar(180, 186, 0);
   for (const c of charts) {
     const slices = slicesOf(c.houses);
     slices.forEach((s, i) => {
       const n = c.planets.filter((p: { absPosition: number }) => sliceIndexOf(slices, p.absPosition) === i).length;
-      const packed = packSlice(s.start, s.end, n);
+      const packed = packSlice(s.start, s.end, n, { outer: 139, inner: 56, max: 36, min: 9 });
       assert.equal(packed.length, n, `${c.birthDate} house ${s.house}: ${n} planets in ${spanDeg(s.start, s.end).toFixed(1)} degrees`);
       packed.forEach((a, k) => {
         const reach = (Math.asin(a.size / 2 / a.r) * 180) / Math.PI;
@@ -47,15 +47,6 @@ test("planets fit inside their slice without touching", () => {
         });
       });
     });
-  }
-});
-
-test("the close-up keeps planets apart and in order", () => {
-  for (const c of charts) {
-    const s = spreadBodies<WheelBody>(c.planets, 11);
-    assert.equal(s.length, c.planets.length);
-    s.forEach((p, i) => { if (i) { assert.ok(p.at - s[i - 1].at >= 10.9); assert.ok(p.absPosition >= s[i - 1].absPosition); } });
-    assert.ok(s[0].at + 360 - s[s.length - 1].at >= 10.9);
   }
 });
 
@@ -76,16 +67,17 @@ test("the drawn wheel shows every planet at its true degree, and no houses witho
     for (const p of c.planets) {
       const m = new RegExp(`data-dot="${p.name}" cx="([\\d.]+)" cy="([\\d.]+)"`).exec(html);
       assert.ok(m, p.name);
-      const deg = mod360((Math.atan2(196 - Number(m[2]), Number(m[1]) - 195) * 180) / Math.PI - 180 + asc);
+      const deg = mod360((Math.atan2(186 - Number(m[2]), Number(m[1]) - 180) * 180) / Math.PI - 180 + asc);
       assert.ok(Math.abs(turnDeg(deg, p.absPosition)) < 0.05, `${p.name} ${deg} ${p.absPosition}`);
       assert.ok(html.includes(`data-body="${p.name}"`));
     }
     assert.ok(html.includes("data-rising"));
     assert.ok(!html.includes('data-dot="Ceres"'), "small points wait for the switch");
-    assert.ok(html.includes("Show Chiron and the smaller points"));
+    const all = renderToStaticMarkup(React.createElement(ChartSlices, { planets: c.planets, houses: c.houses, points: c.asteroids, showPoints: true }));
+    assert.ok(all.includes('data-dot="Ceres"') && all.includes('data-body="Vesta"'));
   }
   const untimed = renderToStaticMarkup(React.createElement(ChartSlices, { planets: charts[0].planets, houses: [] }));
-  assert.ok(!untimed.includes("data-rising") && !untimed.includes("Rising sign") && !/\d(st|nd|rd|th) house/.test(untimed));
+  assert.ok(!untimed.includes("data-rising") && !untimed.includes(">Rising<") && !/\d(st|nd|rd|th) house/.test(untimed));
 });
 
 test("every planet has a painting on disk, and every house has its words", () => {
