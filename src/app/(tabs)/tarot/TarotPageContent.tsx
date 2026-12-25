@@ -794,7 +794,7 @@ export default function TarotTab() {
         <div className="mb-2 rounded-xl px-4 py-3" style={PANEL}>
           {oReversed
             ? <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed meaning</p>
-            : oCard.shadow && <p className="text-muted text-[9px] uppercase tracking-widest mb-1">What it means</p>}
+            : <p className="text-muted text-[9px] uppercase tracking-widest mb-1">What it means</p>}
           <p className="text-secondary text-sm leading-relaxed">{oMeaning}</p>
           {oCard.question && (
             <p className="text-terracotta/90 text-sm leading-relaxed mt-3">
