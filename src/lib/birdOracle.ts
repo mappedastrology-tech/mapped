@@ -34,7 +34,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
   name: "The Bird Oracle",
   description: "A 72-card oracle deck in seven suits, each bird carrying wisdom from observation and myth. Features both upright and reversed meanings.",
   cardCount: 72,
-  coverImage: "/oracle/bird/1.webp",
+  coverImage: "/oracle/bird/1.webp?v=2",
   backImage: "/oracle/bird/cardback.webp",
   cards: [
     {
@@ -49,7 +49,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the cardinal points to a hunch you keep explaining away because what it means is inconvenient. If the same worry or wish has shown up at your window more than once, give it a real look before you decide it means nothing.",
       question: "What do you already know that you haven't said to anyone?",
       suit: "The Heralds",
-      image: "/oracle/bird/1.webp",
+      image: "/oracle/bird/1.webp?v=2",
       media: {
         book: "Untamed by Glennon Doyle",
         film: "Arrival (2016)",
@@ -69,7 +69,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the robin warns that one warm week does not make a spring. Before you announce, quit or launch anything, wait a little and check that the change is as settled as it feels.",
       question: "What have you already decided that you haven't said out loud?",
       suit: "The Heralds",
-      image: "/oracle/bird/2.webp",
+      image: "/oracle/bird/2.webp?v=2",
       media: {
         book: "The Secret Garden by Frances Hodgson Burnett",
         film: "Brooklyn (2015)",
@@ -89,7 +89,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "When it comes up reversed, the raven asks why you want to be the one who tells. If the news isn't yours to share, or you would enjoy the drama of it, step back and let the person it belongs to say it.",
       question: "What does someone need to hear from you, and how can you say it kindly?",
       suit: "The Heralds",
-      image: "/oracle/bird/3.webp",
+      image: "/oracle/bird/3.webp?v=2",
       media: {
         book: "Difficult Conversations by Douglas Stone, Bruce Patton and Sheila Heen",
         film: "The Post (2017)",
@@ -109,7 +109,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Drawn upside down, the dove is cooing from the same wire every morning and never flying anywhere new. If grief has become the only thing you do, keep the memory close and still let one new person or plan into your week.",
       question: "Who or what are you missing that you haven't let yourself grieve?",
       suit: "The Heralds",
-      image: "/oracle/bird/4.webp",
+      image: "/oracle/bird/4.webp?v=2",
       media: {
         book: "A Grief Observed by C.S. Lewis",
         film: "P.S. I Love You (2007)",
@@ -129,7 +129,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the chickadee has gone quiet when it should be calling. If you keep telling yourself something is fine because you don't want to deal with it, give it the same honest size-up you would give a smaller worry.",
       question: "How dangerous is this, really, and what is the next step either way?",
       suit: "The Heralds",
-      image: "/oracle/bird/5.webp",
+      image: "/oracle/bird/5.webp?v=2",
       media: {
         book: "The Gift of Fear by Gavin de Becker",
         film: "The Croods (2013)",
@@ -149,7 +149,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the magpie stares into the mirror and sees nothing but the spot. If you have started blaming yourself for everything, own your piece and let the other people in the story own theirs.",
       question: "What was your part in this, and what was not?",
       suit: "The Heralds",
-      image: "/oracle/bird/6.webp",
+      image: "/oracle/bird/6.webp?v=2",
       media: {
         book: "Mistakes Were Made (But Not by Me) by Carol Tavris and Elliot Aronson",
         film: "Groundhog Day (1993)",
@@ -169,7 +169,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the hoopoe is leading birds who never asked to go. Check that people want your direction before you take charge, and listen to their reasons before you answer them.",
       question: "Where is a group you're in waiting for someone to lead?",
       suit: "The Heralds",
-      image: "/oracle/bird/8.webp",
+      image: "/oracle/bird/8.webp?v=2",
       media: {
         book: "The Conference of the Birds by Farid ud-Din Attar",
         film: "Moana (2016)",
@@ -189,7 +189,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "When it comes up reversed, the crane is dancing alone while the other one stands still. If you are the only one still trying, say so directly instead of dancing harder.",
       question: "When did you last do something with your partner just for fun?",
       suit: "The Heralds",
-      image: "/oracle/bird/7.webp",
+      image: "/oracle/bird/7.webp?v=2",
       media: {
         book: "The 5 Love Languages by Gary Chapman",
         film: "Up (2009)",
@@ -209,7 +209,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Drawn upside down, the kingfisher rattles at everything that moves along the bank. If every request now feels like an invasion, check whether you are protecting your time or just keeping people out.",
       question: "What do you keep saying yes to that you want to say no to?",
       suit: "The Heralds",
-      image: "/oracle/bird/10.webp",
+      image: "/oracle/bird/10.webp?v=2",
       media: {
         book: "Boundaries by Henry Cloud and John Townsend",
         film: "The Devil Wears Prada (2006)",
@@ -249,7 +249,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the crow is still scolding a mask nobody wears anymore. If the person who hurt you is long gone from your life, ask whether the grudge is still protecting you or just costing you sleep.",
       question: "Who are you still angry at, and what is that anger doing for you now?",
       suit: "The Tricksters",
-      image: "/oracle/bird/11.webp",
+      image: "/oracle/bird/11.webp?v=2",
       media: {
         book: "The Count of Monte Cristo by Alexandre Dumas",
         film: "The Princess Bride (1987)",
@@ -269,7 +269,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the jay is so sure it is misunderstood that it never checks its own behavior. If more than one person has told you the same thing, take it seriously before you write them all off.",
       question: "Whose approval are you chasing, and what would you do if you stopped?",
       suit: "The Tricksters",
-      image: "/oracle/bird/12.webp",
+      image: "/oracle/bird/12.webp?v=2",
       media: {
         book: "The Courage to Be Disliked by Ichiro Kishimi and Fumitake Koga",
         film: "Shrek (2001)",
@@ -289,7 +289,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "When it comes up reversed, the shrike is using thorns when it could just eat. If you are making something harder than it needs to be because you're proud of doing it the hard way, ask for the easier tool.",
       question: "What are you waiting for that you could work around today?",
       suit: "The Tricksters",
-      image: "/oracle/bird/14.webp",
+      image: "/oracle/bird/14.webp?v=2",
       media: {
         book: "The Martian by Andy Weir",
         film: "Cast Away (2000)",
@@ -329,7 +329,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the roadrunner refuses to fly even when a coyote is closing in. If your way has stopped working, try the usual way once before you decide it isn't for you.",
       question: "What are you doing differently that is actually working?",
       suit: "The Tricksters",
-      image: "/oracle/bird/18.webp",
+      image: "/oracle/bird/18.webp?v=2",
       media: {
         book: "Bossypants by Tina Fey",
         film: "Moneyball (2011)",
@@ -349,7 +349,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the kea has turned its playing on your windshield wipers. If you are joking your way out of everything serious, save the fun for after the hard talk.",
       question: "When did you last play at something with no point?",
       suit: "The Tricksters",
-      image: "/oracle/bird/17.webp",
+      image: "/oracle/bird/17.webp?v=2",
       media: {
         book: "Surely You're Joking, Mr. Feynman! by Richard P. Feynman",
         film: "Ferris Bueller's Day Off (1986)",
@@ -429,7 +429,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the lyrebird refuses to learn from anyone. If you are so set on being original that you won't borrow anything that works, take one good idea from someone else and make it yours.",
       question: "When did you last say something in your own voice?",
       suit: "The Tricksters",
-      image: "/oracle/bird/20.webp",
+      image: "/oracle/bird/20.webp?v=2",
       media: {
         book: "Bird by Bird by Anne Lamott",
         film: "Dead Poets Society (1989)",
@@ -549,7 +549,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the goshawk is diving at everyone on the trail, even after the chicks have flown. If your anger keeps going off when nothing is in danger anymore, it may be time to talk to someone about where it started.",
       question: "What is your anger trying to protect?",
       suit: "The Sentinels",
-      image: "/oracle/bird/28.webp",
+      image: "/oracle/bird/28.webp?v=2",
       media: {
         book: "H Is for Hawk by Helen Macdonald",
         film: "Brave (2012)",
@@ -569,7 +569,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the secretary bird is stamping on every stick in the grass. If you are treating every small problem like a snake, save your strongest response for the one that is real.",
       question: "What dangerous thing are you avoiding, and what is the first step to face it?",
       suit: "The Sentinels",
-      image: "/oracle/bird/27.webp",
+      image: "/oracle/bird/27.webp?v=2",
       media: {
         book: "Feel the Fear and Do It Anyway by Susan Jeffers",
         film: "Jaws (1975)",
@@ -609,7 +609,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Drawn upside down, the owl hears a mouse in every rustle. If you are reading hidden meanings into everything people say, ask them directly instead of guessing.",
       question: "What have you heard under the words lately?",
       suit: "The Sentinels",
-      image: "/oracle/bird/19.webp",
+      image: "/oracle/bird/19.webp?v=2",
       media: {
         book: "You're Not Listening by Kate Murphy",
         film: "The Conversation (1974)",
@@ -629,7 +629,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the condor is flapping hard in still air. If nothing is helping right now, rest and wait for the wind instead of wearing yourself out.",
       question: "What help or momentum is around you that you haven't used?",
       suit: "The Sentinels",
-      image: "/oracle/bird/30.webp",
+      image: "/oracle/bird/30.webp?v=2",
       media: {
         book: "The Tao of Pooh by Benjamin Hoff",
         film: "Forrest Gump (1994)",
@@ -669,7 +669,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the thrush is only singing one note. If you are pushing down one of the two feelings because it seems wrong to have it, let it out somewhere safe.",
       question: "What two feelings are you holding at the same time?",
       suit: "The Songweavers",
-      image: "/oracle/bird/32.webp",
+      image: "/oracle/bird/32.webp?v=2",
       media: {
         book: "Bittersweet by Susan Cain",
         film: "Inside Out (2015)",
@@ -689,7 +689,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "When it comes up reversed, the nightingale is singing so hard to be noticed that it hasn't stopped to listen. If you are trying to impress everyone, slow down and pay attention to who is already answering.",
       question: "Where could the people you're looking for find you?",
       suit: "The Songweavers",
-      image: "/oracle/bird/33.webp",
+      image: "/oracle/bird/33.webp?v=2",
       media: {
         book: "Pride and Prejudice by Jane Austen",
         film: "Sleepless in Seattle (1993)",
@@ -709,7 +709,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Drawn upside down, the wren is singing over everyone else. If you have been the loudest voice in every room lately, let someone smaller go first.",
       question: "What would you say if you weren't worried about being too small to say it?",
       suit: "The Songweavers",
-      image: "/oracle/bird/36.webp",
+      image: "/oracle/bird/36.webp?v=2",
       media: {
         book: "Daring Greatly by Brené Brown",
         film: "Matilda (1996)",
@@ -729,7 +729,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the thrush sings of nothing but death. If fear of dying, yours or someone else's, is taking up your days, tell a doctor or counselor how much room it is taking.",
       question: "What do you need to say or decide about death before it's urgent?",
       suit: "The Songweavers",
-      image: "/oracle/bird/37.webp",
+      image: "/oracle/bird/37.webp?v=2",
       media: {
         book: "Being Mortal by Atul Gawande",
         film: "Coco (2017)",
@@ -749,7 +749,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the loon keeps calling to a mate who has stopped answering. If you are the only one reaching out, let them know the door is open, then stop calling.",
       question: "Who do you miss that you could reach today?",
       suit: "The Songweavers",
-      image: "/oracle/bird/34.webp",
+      image: "/oracle/bird/34.webp?v=2",
       media: {
         book: "84, Charing Cross Road by Helene Hanff",
         film: "On Golden Pond (1981)",
@@ -769,7 +769,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the skylark is climbing so high it can't see the field anymore. If a good stretch has you ignoring the small problems on the ground, take care of them before they grow.",
       question: "What is going well right now that you haven't stopped to enjoy?",
       suit: "The Songweavers",
-      image: "/oracle/bird/35.webp",
+      image: "/oracle/bird/35.webp?v=2",
       media: {
         book: "The Book of Delights by Ross Gay",
         film: "Amélie (2001)",
@@ -789,7 +789,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "When it comes up reversed, the peacock never folds his tail. If you are always on display, keep one good thing to yourself this week and see how it feels.",
       question: "What have you made that you haven't let anyone see?",
       suit: "The Songweavers",
-      image: "/oracle/bird/39.webp",
+      image: "/oracle/bird/39.webp?v=2",
       media: {
         book: "Show Your Work! by Austin Kleon",
         film: "The Greatest Showman (2017)",
@@ -849,7 +849,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the tern is flying the route without checking the wind. If you have been on the same path for years without looking up, take a day to make sure you still want to get where it goes.",
       question: "How far have you come since you started?",
       suit: "The Wayfarers",
-      image: "/oracle/bird/40.webp",
+      image: "/oracle/bird/40.webp?v=2",
       media: {
         book: "Wild by Cheryl Strayed",
         film: "The Way (2010)",
@@ -869,7 +869,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the godwit has stopped eating long after it landed. If the hard stretch is over and you are still living on nothing, pick back up the things you set down.",
       question: "What can you put down until this stretch is over?",
       suit: "The Wayfarers",
-      image: "/oracle/bird/45.webp",
+      image: "/oracle/bird/45.webp?v=2",
       media: {
         book: "Essentialism by Greg McKeown",
         film: "Apollo 13 (1995)",
@@ -889,7 +889,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "When it comes up reversed, the hummingbird keeps eating and never leaves. If you have been preparing for so long that the season is passing, you have enough to start the crossing.",
       question: "What reserves do you need before you go?",
       suit: "The Wayfarers",
-      image: "/oracle/bird/44.webp",
+      image: "/oracle/bird/44.webp?v=2",
       media: {
         book: "Atomic Habits by James Clear",
         film: "Rocky (1976)",
@@ -909,7 +909,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Drawn upside down, the goose is so afraid of running out that it won't eat. If you are saving so hard that you can't enjoy anything, spend a little on something that matters to you.",
       question: "What are you using up faster than it can come back?",
       suit: "The Wayfarers",
-      image: "/oracle/bird/43.webp",
+      image: "/oracle/bird/43.webp?v=2",
       media: {
         book: "The Lorax by Dr. Seuss",
         film: "WALL-E (2008)",
@@ -949,7 +949,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the albatross is flying like she did at twenty. If you are pushing your body the way you did years ago, adjust the plan so you can keep going for a long time.",
       question: "What have you decided you're too old for?",
       suit: "The Wayfarers",
-      image: "/oracle/bird/46.webp",
+      image: "/oracle/bird/46.webp?v=2",
       media: {
         book: "Grandma Gatewood's Walk by Ben Montgomery",
         film: "The Intern (2015)",
@@ -969,7 +969,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the crane is flying ahead and never looking back to see who follows. If you are teaching faster than anyone can keep up, slow down and let them try it themselves.",
       question: "What do you know that would be lost if you didn't teach it?",
       suit: "The Wayfarers",
-      image: "/oracle/bird/47.webp",
+      image: "/oracle/bird/47.webp?v=2",
       media: {
         book: "Tuesdays with Morrie by Mitch Albom",
         film: "Fly Away Home (1996)",
@@ -989,7 +989,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "When it comes up reversed, the swift never lands even when it could. If the busy season is over and you are still running on naps, take the real rest you have been putting off.",
       question: "Where could you fit ten minutes of rest today?",
       suit: "The Wayfarers",
-      image: "/oracle/bird/48.webp",
+      image: "/oracle/bird/48.webp?v=2",
       media: {
         book: "Burnout by Emily Nagoski and Amelia Nagoski",
         film: "My Neighbor Totoro (1988)",
@@ -1009,7 +1009,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Drawn upside down, the waxwing leaves a tree that still has plenty of berries. If you are restless more than hungry, look closely at what you would be giving up before you go.",
       question: "What has stopped feeding you, and where might you be fed?",
       suit: "The Wayfarers",
-      image: "/oracle/bird/49.webp",
+      image: "/oracle/bird/49.webp?v=2",
       media: {
         book: "Eat Pray Love by Elizabeth Gilbert",
         film: "Under the Tuscan Sun (2003)",
@@ -1029,7 +1029,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the cranes have started waiting for the grain instead of looking for food. If you have come to depend on one person's help for everything, find a second source so no one runs out.",
       question: "What help have you turned down lately that you actually needed?",
       suit: "The Wayfarers",
-      image: "/oracle/bird/53.webp",
+      image: "/oracle/bird/53.webp?v=2",
       media: {
         book: "The Boy, the Mole, the Fox and the Horse by Charlie Mackesy",
         film: "Paddington (2014)",
@@ -1049,7 +1049,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the bunting is telling itself it will bloom later as a reason not to start. If you keep saying someday, pick one small step you can take this year.",
       question: "Where are you judging yourself for being behind?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/52.webp",
+      image: "/oracle/bird/52.webp?v=2",
       media: {
         book: "Late Bloomers by Rich Karlgaard",
         film: "The Princess Diaries (2001)",
@@ -1069,7 +1069,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the grosbeak is staying patchy because it's comfortable. If you have been calling yourself a beginner for years, admit what you already know and act like it.",
       question: "What are you in the middle of becoming?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/51.webp",
+      image: "/oracle/bird/51.webp?v=2",
       media: {
         book: "Are You There God? It's Me, Margaret. by Judy Blume",
         film: "Big (1988)",
@@ -1089,7 +1089,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "When it comes up reversed, the tanager is upset that it's turning green. If the attention has faded, let the quiet season be useful for rest and planning.",
       question: "What opportunity is open right now that won't stay open?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/50.webp",
+      image: "/oracle/bird/50.webp?v=2",
       media: {
         book: "The 5 Second Rule by Mel Robbins",
         film: "La La Land (2016)",
@@ -1109,7 +1109,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Drawn upside down, the tanager is so careful about what it eats that it has stopped eating. If you have cut out so much that life feels thin, add back one thing you enjoy.",
       question: "What have you been taking in that shows up in how you feel?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/54.webp",
+      image: "/oracle/bird/54.webp?v=2",
       media: {
         book: "Digital Minimalism by Cal Newport",
         film: "The Social Dilemma (2020)",
@@ -1129,7 +1129,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the flycatcher keeps bringing gifts to a bird that has flown off. If you are always the one who reaches out and it never comes back, stop and see who comes toward you.",
       question: "Who are you waiting to make the first move?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/55.webp",
+      image: "/oracle/bird/55.webp?v=2",
       media: {
         book: "The Rosie Project by Graeme Simsion",
         film: "You've Got Mail (1998)",
@@ -1149,7 +1149,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the quetzal has flown from every branch that asked anything of it. If you are calling every commitment a cage, ask whether some of them are worth keeping.",
       question: "Where do you feel closed in?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/57.webp",
+      image: "/oracle/bird/57.webp?v=2",
       media: {
         book: "A Doll's House by Henrik Ibsen",
         film: "Tangled (2010)",
@@ -1169,7 +1169,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the roller is tumbling in so many directions that it never lands. If your many interests mean nothing gets finished, choose one to finish this month.",
       question: "Which parts of you have you been told to cut?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/56.webp",
+      image: "/oracle/bird/56.webp?v=2",
       media: {
         book: "Range by David Epstein",
         film: "Mary Poppins (1964)",
@@ -1189,7 +1189,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "When it comes up reversed, the duck is staying on a pond that froze over long ago. If a love has ended and you are still acting like it hasn't, let yourself say it is over.",
       question: "What was good in that relationship that you can keep?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/59.webp",
+      image: "/oracle/bird/59.webp?v=2",
       media: {
         book: "Heartburn by Nora Ephron",
         film: "Past Lives (2023)",
@@ -1209,7 +1209,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Drawn upside down, the flamingo is keeping all its pink while the chick goes hungry. If you are protecting yourself so hard that the person who needs you isn't getting enough, find a way to give a little more.",
       question: "Who is caring for you while you care for them?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/60.webp",
+      image: "/oracle/bird/60.webp?v=2",
       media: {
         book: "Still Alice by Lisa Genova",
         film: "Steel Magnolias (1989)",
@@ -1229,7 +1229,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the spoonbill is sweeping so fast it misses what it touches. If you are rushing through uncertainty, slow down long enough to notice what you have already found.",
       question: "What is one small step you can take without knowing the whole path?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/58.webp",
+      image: "/oracle/bird/58.webp?v=2",
       media: {
         book: "When Things Fall Apart by Pema Chödrön",
         film: "Life of Pi (2012)",
@@ -1249,7 +1249,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the puffin chick hasn't left the burrow, and the parents keep feeding it. If someone you love is ready to stand on their own and you keep doing it for them, step back so they can find out they can.",
       question: "Who are you finding it hard to let go of?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/61.webp",
+      image: "/oracle/bird/61.webp?v=2",
       media: {
         book: "Oh, the Places You'll Go! by Dr. Seuss",
         film: "Finding Nemo (2003)",
@@ -1269,7 +1269,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the finch will only pair with a bird exactly like itself. If you have a list so strict that no one fits, decide which two things truly matter and let go of the rest.",
       question: "Are you choosing what excites you or what is good for you?",
       suit: "The Bright Ones",
-      image: "/oracle/bird/65.webp",
+      image: "/oracle/bird/65.webp?v=2",
       media: {
         book: "Attached by Amir Levine and Rachel Heller",
         film: "(500) Days of Summer (2009)",
@@ -1289,7 +1289,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "When it comes up reversed, the heron is standing in a pond with no fish. If you have waited a long time and nothing has come close, move to a better spot.",
       question: "Are you waiting in the right place?",
       suit: "The Quiet Watchers",
-      image: "/oracle/bird/64.webp",
+      image: "/oracle/bird/64.webp?v=2",
       media: {
         book: "The Old Man and the Sea by Ernest Hemingway",
         film: "A River Runs Through It (1992)",
@@ -1309,7 +1309,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Drawn upside down, the bittern has hidden so long that no one knows it's there. If you've kept everything to yourself, and you are lonely, tell one person what is going on.",
       question: "What are you allowed to keep to yourself for now?",
       suit: "The Quiet Watchers",
-      image: "/oracle/bird/63.webp",
+      image: "/oracle/bird/63.webp?v=2",
       media: {
         book: "Walden by Henry David Thoreau",
         film: "The Secret Life of Walter Mitty (2013)",
@@ -1329,7 +1329,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the owl is keeping a snake that keeps biting. If the person who seems out of place is actually causing harm, it is fine to ask them to leave.",
       question: "Who seems out of place around you, and what might they be adding?",
       suit: "The Quiet Watchers",
-      image: "/oracle/bird/62.webp",
+      image: "/oracle/bird/62.webp?v=2",
       media: {
         book: "A Man Called Ove by Fredrik Backman",
         film: "E.T. the Extra-Terrestrial (1982)",
@@ -1349,7 +1349,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the creeper keeps starting over on the same tree. If you restart the same plan every January without changing it, try a different trunk this time.",
       question: "What are you starting over, and what do you know now that you didn't before?",
       suit: "The Quiet Watchers",
-      image: "/oracle/bird/66.webp",
+      image: "/oracle/bird/66.webp?v=2",
       media: {
         book: "Option B by Sheryl Sandberg and Adam Grant",
         film: "The Pursuit of Happyness (2006)",
@@ -1369,7 +1369,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Upside down, the snowy owl is so used to being the outsider that it won't settle anywhere. If you keep yourself apart to stay special, let people get to know you.",
       question: "What do you notice that the people around you seem to miss?",
       suit: "The Quiet Watchers",
-      image: "/oracle/bird/67.webp",
+      image: "/oracle/bird/67.webp?v=2",
       media: {
         book: "Americanah by Chimamanda Ngozi Adichie",
         film: "The Terminal (2004)",
@@ -1409,7 +1409,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Drawn upside down, the grouse is acting like the lean years are over before they are. If things just started improving, keep being careful with money and time for a while longer.",
       question: "What would you do differently if you knew this lean stretch would end?",
       suit: "The Quiet Watchers",
-      image: "/oracle/bird/69.webp",
+      image: "/oracle/bird/69.webp?v=2",
       media: {
         book: "Wintering by Katherine May",
         film: "It's a Wonderful Life (1946)",
@@ -1429,7 +1429,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the whip-poor-will is calling to someone who already said no. If you have been given a clear answer, accept it and ask for something else.",
       question: "What did you ask for once and then give up on?",
       suit: "The Quiet Watchers",
-      image: "/oracle/bird/72.webp",
+      image: "/oracle/bird/72.webp?v=2",
       media: {
         book: "Ask for It by Linda Babcock and Sara Laschever",
         film: "Rudy (1993)",
@@ -1449,7 +1449,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "Reversed, the killdeer is faking an injury when there is no predator around. If you are hiding things from people who love you, you may be keeping out the help you need.",
       question: "What tender thing do you need to protect, and from whom?",
       suit: "The Quiet Watchers",
-      image: "/oracle/bird/71.webp",
+      image: "/oracle/bird/71.webp?v=2",
       media: {
         book: "The Hiding Place by Corrie ten Boom",
         film: "Life Is Beautiful (1997)",
