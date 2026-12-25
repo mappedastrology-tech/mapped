@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { getCourse, getLesson, courseLessons } from "../src/lib/learn/registry";
 import { plainNote } from "../src/lib/learn/answerNotes";
 import { computeNumerology, pythagoreanValue, reduceNumber } from "../src/lib/numerology";
+import { SPREADS } from "../src/lib/tarot";
 import { seededShuffle } from "../src/lib/learn/seededShuffle";
 import type { Course, LessonBlock } from "../src/lib/learn/types";
 
@@ -130,4 +131,15 @@ test("no matching game lists its answers in the same order as its cards", () => 
     const inOrder = m.pairs.map((p) => p.match);
     assert.notDeepEqual(seededShuffle(inOrder, m.prompt), inOrder, `${l.id}: ${m.prompt}`);
   }
+});
+
+test("the ethics lesson and the Relationship spread agree about cards that stand for someone else", () => {
+  const lesson = courseLessons(getCourse("tarot-foundations")!).find((l) => l.id === "l12-ethics")!;
+  const words = JSON.stringify(lesson);
+  const spread = SPREADS.find((s) => s.id === "relationship")!;
+  for (const name of ["Them", "Their Challenge"]) {
+    assert.ok(spread.positions.some((p) => p.name === name), `the spread still has a card called ${name}`);
+    assert.ok(words.includes(`called ${name}`), `the lesson explains the card called ${name}`);
+  }
+  assert.doesNotMatch(words, /third part|isn't present|aren't there/i, "the lesson doesn't rule out a spread the app offers");
 });
