@@ -1898,45 +1898,6 @@ input, select, textarea {
   .rr-row { grid-template-columns: 1.7fr 1fr; align-items: stretch; }
 }
 
-/* ═══ PERSON PAGE (Connections) — night-sky navy instead of the felt ═══
-   Only in the dark theme: the light theme keeps its own surfaces. The
-   variables are re-pointed so every card and panel inside the page turns
-   navy with it. */
-html:not([data-theme="light"]) .person-night {
-  --background: #0b0e1a;
-  --background-elevated: #141a2e;
-  --card: #141a2e;
-  --background-card: rgba(22, 28, 50, 0.92);
-  --background-card-hover: rgba(30, 37, 64, 0.95);
-  background:
-    linear-gradient(180deg, rgba(9, 11, 22, 0.55), rgba(9, 11, 22, 0.92) 420px),
-    url('/night-sky.webp') center top / 100% auto no-repeat,
-    #0b0e1a;
-}
-@media (min-width: 1024px) {
-  html:not([data-theme="light"]) .person-night { border: 1px solid rgba(226, 199, 133, 0.22); }
-}
-
-/* Sections of a connection reading: each has its own panel color, from the same
-   washes as the "On the horizon" cards. Solid at night so the stars behind the
-   page don't show through the text. */
-.cr-panel { border: 1px solid var(--cr-edge); background: var(--cr-bg); }
-.cr-item { border-top: 1px solid var(--cr-line); }
-.cr-more { border: 1px solid var(--cr-edge); }
-.cr-panel { --foreground-secondary: #d9d3c6; --foreground-muted: #b9b4ac; }
-.cr-glance { --cr-bg: #3a3222; --cr-edge: rgba(226, 199, 133, 0.5); --cr-line: rgba(226, 199, 133, 0.22); }
-.cr-easy { --cr-bg: #25325a; --cr-edge: rgba(154, 166, 200, 0.5); --cr-line: rgba(154, 166, 200, 0.26); }
-.cr-work { --cr-bg: #46253a; --cr-edge: rgba(206, 122, 153, 0.5); --cr-line: rgba(206, 122, 153, 0.26); }
-.cr-themes { --cr-bg: #131a30; --cr-edge: rgba(226, 199, 133, 0.32); --cr-line: rgba(226, 199, 133, 0.18); }
-.cr-deeper { --cr-bg: #392a4a; --cr-edge: rgba(180, 145, 200, 0.5); --cr-line: rgba(180, 145, 200, 0.26); }
-.cr-list { --cr-bg: #1b2036; --cr-edge: rgba(237, 230, 214, 0.2); --cr-line: rgba(237, 230, 214, 0.12); }
-[data-theme="light"] .cr-panel { --foreground-secondary: #3a3528; --foreground-muted: #5a5344; }
-[data-theme="light"] .cr-glance { --cr-bg: #f7e7bd; --cr-edge: #d4a23a; --cr-line: rgba(124, 99, 37, 0.28); }
-[data-theme="light"] .cr-easy { --cr-bg: #dde1ee; --cr-edge: #8a96c8; --cr-line: rgba(30, 39, 64, 0.18); }
-[data-theme="light"] .cr-work { --cr-bg: #f4dde6; --cr-edge: #cf7f9d; --cr-line: rgba(122, 48, 80, 0.2); }
-[data-theme="light"] .cr-themes { --cr-bg: #ffffff; --cr-edge: rgba(124, 99, 37, 0.4); --cr-line: rgba(124, 99, 37, 0.2); }
-[data-theme="light"] .cr-deeper { --cr-bg: #e8dce8; --cr-edge: #a77ab0; --cr-line: rgba(107, 58, 106, 0.2); }
-[data-theme="light"] .cr-list { --cr-bg: #fbf7ec; --cr-edge: rgba(80, 60, 30, 0.22); --cr-line: rgba(80, 60, 30, 0.14); }
 
 /* "On the horizon" cards: a soft wash of each kind's color with a matching edge. */
 .hz-card { border: 1px solid var(--border-card); border-left-width: 5px; }

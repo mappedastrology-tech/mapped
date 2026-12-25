@@ -54,13 +54,6 @@ const SIGN_CODE: Record<string, string> = {
   Libra: "Lib", Scorpio: "Sco", Sagittarius: "Sag", Capricorn: "Cap", Aquarius: "Aqu", Pisces: "Pis",
 };
 
-/** One sentence on a person's star, for the top of their page. */
-export function starSentence(firstName: string, sun: string | null | undefined): string {
-  const star = sun ? SIGN_STARS[sun] : undefined;
-  if (!star) return `Add a birthday to give ${firstName} a star on your map.`;
-  return `${firstName}'s star on your map is ${star.star}. It is ${star.line.charAt(0).toLowerCase()}${star.line.slice(1)}`;
-}
-
 /** A four-pointed star, drawn at the centre of a box `size` wide. */
 function StarGlyph({ size, color, hollow }: { size: number; color: string; hollow?: boolean }) {
   return (

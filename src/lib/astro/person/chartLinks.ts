@@ -156,7 +156,7 @@ const PAIRS: Record<string, Pair> = {
     year: ["{n} may meet new people or change a style.", "{n} may feel unsure about what {n} likes for a while."],
   },
   "Neptune|Venus": {
-    self: ["{n} is romantic about life and kind to people.", "{n} may see the best in someone and miss a warning sign."],
+    self: ["{n} sees the beauty in things and is kind to people.", "{n} may see the best in someone and miss a warning sign."],
     together: ["You're gentle with each other.", "You can expect each other to be perfect, so leave room for faults."],
     year: ["{n} may enjoy music, art and quiet company.", "{n} may find it hard to see a person or a price clearly."],
   },
@@ -289,7 +289,6 @@ export function isEasyChartLink(l: ChartLink): boolean {
   return !HARD_MEETINGS.has(key(l));
 }
 
-const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Put the name in, and "myself"-type words as "their own" would read. */
 export function withName(text: string, name: string): string {
@@ -319,8 +318,6 @@ export function chartLinkMeaning(l: ChartLink, kind: ChartKind, name: string): s
   return "";
 }
 
-const THE = new Set(["Sun", "Moon", "North Node", "South Node", "Vertex", "Ascendant", "Midheaven"]);
-const named = (b: string) => (b === "Ascendant" ? "the Rising sign" : THE.has(b) ? `the ${b}` : b);
 
 /** "Sun and Moon", the way a row names a link. */
 export function chartLinkName(l: ChartLink): string {
@@ -328,19 +325,21 @@ export function chartLinkName(l: ChartLink): string {
   return `${plain(l.p1Name)} and ${plain(l.p2Name)}`;
 }
 
+/** The angle's name, and what kind of angle it is. */
 const ANGLE: Record<string, string> = {
-  conjunction: "sit close together in this chart, which is called a conjunction",
-  trine: "are a third of the zodiac apart, which is called a trine. It's the easiest angle there is",
-  sextile: "are a sixth of the zodiac apart, which is called a sextile. It's a friendly angle",
-  square: "are a quarter of the zodiac apart, which is called a square. It asks for some give and take",
-  opposition: "are on opposite sides of the zodiac, which is called an opposition. It works best with balance",
-  quincunx: "are five signs apart, which is called a quincunx. It asks for small adjustments",
+  conjunction: "a conjunction, which means the two share nearly the same spot in the zodiac",
+  trine: "a trine, one of the easiest angles between two planets",
+  sextile: "a sextile, a friendly angle between two planets",
+  square: "a square, an angle that asks for some give and take",
+  opposition: "an opposition, which means the two sit across the zodiac and work best with balance",
+  quincunx: "a quincunx, an angle that asks for small adjustments",
 };
-export function angleSentence(aspect: string, a: string, b: string): string {
-  return ANGLE[aspect] ? `${upper(a)} and ${b} ${ANGLE[aspect]}.` : "";
-}
-export function chartLinkAstrology(l: ChartLink): string {
-  return angleSentence(l.aspect, named(l.p1Name), named(l.p2Name));
+export const angleWords = (aspect: string): string => ANGLE[aspect] ?? "";
+/** "This is a trine, one of the easiest angles between two planets. It's 1.2° from exact." */
+export function chartLinkAstrology(l: { aspect: string; orbit?: number; orb?: number }): string {
+  const off = l.orbit ?? l.orb;
+  if (!ANGLE[l.aspect]) return "";
+  return `This is ${ANGLE[l.aspect]}.${off == null || !isFinite(off) ? "" : off < 0.1 ? " It's exact." : ` It's ${off.toFixed(1)}° from exact.`}`;
 }
 
 /** One entry per real link: the South Node always repeats the North Node's. */

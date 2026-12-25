@@ -16,7 +16,7 @@ export const SIGN_KEYS: SignKey[] = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "
 export const TRAIT: Record<"Venus" | "Moon" | "Mercury" | "Sun" | "Mars", BySign> = {
   Venus: {
     Ari: "{A} {A:say|says} so right away when {A:they} {A:like|like} someone.",
-    Tau: "{A} {A:show|shows} love with good food, time and touch.",
+    Tau: "{A} {A:show|shows} love with good food and plenty of time.",
     Gem: "{A} {A:show|shows} love by talking and joking around.",
     Can: "{A} {A:show|shows} love by taking care of people.",
     Leo: "{A} {A:show|shows} love with big, warm gestures.",

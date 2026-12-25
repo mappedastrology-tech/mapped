@@ -839,7 +839,7 @@ export function lightMeaning(link: Link): string | null {
 
 // ───────────────────────── The astrology behind a line ─────────────────────────
 
-const BODY_MEANS: Record<string, string> = {
+export const BODY_MEANS: Record<string, string> = {
   Sun: "who a person is at the core",
   Moon: "what a person needs to feel safe",
   Mercury: "how a person thinks and talks",

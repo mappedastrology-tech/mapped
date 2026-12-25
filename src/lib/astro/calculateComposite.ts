@@ -252,6 +252,6 @@ export function calculateComposite(data: CompositeInput) {
     houses: compositeHouses,
     specialPoints: compositeSpecial,
     midheaven: midheavenResult,
-    aspects: aspects.slice(0, 25),
+    aspects,
   };
 }

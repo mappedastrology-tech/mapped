@@ -144,13 +144,13 @@ function scoreOf(links: ReadingLink[], syn: ReadingInput): number {
 }
 
 function labelFor(score: number, partner: boolean): string {
-  if (score >= 85) return partner ? "Soulmate energy" : "Unbreakable bond";
+  if (score >= 85) return partner ? "A close match" : "A close bond";
   if (score >= 75) return "Deep bond";
   if (score >= 65) return "Strong connection";
-  if (score >= 55) return partner ? "Magnetic pull" : "Natural fit";
-  if (score >= 45) return "Growth-oriented";
-  if (score >= 35) return partner ? "Challenging but transformative" : "Challenging but meaningful";
-  return "Friction-heavy";
+  if (score >= 55) return partner ? "Strong pull" : "Natural fit";
+  if (score >= 45) return "Room to grow";
+  if (score >= 35) return "Takes patience";
+  return "Very different";
 }
 
 // ───────────────────────── The reading ─────────────────────────

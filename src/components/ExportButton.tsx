@@ -19,6 +19,8 @@ interface ExportButtonProps {
   aspects?: any[];
   specialPoints?: any[];
   meta?: Record<string, string>;
+  /** What the button says. */
+  label?: string;
 }
 
 export default function ExportButton(props: ExportButtonProps) {
@@ -54,7 +56,7 @@ export default function ExportButton(props: ExportButtonProps) {
         <polyline points="7 10 12 15 17 10" />
         <line x1="12" y1="15" x2="12" y2="3" />
       </svg>
-      CSV
+      {props.label ?? "CSV"}
     </button>
   );
 }

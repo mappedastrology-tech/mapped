@@ -80,7 +80,7 @@ export const YEAR_SATURN: Record<number, [word: string, ...line: Line]> = {
   4: ["Family", "Home or family may ask more of {n}.", "Offer practical help before advice."],
   5: ["Play", "Fun may take more effort than it used to.", "Make it easy for {n} to say yes to something light."],
   6: ["Routines", "Daily routines may feel heavy until {n} changes a few.", "One small change that sticks is worth more than a full reset."],
-  7: ["Relationships", "{n} may take a serious look at close relationships.", "Be clear about what {n} can count on you for."],
+  7: ["Relationships", "{n} may take close relationships more seriously this year.", "Be clear about what {n} can count on you for."],
   8: ["Trust", "Trust may take more time this year.", "Keep your promises, even the small ones."],
   9: ["Beliefs", "{n} may question an old belief.", "Listen before you agree or disagree."],
   10: ["Work", "Work may ask more of {n} this year.", "Protect some time when nobody talks about it."],

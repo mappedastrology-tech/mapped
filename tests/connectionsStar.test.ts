@@ -28,8 +28,7 @@ test("You and Your places keep their card, with a button each", () => {
 });
 
 test("the star's name and meaning moved to the person's page", () => {
-  assert.match(page(), /\{starSentence\(firstName, selected\.big_three\?\.sun\)\}/);
-  // The sentence reads "It is the lion's heart…", so every line has to start with "The".
+  assert.match(read("src/app/(tabs)/maps/person/OverviewTab.tsx"), /SIGN_STARS\[p\.sun\]/);
   const lines = [...read("src/app/(tabs)/maps/ConnectionsTree.tsx").matchAll(/star: "[^"]+", line: "([^"]+)"/g)].map((m) => m[1]);
   assert.equal(lines.length, 12);
   for (const l of lines) assert.match(l, /^The .+\.$/);
