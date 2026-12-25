@@ -181,7 +181,7 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
                 onBack={backToAll}
               />
               <div ref={reading} className="flex flex-col gap-3">
-                {!hasName && !open && <AskName start={suggestedName} onSave={onSaveName} />}
+                {!hasName && !open && <AskName start={suggestedName} onSave={(name) => { onSaveName(name); backToAll(); }} />}
                 {open
                   ? <SliceReading open={open} complete={hasName} positions={positions} personalYear={profile.personalYear} onBack={backToAll} onYear={openThisYear} />
                   : <AllNumbers positions={positions} personalYear={profile.personalYear} onOpen={openPosition} onYear={openThisYear} />}
