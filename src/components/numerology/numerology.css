@@ -10,6 +10,7 @@
 .nm-page .hd-lilac { --hd-bg: #ddd2f1; --hd-ink: #241d3a; --hd-line: #c3b4e2; --hd-accent: #4b3c80; }
 .nm-page .hd-peach { --hd-bg: #f6d3bd; --hd-ink: #3d2415; --hd-line: #e3ae90; --hd-accent: #7e4024; }
 .nm-page .hd-clay { --hd-bg: #9c4a2e; --hd-ink: #fff5ee; --hd-line: #b9694c; --hd-accent: #ffe0cf; --hd-on: #3a1c10; --nm-lead: #ffe0cf; }
+.nm-page .hd-plum { --nm-lead: #f3c3ae; }
 [data-theme="dark"] .nm-page .hd-lilac { --hd-bg: #2a2346; --hd-ink: #efe8fb; --hd-line: #4a3f72; --hd-accent: #cdbcf0; --hd-on: #1c1533; }
 [data-theme="dark"] .nm-page .hd-peach { --hd-bg: #3a241a; --hd-ink: #f8e4d8; --hd-line: #5d3c2c; --hd-accent: #f0b49c; --hd-on: #24100a; }
 [data-theme="dark"] .nm-page .hd-clay { --hd-bg: #6f321f; --hd-ink: #fff5ee; --hd-line: #945038; --hd-accent: #ffd2bb; --nm-lead: #ffd2bb; }
@@ -38,7 +39,7 @@ body:has(.nm-page) .web-sky { background: #14110e url("/backgrounds/dark-felt.we
 
 .nm-list > * + * { border-top: 1px solid var(--hd-line); }
 .nm-list .grid > * { border-top: 0; }
-.nm-dot { width: 8px; height: 8px; flex: none; border-radius: 4px; background: var(--hd-accent); }
+.nm-now > * + * { border-left: 1px solid var(--hd-line); }
 .nm-year { border: 1px solid var(--hd-line); border-radius: 14px; }
 .nm-year[aria-current] { background: var(--hd-accent); color: var(--hd-on); border-color: var(--hd-accent); }
 
