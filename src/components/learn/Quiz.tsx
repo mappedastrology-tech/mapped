@@ -92,11 +92,16 @@ export default function Quiz({
   // keyboard and screen-reader focus to the top of the page after every
   // question. It goes to the new question instead.
   const promptRef = useRef<HTMLParagraphElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   useEffect(() => {
     if (!moved.current) return;
     moved.current = false;
-    promptRef.current?.focus();
+    // Each question starts at the top of the screen, so its cards and all of
+    // its answers show, and the summary above it does not give them away.
+    promptRef.current?.focus({ preventScroll: true });
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    topRef.current?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
   }, [index]);
 
   // On a phone the note and the way on usually land below the fold, behind the
@@ -200,7 +205,7 @@ export default function Quiz({
     : lastWrongOpt ? `Not this one. ${plainNote(lastWrongOpt.explanation)} Have another try.` : "";
 
   return (
-    <div role="group" aria-label={heading}>
+    <div ref={topRef} role="group" aria-label={heading} className="lt-quiz">
       <div className="lt-sky lt-ask">
         <div className="lt-in">
           <p className="lt-label">{title ? `${title}, question` : "Question"} {index + 1} of {items.length}</p>
