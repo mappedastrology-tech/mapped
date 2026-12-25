@@ -256,7 +256,7 @@ export const chakrasFoundations: Course = {
             { kind: "flip", prompt: "Meet the lower three", instructions: "Tap each lotus to turn it over", cards: [
               { img: "/images/learn/chakra-root.webp", name: "Root", label: "Base of the spine", title: "The Root is about feeling safe", caption: "It is steady when the rent is paid and there is food in the fridge. In Sanskrit it is Muladhara, which means root support." },
               { img: "/images/learn/chakra-sacral.webp", name: "Sacral", label: "Lower belly", title: "The Sacral is about feeling and making", caption: "This is pleasure, moods, and the urge to repaint the bathroom at ten at night. In Sanskrit it is Svadhisthana." },
-              { img: "/images/learn/chakra-solar-plexus.webp", name: "Solar", label: "Around the navel", title: "The Solar Plexus is about your own power", caption: "This is the fire in your belly, the part that can say no and mean it. In Sanskrit it is Manipura, the city of jewels." },
+              { img: "/images/learn/chakra-solar-plexus.webp", name: "Solar Plexus", label: "Around the navel", title: "The Solar Plexus is about your own power", caption: "This is the fire in your belly, the part that can say no and mean it. In Sanskrit it is Manipura, the city of jewels." },
             ] },
             { kind: "table", headers: ["Chakra", "Sanskrit", "Location", "Color", "Element", "Theme"], rows: [
               ["Root", "Muladhara", "Base of spine", "Red", "Earth", "Safety, grounding, survival"],
@@ -377,7 +377,7 @@ export const chakrasFoundations: Course = {
             ] },
             { kind: "callout", tone: "tradition", title: "Classical vs. modern", text: "The Sanskrit names, the bija mantras, the petal-counts, and the lower elements (earth/water/fire/air/ether) are genuinely classical. The neat rainbow color order is the modern Western layer. Mixing them is fine — just know which is which." },
             { kind: "callout", tone: "tip", title: "Why these correspondences are useful", text: "A correspondence is a memory hook and a focus aid, not a measured fact. Picturing a warm red glow at the base of the spine while chanting LAM gives attention something concrete to rest on — that's the practical point of the chart." },
-            { kind: "match", prompt: "Which center makes this sound?", instructions: "Tap the lotus each seed sound belongs to", pairs: [
+            { kind: "match", prompt: "Which center goes with this sound?", instructions: "Tap the lotus each seed sound belongs to", pairs: [
               { cue: "Root", img: "/images/learn/chakra-root.webp", match: "LAM, the sound of earth" },
               { cue: "Sacral", img: "/images/learn/chakra-sacral.webp", match: "VAM, the sound of water" },
               { cue: "Solar Plexus", img: "/images/learn/chakra-solar-plexus.webp", match: "RAM, the sound of fire" },
@@ -422,11 +422,11 @@ export const chakrasFoundations: Course = {
           objective: "Name the practices used to 'balance' chakras and their real benefits.",
           estMinutes: 6,
           blocks: [
-            { kind: "explore", prompt: "The seven chakras", instructions: "Tap a centre to learn it", items: [
+            { kind: "explore", prompt: "The seven chakras", instructions: "Tap a center to learn it", items: [
               { glyph: "🔴", img: "/images/learn/chakra-root.webp", name: "Root", meta: "Muladhara · base of spine", accent: "#c0392b", blurb: "Safety, grounding and the body. Governs our sense of security." },
               { glyph: "🟠", img: "/images/learn/chakra-sacral.webp", name: "Sacral", meta: "Svadhisthana · lower belly", accent: "#d35400", blurb: "Pleasure, creativity and emotion — the flow of feeling and desire." },
               { glyph: "🟡", img: "/images/learn/chakra-solar-plexus.webp", name: "Solar Plexus", meta: "Manipura · upper belly", accent: "#c9a227", blurb: "Will, confidence and personal power. The seat of self-esteem." },
-              { glyph: "🟢", img: "/images/learn/chakra-heart.webp", name: "Heart", meta: "Anahata · centre of chest", accent: "#6a9a4a", blurb: "Love and compassion — the bridge between lower and upper centres." },
+              { glyph: "🟢", img: "/images/learn/chakra-heart.webp", name: "Heart", meta: "Anahata · center of chest", accent: "#6a9a4a", blurb: "Love and compassion — the bridge between lower and upper centers." },
               { glyph: "🔵", img: "/images/learn/chakra-throat.webp", name: "Throat", meta: "Vishuddha · throat", accent: "#2e86c1", blurb: "Voice, truth and expression — speaking and being heard." },
               { glyph: "🟣", img: "/images/learn/chakra-third-eye.webp", name: "Third Eye", meta: "Ajna · brow", accent: "#6c5ce7", blurb: "Insight, intuition and imagination. Seeing clearly within." },
               { glyph: "⚪", img: "/images/learn/chakra-crown.webp", name: "Crown", meta: "Sahasrara · top of head", accent: "#9AA6C8", blurb: "Connection to the whole — meaning, awareness and the transpersonal." },

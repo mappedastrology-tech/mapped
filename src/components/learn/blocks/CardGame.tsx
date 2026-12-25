@@ -85,6 +85,8 @@ export default function CardGame({ prompt, hint, targets, items, answer, showPla
                   type="button"
                   onClick={() => tap(t.name)}
                   aria-disabled={done || undefined}
+                  // One left over in a row of three sits in the middle.
+                  style={across === 3 && targets.length % 3 === 1 && i === targets.length - 1 ? { gridColumn: 2 } : undefined}
                   className={`lt-target ${t.img ? "" : `lt-tile ${TONES[i % TONES.length]}`} ${shake === t.name ? "lt-shake" : ""}`}
                 >
                   {t.img && (

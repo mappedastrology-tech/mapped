@@ -48,7 +48,7 @@ export default function FlipBlock({ prompt, instructions, cards, back, children 
   const up = turned.has(sel);
   const all = turned.size === cards.length;
   // Names fit in a row of buttons only when there are few and they are short.
-  const tabs = cards.length <= 4 && cards.every((c) => c.name.length <= 10);
+  const tabs = cards.length <= 4 && cards.every((c) => c.name.length <= (cards.length < 4 ? 12 : 10));
 
   const controls = tabs ? (
     <div className="lt-tabs" role="group" aria-label={prompt}>
