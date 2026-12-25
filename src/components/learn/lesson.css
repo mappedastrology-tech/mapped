@@ -17,7 +17,7 @@
   --lib-gold-cta: #2a2348; --lib-cta-ink: #f2efe6;
   --foreground: #2b2440; --foreground-secondary: #453d5b; --foreground-muted: #5f5576;
   --background-card: #fbf7f3; --background-elevated: #f3ecf5; --border-card: #d8cbdc; --tag-bg: #ddd0ea;
-  --correct: #4c6b26; --lt-right-ink: #ffffff; --lt-pin: 120px;
+  --correct: #56633a; --lt-right-ink: #ffffff; --lt-pin: 120px;
 }
 [data-theme="dark"] .lt {
   --lib-card: #231f3a; --lib-card-border: #4b4273; --lib-surface: #1c1830;
@@ -26,10 +26,14 @@
   --lib-gold-cta: #f0b49c; --lib-cta-ink: #2a120c;
   --foreground: #efe8f6; --foreground-secondary: #d9d0ea; --foreground-muted: #b9aed3;
   --background-card: #231f3a; --background-elevated: #322b57; --border-card: #4b4273; --tag-bg: #322b57;
-  --correct: #a9cc7c; --lt-right-ink: #1b2408;
+  --correct: #b9c78f; --lt-right-ink: #1b2408;
 }
 .lib-felt.lt { color: var(--lib-ink); }
-[data-theme="light"] .lib-felt.lt { background: #EDE6D6 url('/backgrounds/parchment-bg.webp') center top / 100% auto repeat-y; }
+.lib-felt.lt { isolation: isolate; }
+/* One sheet of parchment that stays behind the page. Repeated down a long
+   lesson it showed a seam at every join. */
+[data-theme="light"] .lib-felt.lt { background: #EDE6D6; }
+[data-theme="light"] .lt::before { content: ""; display: block; position: sticky; top: 0; z-index: -1; height: 100vh; margin-bottom: -100vh; background: url('/backgrounds/parchment-bg.webp') center top / cover no-repeat; }
 .mp-web .lt { --lib-topbar: 77px; border-radius: 28px; overflow: clip; }
 
 .lt-in { width: 100%; max-width: 32rem; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
@@ -42,7 +46,7 @@
   --brass: #f0b49c; --brass-light: #f7cdb9; --lib-card: rgba(74, 61, 110, 0.5); --lib-card-border: rgba(205, 188, 240, 0.35);
   --lib-plum: #2f2650; --lib-surface: #2f2650; --foreground: #f2efe6; --foreground-secondary: #ded6eb; --foreground-muted: #c9bfdf;
   --background-card: transparent; --background-elevated: #3a3163; --border-card: rgba(205, 188, 240, 0.35);
-  --btn-primary-text: #2a120c; --correct: #cde3a4;
+  --btn-primary-text: #2a120c; --correct: #cfdba8;
   color: #f2efe6; background-color: #1e1937;
   background-image: linear-gradient(#1e1937, rgba(30, 25, 55, 0) 44px, rgba(30, 25, 55, 0) calc(100% - 44px), #1e1937),
     linear-gradient(rgba(74, 61, 110, 0.42), rgba(74, 61, 110, 0.42)), url('/night-sky.webp');

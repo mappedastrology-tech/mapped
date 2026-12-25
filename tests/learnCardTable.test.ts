@@ -39,9 +39,9 @@ test("the picked card stands in the middle of the screen and the fan stays on it
 });
 
 test("HAZEL adds up to six, one and seven", () => {
-  assert.deepEqual(nameSum("HAZEL", "vowels"), { used: [false, true, false, true, false], value: 6, sum: "1 + 5 = 6" });
-  assert.equal(nameSum("HAZEL", "consonants").sum, "8 + 8 + 3 = 19, then 1 + 9 = 10, then 1 + 0 = 1");
-  assert.equal(nameSum("HAZEL", "all").sum, "8 + 1 + 8 + 5 + 3 = 25, then 2 + 5 = 7");
+  assert.deepEqual(nameSum("HAZEL", "vowels"), { used: [false, true, false, true, false], value: 6, steps: ["1 + 5 = 6"] });
+  assert.deepEqual(nameSum("HAZEL", "consonants").steps, ["8 + 8 + 3 = 19", "1 + 9 = 10", "1 + 0 = 1"]);
+  assert.deepEqual(nameSum("HAZEL", "all").steps, ["8 + 1 + 8 + 5 + 3 = 25", "2 + 5 = 7"]);
   const words = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
   let seen = 0;
   for (const { at, l } of LESSONS) for (const b of l.blocks) if (b.kind === "name") {

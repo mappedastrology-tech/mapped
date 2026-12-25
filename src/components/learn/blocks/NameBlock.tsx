@@ -8,8 +8,8 @@ type View = { tab: string; letters: "vowels" | "consonants" | "all"; label: stri
 
 const TONES = ["hd-peach", "hd-clay", "hd-lilac"];
 
-/** The letters a view uses, what they add to, and the sum written out. */
-export function nameSum(name: string, which: View["letters"]): { used: boolean[]; value: number; sum: string } {
+/** The letters a view uses, what they add to, and each step of the sum. */
+export function nameSum(name: string, which: View["letters"]): { used: boolean[]; value: number; steps: string[] } {
   const letters = [...name.toUpperCase()];
   const used = letters.map((l) => which === "all" || "AEIOU".includes(l) === (which === "vowels"));
   const values = letters.filter((_, i) => used[i]).map(pythagoreanValue);
@@ -21,7 +21,7 @@ export function nameSum(name: string, which: View["letters"]): { used: boolean[]
     n = digits.reduce((a, b) => a + b, 0);
     steps.push(`${digits.join(" + ")} = ${n}`);
   }
-  return { used, value, sum: steps.join(", then ") };
+  return { used, value, steps };
 }
 
 /** A name on the table: pick which letters to add up, and read the number they make. */
@@ -29,7 +29,7 @@ export default function NameBlock({ name, prompt, views, children }: { name: str
   const [sel, setSel] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
   const view = views[sel];
-  const { used, value, sum } = nameSum(name, view.letters);
+  const { used, value, steps } = nameSum(name, view.letters);
 
   return (
     <CardTable
@@ -56,7 +56,7 @@ export default function NameBlock({ name, prompt, views, children }: { name: str
         <img className="lt-art" src={`/images/learn/num-${value}.webp`} alt="" />
         <p className="lt-label">{view.label}</p>
         <h3>{view.title}</h3>
-        <p><strong>{sum}</strong></p>
+        <p><strong>{steps.map((s, i) => <span key={s}>{i > 0 && ", then "}<span className="whitespace-nowrap">{s}</span></span>)}</strong></p>
         <p>{view.text}</p>
       </div>
       {children}
