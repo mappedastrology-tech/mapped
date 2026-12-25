@@ -319,7 +319,7 @@ export const meditationFoundations: Course = {
           objective: "Distinguish loving-kindness and open-awareness practices.",
           estMinutes: 5,
           blocks: [
-            { kind: "sort", prompt: "Sort practices by type", instructions: "Tap a practice, then tap its family", groups: [
+            { kind: "sort", prompt: "Sort practices by type", instructions: "Tap the family each practice belongs to", groups: [
               { name: "Focused attention", accent: "#c9881f", items: ["Breath focus", "Mantra", "Candle gazing"] },
               { name: "Open monitoring", accent: "#2e86c1", items: ["Watching sounds come and go", "Noting", "Open awareness"] },
               { name: "Heart-based", accent: "#c0398a", items: ["Loving-kindness", "Compassion"] },

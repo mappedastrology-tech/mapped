@@ -15,10 +15,12 @@ import type { Achievement } from "@/lib/learn/achievements";
 import type { LearningStats } from "@/lib/learn/stats";
 import LessonComplete from "./LessonComplete";
 import LibraryHeader from "./LibraryHeader";
-import { LessonProgressHeader, LessonTitle, PrimaryPill, InfoPanel } from "./LessonChrome";
+import { LessonBar, PrimaryPill } from "./LessonChrome";
 import LessonBlocks from "./LessonBlocks";
 import { NotSaved, SignedOutNotice, useRetryWhenOnline } from "./SaveNotice";
 import Quiz from "./Quiz";
+import "../humanDesign/humanDesign.css";
+import "./lesson.css";
 
 export default function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   const router = useRouter();
@@ -132,40 +134,35 @@ export default function LessonView({ courseId, lessonId }: { courseId: string; l
   }
 
   return (
-    <main className="min-h-screen lib-felt">
-      {/* Shared lesson chrome: close, progress, step. The lesson is a focused
-          flow, so it closes back to the course rather than carrying the
-          library's sticky header. */}
-      <LessonProgressHeader
+    <main className="min-h-screen lib-felt lt">
+      {/* Close, progress and step stay on screen. The lesson is a focused flow,
+          so it closes back to the course. */}
+      <LessonBar
         progress={ctx.total > 0 ? (ctx.index + 1) / ctx.total : 0}
-        label={`${ctx.index + 1} / ${ctx.total}`}
+        label={`${ctx.index + 1} of ${ctx.total}`}
         onClose={() => router.push(`/library/${courseId}`)}
       />
 
-      <div key={lessonId} className="max-w-lg mx-auto pb-28 animate-in fade-in slide-in-from-right-4 duration-300" style={{ paddingLeft: 22, paddingRight: 22 }}>
-        <LessonTitle eyebrow={course.title} title={lesson.title} as="h1" />
-
-        <InfoPanel eyebrow="Objective" accent={accent} style={{ marginTop: 20 }}>
-          {lesson.objective}
-        </InfoPanel>
-
-        <div style={{ height: 20 }} />
+      <div key={lessonId} className="animate-in fade-in duration-300">
+        <div className="lt-sky lt-hero">
+          <div className="lt-in">
+            <p className="lt-label">{course.title}</p>
+            <h1 className={`lt-title ${lesson.title.length > 34 ? "lt-long" : ""}`}>{lesson.title}</h1>
+            <p>{lesson.objective}</p>
+          </div>
+        </div>
 
         {/* Lesson body, in authored order. The hands-on blocks (sort, match,
             flip, explore, diagram) stay where they are written: they teach the
-            idea at that point. They used to be lifted out and tacked onto the
-            end of the quiz as unscored "questions". */}
+            idea at that point. */}
         <LessonBlocks blocks={lesson.blocks} />
 
-        {/* Quiz — just the questions */}
-        <div className="mt-8">
-          <h2 className="uppercase mb-3" style={{ fontFamily: "var(--font-body)", fontSize: 11, fontWeight: 700, letterSpacing: "0.16em", color: "var(--lib-muted)" }}>Check your understanding</h2>
-          <Quiz questions={lesson.quiz} onComplete={handleQuizComplete} retry />
-        </div>
+        <h2 className="sr-only">Check your understanding</h2>
+        <Quiz questions={lesson.quiz} onComplete={handleQuizComplete} retry />
 
         {/* Continue */}
         {quizDone && (
-          <div ref={endRef} tabIndex={-1} className="mt-6 flex flex-col gap-2">
+          <div ref={endRef} tabIndex={-1} className="lt-in mt-4 flex flex-col gap-2" style={{ outline: "none" }}>
             <div role="status" className="mb-2">
               {!save ? (
                 <p className="text-center text-[14px] py-2" style={{ color: "var(--foreground-secondary)" }}>Saving your lesson…</p>
@@ -182,15 +179,16 @@ export default function LessonView({ courseId, lessonId }: { courseId: string; l
               )}
             </div>
             {ctx.next ? (
-              <PrimaryPill full onClick={() => router.push(`/library/${courseId}/${ctx.next!.id}`)}>Next lesson</PrimaryPill>
+              <PrimaryPill full arrow={false} onClick={() => router.push(`/library/${courseId}/${ctx.next!.id}`)}>Next lesson</PrimaryPill>
             ) : (
-              <PrimaryPill full onClick={() => router.push(`/library/${courseId}`)}>Finish</PrimaryPill>
+              <PrimaryPill full arrow={false} onClick={() => router.push(`/library/${courseId}`)}>Finish</PrimaryPill>
             )}
-            <Link href={`/library/${courseId}`} className="block text-center w-full py-2.5 text-[12px]" style={{ color: "var(--lib-muted)" }}>
+            <Link href={`/library/${courseId}`} className="block text-center w-full py-3 text-[15px]" style={{ color: "var(--lib-muted)" }}>
               Back to course overview
             </Link>
           </div>
         )}
+        <div className="h-24" />
       </div>
     </main>
   );

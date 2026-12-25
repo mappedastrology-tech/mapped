@@ -204,7 +204,7 @@ export const tarotFoundations: Course = {
               { img: "/images/tarot/major-13.webp", name: "Death · XIII", caption: "Endings that clear the way" },
               { img: "/images/tarot/major-17.webp", name: "The Star · XVII", caption: "Hope · renewal · guidance" },
             ] },
-            { kind: "match", prompt: "Match each card to its meaning", instructions: "Tap a card, then tap its meaning", pairs: [
+            { kind: "match", prompt: "Match each card to its meaning", instructions: "Tap the card each meaning belongs to", pairs: [
               { cue: "The Fool", img: "/images/tarot/major-0.webp", match: "New beginnings, a leap of faith, innocence" },
               { cue: "The Magician", img: "/images/tarot/major-1.webp", match: "Will, skill, manifestation" },
               { cue: "The High Priestess", img: "/images/tarot/major-2.webp", match: "Intuition, mystery, the unconscious" },
@@ -233,12 +233,12 @@ export const tarotFoundations: Course = {
               { id: "b", text: "The Fool (0)", correct: false, explanation: "The Fool begins the journey." },
               { id: "c", text: "The Tower (16)", correct: false, explanation: "The Tower is near the climb, not the end." },
             ] },
-            { id: "q3", type: "mcq", prompt: "The Devil card is most fairly read as…", options: [
+            { id: "q3", type: "mcq", prompt: "The Devil card is most fairly read as…", cards: [{ img: "/images/tarot/major-15.webp", alt: "The Devil, a bunch of dark grapes beside a broken chain" }], options: [
               { id: "a", text: "A trap you can walk out of", correct: true, explanation: "It points at a habit or a tie that has a hold on you, and the chain is looser than it looks." },
               { id: "b", text: "Someone evil coming into your life", correct: false, explanation: "Nobody is on their way. The card is about what has a hold on you." },
               { id: "c", text: "A warning that you'll be punished", correct: false, explanation: "It has nothing to do with punishment. It asks what you feel stuck in." },
             ] },
-            { id: "q4", type: "true-false", prompt: "The Death card usually signals transformation rather than literal death.", options: [
+            { id: "q4", type: "true-false", prompt: "The Death card usually signals transformation rather than literal death.", cards: [{ img: "/images/tarot/major-13.webp", alt: "Death, a skull among roses with an hourglass" }], options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — it means an ending that enables renewal." },
               { id: "f", text: "False", correct: false, explanation: "It's symbolic — transformation, not literal death." },
             ] },
@@ -255,10 +255,10 @@ export const tarotFoundations: Course = {
           estMinutes: 5,
           blocks: [
             { kind: "flip", prompt: "Meet the four suits", instructions: "Tap each Ace to turn it over", back: "/images/tarot/backside.webp", cards: [
-              { img: "/images/tarot/wands-1.webp", name: "Wands", caption: "A stick with a flame on top. Fire, and the things you want to do." },
-              { img: "/images/tarot/cups-1.webp", name: "Cups", caption: "A cup so full it spills. Water, and the way you feel." },
-              { img: "/images/tarot/swords-1.webp", name: "Swords", caption: "One sharp blade. Air, and the way you think and argue." },
-              { img: "/images/tarot/pentacles-1.webp", name: "Pentacles", caption: "A coin with a star on it, and a seedling. Earth, and the things you can touch." },
+              { img: "/images/tarot/wands-1.webp", name: "Wands", label: "Fire", title: "Wands are what you want to do", caption: "This stick has caught fire at the top. Wands show up for ideas, plans, and the day you clean out the whole garage because of one drawer." },
+              { img: "/images/tarot/cups-1.webp", name: "Cups", label: "Water", title: "Cups are your feelings", caption: "This cup is so full that it spills over the side. Cups show up for love, friends, family and good cries." },
+              { img: "/images/tarot/swords-1.webp", name: "Swords", label: "Air", title: "Swords are your thoughts", caption: "This is one sharp blade and nothing else. Swords show up for hard choices, arguments, and the thing you should have said an hour ago." },
+              { img: "/images/tarot/pentacles-1.webp", name: "Pentacles", label: "Earth", title: "Pentacles are what you can touch", caption: "This is a coin with a star on it, and a seedling coming up beside it. Pentacles show up for money, work, your home and your body." },
             ] },
             { kind: "text", text: "Each of the four Minor suits maps to an element and a broad theme. This is the backbone of reading the Minors — learn these four pairings and you can make a reasonable read of any Minor card on sight." },
             { kind: "table", headers: ["Suit", "Element", "Theme"], rows: [
@@ -267,11 +267,11 @@ export const tarotFoundations: Course = {
               ["Swords", "Air", "Thought, truth, conflict, communication"],
               ["Pentacles", "Earth", "Money, work, body, the material world"],
             ] },
-            { kind: "sort", prompt: "Match each theme to its suit", instructions: "Tap a theme, then tap the suit that carries it", groups: [
-              { name: "Wands (Fire)", accent: "#c9881f", items: ["Passion", "Creativity", "Drive"] },
-              { name: "Cups (Water)", accent: "#5b6bb5", items: ["Love", "Emotion", "Intuition"] },
-              { name: "Swords (Air)", accent: "#9AA6C8", items: ["Intellect", "Conflict", "Truth"] },
-              { name: "Pentacles (Earth)", accent: "#6a9a4a", items: ["Money", "Work", "Body"] },
+            { kind: "sort", prompt: "Match each theme to its suit", instructions: "Tap the card that carries each word", groups: [
+              { name: "Wands (Fire)", img: "/images/tarot/wands-1.webp", accent: "#c9881f", items: ["Passion", "Creativity", "Drive"] },
+              { name: "Cups (Water)", img: "/images/tarot/cups-1.webp", accent: "#5b6bb5", items: ["Love", "Emotion", "Intuition"] },
+              { name: "Swords (Air)", img: "/images/tarot/swords-1.webp", accent: "#9AA6C8", items: ["Intellect", "Conflict", "Truth"] },
+              { name: "Pentacles (Earth)", img: "/images/tarot/pentacles-1.webp", accent: "#6a9a4a", items: ["Money", "Work", "Body"] },
             ] },
             { kind: "callout", tone: "tip", title: "A quick gut-read", text: "See a lot of Cups? It's an emotional matter. Lots of Pentacles? Think work or money. Swords? Mental conflict or decisions. Wands? Drive and creativity." },
             { kind: "callout", tone: "history", title: "Where the suits come from", text: "Tarot's four suits descend from early Italian playing cards: Wands began as Batons or staves, Cups as chalices, Swords as blades, and Pentacles as Coins. Today's French-suited deck (hearts, diamonds, clubs, spades) split off from the same family — which is why a tarot deck feels like a richer cousin of an ordinary playing-card pack." },
@@ -284,7 +284,7 @@ export const tarotFoundations: Course = {
             ] },
           ],
           quiz: [
-            { id: "q1", type: "mcq", prompt: "Cups correspond to which element and theme?", options: [
+            { id: "q1", type: "mcq", prompt: "Cups correspond to which element and theme?", cards: [{ img: "/images/tarot/cups-1.webp", alt: "Ace of Cups" }], options: [
               { id: "a", text: "Water, for love and feelings", correct: true, explanation: "Cups hold water, and water is feelings." },
               { id: "b", text: "Fire, for passion and ideas", correct: false, explanation: "That is Wands, the sticks with a flame on top." },
               { id: "c", text: "Earth, for money and work", correct: false, explanation: "That is Pentacles, the coins with a star on them." },
@@ -294,7 +294,7 @@ export const tarotFoundations: Course = {
               { id: "b", text: "Pentacles (Earth)", correct: false, explanation: "Pentacles are material/work." },
               { id: "c", text: "Cups (Water)", correct: false, explanation: "Cups are emotional." },
             ] },
-            { id: "q3", type: "mcq", prompt: "A spread full of Pentacles most likely concerns…", options: [
+            { id: "q3", type: "mcq", prompt: "A spread full of Pentacles most likely concerns…", cards: [{ img: "/images/tarot/pentacles-3.webp", alt: "Three of Pentacles" }, { img: "/images/tarot/pentacles-10.webp", alt: "Ten of Pentacles" }, { img: "/images/tarot/pentacles-13.webp", alt: "Queen of Pentacles" }], options: [
               { id: "a", text: "Work, money or your body", correct: true, explanation: "Pentacles are coins, so they're about the things you can touch." },
               { id: "b", text: "Love, family or friendship", correct: false, explanation: "That would be a spread full of Cups." },
               { id: "c", text: "An argument or a hard choice", correct: false, explanation: "That would be a spread full of Swords." },
@@ -340,7 +340,7 @@ export const tarotFoundations: Course = {
             ] },
             { kind: "callout", tone: "tip", title: "Mix and match", text: "Example: the Ten of Cups = completion (10) + emotion (Cups) = emotional fulfillment and harmony. The Five of Swords = conflict (5) + mind (Swords) = a fight, often won at a cost." },
             { kind: "text", text: "Because the number supplies the 'stage' and the suit supplies the 'subject,' you can reconstruct any of the 40 pip cards from two facts you already know. Practice with a few: Three of Pentacles = early results (3) + work (Pentacles) = collaboration and skilled progress on a job. Nine of Swords = near-completion intensity (9) + mind (Swords) = anxiety, the 3 a.m. spiral." },
-            { kind: "match", prompt: "Put the number and the suit together", instructions: "Tap a card, then tap what it says", pairs: [
+            { kind: "match", prompt: "Put the number and the suit together", instructions: "Tap the card that says each one", pairs: [
               { cue: "Ace of Wands", img: "/images/tarot/wands-1.webp", match: "The first spark of something you want to do" },
               { cue: "Three of Pentacles", img: "/images/tarot/pentacles-3.webp", match: "Work that is starting to show results" },
               { cue: "Five of Swords", img: "/images/tarot/swords-5.webp", match: "An argument where even the winner loses" },
@@ -362,7 +362,7 @@ export const tarotFoundations: Course = {
               { id: "b", text: "The end of a long story", correct: false, explanation: "That is the Ten." },
               { id: "c", text: "A fight that gets messy", correct: false, explanation: "That is closer to a Five." },
             ] },
-            { id: "q2", type: "mcq", prompt: "How would you read the Ten of Cups?", options: [
+            { id: "q2", type: "mcq", prompt: "How would you read the Ten of Cups?", cards: [{ img: "/images/tarot/cups-10.webp", alt: "Ten of Cups, ten full cups in a glowing ring" }], options: [
               { id: "a", text: "A heart that feels full", correct: true, explanation: "Ten is the end of the story, and Cups are feelings, so the feelings came out well." },
               { id: "b", text: "An argument about money", correct: false, explanation: "Money is Pentacles, and arguments belong to the Fives." },
               { id: "c", text: "A brand new idea at work", correct: false, explanation: "New things belong to the Aces." },
@@ -372,7 +372,7 @@ export const tarotFoundations: Course = {
               { id: "b", text: "Peace after a hard time", correct: false, explanation: "That is the Six, which comes right after." },
               { id: "c", text: "The end of the story", correct: false, explanation: "That is the Ten." },
             ] },
-            { id: "q4", type: "mcq", prompt: "You draw the Three of Pentacles. What does the number plus the suit give you?", options: [
+            { id: "q4", type: "mcq", prompt: "You draw the Three of Pentacles. What does the number plus the suit give you?", cards: [{ img: "/images/tarot/pentacles-3.webp", alt: "Three of Pentacles" }], options: [
               { id: "a", text: "Early results at work", correct: true, explanation: "Three is the first results, and Pentacles are work and money." },
               { id: "b", text: "The end of a love story", correct: false, explanation: "Love is Cups, and endings are Tens." },
               { id: "c", text: "The first spark of an idea", correct: false, explanation: "The first spark is an Ace, and ideas like that are usually Wands." },
@@ -423,7 +423,7 @@ export const tarotFoundations: Course = {
               { id: "b", text: "Proving that numbers have powers", correct: false, explanation: "They are a way to remember the cards. They don't prove anything." },
               { id: "c", text: "Picking your lottery numbers well", correct: false, explanation: "Sadly, no. They only help you read the cards." },
             ] },
-            { id: "q3", type: "mcq", prompt: "You draw three Fives from different suits. What does that suggest?", options: [
+            { id: "q3", type: "mcq", prompt: "You draw three Fives from different suits. What does that suggest?", cards: [{ img: "/images/tarot/cups-5.webp", alt: "Five of Cups" }, { img: "/images/tarot/swords-5.webp", alt: "Five of Swords" }, { img: "/images/tarot/wands-5.webp", alt: "Five of Wands" }], options: [
               { id: "a", text: "Friction in more than one place", correct: true, explanation: "Each Five is a bump, so three of them say the bumps are spread around." },
               { id: "b", text: "The cards weren't shuffled right", correct: false, explanation: "Repeated numbers happen, and they're one of the easiest patterns to read." },
               { id: "c", text: "Good luck coming from every side", correct: false, explanation: "Fives are the hard spot in each suit, so this one is a bit less cheerful." },
@@ -460,7 +460,7 @@ export const tarotFoundations: Course = {
             ] },
             { kind: "callout", tone: "tip", title: "Person or energy?", text: "A court card might be a literal person in your life, or it might be an energy you're being invited to embody. Let the surrounding cards and your question guide which." },
             { kind: "callout", tone: "tradition", title: "Court + suit = personality", text: "Blend the rank with the suit and a character appears. The Queen of Cups is emotionally wise and deeply caring; the Knight of Swords charges in with sharp ideas and zero patience; the King of Pentacles is the steady, prosperous provider; the Page of Wands is the eager spark of a new creative idea. Sixteen little personalities, all built from two facts." },
-            { kind: "match", prompt: "Who is this?", instructions: "Tap a card, then tap the person it sounds like", pairs: [
+            { kind: "match", prompt: "Who is this?", instructions: "Tap the card each person sounds like", pairs: [
               { cue: "Page of Wands", img: "/images/tarot/wands-11.webp", match: "The new kid with a brilliant idea and no plan yet" },
               { cue: "Knight of Cups", img: "/images/tarot/cups-12.webp", match: "The romantic who has already written you a song" },
               { cue: "Knight of Swords", img: "/images/tarot/swords-12.webp", match: "The one who jumps into every debate at full speed" },
@@ -493,7 +493,7 @@ export const tarotFoundations: Course = {
               { id: "b", text: "Someone who is just starting", correct: false, explanation: "That is the Page." },
               { id: "c", text: "Someone who takes care of others", correct: false, explanation: "That is closer to the Queen." },
             ] },
-            { id: "q4", type: "mcq", prompt: "How would you read the Queen of Cups?", options: [
+            { id: "q4", type: "mcq", prompt: "How would you read the Queen of Cups?", cards: [{ img: "/images/tarot/cups-13.webp", alt: "Queen of Cups, a swan floating in a cup" }], options: [
               { id: "a", text: "Wise and kind about feelings", correct: true, explanation: "A Queen has mastered her suit on the inside, and Cups are feelings." },
               { id: "b", text: "Quick to argue and very sharp", correct: false, explanation: "That is closer to the Knight of Swords." },
               { id: "c", text: "Careful with money and plans", correct: false, explanation: "Money belongs to Pentacles." },
@@ -525,7 +525,7 @@ export const tarotFoundations: Course = {
               { img: "/images/tarot/major-9.webp", name: "The Hermit, reversed", caption: "Too much. Time alone was good for you, and it has gone on a while.", reversed: true },
               { img: "/images/tarot/major-17.webp", name: "The Star, reversed", caption: "The shadow side. Hope is still there, and it's hard to see tonight.", reversed: true },
             ] },
-            { kind: "sort", prompt: "Which way up is it?", instructions: "Tap a meaning, then tap the way the card was facing", groups: [
+            { kind: "sort", prompt: "Which way up is it?", instructions: "Tap the way the card was facing", groups: [
               { name: "Upright", accent: "#c9881f", items: ["Ace of Cups: a new feeling pours out", "The Hermit: a good rest on your own", "The Star: hope comes easily"] },
               { name: "Reversed", accent: "#5b6bb5", items: ["Ace of Cups: a feeling stays bottled up", "The Hermit: alone for too long", "The Star: hope is hard to find"] },
             ] },
@@ -588,7 +588,7 @@ export const tarotFoundations: Course = {
               { img: "/images/tarot/wands-1.webp", name: "Future: Ace of Wands", caption: "A stick that has just caught fire. A new idea could be worth following." },
             ] },
             { kind: "text", text: "Now read all three together. Something ended, you've been quiet since, and a new idea is starting to catch. The last card shows where things are leaning today. What you do about it is still up to you." },
-            { kind: "sort", prompt: "Pick a spread for the question", instructions: "Tap a question, then tap the spread that fits it", groups: [
+            { kind: "sort", prompt: "Pick a spread for the question", instructions: "Tap the spread that fits each question", groups: [
               { name: "One card", accent: "#c9881f", items: ["What should I keep in mind today?", "What is the theme of my week?"] },
               { name: "Three cards", accent: "#5b6bb5", items: ["What led here, where am I, and what's next?", "What's going on, what can I do, and where does it go?"] },
               { name: "Celtic Cross", accent: "#6a9a4a", items: ["What is under this big, tangled year?", "I want to look at my hopes, my fears and everyone involved"] },

@@ -52,7 +52,8 @@ export type LessonBlock =
       kind: "sort";
       prompt: string;
       instructions?: string;
-      groups: { name: string; accent?: string; items: string[] }[];
+      /** `img` is a card to put on the table for the group, like the Ace of a suit. */
+      groups: { name: string; accent?: string; img?: string; items: string[] }[];
     }
   /** Flip a grid of cards to reveal art + a caption. */
   | {
@@ -62,7 +63,7 @@ export type LessonBlock =
       /** Face-down artwork. Omit for the generic ornate back. */
       back?: string;
       /** `reversed` lands the card upside down, for the lesson on reversals. */
-      cards: { img: string; name: string; caption?: string; reversed?: boolean }[];
+      cards: { img: string; name: string; label?: string; title?: string; caption?: string; reversed?: boolean }[];
     }
   /** Tap a cue (image or glyph), then tap its meaning. Self-checking recall. */
   | {
@@ -89,6 +90,14 @@ export type LessonBlock =
       /** Pin positions as percentages (0–100) of the diagram box. */
       pins: { x: number; y: number; title: string; body: string }[];
     }
+  /** A name in letter tiles, with one number for each way of picking its letters. */
+  | {
+      kind: "name";
+      name: string;
+      prompt: string;
+      /** The number itself is worked out from the letters, never typed in. */
+      views: { tab: string; letters: "vowels" | "consonants" | "all"; label: string; title: string; text: string }[];
+    }
   /** A lesson told as a small mystery to solve. The story lives in CaseBlock. */
   | {
       kind: "case";
@@ -112,6 +121,8 @@ export interface QuizQuestion {
   id: string;
   type: QuizQuestionType;
   prompt: string;
+  /** Cards to lay out above the question. `alt` describes them without the answer. */
+  cards?: { img: string; alt: string }[];
   /** For mcq/true-false: the choices. For recall, leave empty. */
   options: QuizOption[];
   /** Recall (type-the-answer): the canonical answer. */

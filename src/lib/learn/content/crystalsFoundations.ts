@@ -412,7 +412,7 @@ export const crystalsFoundations: Course = {
           objective: "Identify a few popular non-quartz stones and a couple of common myths about them.",
           estMinutes: 6,
           blocks: [
-            { kind: "sort", prompt: "Match crystals to their reputation", instructions: "Tap a stone, then tap its traditional use (lore, not medicine)", groups: [
+            { kind: "sort", prompt: "Match crystals to their reputation", instructions: "Tap what each stone is known for. This is lore, not medicine", groups: [
               { name: "Calm", accent: "#8e6bb5", items: ["Amethyst", "Lepidolite"] },
               { name: "Love", accent: "#c0398a", items: ["Rose Quartz", "Rhodonite"] },
               { name: "Protection", accent: "#3d3d4a", items: ["Black Tourmaline", "Obsidian"] },

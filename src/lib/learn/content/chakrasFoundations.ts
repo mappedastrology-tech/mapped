@@ -283,7 +283,7 @@ export const chakrasFoundations: Course = {
           objective: "Recall the upper four chakras and their themes.",
           estMinutes: 6,
           blocks: [
-            { kind: "sort", prompt: "Lower vs upper chakras", instructions: "Tap a centre, then tap where it sits", groups: [
+            { kind: "sort", prompt: "Lower vs upper chakras", instructions: "Tap where each center sits", groups: [
               { name: "Lower (body)", accent: "#c0392b", items: ["Root", "Sacral", "Solar Plexus"] },
               { name: "Upper (spirit)", accent: "#8e6bb5", items: ["Heart", "Throat", "Third Eye", "Crown"] },
             ] },
@@ -348,7 +348,7 @@ export const chakrasFoundations: Course = {
             ] },
             { kind: "callout", tone: "tradition", title: "Classical vs. modern", text: "The Sanskrit names, the bija mantras, the petal-counts, and the lower elements (earth/water/fire/air/ether) are genuinely classical. The neat rainbow color order is the modern Western layer. Mixing them is fine — just know which is which." },
             { kind: "callout", tone: "tip", title: "Why these correspondences are useful", text: "A correspondence is a memory hook and a focus aid, not a measured fact. Picturing a warm red glow at the base of the spine while chanting LAM gives attention something concrete to rest on — that's the practical point of the chart." },
-            { kind: "match", prompt: "Match each chakra to its seed sound", instructions: "Tap a chakra, then tap its bija mantra", pairs: [
+            { kind: "match", prompt: "Match each chakra to its seed sound", instructions: "Tap the chakra each sound belongs to", pairs: [
               { cue: "🔴 Root", match: "LAM — earth, base of spine" },
               { cue: "🟠 Sacral", match: "VAM — water, lower belly" },
               { cue: "🟡 Solar Plexus", match: "RAM — fire, navel" },

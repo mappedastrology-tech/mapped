@@ -88,7 +88,7 @@ export const numerologyFoundations: Course = {
               { glyph: "8", name: "The Powerhouse", meta: "Ambitious · capable", accent: "#a8842c", blurb: "Authority, money and achievement — the number of material mastery." },
               { glyph: "9", name: "The Humanitarian", meta: "Compassionate · wise", accent: "#9AA6C8", blurb: "Completion, idealism and giving. Holds a broad, selfless view." },
             ] },
-            { kind: "sort", prompt: "Active vs receptive numbers", instructions: "In numerology, odd numbers are active (yang); even are receptive (yin). Sort them", groups: [
+            { kind: "sort", prompt: "Active vs receptive numbers", instructions: "In numerology, odd numbers are active and even numbers are receptive", groups: [
               { name: "Active (odd)", accent: "#c9881f", items: ["1", "3", "5", "7", "9"] },
               { name: "Receptive (even)", accent: "#5b6bb5", items: ["2", "4", "6", "8"] },
             ] },
@@ -207,7 +207,7 @@ export const numerologyFoundations: Course = {
               ["S", "T", "U", "V", "W", "X", "Y", "Z", ""],
             ] },
             { kind: "text", text: "Read it in columns: A, J, and S all equal 1; B, K, and T equal 2; and so on. Every letter from A to Z lands in one of the nine columns. There's no 0 — the chart only uses 1 through 9." },
-            { kind: "sort", prompt: "What is each letter worth?", instructions: "Tap a letter, then tap its number. Peek at the chart as much as you like", groups: [
+            { kind: "sort", prompt: "What is each letter worth?", instructions: "Tap the number each letter is worth. Peek at the chart as much as you like", groups: [
               { name: "Worth 1", accent: "#c0392b", items: ["A", "J", "S"] },
               { name: "Worth 2", accent: "#2e86c1", items: ["B", "K", "T"] },
               { name: "Worth 5", accent: "#d35400", items: ["E", "N", "W"] },
@@ -260,14 +260,14 @@ export const numerologyFoundations: Course = {
               ["Personality", "The CONSONANTS only", "The 'you' others first perceive"],
             ] },
             { kind: "text", text: "You calculate each by converting the relevant letters to numbers, summing, and reducing — just like the Life Path. The letter chart from the last lesson gives you the value of each letter." },
-            { kind: "sort", prompt: "Take HAZEL apart", instructions: "Tap a letter, then tap the number it belongs to", groups: [
+            { kind: "sort", prompt: "Take HAZEL apart", instructions: "Tap the number each letter helps to make", groups: [
               { name: "Soul Urge (vowels)", accent: "#c0398a", items: ["A", "E"] },
               { name: "Personality (consonants)", accent: "#5b6bb5", items: ["H", "Z", "L"] },
             ] },
-            { kind: "table", headers: ["HAZEL", "Add these up", "You get"], rows: [
-              ["Soul Urge", "A 1 + E 5 = 6", "6, the Nurturer"],
-              ["Personality", "H 8 + Z 8 + L 3 = 19, then 1 + 9 = 10, then 1 + 0 = 1", "1, the Leader"],
-              ["Expression", "All five letters: 8 + 1 + 8 + 5 + 3 = 25, then 2 + 5 = 7", "7, the Seeker"],
+            { kind: "name", name: "HAZEL", prompt: "Three numbers in one name", views: [
+              { tab: "Vowels", letters: "vowels", label: "Soul Urge", title: "Six, the Nurturer", text: "The vowels show what you want when nobody is looking. Hazel wants a full house and a full fridge." },
+              { tab: "Consonants", letters: "consonants", label: "Personality", title: "One, the Leader", text: "The consonants are what people meet first. Hazel walks into a shop and somebody asks where the batteries are." },
+              { tab: "Whole name", letters: "all", label: "Expression", title: "Seven, the Seeker", text: "All five letters show what you are good at. Hazel is good at finding things out, mostly at two in the morning." },
             ] },
             { kind: "text", text: "So people meet a leader, there's a homebody underneath, and the whole name likes to be left alone with a good book. Three numbers from one name can disagree like that. Most people do, too. In a real reading you'd use the full birth name." },
             { kind: "callout", tone: "tradition", title: "Which name?", text: "Most practitioners use the full name exactly as written on your birth certificate for the 'blueprint' numbers, then read a current or chosen name separately to show who you've grown into. A nickname, a married name, or a name you chose for yourself is treated as a layer on top, not a replacement." },
@@ -371,7 +371,7 @@ export const numerologyFoundations: Course = {
           blocks: [
             { kind: "text", text: "You have the letter chart and you know the three name numbers. Now you'll do a whole name from start to finish. We'll use somebody we made up, June Mae Holt, so nobody's secrets get out." },
             { kind: "callout", tone: "tip", title: "How to work without the chart", text: "The Pythagorean system counts A to I as 1 to 9, and then it starts again at J. So you can take any letter's place in the alphabet and reduce it. M is the 13th letter, and 1 + 3 = 4. T is the 20th, and 2 + 0 = 2." },
-            { kind: "match", prompt: "Add up each part of June Mae Holt", instructions: "Work out the letters, tap a name, then tap its total", pairs: [
+            { kind: "match", prompt: "Add up each part of June Mae Holt", instructions: "Work out the letters, then tap the name that makes each total", pairs: [
               { cue: "JUNE", match: "14 altogether" },
               { cue: "MAE", match: "10 altogether" },
               { cue: "HOLT", match: "19 altogether" },
@@ -382,7 +382,7 @@ export const numerologyFoundations: Course = {
               ["Personality", "Consonants: J N, M, H L T", "1 + 5 + 4 + 8 + 3 + 2 = 23, then 2 + 3 = 5"],
             ] },
             { kind: "text", text: "There's an easy way to check your work. Every letter is a vowel or a consonant, so the vowel total and the consonant total have to add up to the whole name. June's are 20 and 23, and 20 + 23 = 43. If yours don't match, a letter has gone missing. It is usually a Y." },
-            { kind: "match", prompt: "So what is June like?", instructions: "Tap a number, then tap what it says about June", pairs: [
+            { kind: "match", prompt: "So what is June like?", instructions: "Tap the number behind each thing about June", pairs: [
               { cue: "Expression 7", match: "Good at digging into things and studying them" },
               { cue: "Soul Urge 2", match: "Secretly wants everybody to get along" },
               { cue: "Personality 5", match: "Comes across as up for anything" },

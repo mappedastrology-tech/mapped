@@ -27,10 +27,9 @@ export default function ExploreBlock({ prompt, instructions, image, items }: { p
   }
 
   return (
-    <div style={{ borderRadius: 18, padding: 16, background: "var(--lib-card)", border: "1px solid var(--lib-card-border)", boxShadow: "var(--lib-card-shadow)" }}>
-      <p className="text-[9px] uppercase font-semibold text-center" style={{ letterSpacing: "0.2em", color: "var(--brass)" }}>Tap to explore</p>
-      <p className="text-[17px] text-center mt-1.5" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--lib-ink)" }}>{prompt}</p>
-      <p className="text-[12px] text-center mt-2" style={{ color: "var(--lib-muted)" }}>{instructions ?? "Tap any glyph to learn it"}</p>
+    <div>
+      <h2 className="lt-title" style={{ fontSize: 29 }}>{prompt}</h2>
+      <p className="lt-hint">{instructions ?? "Tap any glyph to learn it"}</p>
 
       {/* wheel */}
       <div className="relative mx-auto mt-3" style={{ width: SIZE, height: SIZE }}>
@@ -79,19 +78,19 @@ export default function ExploreBlock({ prompt, instructions, image, items }: { p
       </div>
 
       {/* detail */}
-      <div aria-live="polite" className="mt-4 p-4" style={{ borderRadius: 16, background: "var(--lib-plum-island)", boxShadow: `inset 0 0 0 0.5px color-mix(in srgb, ${accent} 40%, transparent)` }}>
+      <div aria-live="polite" className="text-left mt-4 p-4" style={{ borderRadius: 16, background: "var(--lib-plum-island)", boxShadow: `inset 0 0 0 0.5px color-mix(in srgb, ${accent} 40%, transparent)` }}>
         <div className="flex items-center gap-3">
           <span className="flex items-center justify-center text-[22px]" style={{ width: 44, height: 44, borderRadius: 12, background: `${accent}26`, color: accent }} aria-hidden="true">{cur.glyph}</span>
           <div className="min-w-0">
-            <div className="text-[20px] leading-tight" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--lib-on-plum)" }}>{cur.name}</div>
-            {cur.meta && <div className="text-[11px] mt-0.5" style={{ color: "rgba(240,230,210,0.72)" }}>{cur.meta}</div>}
+            <div className="text-[25px] leading-tight" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--lib-on-plum)" }}>{cur.name}</div>
+            {cur.meta && <div className="text-[14px] mt-0.5" style={{ color: "#ded6eb" }}>{cur.meta}</div>}
           </div>
         </div>
-        <p className="text-[12.5px] leading-relaxed mt-3" style={{ color: "rgba(240,230,210,0.86)" }}>{cur.blurb}</p>
+        <p className="text-[16px] leading-relaxed mt-3" style={{ color: "#f2efe6" }}>{cur.blurb}</p>
       </div>
 
-      <p className="text-[11px] text-center mt-3" style={{ color: seen.size === items.length ? "var(--correct)" : "var(--lib-muted)", transition: "color .2s ease" }}>
-        {seen.size === items.length ? "All explored ✦" : `${seen.size} of ${items.length} explored`}
+      <p className="text-[14px] text-center mt-3" style={{ color: seen.size === items.length ? "var(--correct)" : "var(--lib-muted)", transition: "color .2s ease" }}>
+        {seen.size === items.length ? "You've seen them all" : `${seen.size} of ${items.length} explored`}
       </p>
     </div>
   );

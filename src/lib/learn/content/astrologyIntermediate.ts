@@ -105,7 +105,7 @@ export const astrologyIntermediate: Course = {
               ["Saturn", "Capricorn & Aquarius", "Cancer & Leo", "Libra", "Aries"],
             ] },
             { kind: "callout", tone: "tip", title: "Plenty of planets have none of the four", text: "If a planet's sign isn't in its row, none of the four words applies. That is very common, and you read the planet by its sign and house as usual." },
-            { kind: "sort", prompt: "Where does each planet stand?", instructions: "Tap a planet, then tap its dignity. The table above will help.", groups: [
+            { kind: "sort", prompt: "Where does each planet stand?", instructions: "Tap where each planet stands. The table above will help", groups: [
               { name: "Home", accent: "#c9881f", items: ["Moon in Cancer", "Saturn in Aquarius"] },
               { name: "Exaltation", accent: "#6a9a4a", items: ["Venus in Pisces", "Mars in Capricorn"] },
               { name: "Detriment", accent: "#9AA6C8", items: ["Jupiter in Gemini", "Sun in Aquarius"] },
@@ -179,7 +179,7 @@ export const astrologyIntermediate: Course = {
               ["Saturn", "About 36 in 100"],
               ["Uranus, Neptune and Pluto", "A little over 40 in 100 each"],
             ] },
-            { kind: "sort", prompt: "How unusual is it?", instructions: "Tap a planet, then tap how often people are born with it retrograde", groups: [
+            { kind: "sort", prompt: "How unusual is it?", instructions: "Tap how often people are born with it retrograde", groups: [
               { name: "Never", accent: "#c9881f", items: ["Sun", "Moon"] },
               { name: "Under 1 in 5", accent: "#9AA6C8", items: ["Venus", "Mars", "Mercury"] },
               { name: "3 in 10 or more", accent: "#6a9a4a", items: ["Jupiter", "Saturn", "Uranus", "Pluto"] },
@@ -194,7 +194,7 @@ export const astrologyIntermediate: Course = {
               ["Saturn", "You set your own rules, and they can be stricter than anyone else's."],
               ["Uranus, Neptune and Pluto", "You share this with everyone born within a few months of you, so the house makes it personal."],
             ] },
-            { kind: "match", prompt: "Whose retrograde is it?", instructions: "Tap a planet, then tap the person it sounds like", pairs: [
+            { kind: "match", prompt: "Whose retrograde is it?", instructions: "Tap the planet each person sounds like", pairs: [
               { cue: "Mercury", match: "Writes the text four times, then sends \"ok\"" },
               { cue: "Venus", match: "Adores you, and may mention it next year" },
               { cue: "Mars", match: "Is furious about Tuesday on Thursday" },
@@ -266,7 +266,7 @@ export const astrologyIntermediate: Course = {
               ["5th and 11th", "Your own fun, and the group's plans"],
               ["6th and 12th", "Keeping busy, and letting go"],
             ] },
-            { kind: "match", prompt: "Which houses is this?", instructions: "Tap a pair of houses, then tap who it sounds like", pairs: [
+            { kind: "match", prompt: "Which houses is this?", instructions: "Tap the pair of houses each person sounds like", pairs: [
               { cue: "1st and 7th", match: "Says \"I've got it\" while carrying nine bags" },
               { cue: "2nd and 8th", match: "Is learning to share a bank account" },
               { cue: "3rd and 9th", match: "Knows every fact and wonders what they add up to" },
@@ -471,7 +471,7 @@ export const astrologyIntermediate: Course = {
               ["Splash", "The planets are spread all the way around.", "They're interested in everything."],
               ["Splay", "There are three or so uneven clumps.", "They do things their own way and hate being told to pick one."],
             ] },
-            { kind: "match", prompt: "Name that shape", instructions: "Each dot is a planet. Tap a chart, then tap its shape", pairs: [
+            { kind: "match", prompt: "Name that shape", instructions: "Each dot is a planet. Tap the chart that makes each shape", pairs: [
               { cue: "Chart A", img: "/images/learn/shape-seesaw.svg", alt: "Two groups of five dots facing each other across the wheel", match: "Seesaw" },
               { cue: "Chart B", img: "/images/learn/shape-bundle.svg", alt: "Ten dots packed into one third of the wheel", match: "Bundle" },
               { cue: "Chart C", img: "/images/learn/shape-bucket.svg", alt: "Nine dots in one half of the wheel, and one dot alone across from them", match: "Bucket" },
@@ -537,7 +537,7 @@ export const astrologyIntermediate: Course = {
             { kind: "heading", text: "Check who's in it" },
             { kind: "text", text: "Mercury is never more than one sign away from the Sun, and Venus is never more than two. Those three crowd together often, so a group of just the Sun, Mercury and Venus is fairly common. When the Moon, Mars or Saturn joins in, the group says more about you in particular." },
             { kind: "text", text: "The slow planets can make a group for everybody at once. Saturn, Uranus and Neptune were all in Capricorn from December 1988 until February 1991, so everyone born in that stretch has the same three planets together. For them, the house is what makes it personal." },
-            { kind: "sort", prompt: "Is it a stellium?", instructions: "Tap a group of planets, then tap where it belongs", groups: [
+            { kind: "sort", prompt: "Is it a stellium?", instructions: "Tap where each group of planets belongs", groups: [
               { name: "Stellium", accent: "#c9881f", items: ["Sun, Mercury and Venus in Libra", "Moon, Mars and Saturn in the 4th house", "Saturn, Uranus and Neptune in Capricorn"] },
               { name: "Not a stellium", accent: "#9AA6C8", items: ["Sun and Moon in Leo", "Venus alone in Gemini", "Mars in Aries, across from Saturn in Libra"] },
             ] },

@@ -15,6 +15,8 @@ import { NotSaved, SignedOutNotice, useRetryWhenOnline } from "./SaveNotice";
 import Quiz from "./Quiz";
 import Certificate from "./Certificate";
 import Confetti from "./Confetti";
+import "../humanDesign/humanDesign.css";
+import "./lesson.css";
 
 export default function FinalTestView({ courseId }: { courseId: string }) {
   const course = getCourse(courseId);
@@ -103,7 +105,7 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
   }
 
   return (
-    <main className="min-h-screen lib-felt">
+    <main className="min-h-screen lib-felt lt">
       {confetti && <Confetti />}
       <LibraryHeader
         title="Final test"
@@ -111,7 +113,11 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
         crumbs={[{ label: "Learn", href: "/library" }, { label: course.title, href: `/library/${courseId}` }]}
         accent={domainAccent(course.domain)}
       />
-      <div className="max-w-lg mx-auto px-5 py-6 pb-28">
+      {/* The questions run edge to edge, so they sit outside the reading column. */}
+      {phase === "taking" && (
+        <Quiz key={attemptKey} questions={questions} onComplete={handleComplete} passThreshold={threshold} title="Final test" showResult={false} />
+      )}
+      <div className={`max-w-lg mx-auto px-5 pb-28 ${phase === "taking" && !finished ? "" : "py-6"}`}>
         {phase === "intro" && (
           /* Styled like the rest of Learn: the uppercase display title, an
              info panel, the gold pill. It was a plain card with a memo emoji
@@ -131,8 +137,6 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
 
         {phase === "taking" && (
           <>
-            <Quiz key={attemptKey} questions={questions} onComplete={handleComplete} passThreshold={threshold} title="Final test" showResult={false} />
-
             {finished && (
               <div ref={resultRef} tabIndex={-1} className="flex flex-col gap-3">
                 {/* One result, shown once. The quiz's own card used to sit
