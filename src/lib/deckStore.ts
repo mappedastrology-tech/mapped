@@ -71,7 +71,7 @@ export const STORE_DECKS: StoreDeck[] = [
     stripePriceEnv: "STRIPE_PRICE_DECK_BIRD",
     stripePriceLive: "price_1UZyrxRdq07zsKMQanOqd4fg",
     stripePriceTest: "price_1U6wbBRdq07zsKMQRmUcFfjW",
-    coverImage: "/oracle/bird/1.webp",
+    coverImage: "/oracle/bird/1.webp?v=2",
     status: "available",
   },
   {
