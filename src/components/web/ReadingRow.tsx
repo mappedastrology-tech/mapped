@@ -2,6 +2,8 @@
 export type ReadingCard = {
   name: string; keyword: string; meaning: string; image: string;
   shadow?: string; suit?: string;
+  /** The card's message in one short line. */
+  message?: string;
   /** What the picture shows and why it fits the card. */
   onCard?: string;
   /** One question to ask yourself. */
@@ -28,6 +30,9 @@ export default function ReadingRow({ card, label, index }: { card: ReadingCard; 
                         <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "#7f5e19" }}>{card.keyword}</span>
                         {card.suit && <><span style={{ width: 4, height: 4, borderRadius: "50%", background: "#c9a961" }} /><span style={{ fontSize: 12, color: "#7A3028" }}>{card.suit}</span></>}
                       </div>
+                      {card.message && (
+                        <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 24, lineHeight: 1.25, color: "#7A3028", margin: "0 0 10px", textWrap: "pretty" }}>{card.message}</p>
+                      )}
                       {card.onCard && (
                         <p style={{ fontSize: 14, lineHeight: 1.5, color: "#6b5a45", fontStyle: "italic", margin: "0 0 10px", textWrap: "pretty" }}>{card.onCard}</p>
                       )}
