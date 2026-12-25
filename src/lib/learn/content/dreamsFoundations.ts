@@ -276,7 +276,7 @@ export const dreamsFoundations: Course = {
           objective: "Interpret a dream symbol through personal association.",
           estMinutes: 4,
           blocks: [
-            { kind: "sort", prompt: "Common dream symbols", instructions: "Tap a symbol, then tap the feeling it often reflects — though yours may differ", groups: [
+            { kind: "sort", prompt: "Common dream symbols", instructions: "Tap the feeling each one often stands for. Yours may differ", groups: [
               { name: "Anxiety", accent: "#c0392b", items: ["Teeth falling out", "Being chased", "Falling"] },
               { name: "Freedom", accent: "#2e86c1", items: ["Flying", "Open sky"] },
               { name: "Transition", accent: "#6a9a4a", items: ["New rooms in a house", "Packing to move"] },

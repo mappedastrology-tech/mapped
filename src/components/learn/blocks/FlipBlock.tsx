@@ -1,94 +1,128 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import CardTable, { showUnderTable } from "../CardTable";
 
-type Card = { img: string; name: string; caption?: string };
+type Card = { img: string; name: string; label?: string; title?: string; caption?: string; reversed?: boolean };
+
+const TONES = ["hd-peach", "hd-lilac", "hd-clay", "hd-plum"];
 
 /**
- * Tap-to-flip card grid (design frame T). Each card does a real 3D flip from an
- * ornate gold back to its art; the caption bar follows the last card turned and
- * a counter tracks how many have been revealed.
+ * Where a card sits in the fan. The picked one stands in the middle; the rest
+ * lean away on their own side, closer together when there are many. A pick at
+ * either end moves the whole fan across so it stays centered.
  */
-export default function FlipBlock({ prompt, instructions, cards, back }: {
+export function fanSpot(i: number, sel: number, n: number): { x: number; turn: number; size: number } {
+  const step = n > 4 ? 20 : 34;
+  const at = (k: number) => (k === 0 ? 0 : Math.sign(k) * (96 + (Math.abs(k) - 1) * step));
+  const shift = Math.max(-54, Math.min(54, -(at(-sel) + at(n - 1 - sel)) / 2));
+  const k = i - sel;
+  return { x: Math.round(at(k) + shift), turn: Math.max(-12, Math.min(12, k * 4)), size: k === 0 ? 1 : 0.76 };
+}
+
+/**
+ * Cards to turn over, on a table that stays on screen while the reading that
+ * follows (`children`) scrolls under it. Tap a card, a name, or the arrows.
+ */
+export default function FlipBlock({ prompt, instructions, cards, back, children }: {
   prompt: string;
   instructions?: string;
   cards: Card[];
-  /**
-   * Artwork for the face-down side. Optional: no lesson authors a flip block
-   * yet, and the ornate fallback below suits a non-tarot set better than a
-   * tarot back would. Tarot lessons can pass /images/tarot/backside.webp.
-   */
+  /** Artwork for the face-down side. Tarot lessons pass /images/tarot/backside.webp. */
   back?: string;
+  children?: ReactNode;
 }) {
-  const [flipped, setFlipped] = useState<Set<number>>(new Set());
-  const [last, setLast] = useState<number | null>(null);
+  const [sel, setSel] = useState(0);
+  const [turned, setTurned] = useState<Set<number>>(new Set());
+  const panel = useRef<HTMLDivElement>(null);
 
-  function flip(i: number) {
-    setLast(i);
-    setFlipped((prev) => {
-      const next = new Set(prev);
-      next.add(i);
-      return next;
-    });
+  function pick(i: number) {
+    setSel(i);
+    setTurned((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
+    // After the panel has its new words, so it is measured where it lands.
+    requestAnimationFrame(() => showUnderTable(panel.current));
   }
 
-  const turned = flipped.size;
-  const cap = last != null ? cards[last] : null;
+  const card = cards[sel];
+  const up = turned.has(sel);
+  const all = turned.size === cards.length;
+  // Names fit in a row of buttons only when there are few and they are short.
+  const tabs = cards.length <= 4 && cards.every((c) => c.name.length <= 10);
+
+  const controls = tabs ? (
+    <div className="lt-tabs" role="group" aria-label={prompt}>
+      {cards.map((c, i) => (
+        <button key={c.name} type="button" aria-pressed={up && i === sel} onClick={() => pick(i)}>{c.name}</button>
+      ))}
+    </div>
+  ) : (
+    <div className="lt-tabs lt-step">
+      <button type="button" aria-label="Previous card" aria-disabled={sel === 0 || undefined} onClick={() => sel > 0 && pick(sel - 1)}><Arrow left /></button>
+      <div><strong>{up ? card.name : "Tap the card to turn it"}</strong><span>{sel + 1} of {cards.length}</span></div>
+      <button type="button" aria-label="Next card" aria-disabled={sel === cards.length - 1 || undefined} onClick={() => sel < cards.length - 1 && pick(sel + 1)}><Arrow /></button>
+    </div>
+  );
 
   return (
-    <div style={{ borderRadius: 18, padding: 16, background: "var(--lib-card)", border: "1px solid var(--lib-card-border)", boxShadow: "var(--lib-card-shadow)" }}>
-      <p className="text-[9px] uppercase font-semibold text-center" style={{ letterSpacing: "0.2em", color: "var(--brass)" }}>Tap to reveal</p>
-      <p className="text-[17px] text-center mt-1.5" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--lib-ink)" }}>{prompt}</p>
-      <p className="text-[12px] text-center mt-2" style={{ color: turned === cards.length ? "var(--correct)" : "var(--lib-muted)", transition: "color .2s ease" }}>
-        {turned === cards.length ? "All turned — nicely done" : instructions ?? `${turned} of ${cards.length} turned`}
-      </p>
-
-      <div className="grid grid-cols-3 gap-2.5 mt-4">
-        {cards.map((c, i) => {
-          const isFlipped = flipped.has(i);
-          return (
-            <button key={i} onClick={() => flip(i)} aria-label={isFlipped ? c.name : `Card ${i + 1}, tap to reveal`} style={{ perspective: 820, height: 182 }} className="active:scale-[0.98] transition-transform">
-              <div style={{ position: "relative", width: "100%", height: "100%", transformStyle: "preserve-3d", transition: "transform 0.6s cubic-bezier(.2,.7,.2,1)", transform: isFlipped ? "rotateY(180deg)" : "none" }}>
-                {/* back */}
-                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", borderRadius: 11, overflow: "hidden", background: "radial-gradient(circle at 50% 32%, #26314F, #1A1612 70%)", boxShadow: "0 10px 22px -10px rgba(0,0,0,0.7), inset 0 0 0 0.5px rgba(201,169,97,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {back ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={back} alt="" aria-hidden="true" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                  ) : (
-                    <span style={{ width: "62%", height: "78%", borderRadius: 8, border: "1px solid rgba(201,169,97,0.45)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--brass)", fontSize: 22 }} aria-hidden="true">✦</span>
-                  )}
-                </div>
-                {/* front */}
-                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", transform: "rotateY(180deg)", borderRadius: 11, overflow: "hidden", boxShadow: "0 12px 26px -8px rgba(0,0,0,0.78), inset 0 0 0 0.5px rgba(201,169,97,0.55)" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={c.img} alt={c.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* caption */}
-      <div className="flex items-center gap-3 mt-4 px-4 py-3" style={{ borderRadius: 16, background: "var(--lib-plum-island)", boxShadow: "inset 0 0 0 0.5px rgba(201,169,97,0.4)", minHeight: 30 }}>
-        {cap ? (
+    <CardTable
+      full={292}
+      mini={112}
+      head={<><h2 className="lt-title">{prompt}</h2><p className="lt-hint">{instructions ?? "Tap a card to turn it over"}</p></>}
+      stage={cards.map((c, i) => {
+        const spot = fanSpot(i, sel, cards.length);
+        const isUp = turned.has(i);
+        return (
+          <button
+            key={c.name}
+            type="button"
+            onClick={() => pick(i)}
+            aria-label={isUp ? c.name : `Card ${i + 1} of ${cards.length}, face down`}
+            className={`lt-fan ${isUp && i === sel ? "lt-lit" : ""}`}
+            style={{
+              transform: `translateX(${spot.x}px) rotate(${spot.turn}deg) scale(${spot.size})`,
+              zIndex: 20 - Math.abs(i - sel),
+              filter: i === sel ? undefined : "brightness(0.74)",
+            }}
+          >
+            <span className="lt-flip" style={{ transform: isUp ? "rotateY(180deg)" : undefined }}>
+              <span className="lt-face" style={back ? undefined : { background: "#2f2650", border: "1px solid #a5796f" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {back && <img src={back} alt="" />}
+              </span>
+              <span className="lt-face" style={{ transform: "rotateY(180deg)" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={c.img} alt="" style={c.reversed ? { transform: "rotate(180deg)" } : undefined} />
+              </span>
+            </span>
+          </button>
+        );
+      })}
+      controls={controls}
+    >
+      <div ref={panel} role="status" className={`hd-panel lt-panel ${up ? TONES[sel % TONES.length] : "hd-paper"}`} style={{ scrollMarginTop: "calc(var(--lt-pin) + 14px)", minHeight: 132 }}>
+        {up ? (
           <>
-            <span className="shrink-0 text-center text-[18px] font-bold" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--brass-light)", minWidth: 22 }}>{(last ?? 0) + 1}</span>
-            <div className="min-w-0">
-              <div className="text-[15px] leading-tight" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--lib-on-plum)" }}>{cap.name}</div>
-              {cap.caption && <div className="text-[11.5px] mt-0.5" style={{ color: "rgba(240,230,210,0.72)" }}>{cap.caption}</div>}
-            </div>
+            <p className="lt-label">{card.label ?? (all ? `All ${cards.length} turned` : `${turned.size} of ${cards.length} turned`)}</p>
+            <h3>{card.title ?? card.name}</h3>
+            {card.caption && <p>{card.caption}</p>}
           </>
         ) : (
           <>
-            <span className="shrink-0 text-center" style={{ color: "var(--brass-light)", fontSize: 18, minWidth: 22 }} aria-hidden="true">✦</span>
-            <div className="min-w-0">
-              <div className="text-[13px] leading-tight" style={{ color: "var(--lib-on-plum)" }}>Turn a card to read its meaning</div>
-              <div className="text-[11.5px] mt-0.5" style={{ color: "rgba(240,230,210,0.72)" }}>Each card names a chapter of the journey.</div>
-            </div>
+            <p className="lt-label">Face down</p>
+            <h3>Turn a card over</h3>
+            <p>What it means will show up here, and the cards stay up there while you read.</p>
           </>
         )}
       </div>
-    </div>
+      {children}
+    </CardTable>
+  );
+}
+
+function Arrow({ left = false }: { left?: boolean }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={left ? "M12.5 4L6.5 10l6 6" : "M7.5 4l6 6-6 6"} />
+    </svg>
   );
 }

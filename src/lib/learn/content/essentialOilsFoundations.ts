@@ -261,7 +261,7 @@ export const essentialOilsFoundations: Course = {
           objective: "Recall key uses and cautions for tea tree, eucalyptus, and citrus oils.",
           estMinutes: 5,
           blocks: [
-            { kind: "sort", prompt: "Sort oils by their effect", instructions: "Tap an oil, then tap its common use", groups: [
+            { kind: "sort", prompt: "Sort oils by their effect", instructions: "Tap what each oil is usually used for", groups: [
               { name: "Calming", accent: "#8e6bb5", items: ["Lavender", "Chamomile", "Bergamot"] },
               { name: "Energizing", accent: "#c9881f", items: ["Peppermint", "Eucalyptus"] },
               { name: "Cleansing", accent: "#6a9a4a", items: ["Tea tree", "Lemon"] },

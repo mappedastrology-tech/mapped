@@ -90,7 +90,6 @@ export const astrologyFoundations: Course = {
               "The sun and the planets keep their signs for days, weeks or years, so their signs hardly mind a wrong hour.",
               "Working back to a missing birth time from clues is called rectification.",
             ] },
-            { kind: "heading", text: "The same sky, with its names on" },
             { kind: "annotated", prompt: "The parts of a birth chart", instructions: "Tap each marker to learn the part", image: "/images/learn/chart-wheel-diagram.svg", pins: [
               { x: 7, y: 50, title: "The Ascendant", body: "This is the left edge of the chart, where the eastern horizon is. The sign here is your rising sign, and it says how you meet the world." },
               { x: 50, y: 7, title: "The Midheaven", body: "This is the point near the top, often marked MC. It is about your work, your reputation and what you are known for." },
@@ -151,7 +150,7 @@ export const astrologyFoundations: Course = {
             { kind: "callout", tone: "tradition", title: "Modalities track the seasons", text: "The modalities map onto the rhythm of a season. Cardinal signs open each season (Aries = spring, Cancer = summer, Libra = autumn, Capricorn = winter), fixed signs hold the middle of a season at its peak, and mutable signs dissolve one season into the next. That's why cardinal signs feel like beginnings and mutable signs feel like transitions." },
             { kind: "text", text: "Every sign is exactly one element and one modality, and each element/modality pairing is unique. For example, Aries is the only Cardinal Fire sign, and Scorpio is the only Fixed Water sign. If you know two facts about a sign — its element and its modality — you've pinned it down completely." },
             { kind: "callout", tone: "tip", title: "Reading elemental balance", text: "When you look at a whole chart, count the elements. A stack of fire and air placements with no water can suggest someone who lives in ideas and action but skips the feeling layer; an all-water chart can be deeply empathic but easily flooded. Balance isn't 'better' — it's just one of the first things a chart shows you." },
-            { kind: "sort", prompt: "Place each sign in its element", instructions: "Tap a sign, then tap its element", groups: [
+            { kind: "sort", prompt: "Place each sign in its element", instructions: "Tap the element each sign belongs to", groups: [
               { name: "Fire", accent: "#c9881f", items: ["Aries", "Leo", "Sagittarius"] },
               { name: "Earth", accent: "#6a9a4a", items: ["Taurus", "Virgo", "Capricorn"] },
               { name: "Air", accent: "#9AA6C8", items: ["Gemini", "Libra", "Aquarius"] },
@@ -192,7 +191,7 @@ export const astrologyFoundations: Course = {
           objective: "Recall each sign's element, modality, and ruling planet.",
           estMinutes: 6,
           blocks: [
-            { kind: "match", prompt: "Match each sign to its nature", instructions: "Tap a sign, then tap its meaning", pairs: [
+            { kind: "match", prompt: "Match each sign to its nature", instructions: "Tap the sign each one describes", pairs: [
               { cue: "Aries", img: "/images/learn/zodiac-aries.webp", match: "Cardinal fire — the initiator" },
               { cue: "Taurus", img: "/images/learn/zodiac-taurus.webp", match: "Fixed earth — the stabiliser" },
               { cue: "Gemini", img: "/images/learn/zodiac-gemini.webp", match: "Mutable air — the messenger" },

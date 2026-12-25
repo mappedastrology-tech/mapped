@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { QuizQuestion } from "@/lib/learn/types";
 import { scoreQuiz, shuffle, isRecallCorrect, isRecallTypo, answeredCorrectly, type QuizScore } from "@/lib/learn/quiz";
 import { plainNote } from "@/lib/learn/answerNotes";
-import { PrimaryPill, FeedbackPanel, OptionRow, type OptionState } from "./LessonChrome";
+import { PrimaryPill, FeedbackPanel } from "./LessonChrome";
+import { Tick } from "./blocks/CardGame";
 
 /**
  * Shared quiz runner. Presents the questions one at a time.
@@ -91,11 +92,16 @@ export default function Quiz({
   // keyboard and screen-reader focus to the top of the page after every
   // question. It goes to the new question instead.
   const promptRef = useRef<HTMLParagraphElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   useEffect(() => {
     if (!moved.current) return;
     moved.current = false;
-    promptRef.current?.focus();
+    // Each question starts at the top of the screen, so its cards and all of
+    // its answers show, and the summary above it does not give them away.
+    promptRef.current?.focus({ preventScroll: true });
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    topRef.current?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
   }, [index]);
 
   // On a phone the note and the way on usually land below the fold, behind the
@@ -167,42 +173,19 @@ export default function Quiz({
 
   if (done) {
     const score = scoreQuiz(prepared, answers);
-    const pct = Math.round(score.fraction * 100);
     const passed = passThreshold != null ? score.fraction >= passThreshold : null;
     const celebrate = passed === true || (passThreshold == null && score.fraction >= 0.8);
     return (
-      <div className="relative rounded-2xl p-6 text-center overflow-hidden" style={{ backgroundColor: "var(--background-card)", border: `1px solid ${celebrate ? "var(--correct)" : "var(--border-card)"}`, boxShadow: "var(--card-shadow)" }}>
-        {celebrate && (
-          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-            {[
-              { l: "12%", t: "18%", d: "0ms", c: "var(--brass)" },
-              { l: "82%", t: "16%", d: "120ms", c: "var(--correct)" },
-              { l: "20%", t: "60%", d: "240ms", c: "var(--brass-light)" },
-              { l: "78%", t: "58%", d: "360ms", c: "var(--correct)" },
-              { l: "50%", t: "10%", d: "180ms", c: "var(--brass)" },
-            ].map((s, i) => (
-              <span key={i} className="absolute text-[12px] animate-ping" style={{ left: s.l, top: s.t, color: s.c, animationDelay: s.d, animationDuration: "1.4s" }}>✦</span>
-            ))}
-          </div>
-        )}
-        <p className="relative text-[11px] uppercase tracking-widest mb-2" style={{ color: "var(--foreground-muted)" }}>
-          {passThreshold != null ? "Result" : "Quiz complete"}
-        </p>
-        <p className="relative text-5xl font-bold mb-1 animate-in zoom-in duration-300" style={{ color: celebrate ? "var(--correct)" : "var(--foreground)", fontFamily: "var(--font-serif-lib)" }}>{pct}%</p>
-        <p className="relative text-sm mb-3" style={{ color: "var(--foreground-secondary)" }}>
-          {score.correct} of {score.total} correct
-        </p>
-        {passed === true && (
-          <p className="relative text-sm font-semibold" style={{ color: "var(--correct)" }}>🎉 Passed — nicely done.</p>
-        )}
-        {passed === false && (
-          <p className="relative text-sm font-medium" style={{ color: "var(--lib-wrong)" }}>
-            Not quite — {Math.round((passThreshold ?? 0) * 100)}% needed. Review and try again.
+      <div className="lt-sky lt-ask">
+        <div className="lt-in">
+          <p className="lt-label">{passThreshold != null ? "Result" : "That's the lesson"}</p>
+          <p className="lt-title" style={{ fontSize: 44, marginTop: 4 }}>{score.correct} of {score.total} right</p>
+          <p className="lt-hint">
+            {passed === false
+              ? `You need ${Math.round((passThreshold ?? 0) * 100)}% to pass. Have a look back and try again.`
+              : passed || celebrate ? "Nicely done." : "The ones you missed will come up again in Review."}
           </p>
-        )}
-        {passed === null && celebrate && (
-          <p className="relative text-sm font-semibold" style={{ color: "var(--correct)" }}>✨ Nicely done!</p>
-        )}
+        </div>
       </div>
     );
   }
@@ -210,123 +193,111 @@ export default function Quiz({
   if (!current) return null;
 
   const heading = title || "Quiz";
-  // What the last answer was told. One live region for the whole quiz, always
-  // on the page, so a screen reader hears each verdict as it lands.
-  const feedback = isRecall ? (
-    revealed ? (
-      <FeedbackPanel correct={recallRight} title={recallRight ? "Correct" : `Not quite. The answer is ${q!.answer}.`}>
-        {recallRight && isRecallTypo(q!, chosen ?? "") ? `It’s spelled ${q!.answer}. ` : ""}
-        {plainNote(q!.explanation)}
-      </FeedbackPanel>
-    ) : typedTries > 0 ? (
-      <FeedbackPanel correct={false} title="Not quite. Give it another try." />
-    ) : null
-  ) : revealed ? (
-    missed ? (
-      // Why the one they picked is wrong, then what is right. It used to show
-      // the right answer's own note, so "Not quite" was followed by "Exactly —".
-      <FeedbackPanel correct={false}>
-        {chosenOpt?.explanation && <p>{plainNote(chosenOpt.explanation)}</p>}
-        <p style={{ marginTop: chosenOpt?.explanation ? 10 : 0 }}>
-          <strong>The answer: {correctOpt?.text}</strong>
-          {plainNote(correctOpt?.explanation) && <><br />{plainNote(correctOpt?.explanation)}</>}
-        </p>
-      </FeedbackPanel>
-    ) : (
-      <FeedbackPanel correct>{plainNote(chosenOpt?.explanation) || null}</FeedbackPanel>
-    )
-  ) : lastWrongOpt ? (
-    <FeedbackPanel correct={false} title="Not quite. Give it another try.">
-      {plainNote(lastWrongOpt.explanation) || null}
-    </FeedbackPanel>
-  ) : null;
+  const yes = isRecall ? recallRight : revealed && !missed;
+
+  // The reasons are written on the answers themselves. This says the same thing
+  // once, in one live region that is always on the page, so a screen reader
+  // hears each verdict as it lands.
+  const spoken = isRecall ? "" : revealed
+    ? missed
+      ? `Not this one. ${plainNote(chosenOpt?.explanation)} The answer is ${correctOpt?.text}. ${plainNote(correctOpt?.explanation)}`
+      : `That's right. ${plainNote(chosenOpt?.explanation)}`
+    : lastWrongOpt ? `Not this one. ${plainNote(lastWrongOpt.explanation)} Have another try.` : "";
 
   return (
-    <div className="rounded-2xl p-5" style={{ backgroundColor: "var(--background-card)", border: "1px solid var(--border-card)" }} role="group" aria-label={heading}>
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] uppercase tracking-widest" style={{ color: "var(--foreground-muted)" }}>
-          {title ? `${title} · ` : ""}Question {index + 1} of {items.length}
-        </span>
-      </div>
-      {/* Progress dots */}
-      <div className="flex gap-1 mb-4" aria-hidden="true">
-        {items.map((it, j) => {
-          let bg = "var(--border)";
-          if (j === index) bg = "var(--brass)";
-          if (j < index || (j === index && revealed)) {
-            const ans = answers[it.id];
-            bg = answeredCorrectly(it, ans) ? "var(--correct)" : ans ? "var(--lib-wrong)" : "var(--brass)";
-          }
-          return <span key={j} className="h-1.5 flex-1 rounded-full transition-colors" style={{ backgroundColor: bg }} />;
-        })}
+    <div ref={topRef} role="group" aria-label={heading} className="lt-quiz">
+      <div className="lt-sky lt-ask">
+        <div className="lt-in">
+          <p className="lt-label">{title ? `${title}, question` : "Question"} {index + 1} of {items.length}</p>
+          <div className="lt-dots" aria-hidden="true">
+            {items.map((it, j) => {
+              const known = j < index || (j === index && revealed);
+              return <span key={it.id} className={known ? (answeredCorrectly(it, answers[it.id]) ? "lt-hit" : "lt-miss") : j === index ? "lt-now" : undefined} />;
+            })}
+          </div>
+          {q.cards && (
+            <div className={`lt-hand ${q.cards.length === 3 ? "lt-three" : ""}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {q.cards.map((c) => <img key={c.img} src={c.img} alt={c.alt} />)}
+            </div>
+          )}
+          <p ref={promptRef} tabIndex={-1} className="lt-title lt-q">{q.prompt}</p>
+          {isRecall && <p className="lt-hint">Type your answer. Small typos are fine.</p>}
+        </div>
       </div>
 
-      {isRecall ? (
-        <>
-          <p ref={promptRef} tabIndex={-1} className="text-[18px] mb-2 leading-snug" style={{ color: "var(--foreground)", fontFamily: "var(--font-serif-lib)" }}>{q.prompt}</p>
-          <p className="text-[12px] mb-3" style={{ color: "var(--foreground-muted)" }}>Type your answer. Small typos are fine.</p>
-
+      <div className="lt-in lt-read">
+        {isRecall ? (
           <input
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") submitRecall(); }}
             readOnly={revealed}
-            placeholder="Your answer…"
+            placeholder="Your answer"
             aria-label="Your answer"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            className="w-full px-4 py-3 rounded-xl text-[16px] outline-none focus-visible:ring-2"
-            style={{ backgroundColor: "var(--background-elevated)", border: `1.5px solid ${revealed ? (recallRight ? "var(--correct)" : "var(--lib-wrong)") : typedTries > 0 ? "var(--lib-wrong)" : "var(--border-card)"}`, color: "var(--foreground)" }}
+            className="lt-answer"
+            style={revealed ? { borderColor: yes ? "var(--correct)" : "var(--lib-wrong)" } : undefined}
           />
-        </>
-      ) : (
-        <>
-          <p ref={promptRef} tabIndex={-1} className="uppercase mb-4" style={{ color: "var(--lib-ink)", fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 500, letterSpacing: "0.07em", lineHeight: 1.18 }}>{q.prompt}</p>
+        ) : q.options.map((o) => {
+          const triedWrong = wrongPicks.has(o.id);
+          const right = revealed && o.correct;
+          const wrong = (revealed && chosen === o.id && !o.correct) || triedWrong;
+          const off = revealed || triedWrong;
+          // Why a wrong pick is wrong stays on it, and the right one says why too.
+          const note = right || wrong ? plainNote(o.explanation) : "";
+          return (
+            <button
+              key={o.id}
+              type="button"
+              onClick={off ? undefined : () => choose(o.id)}
+              // Not the disabled attribute: that throws keyboard focus back to
+              // the top of the page the moment an answer is picked.
+              aria-disabled={off || undefined}
+              className={`lt-answer ${right ? "lt-yes" : wrong ? "lt-no" : revealed ? "lt-rest" : "lib-press"}`}
+            >
+              {o.text}
+              {(right || wrong) && <span className="sr-only">{right ? " (right answer)" : " (not the answer)"}</span>}
+              {note && <small>{note}</small>}
+              {(right || wrong) && <span className="lt-mark" aria-hidden="true">{right ? <Tick size={14} /> : <Cross />}</span>}
+            </button>
+          );
+        })}
 
-          <div className="flex flex-col gap-2">
-            {q.options.map((o) => {
-              const isChosen = chosen === o.id;
-              const triedWrong = wrongPicks.has(o.id);
-              const showCorrect = revealed && o.correct;
-              const showWrong = (revealed && isChosen && !o.correct) || triedWrong;
-              const disabled = revealed || triedWrong;
-              // After answering, the options that were neither picked nor
-              // correct recede rather than disappear.
-              const state: OptionState =
-                showCorrect ? "correct"
-                : showWrong ? "wrong"
-                : revealed ? "dimmed"
-                : "idle";
-              return (
-                <OptionRow
-                  key={o.id}
-                  state={state}
-                  selected={isChosen}
-                  disabled={disabled}
-                  onClick={() => choose(o.id)}
-                >
-                  {o.text}
-                </OptionRow>
-              );
-            })}
+        <div ref={afterRef} style={{ scrollMarginBottom: 24 }}>
+          <div role="status">
+            <span className="sr-only">{spoken}</span>
+            {isRecall && revealed && (
+              <FeedbackPanel correct={recallRight} title={recallRight ? "That's right" : `The answer is ${q.answer}`}>
+                {recallRight && isRecallTypo(q, chosen ?? "") ? `It’s spelled ${q.answer}. ` : ""}
+                {plainNote(q.explanation)}
+              </FeedbackPanel>
+            )}
+            {isRecall && !revealed && typedTries > 0 && <FeedbackPanel correct={false} title="Not that one. Have another try." />}
+            {!isRecall && !revealed && lastWrongOpt && <p className="lt-say">Not this one. Have another try.</p>}
           </div>
-        </>
-      )}
 
-      <div ref={afterRef} style={{ scrollMarginBottom: 24 }}>
-        <div role="status">{feedback}</div>
-
-        {revealed ? (
-          <div className="mt-4">
-            <PrimaryPill full onClick={advance}>{isLast ? "See result" : "Next question"}</PrimaryPill>
-          </div>
-        ) : isRecall ? (
-          <div className="mt-4">
-            <PrimaryPill full arrow={false} disabled={!typed.trim()} onClick={submitRecall}>Check</PrimaryPill>
-          </div>
-        ) : null}
+          {revealed ? (
+            <div className="mt-3">
+              <PrimaryPill full arrow={false} onClick={advance}>{isLast ? "See how you did" : "Next question"}</PrimaryPill>
+            </div>
+          ) : isRecall ? (
+            <div className="mt-3">
+              <PrimaryPill full arrow={false} disabled={!typed.trim()} onClick={submitRecall}>Check</PrimaryPill>
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
+  );
+}
+
+function Cross() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M3 3l10 10M13 3L3 13" />
+    </svg>
   );
 }

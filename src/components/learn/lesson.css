@@ -1,0 +1,189 @@
+/*
+ * The lesson pages as a card table (Taylor's pick, Dec 24 2026).
+ *
+ * The night sky at the top holds what the lesson is about: the cards, a name,
+ * the question. Under it, each idea is its own panel in clay and lavender. The
+ * panels are the ones the Human Design page uses (humanDesign.css); this file
+ * holds what only lessons need.
+ *
+ * .lt also hands Learn's own color names (--lib-*, --brass and so on) to the
+ * same palette, so the pieces lessons share with the rest of Learn match
+ * without being written twice.
+ */
+.lt {
+  --lib-card: #fbf7f3; --lib-card-border: #d8cbdc; --lib-card-shadow: none; --lib-surface: #fff;
+  --lib-ink: #2b2440; --lib-body: #453d5b; --lib-muted: #5f5576; --lib-track: rgba(91, 74, 122, 0.2);
+  --brass: #8a3a1f; --brass-light: #8a3a1f; --lib-plum-island: #2f2650; --lib-plum: #ddd0ea; --lib-on-plum: #f2efe6;
+  --lib-gold-cta: #2a2348; --lib-cta-ink: #f2efe6;
+  --foreground: #2b2440; --foreground-secondary: #453d5b; --foreground-muted: #5f5576;
+  --background-card: #fbf7f3; --background-elevated: #f3ecf5; --border-card: #d8cbdc; --tag-bg: #ddd0ea;
+  --correct: #56633a; --lt-right-ink: #ffffff; --lt-pin: 120px;
+}
+[data-theme="dark"] .lt {
+  --lib-card: #231f3a; --lib-card-border: #4b4273; --lib-surface: #1c1830;
+  --lib-ink: #efe8f6; --lib-body: #d9d0ea; --lib-muted: #b9aed3; --lib-track: rgba(205, 188, 240, 0.2);
+  --brass: #f0b49c; --brass-light: #f7cdb9; --lib-plum: #322b57;
+  --lib-gold-cta: #f0b49c; --lib-cta-ink: #2a120c;
+  --foreground: #efe8f6; --foreground-secondary: #d9d0ea; --foreground-muted: #b9aed3;
+  --background-card: #231f3a; --background-elevated: #322b57; --border-card: #4b4273; --tag-bg: #322b57;
+  --correct: #b9c78f; --lt-right-ink: #1b2408;
+}
+.lib-felt.lt { color: var(--lib-ink); }
+.lib-felt.lt { isolation: isolate; }
+/* One sheet of parchment that stays behind the page. Repeated down a long
+   lesson it showed a seam at every join. */
+[data-theme="light"] .lib-felt.lt { background: #EDE6D6; }
+[data-theme="light"] .lt::before { content: ""; display: block; position: sticky; top: 0; z-index: -1; height: 100vh; margin-bottom: -100vh; background: url('/backgrounds/parchment-bg.webp') center top / cover no-repeat; }
+.mp-web .lt { --lib-topbar: 77px; border-radius: 28px; overflow: clip; }
+
+.lt-in { width: 100%; max-width: 32rem; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+.mp-web .lt-in { max-width: 38rem; }
+
+/* ── The sky ── dark in both themes, so its colors never change. The solid
+   edges let one stretch of sky run into the next without a line. */
+.lt-sky {
+  --lib-ink: #f2efe6; --lib-body: #ded6eb; --lib-muted: #c9bfdf; --lib-track: rgba(255, 255, 255, 0.2);
+  --brass: #f0b49c; --brass-light: #f7cdb9; --lib-card: rgba(74, 61, 110, 0.5); --lib-card-border: rgba(205, 188, 240, 0.35);
+  --lib-plum: #2f2650; --lib-surface: #2f2650; --foreground: #f2efe6; --foreground-secondary: #ded6eb; --foreground-muted: #c9bfdf;
+  --background-card: transparent; --background-elevated: #3a3163; --border-card: rgba(205, 188, 240, 0.35);
+  --btn-primary-text: #2a120c; --correct: #cfdba8;
+  color: #f2efe6; background-color: #1e1937;
+  background-image: linear-gradient(#1e1937, rgba(30, 25, 55, 0) 44px, rgba(30, 25, 55, 0) calc(100% - 44px), #1e1937),
+    linear-gradient(rgba(74, 61, 110, 0.42), rgba(74, 61, 110, 0.42)), url('/night-sky.webp');
+  background-size: 100% 100%, 100% 100%, cover; background-position: center top;
+}
+.lt-label { font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--hd-accent, var(--brass)); }
+.lt-sky .lt-label { color: #f0b49c; }
+.lt-title { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; line-height: 1.08; }
+.lt :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.lt button, .lt a, .lt input { scroll-margin-top: calc(var(--lt-pin) + 12px); }
+
+/* ── Close, how far along, which lesson ── */
+.lt-bar { position: sticky; top: var(--lib-topbar, 57px); z-index: 20; background: #1e1937; color: #f2efe6; }
+.lt-bar > div { display: flex; align-items: center; gap: 12px; height: 48px; }
+.lt-bar button { width: 44px; height: 44px; margin-left: -13px; display: flex; align-items: center; justify-content: center; }
+.lt-bar [role="progressbar"] { flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+.lt-bar [role="progressbar"] > div { height: 100%; border-radius: 4px; background: #f0b49c; }
+.lt-bar span { font-size: 14px; font-weight: 500; white-space: nowrap; }
+
+.lt-hero { padding: 14px 0 26px; text-align: center; }
+.lt-hero h1 { font-size: 36px; margin-top: 6px; outline: none; text-wrap: balance; }
+.lt-hero h1.lt-long { font-size: 30px; }
+.lt-hero p:last-child { font-size: 16px; line-height: 1.5; margin-top: 10px; color: #ded6eb; text-wrap: balance; }
+
+/* ── Panels to read ── */
+.lt-read { display: flex; flex-direction: column; gap: 13px; padding-top: 16px; padding-bottom: 18px; }
+.lt-panel { padding: 18px 20px; }
+.lt-panel h2, .lt-panel h3 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 29px; line-height: 1.1; margin: 2px 0 8px; }
+.lt-panel p, .lt-panel li { font-size: 16px; line-height: 1.55; }
+.lt-panel p + p, .lt-panel p + ul, .lt-panel p + ol, .lt-panel ul + p, .lt-panel ol + p { margin-top: 12px; }
+.lt-panel strong { font-weight: 700; }
+.lt-panel ul, .lt-panel ol { display: flex; flex-direction: column; gap: 8px; padding-left: 20px; }
+.lt-panel ul { list-style: disc; } .lt-panel ol { list-style: decimal; }
+.lt-panel li::marker { color: var(--hd-accent); font-weight: 700; }
+.lt-panel ul.lt-facts { list-style: none; padding: 0; gap: 0; }
+.lt-facts li { padding: 11px 0; border-top: 1px solid var(--hd-line); }
+.lt-facts li:first-child { border-top: 0; padding-top: 4px; } .lt-facts li:last-child { padding-bottom: 0; }
+.lt-dusk { --hd-bg: #2f2650; --hd-ink: #f2efe6; --hd-line: #5b4f86; --hd-accent: #f0b49c; --hd-on: #2a120c; }
+
+.lt-rows { width: 100%; border-collapse: collapse; font-size: 15.5px; line-height: 1.45; }
+.lt-rows th { text-align: left; font-size: 14px; font-weight: 700; color: var(--hd-accent); padding: 0 14px 8px 0; vertical-align: bottom; }
+.lt-rows td { padding: 11px 14px 11px 0; border-top: 1px solid var(--hd-line); vertical-align: top; }
+.lt-rows td:last-child, .lt-rows th:last-child { padding-right: 0; }
+.lt-rows td:first-child { font-weight: 700; }
+/* Long columns don't fit side by side on a phone, so each row becomes its own small entry. */
+@media (max-width: 639px) {
+  .lt-rows { font-size: 15px; } .lt-rows th { padding-right: 10px; } .lt-rows td { padding-right: 10px; }
+  .lt-rows.lt-wide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lt-rows.lt-wide, .lt-rows.lt-wide tbody, .lt-rows.lt-wide tr, .lt-rows.lt-wide td { display: block; }
+  .lt-rows.lt-wide tr { padding: 12px 0; border-top: 1px solid var(--hd-line); }
+  .lt-rows.lt-wide tr:first-child { border-top: 0; padding-top: 0; } .lt-rows.lt-wide tr:last-child { padding-bottom: 0; }
+  .lt-rows.lt-wide td { padding: 0; border: 0; }
+  .lt-rows.lt-wide td:first-child { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 25px; line-height: 1.15; }
+  .lt-rows.lt-wide td + td { margin-top: 4px; }
+  .lt-rows.lt-wide td + td::before { content: attr(data-label) ": "; font-weight: 700; color: var(--hd-accent); }
+}
+
+/* ── The table that stays put ──
+   CardTable.tsx sets `top` so that the headline scrolls away and the cards
+   shrink into the last part of the table, which is what stays on screen. On a
+   short screen, or with the text made very large, it just scrolls. */
+.lt-table { position: relative; z-index: 10; padding: 4px 0 12px; text-align: center; }
+.lt-table h2 { font-size: 29px; padding: 6px 0 0; text-wrap: balance; }
+.lt-hint { font-size: 15px; line-height: 1.45; margin-top: 4px; color: #ded6eb; }
+.lt-stage { position: relative; overflow: hidden; margin-bottom: 10px; }
+.lt-stage > div { position: absolute; inset: 0; transform-origin: 50% 100%; will-change: transform; }
+@media (min-height: 640px) { .lt-table.lt-pins { position: sticky; } }
+
+.lt-fan { position: absolute; left: 50%; bottom: 16px; width: 142px; height: 252px; margin-left: -71px; perspective: 900px; transform-origin: 50% 92%; transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.3s; }
+.lt-flip { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.lt-face { position: absolute; inset: 0; border-radius: 9px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 8px 20px rgba(8, 5, 25, 0.55); background: #f6efe4; }
+.lt-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lt-lit .lt-face { box-shadow: 0 0 26px rgba(240, 180, 156, 0.8); }
+
+.lt-tabs { display: flex; padding: 4px; border-radius: 15px; background: #2a2348; border: 1px solid #a5796f; }
+.lt-tabs button { flex: 1; min-height: 44px; border-radius: 11px; font-weight: 700; font-size: 14.5px; color: #efe9f6; }
+.lt-tabs button[aria-pressed="true"] { background: #f0b49c; color: #14110e; }
+.lt-tabs.lt-step button { flex: 0 0 48px; display: flex; align-items: center; justify-content: center; }
+.lt-tabs.lt-step button[aria-disabled="true"] { opacity: 0.35; }
+.lt-tabs.lt-step div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; line-height: 1.25; font-size: 13px; color: #d9cdef; }
+.lt-tabs.lt-step strong { font-size: 15.5px; color: #f2efe6; }
+
+/* ── Games: the cards are on the table, one word at a time is in your hand ── */
+.lt-game { padding: 20px 0 22px; text-align: center; }
+.lt-game h2 { font-size: 29px; text-wrap: balance; }
+.lt-targets { display: grid; gap: 10px; margin-top: 16px; }
+.lt-target { display: flex; flex-direction: column; align-items: center; min-width: 0; color: #f2efe6; border-radius: 16px; }
+.lt-target .lt-pic { position: relative; width: 100%; border-radius: 8px; overflow: hidden; background: #fbf7f3; box-shadow: 0 6px 14px rgba(8, 5, 25, 0.5); transition: transform 0.15s; }
+.lt-target .lt-pic img { width: 100%; height: 100%; display: block; }
+.lt-target:active .lt-pic { transform: scale(0.96); }
+.lt-target .lt-name { font-size: 13.5px; font-weight: 700; line-height: 1.25; margin-top: 7px; }
+.lt-tile { padding: 14px 12px; min-height: 84px; justify-content: center; background: var(--hd-bg); color: var(--hd-ink); border: 1px solid var(--hd-line); }
+.lt-tile .lt-name { font-size: 16.5px; margin: 0; }
+.lt-tick { position: absolute; right: 5px; top: 5px; width: 26px; height: 26px; border-radius: 50%; background: var(--correct); color: #1b2408; display: flex; align-items: center; justify-content: center; }
+.lt-tile .lt-tick { position: static; margin-top: 6px; }
+.lt-got { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 8px; width: 100%; }
+.lt-got span { background: #f0b49c; color: #2a120c; border-radius: 12px; padding: 4px 9px; font-size: 13px; font-weight: 700; line-height: 1.3; animation: dspop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); max-width: 100%; overflow-wrap: anywhere; }
+.lt-tile .lt-got span { background: rgba(255, 250, 246, 0.94); color: #2b2440; }
+.lt-shake { animation: dsshake 0.42s; }
+.lt-shake .lt-pic, .lt-shake.lt-tile { outline: 3px solid #ffd9c4; }
+.lt-ticket { text-align: center; padding: 20px 18px; display: flex; align-items: center; justify-content: center; min-height: 104px; }
+.lt-ticket span { font-family: "Instrument Serif", Georgia, serif; line-height: 1.12; text-wrap: balance; }
+.lt-say { text-align: center; font-size: 16px; line-height: 1.45; font-weight: 500; color: var(--lib-ink); min-height: 24px; }
+.lt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.lt-chips button { min-height: 48px; padding: 8px 17px; border-radius: 16px; background: var(--lib-card); border: 1px solid var(--lib-card-border); color: var(--lib-ink); font-size: 15.5px; font-weight: 700; text-align: left; line-height: 1.3; }
+
+/* ── A name in tiles ── */
+.lt-letters { display: flex; justify-content: center; align-items: flex-end; gap: 7px; height: 100%; padding: 0 16px 8px; }
+.lt-letters span { flex: 0 1 64px; border-radius: 14px; padding: 6px 0 10px; border: 1px solid #7565a3; background: rgba(74, 61, 110, 0.6); color: #d5cae8; transition: transform 0.3s, background 0.3s, color 0.3s; }
+.lt-letters b { display: block; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 52px; line-height: 1.15; }
+.lt-letters i { display: block; font-style: normal; font-weight: 700; font-size: 18px; line-height: 1.2; }
+.lt-letters span.lt-up { background: #f3c9b3; border-color: #ffe6d8; color: #3a1c10; transform: translateY(-14px); }
+.lt-art { float: right; width: 108px; height: 108px; object-fit: contain; margin: 2px -4px 4px 12px; }
+
+/* ── Questions ── */
+/* Tall enough that a question can always reach the top of the screen. */
+.lt-quiz { min-height: calc(100dvh - var(--lt-pin) - 62px); scroll-margin-top: calc(var(--lt-pin) - 4px); }
+.lt-ask { padding: 24px 0 26px; text-align: center; }
+.lt-ask .lt-q { font-size: 29px; outline: none; text-wrap: balance; }
+.lt-dots { display: flex; gap: 5px; margin: 10px 0 18px; }
+.lt-dots span { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); }
+.lt-dots .lt-now { background: #f2efe6; } .lt-dots .lt-hit { background: #f0b49c; }
+.lt-dots .lt-miss { background: none; border: 1.5px solid #f0b49c; }
+.lt-hand { display: flex; justify-content: center; margin: 0 0 18px; }
+.lt-hand img { width: 104px; aspect-ratio: 236 / 420; border-radius: 8px; box-shadow: 0 6px 16px rgba(8, 5, 25, 0.55); }
+.lt-hand img + img { margin-left: -8px; }
+.lt-hand.lt-three img:first-child { transform: rotate(-4deg) translateY(6px); } .lt-hand.lt-three img:last-child { transform: rotate(4deg) translateY(6px); }
+.lt-hand.lt-three img:nth-child(2) { position: relative; z-index: 1; width: 112px; }
+.lt-answer { display: block; width: 100%; text-align: left; border-radius: 22px; padding: 18px 20px; position: relative; background: var(--lib-card); border: 1px solid var(--lib-card-border); color: var(--lib-ink); font-size: 17px; font-weight: 700; line-height: 1.35; min-height: 60px; }
+.lt-answer[aria-disabled] { cursor: default; }
+.lt-answer.lt-yes { background: var(--correct); border-color: var(--correct); color: var(--lt-right-ink); }
+.lt-answer.lt-no { background: #f3c9b3; border-color: #dba287; color: #3a1c10; }
+[data-theme="dark"] .lt-answer.lt-no { background: #d98f72; border-color: #b56c50; color: #24100a; }
+.lt-answer.lt-rest { opacity: 0.72; }
+.lt-answer.lt-yes, .lt-answer.lt-no { padding-right: 60px; }
+.lt-answer small { display: block; font-size: 16px; font-weight: 400; line-height: 1.5; margin-top: 6px; }
+.lt-mark { position: absolute; right: 18px; top: 16px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid currentColor; display: flex; align-items: center; justify-content: center; }
+
+/* The button that moves you on, in this palette and in sentence case. */
+.lt .lib-cta { font-size: 17px !important; letter-spacing: 0 !important; text-transform: none !important; min-height: 56px !important; }
