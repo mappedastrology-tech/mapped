@@ -322,7 +322,7 @@ export const herbalismFoundations: Course = {
           objective: "Summarize the (mixed) evidence for echinacea, elderberry, and turmeric.",
           estMinutes: 5,
           blocks: [
-            { kind: "sort", prompt: "Sort herbs by traditional use", instructions: "Tap a herb, then tap its category", groups: [
+            { kind: "sort", prompt: "Sort herbs by traditional use", instructions: "Tap what each herb is traditionally used for", groups: [
               { name: "Calming", accent: "#8e6bb5", items: ["Chamomile", "Lemon balm", "Lavender"] },
               { name: "Digestive", accent: "#6a9a4a", items: ["Peppermint", "Ginger", "Fennel"] },
               { name: "Immune", accent: "#c9881f", items: ["Echinacea", "Elderberry", "Astragalus"] },

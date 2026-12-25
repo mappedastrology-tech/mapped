@@ -27,14 +27,15 @@ const CARDS = [
 type Step = "clues" | "sky" | "sign" | "cards" | "closed" | "yours";
 type Note = { title: string; text: string } | null;
 
-const GOLD = "#e6cf8c";
+/** The palette's warm accent; it was gold until the lessons turned clay and lavender. */
+const GOLD = "#f0b49c";
 const CREAM = "#EDE6D6";
 
 function Panel({ children, tone = "plum", className = "" }: { children: ReactNode; tone?: "plum" | "night" | "paper"; className?: string }) {
   const look = {
-    plum: { background: "#221C16", border: "1px solid #3D3428", color: CREAM },
-    night: { background: "#1a2548", border: "1px solid #34467A", color: CREAM },
-    paper: { background: "#EDE6D6", border: "1px solid #c9a961", color: "#1a1815" },
+    plum: { background: "#2f2650", border: "1px solid #5b4f86", color: CREAM },
+    night: { background: "#2a2348", border: "1px solid #5b4f86", color: CREAM },
+    paper: { background: "#f3c9b3", border: "1px solid #dba287", color: "#3a1c10" },
   }[tone];
   return <div className={`rounded-2xl p-4 ${className}`} style={look}>{children}</div>;
 }
@@ -51,9 +52,9 @@ function Pick({ children, onClick, gold, disabled, pressed, className = "" }: { 
       className={`lib-press rounded-xl px-3 py-2.5 text-[15px] font-medium ${className}`}
       style={{
         minHeight: 48,
-        background: gold ? "#c9a961" : pressed ? "#4A3B2A" : "#2C2216",
-        color: gold ? "#1A1612" : CREAM,
-        border: `1px solid ${gold ? "#c9a961" : pressed ? GOLD : "#6b5a38"}`,
+        background: gold ? GOLD : pressed ? "#5b4a7a" : "#3a3163",
+        color: gold ? "#2a120c" : CREAM,
+        border: `1px solid ${gold || pressed ? GOLD : "#7565a3"}`,
         opacity: disabled ? 0.55 : 1,
       }}
     >
@@ -192,7 +193,7 @@ export default function CaseBlock({ title, eyebrow }: { title: string; eyebrow: 
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`${CASE_ART}/moon-${moon}.webp`} alt="" className="float-right ml-3" style={{ width: 52, height: 52, objectFit: "contain" }} />
         )}
-        <p className="text-[13px] mb-1" style={{ color: "#d4b878" }}>{now.eyebrow}</p>
+        <p className="text-[13px] mb-1" style={{ color: GOLD }}>{now.eyebrow}</p>
         <p ref={headRef} tabIndex={-1} style={{ ...headline, scrollMarginTop: 110 }}>{now.title}</p>
         <p className="text-[15px] leading-relaxed mt-1.5">{now.text}</p>
       </Panel>
@@ -261,7 +262,7 @@ export default function CaseBlock({ title, eyebrow }: { title: string; eyebrow: 
       <div aria-live="polite">
         {note && (
           <Panel tone="paper">
-            <p className="text-[13px] mb-1" style={{ color: "#6b5320" }}>{note.title}</p>
+            <p className="text-[13px] mb-1" style={{ color: "#8a3a1f" }}>{note.title}</p>
             <p className="text-[15px] leading-relaxed">{note.text}</p>
           </Panel>
         )}
@@ -295,7 +296,7 @@ export default function CaseBlock({ title, eyebrow }: { title: string; eyebrow: 
       {step === "yours" && (
         <>
           {!mine && (
-            <Link href="/chart/new" className="lib-press rounded-xl px-3 py-3 text-[15px] font-medium text-center" style={{ background: "#c9a961", color: "#1A1612" }}>
+            <Link href="/chart/new" className="lib-press rounded-xl px-3 py-3 text-[15px] font-medium text-center" style={{ background: GOLD, color: "#2a120c" }}>
               Make your birth chart
             </Link>
           )}

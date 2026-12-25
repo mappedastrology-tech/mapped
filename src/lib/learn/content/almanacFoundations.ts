@@ -392,7 +392,7 @@ export const almanacFoundations: Course = {
           objective: "Describe the eight festivals of the seasonal wheel.",
           estMinutes: 5,
           blocks: [
-            { kind: "sort", prompt: "Sort the Wheel of the Year", instructions: "Tap a festival, then tap its season", groups: [
+            { kind: "sort", prompt: "Sort the Wheel of the Year", instructions: "Tap the season each festival falls in", groups: [
               { name: "Spring", accent: "#6a9a4a", items: ["Ostara", "Beltane"] },
               { name: "Summer", accent: "#c9881f", items: ["Litha", "Lughnasadh"] },
               { name: "Autumn", accent: "#a8842c", items: ["Mabon", "Samhain"] },

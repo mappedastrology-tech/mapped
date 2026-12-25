@@ -17,8 +17,8 @@ export const numerologyFoundations: Course = {
 
   outline: [
     { module: "The Basics", lessons: ["What numerology is", "The numbers 1–9 and master numbers"] },
-    { module: "Your Core Numbers", lessons: ["The Life Path number", "Name numbers: Expression, Soul Urge, Personality", "The Pythagorean letter chart", "Master numbers 11, 22, 33"] },
-    { module: "The Two Systems", lessons: ["Pythagorean numerology", "Chaldean numerology", "Why Life Path matches but names differ", "Personal year cycles", "Compatibility basics", "Personal cycles & honest practice"] },
+    { module: "Your Core Numbers", lessons: ["The Life Path number", "The Pythagorean letter chart", "Name numbers: Expression, Soul Urge, Personality", "Master numbers 11, 22, 33"] },
+    { module: "The Two Systems", lessons: ["Pythagorean practice: a whole name", "Chaldean numerology", "Why Life Path matches but names differ", "Personal year cycles", "Compatibility basics", "Personal cycles & honest practice"] },
   ],
 
   modules: [
@@ -47,19 +47,19 @@ export const numerologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Numerology is best described as…", options: [
-              { id: "a", text: "A symbolic system of meaning assigned to numbers", correct: true, explanation: "Yes — it's correspondences, not mathematics." },
-              { id: "b", text: "A branch of mathematics", correct: false, explanation: "It borrows numbers but isn't math." },
-              { id: "c", text: "A medical diagnostic system", correct: false, explanation: "Numerology is a symbolic tradition, not a health tool." },
+              { id: "a", text: "Giving numbers a symbolic meaning", correct: true, explanation: "Each number gets a character, a bit like the figures in a story." },
+              { id: "b", text: "A branch of everyday mathematics", correct: false, explanation: "It uses adding, and that is where the mathematics stops." },
+              { id: "c", text: "A way to check on your health", correct: false, explanation: "Your health is a question for a doctor." },
             ] },
             { id: "q2", type: "mcq", prompt: "The Western numerology system is named after…", options: [
-              { id: "a", text: "Pythagoras", correct: true, explanation: "Correct — hence 'Pythagorean' numerology." },
-              { id: "b", text: "Einstein", correct: false, explanation: "No — it's named for Pythagoras." },
-              { id: "c", text: "Newton", correct: false, explanation: "Not Newton." },
+              { id: "a", text: "Pythagoras", correct: true, explanation: "He was a Greek thinker who taught that numbers are behind everything." },
+              { id: "b", text: "Albert Einstein", correct: false, explanation: "He was a physicist, and he worked about 2,400 years later." },
+              { id: "c", text: "Isaac Newton", correct: false, explanation: "He was fond of a few odd subjects, but this system isn't named after him." },
             ] },
             { id: "q3", type: "mcq", prompt: "The core operation repeated throughout numerology is…", options: [
-              { id: "a", text: "Reducing a number to a single digit 1–9", correct: true, explanation: "Right — reduction is the doorway to every reading." },
-              { id: "b", text: "Multiplying digits together", correct: false, explanation: "Numerology adds and reduces; it doesn't multiply." },
-              { id: "c", text: "Finding square roots", correct: false, explanation: "No roots are involved." },
+              { id: "a", text: "Adding digits until one is left", correct: true, explanation: "You'll do this in almost every lesson. It is called reducing." },
+              { id: "b", text: "Multiplying the digits together", correct: false, explanation: "Numerology only ever adds." },
+              { id: "c", text: "Finding the average of the digits", correct: false, explanation: "There are no averages here, only adding." },
             ] },
             { id: "q4", type: "true-false", prompt: "Numerology is a symbolic tradition that treats each number as an archetype with its own character.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — it's a language of correspondences, each digit carrying its own qualities." },
@@ -88,7 +88,7 @@ export const numerologyFoundations: Course = {
               { glyph: "8", name: "The Powerhouse", meta: "Ambitious · capable", accent: "#a8842c", blurb: "Authority, money and achievement — the number of material mastery." },
               { glyph: "9", name: "The Humanitarian", meta: "Compassionate · wise", accent: "#9AA6C8", blurb: "Completion, idealism and giving. Holds a broad, selfless view." },
             ] },
-            { kind: "sort", prompt: "Active vs receptive numbers", instructions: "In numerology, odd numbers are active (yang); even are receptive (yin). Sort them", groups: [
+            { kind: "sort", prompt: "Active vs receptive numbers", instructions: "In numerology, odd numbers are active and even numbers are receptive", groups: [
               { name: "Active (odd)", accent: "#c9881f", items: ["1", "3", "5", "7", "9"] },
               { name: "Receptive (even)", accent: "#5b6bb5", items: ["2", "4", "6", "8"] },
             ] },
@@ -173,9 +173,9 @@ export const numerologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "To find a Life Path, you first…", options: [
-              { id: "a", text: "Reduce month, day, and year each to a single digit, then add and reduce", correct: true, explanation: "Correct — that's the standard method." },
-              { id: "b", text: "Add all the digits of your name", correct: false, explanation: "That's a name number, not the Life Path." },
-              { id: "c", text: "Use only the year", correct: false, explanation: "You use the whole date." },
+              { id: "a", text: "Reduce the month, day and year", correct: true, explanation: "Do each one on its own, then add the three results and reduce again." },
+              { id: "b", text: "Add up the letters in your name", correct: false, explanation: "That gives you a name number. The Life Path comes from your birthday." },
+              { id: "c", text: "Use the year and skip the rest", correct: false, explanation: "You need the whole date: month, day and year." },
             ] },
             { id: "q2", type: "mcq", prompt: "Reduce the day '23' to a single digit:", options: [
               { id: "a", text: "5", correct: true, explanation: "2 + 3 = 5." },
@@ -183,9 +183,9 @@ export const numerologyFoundations: Course = {
               { id: "c", text: "23", correct: false, explanation: "You reduce it: 2 + 3 = 5." },
             ] },
             { id: "q3", type: "mcq", prompt: "Why is the Life Path the same in both numerology systems?", options: [
-              { id: "a", text: "It's built from a date, not from letters", correct: true, explanation: "Right — the systems only differ in how they value letters." },
-              { id: "b", text: "Both systems were invented together", correct: false, explanation: "They have different origins; the agreement is about dates, not history." },
-              { id: "c", text: "It uses an average of the two systems", correct: false, explanation: "No averaging is involved — dates use no letters at all." },
+              { id: "a", text: "It comes from a date, not letters", correct: true, explanation: "The two systems only disagree about what letters are worth." },
+              { id: "b", text: "Both systems use the same chart", correct: false, explanation: "Their letter charts are different, which is why names come out differently." },
+              { id: "c", text: "It is the average of the two", correct: false, explanation: "Nobody averages anything. The date gives one answer." },
             ] },
             { id: "q4", type: "true-false", prompt: "If a step totals 22, you should reduce it to 4.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — 22 is a master number; keep it." },
@@ -195,69 +195,26 @@ export const numerologyFoundations: Course = {
           ],
         },
         {
-          id: "l4-name-numbers",
-          title: "Name numbers: Expression, Soul Urge, Personality",
-          objective: "Distinguish the three name-derived numbers.",
-          estMinutes: 5,
-          blocks: [
-            { kind: "text", text: "Your name converts to numbers too (each letter has a value). The three main name numbers differ only by which letters you use — so they're three readings of the same name, not three separate calculations." },
-            { kind: "table", headers: ["Number", "From which letters", "Describes"], rows: [
-              ["Expression / Destiny", "ALL letters of your full name", "Your talents and life direction"],
-              ["Soul Urge / Heart's Desire", "The VOWELS only", "Your inner motivations and longings"],
-              ["Personality", "The CONSONANTS only", "The 'you' others first perceive"],
-            ] },
-            { kind: "text", text: "You calculate each by converting the relevant letters to numbers, summing, and reducing — just like the Life Path. (The next lesson gives you the letter chart you'll need.)" },
-            { kind: "callout", tone: "tradition", title: "Which name?", text: "Most practitioners use the full name exactly as written on your birth certificate for the 'blueprint' numbers, then read a current or chosen name separately to show who you've grown into. A nickname, a married name, or a name you chose for yourself is treated as a layer on top, not a replacement." },
-            { kind: "callout", tone: "tip", title: "Is Y a vowel?", text: "Y is the famous edge case. The common rule: count Y as a vowel when it makes a vowel sound and there's no other vowel in the syllable (as in 'Lynn' or 'Bryan'), and as a consonant when it glides (as in 'Yara'). Whichever rule you pick, apply it consistently so your Soul Urge and Personality numbers don't overlap or leave a letter out." },
-            { kind: "keyfacts", items: [
-              "Expression (Destiny) = all letters → talents and direction.",
-              "Soul Urge (Heart's Desire) = vowels → inner motivation.",
-              "Personality = consonants → the first impression you give.",
-              "Together they're sometimes called the 'core' name numbers.",
-            ] },
-          ],
-          quiz: [
-            { id: "q1", type: "mcq", prompt: "The Soul Urge number is calculated from…", options: [
-              { id: "a", text: "The vowels in your name", correct: true, explanation: "Yes — vowels reveal inner motivation." },
-              { id: "b", text: "The consonants", correct: false, explanation: "Those give the Personality number." },
-              { id: "c", text: "Your birth date", correct: false, explanation: "That's the Life Path." },
-            ] },
-            { id: "q2", type: "mcq", prompt: "The Expression (Destiny) number uses…", options: [
-              { id: "a", text: "All the letters of your full name", correct: true, explanation: "Correct — the whole name." },
-              { id: "b", text: "Only the first letter", correct: false, explanation: "That's the 'cornerstone,' not Expression." },
-              { id: "c", text: "Only vowels", correct: false, explanation: "Vowels give the Soul Urge." },
-            ] },
-            { id: "q3", type: "mcq", prompt: "The Personality number comes from the…", options: [
-              { id: "a", text: "Consonants", correct: true, explanation: "Right — the outward-facing letters." },
-              { id: "b", text: "Vowels", correct: false, explanation: "Vowels are the Soul Urge." },
-              { id: "c", text: "Birth year", correct: false, explanation: "That's part of the Life Path." },
-            ] },
-            { id: "q4", type: "mcq", prompt: "Which name is traditionally used for the 'blueprint' name numbers?", options: [
-              { id: "a", text: "The full name on your birth certificate", correct: true, explanation: "Right — chosen or married names are read as additional layers." },
-              { id: "b", text: "Your most recent nickname", correct: false, explanation: "Nicknames are a layer on top, not the blueprint." },
-              { id: "c", text: "Your initials only", correct: false, explanation: "All the letters are used, not just initials." },
-            ] },
-            { id: "q5", type: "true-false", prompt: "The Expression, Soul Urge, and Personality numbers all read the same name using different sets of letters.", options: [
-              { id: "t", text: "True", correct: true, explanation: "Correct — all letters, vowels only, and consonants only." },
-              { id: "f", text: "False", correct: false, explanation: "They do use the same name, differing only by which letters." },
-            ] },
-          ],
-        },
-        {
           id: "l5-letter-chart",
           title: "The Pythagorean letter chart",
           objective: "Convert any name to numbers using the 1–9 Pythagorean letter chart.",
           estMinutes: 6,
           blocks: [
-            { kind: "text", text: "To work out any name number you need the letter chart: the table that turns each letter into a digit. The Pythagorean chart is the one most Western numerologists use, and it's simple enough to memorize a row at a time." },
+            { kind: "text", text: "The Life Path comes from your birthday. The rest of your core numbers come from your name, and for those you need the letter chart: the table that turns each letter into a digit. The Pythagorean chart is the one most Western numerologists use, and it's simple enough to memorize a row at a time." },
             { kind: "table", headers: ["1", "2", "3", "4", "5", "6", "7", "8", "9"], rows: [
               ["A", "B", "C", "D", "E", "F", "G", "H", "I"],
               ["J", "K", "L", "M", "N", "O", "P", "Q", "R"],
               ["S", "T", "U", "V", "W", "X", "Y", "Z", ""],
             ] },
             { kind: "text", text: "Read it in columns: A, J, and S all equal 1; B, K, and T equal 2; and so on. Every letter from A to Z lands in one of the nine columns. There's no 0 — the chart only uses 1 through 9." },
-            { kind: "callout", tone: "tip", title: "Worked example — the name ANN", text: "A = 1, N = 5, N = 5. Sum: 1 + 5 + 5 = 11. As an Expression number you'd keep 11 (a master number); reduced for practice it's 1+1 = 2. So ANN carries the energy of partnership and intuition." },
-            { kind: "callout", tone: "tip", title: "Worked example — vowels of ANNA", text: "The vowels in ANNA are the two A's: 1 + 1 = 2. So ANNA's Soul Urge number is 2 — an inner pull toward harmony and connection." },
+            { kind: "sort", prompt: "What is each letter worth?", instructions: "Tap the number each letter is worth. Peek at the chart as much as you like", groups: [
+              { name: "Worth 1", accent: "#c0392b", items: ["A", "J", "S"] },
+              { name: "Worth 2", accent: "#2e86c1", items: ["B", "K", "T"] },
+              { name: "Worth 5", accent: "#d35400", items: ["E", "N", "W"] },
+              { name: "Worth 9", accent: "#6c5ce7", items: ["I", "R"] },
+            ] },
+            { kind: "callout", tone: "tip", title: "Try it with the name ANN", text: "Look up each letter: A is 1, N is 5, and the other N is 5. Add them up: 1 + 5 + 5 = 11. Remember the rule from the Life Path lesson, that you stop at 11, 22 and 33. So ANN stays at 11." },
+            { kind: "callout", tone: "tip", title: "Now try LEO", text: "L is 3, E is 5 and O is 6. Add them up: 3 + 5 + 6 = 14. That isn't one of the special ones, so keep going: 1 + 4 = 5. LEO is a 5." },
             { kind: "callout", tone: "tip", title: "The Cornerstone and Capstone", text: "Two quick mini-readings: the first letter of your name (the 'Cornerstone') shows how you approach things; the last letter (the 'Capstone') shows how you finish them. For a name starting with S (= 1), that's a self-starting, leading approach." },
             { kind: "keyfacts", items: [
               "Column 1: A, J, S. Column 2: B, K, T. Column 3: C, L, U.",
@@ -286,8 +243,67 @@ export const numerologyFoundations: Course = {
               { id: "t", text: "True", correct: false, explanation: "No — the chart only uses 1 through 9." },
               { id: "f", text: "False", correct: true, explanation: "Correct — there is no 0 value." },
             ] },
-            { id: "q5", type: "recall", prompt: "Using the Pythagorean chart (A=1, N=5), add the letters of the name ANN. What number do you get?", options: [], answer: "11", accept: ["eleven", "11/2", "2", "two"], explanation: "A=1, N=5, N=5, and 1+5+5 = 11. That is a master number, so an Expression number stays at 11. Reduced all the way it is 1+1 = 2, so either answer shows you know the sum." },
+            { id: "q5", type: "recall", prompt: "Using the Pythagorean chart (A=1, N=5), add the letters of the name ANN. What number do you get?", options: [], answer: "11", accept: ["eleven", "11/2", "2", "two"], explanation: "A=1, N=5, N=5, and 1+5+5 = 11. That is a master number, so it stays at 11. Reduced all the way it is 1+1 = 2, so either answer shows you know the sum." },
             { id: "q6", type: "recall", prompt: "What single digit do the letters A, J, and S all share in the Pythagorean chart?", options: [], answer: "1", accept: ["one"], explanation: "They form the first column, so all three equal 1." },
+          ],
+        },
+        {
+          id: "l4-name-numbers",
+          title: "Name numbers: Expression, Soul Urge, Personality",
+          objective: "Distinguish the three name-derived numbers.",
+          estMinutes: 5,
+          blocks: [
+            { kind: "text", text: "You can turn a name into numbers now. The three main name numbers differ only by which letters you use — so they're three readings of the same name, not three separate calculations." },
+            { kind: "table", headers: ["Number", "From which letters", "Describes"], rows: [
+              ["Expression / Destiny", "ALL letters of your full name", "Your talents and life direction"],
+              ["Soul Urge / Heart's Desire", "The VOWELS only", "Your inner motivations and longings"],
+              ["Personality", "The CONSONANTS only", "The 'you' others first perceive"],
+            ] },
+            { kind: "text", text: "You calculate each by converting the relevant letters to numbers, summing, and reducing — just like the Life Path. The letter chart from the last lesson gives you the value of each letter." },
+            { kind: "sort", prompt: "Take HAZEL apart", instructions: "Tap the number each letter helps to make", groups: [
+              { name: "Soul Urge (vowels)", accent: "#c0398a", items: ["A", "E"] },
+              { name: "Personality (consonants)", accent: "#5b6bb5", items: ["H", "Z", "L"] },
+            ] },
+            { kind: "name", name: "HAZEL", prompt: "Three numbers in one name", views: [
+              { tab: "Vowels", letters: "vowels", label: "Soul Urge", title: "Six, the Nurturer", text: "The vowels show what you want when nobody is looking. Hazel wants a full house and a full fridge." },
+              { tab: "Consonants", letters: "consonants", label: "Personality", title: "One, the Leader", text: "The consonants are what people meet first. Hazel walks into a shop and somebody asks where the batteries are." },
+              { tab: "Whole name", letters: "all", label: "Expression", title: "Seven, the Seeker", text: "All five letters show what you are good at. Hazel is good at finding things out, mostly at two in the morning." },
+            ] },
+            { kind: "text", text: "So people meet a leader, there's a homebody underneath, and the whole name likes to be left alone with a good book. Three numbers from one name can disagree like that. Most people do, too. In a real reading you'd use the full birth name." },
+            { kind: "callout", tone: "tradition", title: "Which name?", text: "Most practitioners use the full name exactly as written on your birth certificate for the 'blueprint' numbers, then read a current or chosen name separately to show who you've grown into. A nickname, a married name, or a name you chose for yourself is treated as a layer on top, not a replacement." },
+            { kind: "callout", tone: "tip", title: "Is Y a vowel?", text: "Y is the famous edge case. The common rule: count Y as a vowel when it makes a vowel sound and there's no other vowel in the syllable (as in 'Lynn' or 'Bryan'), and as a consonant when it glides (as in 'Yara'). Whichever rule you pick, apply it consistently so your Soul Urge and Personality numbers don't overlap or leave a letter out." },
+            { kind: "keyfacts", items: [
+              "Expression (Destiny) = all letters → talents and direction.",
+              "Soul Urge (Heart's Desire) = vowels → inner motivation.",
+              "Personality = consonants → the first impression you give.",
+              "Together they're sometimes called the 'core' name numbers.",
+            ] },
+          ],
+          quiz: [
+            { id: "q1", type: "mcq", prompt: "The Soul Urge number is calculated from…", options: [
+              { id: "a", text: "The vowels in your name", correct: true, explanation: "Vowels are the open sounds, and they stand for what you want inside." },
+              { id: "b", text: "The consonants in your name", correct: false, explanation: "Those give you the Personality number." },
+              { id: "c", text: "The date you were born", correct: false, explanation: "That gives you the Life Path." },
+            ] },
+            { id: "q2", type: "mcq", prompt: "The Expression (Destiny) number uses…", options: [
+              { id: "a", text: "All the letters of your full name", correct: true, explanation: "Every letter counts for this one." },
+              { id: "b", text: "Only the first letter of your name", correct: false, explanation: "That letter is called the Cornerstone, and it gets its own small reading." },
+              { id: "c", text: "Only the vowels in your full name", correct: false, explanation: "The vowels give you the Soul Urge." },
+            ] },
+            { id: "q3", type: "mcq", prompt: "The Personality number comes from the…", options: [
+              { id: "a", text: "Consonants", correct: true, explanation: "Right — the outward-facing letters." },
+              { id: "b", text: "Vowels", correct: false, explanation: "Vowels are the Soul Urge." },
+              { id: "c", text: "Birth year", correct: false, explanation: "That's part of the Life Path." },
+            ] },
+            { id: "q4", type: "mcq", prompt: "Which name is traditionally used for the 'blueprint' name numbers?", options: [
+              { id: "a", text: "The full name on your birth certificate", correct: true, explanation: "It is the name you started with. Names you took later are read as an extra layer." },
+              { id: "b", text: "The nickname that everyone calls you now", correct: false, explanation: "A nickname is a nice extra to read on top." },
+              { id: "c", text: "The name you use when you sign up online", correct: false, explanation: "People use all sorts of names online. The birth name stays put." },
+            ] },
+            { id: "q5", type: "true-false", prompt: "The Expression, Soul Urge, and Personality numbers all read the same name using different sets of letters.", options: [
+              { id: "t", text: "True", correct: true, explanation: "Correct — all letters, vowels only, and consonants only." },
+              { id: "f", text: "False", correct: false, explanation: "They do use the same name, differing only by which letters." },
+            ] },
           ],
         },
         {
@@ -349,47 +365,57 @@ export const numerologyFoundations: Course = {
       lessons: [
         {
           id: "l7-pythagorean",
-          title: "Pythagorean numerology",
-          objective: "Convert letters to numbers in the Pythagorean system.",
-          estMinutes: 5,
+          title: "Pythagorean practice: a whole name",
+          objective: "Work out the three name numbers for a full name, without looking up a single letter.",
+          estMinutes: 6,
           blocks: [
-            { kind: "text", text: "The Pythagorean system — the most common in the West — assigns numbers 1–9 to letters in simple sequence, then repeats. You met its letter chart earlier; this lesson is about what makes the system distinctive." },
-            { kind: "table", headers: ["1", "2", "3", "4", "5", "6", "7", "8", "9"], rows: [
-              ["A", "B", "C", "D", "E", "F", "G", "H", "I"],
-              ["J", "K", "L", "M", "N", "O", "P", "Q", "R"],
-              ["S", "T", "U", "V", "W", "X", "Y", "Z", ""],
+            { kind: "text", text: "You have the letter chart and you know the three name numbers. Now you'll do a whole name from start to finish. We'll use somebody we made up, June Mae Holt, so nobody's secrets get out." },
+            { kind: "callout", tone: "tip", title: "How to work without the chart", text: "The Pythagorean system counts A to I as 1 to 9, and then it starts again at J. So you can take any letter's place in the alphabet and reduce it. M is the 13th letter, and 1 + 3 = 4. T is the 20th, and 2 + 0 = 2." },
+            { kind: "match", prompt: "Add up each part of June Mae Holt", instructions: "Work out the letters, then tap the name that makes each total", pairs: [
+              { cue: "JUNE", match: "14 altogether" },
+              { cue: "MAE", match: "10 altogether" },
+              { cue: "HOLT", match: "19 altogether" },
             ] },
-            { kind: "text", text: "So A=1, B=2 … I=9, then J=1, K=2, and so on. It's easy to do by hand, which is part of why it's so widely used — you can reconstruct the whole chart from memory just by counting." },
-            { kind: "callout", tone: "history", title: "Named for Pythagoras, built much later", text: "Despite the name, there's no evidence Pythagoras himself created this letter-to-number table. It's a modern Western convention attached to his name because of his teaching that 'all is number.' The system is real and consistent; the attribution is honorary." },
-            { kind: "callout", tone: "tip", title: "Counts as you go", text: "Because the chart is sequential, you never have to look it up: A starts at 1, the tenth letter J wraps back to 1, the nineteenth letter S wraps again. If you know a letter's position in the alphabet, its value is that position reduced to a single digit." },
+            { kind: "table", headers: ["Number", "Which letters", "Add and reduce"], rows: [
+              ["Expression", "All of them", "14 + 10 + 19 = 43, then 4 + 3 = 7"],
+              ["Soul Urge", "Vowels: U E, A E, O", "3 + 5 + 1 + 5 + 6 = 20, then 2 + 0 = 2"],
+              ["Personality", "Consonants: J N, M, H L T", "1 + 5 + 4 + 8 + 3 + 2 = 23, then 2 + 3 = 5"],
+            ] },
+            { kind: "text", text: "There's an easy way to check your work. Every letter is a vowel or a consonant, so the vowel total and the consonant total have to add up to the whole name. June's are 20 and 23, and 20 + 23 = 43. If yours don't match, a letter has gone missing. It is usually a Y." },
+            { kind: "match", prompt: "So what is June like?", instructions: "Tap the number behind each thing about June", pairs: [
+              { cue: "Expression 7", match: "Good at digging into things and studying them" },
+              { cue: "Soul Urge 2", match: "Secretly wants everybody to get along" },
+              { cue: "Personality 5", match: "Comes across as up for anything" },
+            ] },
+            { kind: "callout", tone: "history", title: "Pythagoras didn't make the chart", text: "There's no evidence that Pythagoras ever turned letters into numbers this way. The letters in the chart aren't even the ones he used, since he wrote in Greek. Modern numerologists named it after him because he taught that numbers are behind everything." },
             { kind: "keyfacts", items: [
-              "Letters map to 1–9 in alphabetical sequence, repeating every nine.",
-              "A=1 … I=9, then J=1, K=2 … R=9, then S=1 … Z=8.",
-              "Reconstructable from memory — no lookup table needed.",
-              "It's the default system for most Western name numerology.",
+              "A letter's value is its place in the alphabet, reduced to one digit.",
+              "Expression uses every letter, Soul Urge the vowels, and Personality the consonants.",
+              "The vowel total and the consonant total add up to the total for the whole name.",
+              "The system is named after Pythagoras. He didn't make the chart.",
             ] },
           ],
           quiz: [
-            { id: "q1", type: "mcq", prompt: "In the Pythagorean system, what number is the letter 'A'?", options: [
-              { id: "a", text: "1", correct: true, explanation: "Correct — the sequence starts A=1." },
-              { id: "b", text: "9", correct: false, explanation: "That's the letter I." },
-              { id: "c", text: "26", correct: false, explanation: "Values only run 1–9." },
+            { id: "q1", type: "mcq", prompt: "M is the 13th letter of the alphabet. What is it worth?", options: [
+              { id: "a", text: "4", correct: true, explanation: "Take its place and reduce it: 1 + 3 = 4." },
+              { id: "b", text: "3", correct: false, explanation: "Add both digits of 13, and you get one more than that." },
+              { id: "c", text: "13", correct: false, explanation: "13 is its place in the alphabet. Reduce it to one digit." },
             ] },
-            { id: "q2", type: "mcq", prompt: "How are letters numbered in the Pythagorean system?", options: [
-              { id: "a", text: "1–9 in sequence, repeating", correct: true, explanation: "Yes — A=1 … I=9, then J=1 again." },
-              { id: "b", text: "By their sound", correct: false, explanation: "That's the Chaldean approach." },
-              { id: "c", text: "Randomly", correct: false, explanation: "It's a fixed sequence." },
+            { id: "q2", type: "mcq", prompt: "You want the Soul Urge number for OTTO. Which letters do you add?", options: [
+              { id: "a", text: "The two O's", correct: true, explanation: "O is a vowel, and the Soul Urge uses the vowels: 6 + 6 = 12, then 1 + 2 = 3." },
+              { id: "b", text: "The two T's", correct: false, explanation: "T is a consonant, so those two give you the Personality number." },
+              { id: "c", text: "All of them", correct: false, explanation: "All four letters give you the Expression number." },
             ] },
-            { id: "q3", type: "mcq", prompt: "The letter 'J' has which Pythagorean value?", options: [
-              { id: "a", text: "1", correct: true, explanation: "After I=9, the sequence restarts: J=1." },
-              { id: "b", text: "10", correct: false, explanation: "Values only go 1–9." },
-              { id: "c", text: "0", correct: false, explanation: "0 isn't used; J=1." },
+            { id: "q3", type: "mcq", prompt: "A name's vowels add up to 20 and its consonants add up to 23. What should all the letters add up to?", options: [
+              { id: "a", text: "43", correct: true, explanation: "Every letter is one or the other, so the two totals make the whole." },
+              { id: "b", text: "33", correct: false, explanation: "Add the two totals: 20 + 23." },
+              { id: "c", text: "23", correct: false, explanation: "That is only the consonants. The vowels count too." },
             ] },
-            { id: "q4", type: "true-false", prompt: "Pythagoras personally devised the letter-to-number chart used today.", options: [
-              { id: "t", text: "True", correct: false, explanation: "No — the attribution is honorary; the chart is a modern convention." },
-              { id: "f", text: "False", correct: true, explanation: "Correct — it's named for him, not made by him." },
+            { id: "q4", type: "true-false", prompt: "Pythagoras made the letter chart that numerologists use today.", options: [
+              { id: "t", text: "True", correct: false, explanation: "It is only named after him. The chart is modern." },
+              { id: "f", text: "False", correct: true, explanation: "He wrote in Greek, and this chart uses our alphabet." },
             ] },
-            { id: "q5", type: "recall", prompt: "In the Pythagorean system, the letter R has which single-digit value?", options: [], answer: "9", accept: ["nine"], explanation: "R is the 18th letter; 1+8 = 9. It sits in the ninth column with I." },
+            { id: "q5", type: "recall", prompt: "Add the letters of the name MAE (M=4, A=1, E=5), then reduce to one digit.", options: [], answer: "1", accept: ["one"], explanation: "4 + 1 + 5 = 10, and 1 + 0 = 1." },
           ],
         },
         {
@@ -418,9 +444,9 @@ export const numerologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Chaldean letter values are based on…", options: [
-              { id: "a", text: "A letter's sound / vibration (not alphabetical order)", correct: true, explanation: "Correct — that's why they must be looked up." },
-              { id: "b", text: "Alphabetical sequence", correct: false, explanation: "That's the Pythagorean approach." },
-              { id: "c", text: "The birth date", correct: false, explanation: "Letter values come from the name, by sound." },
+              { id: "a", text: "How a letter sounds", correct: true, explanation: "That is why you have to look the values up." },
+              { id: "b", text: "Its place in the alphabet", correct: false, explanation: "That is the Pythagorean way." },
+              { id: "c", text: "The date you were born", correct: false, explanation: "A birthday has no letters in it." },
             ] },
             { id: "q2", type: "mcq", prompt: "Which number is NOT assigned to any letter in the Chaldean system?", options: [
               { id: "a", text: "9", correct: true, explanation: "Right — 9 is held sacred and unassigned." },
@@ -471,19 +497,19 @@ export const numerologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Which number is the SAME in both Pythagorean and Chaldean numerology?", options: [
-              { id: "a", text: "The Life Path (it's date-based)", correct: true, explanation: "Correct — no letters involved, so the systems agree." },
-              { id: "b", text: "The Expression number", correct: false, explanation: "That's name-based, so it differs." },
-              { id: "c", text: "The Soul Urge", correct: false, explanation: "Also name-based — it differs." },
+              { id: "a", text: "The Life Path", correct: true, explanation: "It comes from a birthday, and there are no letters in a birthday." },
+              { id: "b", text: "The Expression number", correct: false, explanation: "That comes from your name, so it changes with the letter chart." },
+              { id: "c", text: "The Soul Urge", correct: false, explanation: "That comes from the vowels in your name, so it changes too." },
             ] },
             { id: "q2", type: "mcq", prompt: "Name-derived numbers differ between the systems because…", options: [
-              { id: "a", text: "The systems assign letters to numbers differently", correct: true, explanation: "Exactly — different letter values, different results." },
-              { id: "b", text: "Names change over time", correct: false, explanation: "It's the letter mapping, not name changes." },
-              { id: "c", text: "Of rounding errors", correct: false, explanation: "No rounding is involved." },
+              { id: "a", text: "Each system has its own letter chart", correct: true, explanation: "The same letter can be worth 8 in one system and 6 in the other." },
+              { id: "b", text: "People change their names over time", correct: false, explanation: "Even one name that never changes gives two different answers." },
+              { id: "c", text: "One of the systems rounds its totals", correct: false, explanation: "Neither one rounds. Both of them add and reduce." },
             ] },
             { id: "q3", type: "mcq", prompt: "Why can't an experiment prove one system 'correct'?", options: [
-              { id: "a", text: "There's no external fact for either to match — it's a symbolic language", correct: true, explanation: "Right — meaning, not measurement, is the point." },
-              { id: "b", text: "Nobody has tried", correct: false, explanation: "The issue is structural, not effort." },
-              { id: "c", text: "The math is too hard", correct: false, explanation: "The arithmetic is trivial; that's not the obstacle." },
+              { id: "a", text: "There is nothing to check them against", correct: true, explanation: "A meaning can't be weighed or measured, so no test can pick a winner." },
+              { id: "b", text: "Nobody has ever thought of testing it", correct: false, explanation: "The trouble is that a test would need a right answer to compare with." },
+              { id: "c", text: "The sums are too hard to do by hand", correct: false, explanation: "The sums are the easy part." },
             ] },
             { id: "q4", type: "true-false", prompt: "There is one objectively correct numerology system.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — it's a matter of preference, not fact." },
@@ -527,9 +553,9 @@ export const numerologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "The Personal Year is calculated from…", options: [
-              { id: "a", text: "Birth month + birth day + the current year, reduced", correct: true, explanation: "Correct — that's the standard formula." },
-              { id: "b", text: "Just your Life Path number", correct: false, explanation: "The Life Path is fixed; the Personal Year moves with the calendar." },
-              { id: "c", text: "Your full name", correct: false, explanation: "It's date-based, not name-based." },
+              { id: "a", text: "Birth month, birth day and this year", correct: true, explanation: "Add the three, then reduce." },
+              { id: "b", text: "Your Life Path number and your age", correct: false, explanation: "The Life Path never changes. This number changes every January." },
+              { id: "c", text: "The letters in your full birth name", correct: false, explanation: "Name numbers use letters. This one only uses dates." },
             ] },
             { id: "q2", type: "mcq", prompt: "A Personal Year of '1' traditionally signals…", options: [
               { id: "a", text: "New beginnings", correct: true, explanation: "Yes — 1 starts the cycle." },
@@ -537,9 +563,9 @@ export const numerologyFoundations: Course = {
               { id: "c", text: "Nothing in particular", correct: false, explanation: "Each number carries a theme; 1 is beginnings." },
             ] },
             { id: "q3", type: "mcq", prompt: "Why does the Personal Year change every year?", options: [
-              { id: "a", text: "It uses the current calendar year in the calculation", correct: true, explanation: "Right — swapping in the new year advances the cycle." },
-              { id: "b", text: "Because your birthday changes", correct: false, explanation: "Your birth month and day stay the same." },
-              { id: "c", text: "It doesn't — it's fixed for life", correct: false, explanation: "That's the Life Path; the Personal Year moves." },
+              { id: "a", text: "It uses the current year", correct: true, explanation: "The new year goes into the sum, so the answer moves on by one." },
+              { id: "b", text: "Your birthday moves each year", correct: false, explanation: "Your birth month and day stay the same." },
+              { id: "c", text: "It doesn't. It's fixed for life", correct: false, explanation: "That is the Life Path. This one moves every January." },
             ] },
             { id: "q4", type: "true-false", prompt: "The Personal Year cycle runs from 1 to 9 and then repeats.", options: [
               { id: "t", text: "True", correct: true, explanation: "Correct — a nine-year cycle." },
@@ -575,19 +601,19 @@ export const numerologyFoundations: Course = {
           ],
           quiz: [
             { id: "q1", type: "mcq", prompt: "Numerology compatibility most often compares two people's…", options: [
-              { id: "a", text: "Life Path numbers", correct: true, explanation: "Correct — the Life Path is the usual starting point." },
-              { id: "b", text: "Shoe sizes", correct: false, explanation: "Compatibility uses core numbers, not unrelated facts." },
-              { id: "c", text: "Favorite colors", correct: false, explanation: "It compares numerology numbers, not preferences." },
+              { id: "a", text: "Life Path numbers", correct: true, explanation: "The Life Path is the headline number, so people start there." },
+              { id: "b", text: "Personal Day numbers", correct: false, explanation: "Those change every day, so you'd have to start over each morning." },
+              { id: "c", text: "House numbers", correct: false, explanation: "Some people do read a house number, but it won't tell you about a couple." },
             ] },
             { id: "q2", type: "mcq", prompt: "In a compatibility reading, a 'challenging' pairing is traditionally framed as…", options: [
-              { id: "a", text: "An opportunity for growth, not a verdict", correct: true, explanation: "Right — tension is read as potential, not doom." },
-              { id: "b", text: "A guarantee the relationship will fail", correct: false, explanation: "Numerology makes no such guarantee." },
-              { id: "c", text: "A reason to separate immediately", correct: false, explanation: "That's a misuse of the tool." },
+              { id: "a", text: "A chance to grow", correct: true, explanation: "It gives two people something to talk about." },
+              { id: "b", text: "A sign it will fail", correct: false, explanation: "No number can tell you that." },
+              { id: "c", text: "A reason to break up", correct: false, explanation: "That is a decision for two people. Numbers don't get a vote." },
             ] },
             { id: "q3", type: "mcq", prompt: "What actually drives real-world compatibility?", options: [
-              { id: "a", text: "Communication, values, and respect", correct: true, explanation: "Correct — things no number can measure." },
-              { id: "b", text: "Matching Life Path numbers", correct: false, explanation: "Numbers don't determine relationship outcomes." },
-              { id: "c", text: "Having the same master number", correct: false, explanation: "Master numbers don't predict compatibility." },
+              { id: "a", text: "Talking, respect and shared values", correct: true, explanation: "No number can do those for you." },
+              { id: "b", text: "Having the same Life Path number", correct: false, explanation: "Plenty of happy couples have different ones." },
+              { id: "c", text: "Both having a master number, like 11", correct: false, explanation: "A master number doesn't make anyone easier to live with." },
             ] },
             { id: "q4", type: "true-false", prompt: "Numerology compatibility readings reliably predict whether a relationship will succeed.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — there's no predictive validity here." },
@@ -634,9 +660,9 @@ export const numerologyFoundations: Course = {
               { id: "c", text: "Month → Year → Day", correct: false, explanation: "The Year is the largest container." },
             ] },
             { id: "q3", type: "mcq", prompt: "Which is a red flag in a numerology reading?", options: [
-              { id: "a", text: "Pressure to pay money to 'fix' a number", correct: true, explanation: "Right — that's manipulation, not insight." },
-              { id: "b", text: "An invitation to reflect on your goals", correct: false, explanation: "That's a healthy use." },
-              { id: "c", text: "An invitation to set an intention for the month", correct: false, explanation: "That's a healthy, reflective use — not a red flag." },
+              { id: "a", text: "Pressure to pay to 'fix' a number", correct: true, explanation: "A number can't break, so nobody needs paying to fix it." },
+              { id: "b", text: "A question about what you want", correct: false, explanation: "That is a good use of a reading." },
+              { id: "c", text: "An idea to set for the month ahead", correct: false, explanation: "That is a good use of a reading too, and it's free." },
             ] },
             { id: "q4", type: "true-false", prompt: "Numerology cycles are an appropriate substitute for financial or medical advice.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — it's a reflective tool only." },
@@ -653,151 +679,151 @@ export const numerologyFoundations: Course = {
   ],
 
   finalTest: [
-    { id: "f1", type: "mcq", prompt: "Numerology is…", options: [
-      { id: "a", text: "A symbolic system, not mathematics", correct: true },
-      { id: "b", text: "A branch of mathematics", correct: false },
-      { id: "c", text: "A proven science", correct: false },
-      { id: "d", text: "A type of astronomy", correct: false },
+    { id: "f1", type: "mcq", prompt: "Numerology is…", lessonId: "l1-what-numerology-is", options: [
+      { id: "a", text: "A symbolic system", correct: true, explanation: "It gives each number a meaning, and you decide what fits." },
+      { id: "b", text: "A branch of mathematics", correct: false, explanation: "It borrows adding from mathematics. The meanings come from tradition." },
+      { id: "c", text: "A proven science", correct: false, explanation: "Nobody has shown that numbers shape a life." },
+      { id: "d", text: "A type of astronomy", correct: false, explanation: "Astronomy studies the stars and planets." },
     ] },
-    { id: "f2", type: "mcq", prompt: "The master numbers are…", options: [
-      { id: "a", text: "11, 22, 33", correct: true },
-      { id: "b", text: "10, 20, 30", correct: false },
-      { id: "c", text: "3, 6, 9", correct: false },
-      { id: "d", text: "1, 11, 111", correct: false },
+    { id: "f2", type: "mcq", prompt: "The master numbers are…", lessonId: "l2-numbers-meanings", options: [
+      { id: "a", text: "11, 22, 33", correct: true, explanation: "You keep these three as they are, because they're seen as extra strong." },
+      { id: "b", text: "10, 20, 30", correct: false, explanation: "Those reduce to 1, 2 and 3 like any other number." },
+      { id: "c", text: "3, 6, 9", correct: false, explanation: "Those are ordinary single digits." },
+      { id: "d", text: "1, 11, 111", correct: false, explanation: "Of these, only 11 is a master number." },
     ] },
-    { id: "f3", type: "mcq", prompt: "The number 1 represents…", options: [
-      { id: "a", text: "Independence and leadership", correct: true },
-      { id: "b", text: "Nurturing and home", correct: false },
-      { id: "c", text: "Completion", correct: false },
-      { id: "d", text: "Partnership", correct: false },
+    { id: "f3", type: "mcq", prompt: "The number 1 represents…", lessonId: "l2-numbers-meanings", options: [
+      { id: "a", text: "Independence", correct: true, explanation: "One goes first and goes alone. It is called the Leader." },
+      { id: "b", text: "Nurturing and home", correct: false, explanation: "That is 6, the Nurturer." },
+      { id: "c", text: "Completion", correct: false, explanation: "That is 9, at the end of the line." },
+      { id: "d", text: "Partnership", correct: false, explanation: "That is 2, because it takes two." },
     ] },
-    { id: "f4", type: "mcq", prompt: "The Life Path number is calculated from…", options: [
-      { id: "a", text: "Your full birth date", correct: true },
-      { id: "b", text: "Your name's vowels", correct: false },
-      { id: "c", text: "Your name's consonants", correct: false },
-      { id: "d", text: "Your favorite number", correct: false },
+    { id: "f4", type: "mcq", prompt: "The Life Path number is calculated from…", lessonId: "l3-life-path", options: [
+      { id: "a", text: "Your full birth date", correct: true, explanation: "You reduce the month, the day and the year, then add them." },
+      { id: "b", text: "The vowels in your name", correct: false, explanation: "That gives you the Soul Urge." },
+      { id: "c", text: "The consonants in your name", correct: false, explanation: "That gives you the Personality number." },
+      { id: "d", text: "Your favorite number", correct: false, explanation: "You're allowed to have one. It just isn't your Life Path." },
     ] },
-    { id: "f5", type: "mcq", prompt: "Reduce '23' (a birth day) to a single digit:", options: [
-      { id: "a", text: "5", correct: true },
-      { id: "b", text: "6", correct: false },
-      { id: "c", text: "4", correct: false },
-      { id: "d", text: "23", correct: false },
+    { id: "f5", type: "mcq", prompt: "Reduce '23' (a birth day) to a single digit:", lessonId: "l3-life-path", options: [
+      { id: "a", text: "5", correct: true, explanation: "Add the two digits: 2 + 3 = 5." },
+      { id: "b", text: "6", correct: false, explanation: "You'd get 6 by multiplying, and numerology adds." },
+      { id: "c", text: "4", correct: false, explanation: "It's close. 2 + 3 is one more than that." },
+      { id: "d", text: "23", correct: false, explanation: "It still has two digits. Only 11, 22 and 33 get to stay that way." },
     ] },
-    { id: "f6", type: "mcq", prompt: "The Soul Urge number uses the…", options: [
-      { id: "a", text: "Vowels of your name", correct: true },
-      { id: "b", text: "Consonants of your name", correct: false },
-      { id: "c", text: "Birth year", correct: false },
-      { id: "d", text: "First letter only", correct: false },
+    { id: "f6", type: "mcq", prompt: "The Soul Urge number uses the…", lessonId: "l4-name-numbers", options: [
+      { id: "a", text: "Vowels of your name", correct: true, explanation: "The vowels stand for what you want on the inside." },
+      { id: "b", text: "Consonants of your name", correct: false, explanation: "Those give you the Personality number, which is what other people see." },
+      { id: "c", text: "Year you were born", correct: false, explanation: "That is part of the Life Path." },
+      { id: "d", text: "First letter of your name", correct: false, explanation: "That letter is the Cornerstone, which is a small reading of its own." },
     ] },
-    { id: "f7", type: "mcq", prompt: "The Expression number uses…", options: [
-      { id: "a", text: "All letters of your full name", correct: true },
-      { id: "b", text: "Only vowels", correct: false },
-      { id: "c", text: "Only the birth date", correct: false },
-      { id: "d", text: "Only consonants", correct: false },
+    { id: "f7", type: "mcq", prompt: "The Expression number uses…", lessonId: "l4-name-numbers", options: [
+      { id: "a", text: "All the letters in your name", correct: true, explanation: "Every letter counts, so it is the fullest of the three name numbers." },
+      { id: "b", text: "Only the vowels in your name", correct: false, explanation: "That is the Soul Urge." },
+      { id: "c", text: "Only the date you were born", correct: false, explanation: "That is the Life Path." },
+      { id: "d", text: "Only the consonants in your name", correct: false, explanation: "That is the Personality number." },
     ] },
-    { id: "f8", type: "mcq", prompt: "In Pythagorean numerology, A equals…", options: [
-      { id: "a", text: "1", correct: true },
-      { id: "b", text: "9", correct: false },
-      { id: "c", text: "26", correct: false },
-      { id: "d", text: "0", correct: false },
+    { id: "f8", type: "mcq", prompt: "In Pythagorean numerology, A equals…", lessonId: "l5-letter-chart", options: [
+      { id: "a", text: "1", correct: true, explanation: "A is the first letter, so it is worth 1." },
+      { id: "b", text: "9", correct: false, explanation: "9 is I and R." },
+      { id: "c", text: "26", correct: false, explanation: "Letters are only ever worth 1 to 9." },
+      { id: "d", text: "0", correct: false, explanation: "No letter is worth 0." },
     ] },
-    { id: "f9", type: "mcq", prompt: "Chaldean letter values are based on…", options: [
-      { id: "a", text: "A letter's sound / vibration", correct: true },
-      { id: "b", text: "Alphabetical order", correct: false },
-      { id: "c", text: "The birth date", correct: false },
-      { id: "d", text: "Random assignment", correct: false },
+    { id: "f9", type: "mcq", prompt: "Chaldean letter values are based on…", lessonId: "l8-chaldean", options: [
+      { id: "a", text: "How a letter sounds", correct: true, explanation: "That is why you have to look each letter up." },
+      { id: "b", text: "Its place in the alphabet", correct: false, explanation: "That is the Pythagorean way." },
+      { id: "c", text: "The date you were born", correct: false, explanation: "Birthdays don't have letters in them." },
+      { id: "d", text: "Picking a number at random", correct: false, explanation: "The chart is fixed, even though it looks a bit random." },
     ] },
-    { id: "f10", type: "mcq", prompt: "Which number is NOT assigned to letters in the Chaldean system?", options: [
-      { id: "a", text: "9", correct: true },
-      { id: "b", text: "1", correct: false },
-      { id: "c", text: "4", correct: false },
-      { id: "d", text: "8", correct: false },
+    { id: "f10", type: "mcq", prompt: "Which number is NOT assigned to letters in the Chaldean system?", lessonId: "l8-chaldean", options: [
+      { id: "a", text: "9", correct: true, explanation: "9 is treated as sacred, so no single letter gets it. A whole name can still add up to 9." },
+      { id: "b", text: "1", correct: false, explanation: "1 is used, for A and a few others." },
+      { id: "c", text: "4", correct: false, explanation: "4 is used, for D, M and T." },
+      { id: "d", text: "8", correct: false, explanation: "8 is used, for F and P." },
     ] },
-    { id: "f11", type: "mcq", prompt: "Which number is identical in both systems?", options: [
-      { id: "a", text: "The Life Path (date-based)", correct: true },
-      { id: "b", text: "The Expression number", correct: false },
-      { id: "c", text: "The Soul Urge", correct: false },
-      { id: "d", text: "The Personality number", correct: false },
+    { id: "f11", type: "mcq", prompt: "Which number is identical in both systems?", lessonId: "l9-systems-compared", options: [
+      { id: "a", text: "The Life Path", correct: true, explanation: "It comes from your birthday, so the letter chart never comes into it." },
+      { id: "b", text: "The Expression number", correct: false, explanation: "That uses every letter of your name, and the two charts disagree about letters." },
+      { id: "c", text: "The Soul Urge", correct: false, explanation: "That uses the vowels, and the two charts disagree about some of those." },
+      { id: "d", text: "The Personality number", correct: false, explanation: "That uses the consonants, and the two charts disagree about many of those." },
     ] },
-    { id: "f12", type: "mcq", prompt: "A Personal Year of 9 signals…", options: [
-      { id: "a", text: "Completion and release", correct: true },
-      { id: "b", text: "New beginnings", correct: false },
-      { id: "c", text: "Stagnation", correct: false },
-      { id: "d", text: "Nothing", correct: false },
+    { id: "f12", type: "mcq", prompt: "A Personal Year of 9 signals…", lessonId: "l10-personal-year", options: [
+      { id: "a", text: "Letting go and finishing up", correct: true, explanation: "It is the last year of the nine, so it is a good time to clear things out." },
+      { id: "b", text: "Starting something brand new", correct: false, explanation: "That is a 1 year, which comes right after." },
+      { id: "c", text: "Settling down at home", correct: false, explanation: "That is closer to a 6 year." },
+      { id: "d", text: "Working harder than ever", correct: false, explanation: "That is closer to a 4 year or an 8 year." },
     ] },
-    { id: "f13", type: "mcq", prompt: "In the Pythagorean chart, which letters all equal 1?", options: [
-      { id: "a", text: "A, J, and S", correct: true },
-      { id: "b", text: "A, B, and C", correct: false },
-      { id: "c", text: "I, R, and Z", correct: false },
-      { id: "d", text: "X, Y, and Z", correct: false },
+    { id: "f13", type: "mcq", prompt: "In the Pythagorean chart, which letters all equal 1?", lessonId: "l5-letter-chart", options: [
+      { id: "a", text: "A, J, and S", correct: true, explanation: "They start the three rows of the chart, so they share the first column." },
+      { id: "b", text: "A, B, and C", correct: false, explanation: "Those are worth 1, 2 and 3." },
+      { id: "c", text: "I, R, and Z", correct: false, explanation: "I and R are worth 9, and Z is worth 8." },
+      { id: "d", text: "X, Y, and Z", correct: false, explanation: "Those are worth 6, 7 and 8." },
     ] },
-    { id: "f14", type: "mcq", prompt: "The master number 22 reduces to…", options: [
-      { id: "a", text: "4", correct: true },
-      { id: "b", text: "2", correct: false },
-      { id: "c", text: "6", correct: false },
-      { id: "d", text: "8", correct: false },
+    { id: "f14", type: "mcq", prompt: "The master number 22 reduces to…", lessonId: "l6-master-numbers", options: [
+      { id: "a", text: "4", correct: true, explanation: "2 + 2 = 4, so the Master Builder is a bigger version of the Builder." },
+      { id: "b", text: "2", correct: false, explanation: "11 is the one that reduces to 2." },
+      { id: "c", text: "6", correct: false, explanation: "33 is the one that reduces to 6." },
+      { id: "d", text: "8", correct: false, explanation: "Add the two digits: 2 + 2 is 4." },
     ] },
-    { id: "f15", type: "mcq", prompt: "The Personal Year is calculated from…", options: [
-      { id: "a", text: "Birth month + birth day + the current year", correct: true },
-      { id: "b", text: "Your name's vowels", correct: false },
-      { id: "c", text: "Your birth year alone", correct: false },
-      { id: "d", text: "Your Life Path times two", correct: false },
+    { id: "f15", type: "mcq", prompt: "The Personal Year is calculated from…", lessonId: "l10-personal-year", options: [
+      { id: "a", text: "Birth month, birth day and this year", correct: true, explanation: "This year goes into the sum, and that is why it changes every January." },
+      { id: "b", text: "The vowels in your full birth name", correct: false, explanation: "Those give you the Soul Urge." },
+      { id: "c", text: "The year you were born, on its own", correct: false, explanation: "The birth year belongs to the Life Path. This one uses the year you're in now." },
+      { id: "d", text: "Your Life Path number, times two", correct: false, explanation: "Numerology doesn't multiply, and the Life Path isn't part of this one." },
     ] },
-    { id: "f16", type: "mcq", prompt: "The master number 11 is traditionally called…", options: [
-      { id: "a", text: "The Intuitive / Messenger", correct: true },
-      { id: "b", text: "The Master Builder", correct: false },
-      { id: "c", text: "The Master Teacher", correct: false },
-      { id: "d", text: "The Humanitarian", correct: false },
+    { id: "f16", type: "mcq", prompt: "The master number 11 is traditionally called…", lessonId: "l6-master-numbers", options: [
+      { id: "a", text: "The Intuitive", correct: true, explanation: "11 is a stronger 2, so it feels a lot and notices a lot. It is also called the Messenger." },
+      { id: "b", text: "The Master Builder", correct: false, explanation: "That is 22, the stronger 4." },
+      { id: "c", text: "The Master Teacher", correct: false, explanation: "That is 33, the stronger 6." },
+      { id: "d", text: "The Humanitarian", correct: false, explanation: "That is 9, and it isn't a master number." },
     ] },
-    { id: "f17", type: "mcq", prompt: "In the Pythagorean system, the letter R has the value…", options: [
-      { id: "a", text: "9", correct: true },
-      { id: "b", text: "1", correct: false },
-      { id: "c", text: "5", correct: false },
-      { id: "d", text: "18", correct: false },
+    { id: "f17", type: "mcq", prompt: "R is the 18th letter of the alphabet. What is it worth in the Pythagorean system?", lessonId: "l7-pythagorean", options: [
+      { id: "a", text: "9", correct: true, explanation: "Add the digits of its place: 1 + 8 = 9." },
+      { id: "b", text: "1", correct: false, explanation: "1 is A, J and S." },
+      { id: "c", text: "5", correct: false, explanation: "5 is E, N and W." },
+      { id: "d", text: "18", correct: false, explanation: "18 is its place in the alphabet. Reduce it and you get 9." },
     ] },
-    { id: "f18", type: "mcq", prompt: "Numerology compatibility readings…", options: [
-      { id: "a", text: "Have no predictive validity and shouldn't drive relationship decisions", correct: true },
-      { id: "b", text: "Reliably predict relationship success", correct: false },
-      { id: "c", text: "Can determine who you must marry", correct: false },
-      { id: "d", text: "Replace communication and shared values", correct: false },
+    { id: "f18", type: "mcq", prompt: "A numerology compatibility reading can…", lessonId: "l11-compatibility", options: [
+      { id: "a", text: "Give you something to talk about", correct: true, explanation: "That is the best thing it does. The talking is what helps." },
+      { id: "b", text: "Predict if a couple will last", correct: false, explanation: "There's no evidence that any number can do that." },
+      { id: "c", text: "Tell you who you should marry", correct: false, explanation: "That is a big decision, and a number shouldn't make it." },
+      { id: "d", text: "Replace talking to each other", correct: false, explanation: "Nothing replaces that, including this." },
     ] },
-    { id: "f19", type: "mcq", prompt: "The Personality number is derived from the…", options: [
-      { id: "a", text: "Consonants of your name", correct: true },
-      { id: "b", text: "Vowels of your name", correct: false },
-      { id: "c", text: "Birth month", correct: false },
-      { id: "d", text: "Master numbers", correct: false },
+    { id: "f19", type: "mcq", prompt: "The Personality number is derived from the…", lessonId: "l4-name-numbers", options: [
+      { id: "a", text: "Consonants of your name", correct: true, explanation: "The consonants are the hard outer sounds, so they stand for what people meet first." },
+      { id: "b", text: "Vowels of your name", correct: false, explanation: "Those give you the Soul Urge." },
+      { id: "c", text: "Month you were born", correct: false, explanation: "That is part of the Life Path." },
+      { id: "d", text: "First letter of your name", correct: false, explanation: "That letter is the Cornerstone, a small reading of its own." },
     ] },
-    { id: "f20", type: "mcq", prompt: "The Chaldean system is best described as…", options: [
-      { id: "a", text: "The system traditionally called older, using values 1–8 by sound", correct: true },
-      { id: "b", text: "A modern, sequential 1–9 chart", correct: false },
-      { id: "c", text: "Identical to the Pythagorean system", correct: false },
-      { id: "d", text: "Based purely on birth dates", correct: false },
+    { id: "f20", type: "mcq", prompt: "The Chaldean system is best described as…", lessonId: "l8-chaldean", options: [
+      { id: "a", text: "A chart based on sound, from 1 to 8", correct: true, explanation: "Letters that sound alike share a number, and 9 is kept back as sacred." },
+      { id: "b", text: "A chart in alphabet order, 1 to 9", correct: false, explanation: "That is the Pythagorean system." },
+      { id: "c", text: "Another name for the Pythagorean one", correct: false, explanation: "They are two different systems with two different letter charts." },
+      { id: "d", text: "A system that only uses birth dates", correct: false, explanation: "It is mostly used for names." },
     ] },
-    { id: "f21", type: "mcq", prompt: "Which is a red flag in a numerology reading?", options: [
-      { id: "a", text: "Pressure to pay to 'fix' a number or a major decision urged by fear", correct: true },
-      { id: "b", text: "An invitation to reflect on your goals", correct: false },
-      { id: "c", text: "An invitation to set an intention for the year", correct: false },
-      { id: "d", text: "A reading that expands your options rather than narrowing them", correct: false },
+    { id: "f21", type: "mcq", prompt: "Which is a red flag in a numerology reading?", lessonId: "l12-cycles", options: [
+      { id: "a", text: "Pressure to pay to 'fix' a number", correct: true, explanation: "A number can't break. Someone who frightens you into paying is after your money." },
+      { id: "b", text: "A question about what you want", correct: false, explanation: "That is a good use of a reading." },
+      { id: "c", text: "An idea to set for the year ahead", correct: false, explanation: "That is a good use of a reading, and it costs nothing." },
+      { id: "d", text: "A reading that leaves you more choices", correct: false, explanation: "That is what a good reading does." },
     ] },
-    { id: "f22", type: "true-false", prompt: "Master numbers (11, 22, 33) are kept un-reduced.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f22", type: "true-false", prompt: "Master numbers (11, 22, 33) are kept un-reduced.", lessonId: "l6-master-numbers", options: [
+      { id: "t", text: "True", correct: true, explanation: "When you land on 11, 22 or 33 in a chart, you stop there." },
+      { id: "f", text: "False", correct: false, explanation: "Other numbers get reduced. These three stay as they are." },
     ] },
-    { id: "f23", type: "true-false", prompt: "There is one objectively correct numerology system.", options: [
-      { id: "t", text: "True", correct: false },
-      { id: "f", text: "False", correct: true },
+    { id: "f23", type: "true-false", prompt: "There is one objectively correct numerology system.", lessonId: "l9-systems-compared", options: [
+      { id: "t", text: "True", correct: false, explanation: "There's nothing to test them against, so neither one can win." },
+      { id: "f", text: "False", correct: true, explanation: "Pick the one that makes sense to you, and use the same one all the way through." },
     ] },
-    { id: "f24", type: "true-false", prompt: "Numerology can substitute for medical or financial advice.", options: [
-      { id: "t", text: "True", correct: false },
-      { id: "f", text: "False", correct: true },
+    { id: "f24", type: "true-false", prompt: "Numerology can substitute for medical or financial advice.", lessonId: "l1-what-numerology-is", options: [
+      { id: "t", text: "True", correct: false, explanation: "Your health belongs with a doctor, and your money belongs with someone trained to look after it." },
+      { id: "f", text: "False", correct: true, explanation: "Numerology is good for thinking about yourself. The big decisions need real advice." },
     ] },
-    { id: "f25", type: "true-false", prompt: "The Life Path number is the same whichever system you use, because it's built from a date.", options: [
-      { id: "t", text: "True", correct: true },
-      { id: "f", text: "False", correct: false },
+    { id: "f25", type: "true-false", prompt: "The Life Path number is the same whichever system you use, because it's built from a date.", lessonId: "l3-life-path", options: [
+      { id: "t", text: "True", correct: true, explanation: "The two systems only disagree about letters, and a date has none." },
+      { id: "f", text: "False", correct: false, explanation: "A date has no letters in it, so there's nothing for the systems to disagree about." },
     ] },
-    { id: "f26", type: "true-false", prompt: "The Pythagorean letter chart includes a letter worth 0.", options: [
-      { id: "t", text: "True", correct: false },
-      { id: "f", text: "False", correct: true },
+    { id: "f26", type: "true-false", prompt: "The Pythagorean letter chart includes a letter worth 0.", lessonId: "l5-letter-chart", options: [
+      { id: "t", text: "True", correct: false, explanation: "Every letter is worth something between 1 and 9." },
+      { id: "f", text: "False", correct: true, explanation: "The chart starts at 1 and stops at 9." },
     ] },
   ],
 };

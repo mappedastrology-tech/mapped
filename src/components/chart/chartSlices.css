@@ -1,11 +1,12 @@
 /*
  * The birth chart wheel on the night sky (Taylor's picks, Dec 24 2026): tap a
- * slice to zoom in, turn it, tap a planet to read. The sky is dark in both
- * themes, so the wheel's colors never change; the panels under it are the
- * Human Design page's, which follow the theme.
+ * slice to zoom in, turn it, tap a planet to read. The sky is the app's night
+ * sky cut off above the trees (Taylor's ask), and it is dark in both themes, so
+ * the wheel's colors never change; the panels under it are the Human Design
+ * page's, which follow the theme.
  */
 .cs { font-family: var(--font-body); scroll-margin-top: var(--cs-top, 0px); }
-.cs-sky { position: relative; background: #1a1630 url('/night-sky.webp') top center / cover no-repeat; color: #d3cce6; overflow: hidden; }
+.cs-sky { position: relative; background: #05070d url('/night-sky-stars.webp') top center / cover no-repeat; color: #d3cce6; overflow: hidden; }
 .cs-alone { max-width: 460px; margin-inline: auto; }
 .cs-alone .cs-sky { border-radius: 22px; }
 .cs-wheel { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }

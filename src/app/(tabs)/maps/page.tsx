@@ -4373,7 +4373,7 @@ export default function MapsTab() {
                   <input type="checkbox" checked={formUnknownTime}
                     onChange={(e) => setFormUnknownTime(e.target.checked)}
                     aria-label="Birth time unknown"
-                    className="rounded border-foreground/20" />
+                    style={{ appearance: "auto", width: 18, height: 18, accentColor: "var(--terracotta)" }} />
                   Birth time unknown
                 </label>
                 <CitySearch
@@ -5835,7 +5835,7 @@ export default function MapsTab() {
               <label className="flex items-center gap-2 text-muted text-xs">
                 <input type="checkbox" checked={formUnknownTime}
                   onChange={(e) => setFormUnknownTime(e.target.checked)}
-                  aria-label="Birth time unknown" className="rounded border-foreground/20" />
+                  aria-label="Birth time unknown" style={{ appearance: "auto", width: 18, height: 18, accentColor: "var(--terracotta)" }} />
                 Birth time unknown
               </label>
 
