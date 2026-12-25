@@ -20,6 +20,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { fetchSetting, saveSetting } from "@/lib/syncedSettings";
+import { resolveOwnBirthZone } from "@/lib/chartSystemSync";
 import { computeNumerology } from "@/lib/numerology";
 import { computeHumanDesign } from "@/lib/humanDesign/engine";
 import { dollyChartFromRow } from "@/lib/dollyChart";
@@ -130,6 +131,7 @@ export default function ProfilePageContent() {
           .limit(1)
           .single();
         if (data) {
+          const timezone = await resolveOwnBirthZone(session.user.id, data);
           setRow({
             name: data.name,
             birthDate: data.birth_date,
@@ -138,7 +140,7 @@ export default function ProfilePageContent() {
             moonRange: dollyChartFromRow(data).moonRange,
             latitude: data.latitude,
             longitude: data.longitude,
-            timezone: data.timezone as string | null,
+            timezone,
             bigThree: (data.big_three as ChartRow["bigThree"]) ?? null,
             placements: toPlacements(data.planets, data.special_points),
           });

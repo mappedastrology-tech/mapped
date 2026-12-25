@@ -22,6 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { resolveOwnBirthZone } from "@/lib/chartSystemSync";
 import { useBirthTime } from "@/components/BirthTimeProvider";
 import InfoSheet from "@/components/InfoSheet";
 import HdBodyGraph, { CENTERS, type HdPick } from "@/components/humanDesign/HdBodyGraph";
@@ -125,6 +126,10 @@ export default function HumanDesignPageContent() {
           return;
         }
         if (data) {
+          // A chart saved before zones were stored gets its real one first:
+          // an hour's error can change the type.
+          const timezone = await resolveOwnBirthZone(session.user.id, data);
+          if (stale) return;
           setRow({
             birthDate: data.birth_date,
             birthTime: hhmm(data.birth_time),
@@ -133,7 +138,7 @@ export default function HumanDesignPageContent() {
             unknownTime: !!data.unknown_time || !data.birth_time,
             name: data.name,
             place: (data.city_name as string) || "",
-            timezone: data.timezone as string | null,
+            timezone,
           });
           setName(metaName || data.name || "");
           setStatus("ready");
