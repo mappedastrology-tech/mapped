@@ -1,4 +1,4 @@
-/** Tarot and Numerology: the final tests explain themselves, the answers aren't given away by length, and the examples add up. */
+/** The rewritten topics: the final tests explain themselves, the answers aren't given away by length, and the examples add up. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -10,6 +10,8 @@ import type { Course, LessonBlock } from "../src/lib/learn/types";
 
 const TAROT = getCourse("tarot-foundations")!;
 const NUM = getCourse("numerology-foundations")!;
+/** Every topic whose questions have been rewritten so far. */
+const DONE = [TAROT, NUM, ...["crystals", "chakras", "herbalism", "essential-oils"].map((d) => getCourse(`${d}-foundations`)!)];
 const blocks = (c: Course, id: string) => getLesson(c, id)!.blocks;
 const text = (c: Course, id: string) => JSON.stringify(blocks(c, id));
 const of = <K extends LessonBlock["kind"]>(c: Course, id: string, kind: K) =>
@@ -17,7 +19,7 @@ const of = <K extends LessonBlock["kind"]>(c: Course, id: string, kind: K) =>
 const sum = (letters: string) => [...letters].reduce((n, l) => n + pythagoreanValue(l), 0);
 
 test("every final-test answer says why, and names the lesson that teaches it", () => {
-  for (const c of [TAROT, NUM]) {
+  for (const c of DONE) {
     for (const q of c.finalTest!) {
       const where = `${c.id} ${q.id}`;
       assert.ok(q.lessonId && getLesson(c, q.lessonId), `${where} names a real lesson`);
@@ -35,7 +37,7 @@ test("every final-test answer says why, and names the lesson that teaches it", (
 });
 
 test("you can't pass by picking the longest answer", () => {
-  for (const c of [TAROT, NUM]) {
+  for (const c of DONE) {
     const mcqs = [...courseLessons(c).flatMap((l) => l.quiz.map((q) => ({ q, at: l.id }))), ...c.finalTest!.map((q) => ({ q, at: "final" }))].filter(({ q }) => q.type === "mcq");
     let longest = 0;
     for (const { q, at } of mcqs) {

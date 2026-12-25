@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { fillsCard } from "@/lib/learn/cardArt";
 
 export type GameTarget = { name: string; img?: string; alt?: string };
 
 const TONES = ["hd-peach", "hd-lilac", "hd-clay", "hd-plum"];
 const YES = ["Yes, that's the one.", "That's right.", "Yes. Here's the next one.", "You've got it."];
-
-/** Cards fill their frame, and so do the sign animals, which sit in the middle of a tall sheet. */
-const tall = (img: string) => img.includes("/tarot/") || img.includes("/zodiac-");
 
 /** Big for a word, smaller for a sentence, so the whole thing always fits. */
 const wordSize = (s: string) => (s.length <= 9 ? 54 : s.length <= 16 ? 40 : s.length <= 32 ? 29 : 24);
@@ -87,12 +85,14 @@ export default function CardGame({ prompt, hint, targets, items, answer, showPla
                   type="button"
                   onClick={() => tap(t.name)}
                   aria-disabled={done || undefined}
+                  // One left over in a row of three sits in the middle.
+                  style={across === 3 && targets.length % 3 === 1 && i === targets.length - 1 ? { gridColumn: 2 } : undefined}
                   className={`lt-target ${t.img ? "" : `lt-tile ${TONES[i % TONES.length]}`} ${shake === t.name ? "lt-shake" : ""}`}
                 >
                   {t.img && (
                     <span className="lt-pic" style={{ aspectRatio: tarot ? "236 / 420" : "1 / 1", maxWidth: tarot ? (targets.length > 4 ? 78 : 92) : 104 }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={t.img} alt={t.alt ?? ""} style={tall(t.img) ? { objectFit: "cover" } : { objectFit: "contain", padding: 8 }} />
+                      <img src={t.img} alt={t.alt ?? ""} style={fillsCard(t.img) ? { objectFit: "cover" } : { objectFit: "contain", padding: 8 }} />
                       {!showPlaced && tick}
                     </span>
                   )}

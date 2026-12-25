@@ -6,6 +6,7 @@ import { scoreQuiz, shuffle, isRecallCorrect, isRecallTypo, answeredCorrectly, t
 import { plainNote } from "@/lib/learn/answerNotes";
 import { PrimaryPill, FeedbackPanel } from "./LessonChrome";
 import { Tick } from "./blocks/CardGame";
+import { fillsCard } from "@/lib/learn/cardArt";
 
 /**
  * Shared quiz runner. Presents the questions one at a time.
@@ -218,7 +219,7 @@ export default function Quiz({
           {q.cards && (
             <div className={`lt-hand ${q.cards.length === 3 ? "lt-three" : ""}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {q.cards.map((c) => <img key={c.img} src={c.img} alt={c.alt} />)}
+              {q.cards.map((c) => <img key={c.img} src={c.img} alt={c.alt} className={fillsCard(c.img) ? undefined : "lt-whole"} />)}
             </div>
           )}
           <p ref={promptRef} tabIndex={-1} className="lt-title lt-q">{q.prompt}</p>
