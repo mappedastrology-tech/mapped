@@ -18,6 +18,8 @@ import type { SpecialKind, SpecialPull } from "@/lib/tarotSpecialDays";
  */
 export const READINGS_CSS = `
 .rj{--rj-card:var(--background-card,var(--card,#FBF7EE));--rj-ink:var(--foreground,var(--fg,#1a1815));--rj-muted:var(--foreground-muted,var(--muted,#655e4e));--rj-line:var(--border-card,var(--hair,rgba(124,99,37,.25)));--rj-tile:rgba(201,169,97,.16);--rj-ox:#7A3028;--rj-on-ox:#fbf3e6;--rj-rose:rgba(122,48,40,.08);--rj-navy:#1a2548;--rj-brass:var(--brass,#7c6325);--rj-head:"Instrument Serif",Georgia,serif;--rj-ui:var(--font-ui,var(--wbody,system-ui,sans-serif));color:var(--rj-ink);font-family:var(--rj-ui)}
+/* The oxblood is unreadable on the night background; it becomes the brass the rest of the night pages use. */
+[data-theme="dark"] .rj,.dark .rj{--rj-muted:#B5A790;--rj-ox:#D8B46A;--rj-on-ox:#1D1710;--rj-rose:rgba(216,180,106,.13)}
 .rj *{box-sizing:border-box}
 .rj-caps{font-family:var(--font-heading,var(--rj-ui));font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--rj-brass);font-weight:600;margin:0}
 .rj-title{font-family:var(--rj-head);font-weight:400;font-size:28px;line-height:1.1;margin:0}

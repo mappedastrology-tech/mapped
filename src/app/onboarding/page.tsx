@@ -17,6 +17,7 @@
  * opens the part of the app they belong to; see lib/onboardingSteps.
  */
 
+import { takeStartEmail } from "@/lib/startEmail";
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { ageOn, latestAdultBirthDate, MIN_AGE, UNDER_AGE_MESSAGE } from "@/lib/age";
 import { useRouter } from "next/navigation";
@@ -144,8 +145,8 @@ export default function OnboardingPage() {
   /* The homepage's "Make your free chart" box passes the address along, so they don't type it twice. */
   useEffect(() => {
     try {
-      const fromHome = new URLSearchParams(window.location.search).get("email");
-      if (fromHome) setEmail((cur) => cur || fromHome.trim().slice(0, 254));
+      const fromHome = takeStartEmail();
+      if (fromHome) setEmail((cur) => cur || fromHome);
     } catch { /* no address to carry over */ }
   }, []);
 
@@ -1929,7 +1930,7 @@ export default function OnboardingPage() {
               <p className="text-secondary text-xs leading-relaxed max-w-xs mb-8">
                 She&apos;s an AI, so she gets things wrong sometimes &mdash; Skeptic Mode will show you the
                 tradition behind any answer. She&apos;s on us for your first {TRIAL_DAYS}{" "}
-                days, then she lives in Mapped+. The rest of Mapped stays free either way.
+                days, then she lives in Mapped+. Your birth chart and the rest of the free plan stay free either way.
               </p>
               <button
                 onClick={goNext}
@@ -1974,7 +1975,8 @@ export default function OnboardingPage() {
                     type="checkbox"
                     checked={dailyOn}
                     onChange={(e) => setDailyOn(e.target.checked)}
-                    className="h-5 w-5 accent-current"
+                    className="h-5 w-5 shrink-0"
+                    style={{ accentColor: TERRACOTTA }}
                     aria-label="Send me a daily horoscope"
                   />
                 </label>

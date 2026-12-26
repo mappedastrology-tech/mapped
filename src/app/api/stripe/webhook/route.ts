@@ -15,6 +15,17 @@ import Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { readStoreTier, stripeTierWithStore } from "@/lib/storeEntitlements";
 
+/**
+ * Supabase returns a failed write instead of throwing it, so a write that did
+ * not happen still answered Stripe "received" and was never tried again:
+ * someone could pay and stay on the free plan. Throwing gives Stripe a 500, and
+ * Stripe sends the event again.
+ */
+async function saved(write: PromiseLike<{ error: { message: string } | null }>): Promise<void> {
+  const { error } = await write;
+  if (error) throw new Error(`profile/deck write failed: ${error.message}`);
+}
+
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
 /**
@@ -175,7 +186,7 @@ export async function POST(request: Request) {
         const deckId = session.metadata?.deck_id;
         if (session.mode === "payment" && deckId) {
           if (userId) {
-            await supabaseAdmin.from("purchased_decks").upsert(
+            await saved(supabaseAdmin.from("purchased_decks").upsert(
               {
                 user_id: userId,
                 deck_id: deckId,
@@ -188,10 +199,10 @@ export async function POST(request: Request) {
                 currency: session.currency ?? "usd",
               },
               { onConflict: "user_id,deck_id" },
-            );
+            ));
             // Remember the Stripe customer for future purchases.
             if (session.customer) {
-              await supabaseAdmin
+              await saved(supabaseAdmin
                 .from("profiles")
                 .update({
                   stripe_customer_id: getCustomerId(
@@ -199,7 +210,7 @@ export async function POST(request: Request) {
                   ),
                 })
                 .eq("id", userId)
-                .is("stripe_customer_id", null);
+                .is("stripe_customer_id", null));
             }
           }
           break;
@@ -215,7 +226,7 @@ export async function POST(request: Request) {
             );
             const subUserId = subscription.metadata?.supabase_user_id;
             if (subUserId) {
-              await supabaseAdmin
+              await saved(supabaseAdmin
                 .from("profiles")
                 .update({
                   tier: stripeTierWithStore(tierOfSubscription(subscription), await readStoreTier(supabaseAdmin, subUserId)),
@@ -225,7 +236,7 @@ export async function POST(request: Request) {
                   stripe_subscription_id: subscription.id,
                   subscription_status: "active",
                 })
-                .eq("id", subUserId);
+                .eq("id", subUserId));
             }
           }
           break;
@@ -237,7 +248,7 @@ export async function POST(request: Request) {
             : session.subscription.id
           : null;
 
-        await supabaseAdmin
+        await saved(supabaseAdmin
           .from("profiles")
           .update({
             tier: stripeTierWithStore(tierFromMetadata(session.metadata), await readStoreTier(supabaseAdmin, userId)),
@@ -247,7 +258,7 @@ export async function POST(request: Request) {
             stripe_subscription_id: subscriptionId,
             subscription_status: "active",
           })
-          .eq("id", userId);
+          .eq("id", userId));
 
         break;
       }
@@ -290,7 +301,7 @@ export async function POST(request: Request) {
          */
         if (profile.stripe_subscription_id !== subscription.id) break;
 
-        await supabaseAdmin
+        await saved(supabaseAdmin
           .from("profiles")
           .update({
             // A lapsed web plan falls back to an active App Store / Play plan.
@@ -301,7 +312,7 @@ export async function POST(request: Request) {
             subscription_status: subscription.status,
             ...billingShape(subscription),
           })
-          .eq("id", profile.id);
+          .eq("id", profile.id));
 
         break;
       }
@@ -319,10 +330,10 @@ export async function POST(request: Request) {
         const invoice = event.data.object as Stripe.Invoice;
         const customerId = getCustomerId(invoice.customer);
         if (customerId) {
-          await supabaseAdmin
+          await saved(supabaseAdmin
             .from("profiles")
             .update({ subscription_status: "past_due" })
-            .eq("stripe_customer_id", customerId);
+            .eq("stripe_customer_id", customerId));
           console.info(`[stripe] payment failed for customer ${customerId} — in dunning, access kept`);
         }
         break;
@@ -336,10 +347,10 @@ export async function POST(request: Request) {
         const invoice = event.data.object as Stripe.Invoice;
         const customerId = getCustomerId(invoice.customer);
         if (customerId) {
-          await supabaseAdmin
+          await saved(supabaseAdmin
             .from("profiles")
             .update({ subscription_status: "active" })
-            .eq("stripe_customer_id", customerId);
+            .eq("stripe_customer_id", customerId));
         }
         break;
       }
@@ -358,26 +369,26 @@ export async function POST(request: Request) {
             .single();
 
           if (profile) {
-            await supabaseAdmin
+            await saved(supabaseAdmin
               .from("profiles")
               .update({
                 tier: stripeTierWithStore("free", await readStoreTier(supabaseAdmin, profile.id)),
                 subscription_status: "canceled",
                 stripe_subscription_id: null,
               })
-              .eq("id", profile.id);
+              .eq("id", profile.id));
           }
           break;
         }
 
-        await supabaseAdmin
+        await saved(supabaseAdmin
           .from("profiles")
           .update({
             tier: stripeTierWithStore("free", await readStoreTier(supabaseAdmin, userId)),
             subscription_status: "canceled",
             stripe_subscription_id: null,
           })
-          .eq("id", userId);
+          .eq("id", userId));
 
         break;
       }

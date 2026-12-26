@@ -685,7 +685,8 @@ function moonFactor(def: CategoryDefinition, F: DayFacts): CategoryReason {
 }
 
 function phaseFactor(def: CategoryDefinition, F: DayFacts): CategoryReason {
-  const label = `${F.phase.label}, ${Math.round(F.phase.illumination)}% lit`;
+  // Judged at midday, so it says so: the top of the page gives the light right now.
+  const label = `${F.phase.label}, ${Math.round(F.phase.illumination)}% lit at midday`;
   if (!def.phase) {
     return { label, note: `${F.waxing ? "Growing" : "Waning"} light — the phase doesn't weigh on this either way.`, weight: 0, effect: "neutral", kind: "phase" };
   }

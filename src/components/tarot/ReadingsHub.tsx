@@ -153,7 +153,7 @@ export default function ReadingsHub({ variant, userId, demo, today: todayProp, b
             </div>
           )}
         </div>
-        <div className="rj-cal" role="grid" aria-label={`${monthName} readings`}>
+        <div className="rj-cal" role="group" aria-label={`${monthName} readings`}>
           {WEEKDAYS.map((d, i) => <div key={i} className="hd" aria-hidden="true">{d}</div>)}
           {cells.map((c) => {
             const list = c.out ? [] : days.get(c.key) ?? [];

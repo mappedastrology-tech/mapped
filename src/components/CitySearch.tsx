@@ -235,6 +235,10 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
               {result.display_name}
             </li>
           ))}
+          {/* Required by the city data's licence (OpenStreetMap, ODbL). */}
+          <li role="presentation" className="px-4 py-1.5 text-[11px] text-muted border-t border-foreground/10">
+            Places &copy; OpenStreetMap contributors
+          </li>
         </ul>
       )}
     </div>

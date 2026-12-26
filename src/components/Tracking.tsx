@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { addressWithoutEmail } from "@/lib/startEmail";
 import { usePathname } from "next/navigation";
 import { CONSENT_REGIONS, IDS, adsOptedOut, rememberFirstTouch, storedConsent, trackPurchase, trackingAllowedHere } from "@/lib/tracking";
 
@@ -45,7 +46,7 @@ function loadGtag(w: W, ads: boolean) {
   const said = storedConsent();
   if (said) w.gtag("consent", "update", { analytics_storage: said });
   // Analytics only: Taylor isn't running ads, so Google's ad features stay off (Dec 17).
-  if (IDS.ga4) w.gtag("config", IDS.ga4, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  if (IDS.ga4) w.gtag("config", IDS.ga4, { allow_google_signals: false, allow_ad_personalization_signals: false, page_location: addressWithoutEmail(location.href) });
   if (ads && IDS.googleAds) w.gtag("config", IDS.googleAds);
   addScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(IDS.ga4 || IDS.googleAds)}`);
 }
@@ -111,7 +112,7 @@ export default function Tracking() {
     if (lastPath.current === pathname) return;
     lastPath.current = pathname;
     try {
-      if (IDS.ga4) w.gtag?.("event", "page_view", { page_path: pathname, page_location: location.href });
+      if (IDS.ga4) w.gtag?.("event", "page_view", { page_path: pathname, page_location: addressWithoutEmail(location.href) });
       if (!adsOptedOut()) { w.fbq?.("track", "PageView"); w.ttq?.page(); }
     } catch { /* never break navigation */ }
   }, [pathname]);

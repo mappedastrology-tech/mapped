@@ -235,3 +235,6 @@
    scripts never run. */
 html.mh-signed-in .mh-page{visibility:hidden;animation:mh-reveal 0s 4s forwards}
 @keyframes mh-reveal{to{visibility:visible}}
+
+/* all:unset above also removed the keyboard focus ring; the email pill draws its field's ring. */
+.mh-who button:focus-visible,.mh-dtabs button:focus-visible,.mh-cardwrap:focus-visible,.mh-field:has(input:focus-visible){outline:2px solid var(--star);outline-offset:2px}

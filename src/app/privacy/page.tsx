@@ -71,7 +71,8 @@ export default function PrivacyPage() {
         <strong>The weekly email.</strong> If you sign up for the week ahead, we keep your email address, the
         Sun, Moon and Rising signs you choose, and your first name if you give it. We use them only to write and send
         that email, which you can stop at any time with the unsubscribe link in every issue. We keep a record of which
-        weeks we emailed you so nobody gets the same email twice.
+        weeks we emailed you so nobody gets the same email twice. We also note how you found the sign-up box: the page
+        you were on and first arrived at, the site that sent you, and the label on the link you followed, if it had one.
       </p>
 
       <LegalH2>How we use your information</LegalH2>

@@ -311,7 +311,7 @@ function NewChart() {
             value={birthDate}
             onChange={(e) => setBirthDate(e.target.value)}
             aria-label="Birth date"
-            className={`${inputClass} [color-scheme:dark]`}
+            className={`${inputClass}`}
           />
         </div>
 
@@ -326,7 +326,7 @@ function NewChart() {
             onChange={(e) => setBirthTime(e.target.value)}
             disabled={unknownTime}
             aria-label="Birth time"
-            className={`${inputClass} [color-scheme:dark]
+            className={`${inputClass}
                        ${unknownTime ? "opacity-40 cursor-not-allowed" : ""}`}
           />
 

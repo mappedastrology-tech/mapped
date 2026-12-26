@@ -926,6 +926,19 @@ input, select, textarea {
   border-radius: 0;
 }
 
+/* Tick boxes and radio dots keep the browser's own drawing. The reset above
+   removed it, so a plain checkbox took up space and showed nothing at all:
+   the daily horoscope box in sign-up and "Attach screenshot" were invisible. */
+input[type="checkbox"], input[type="radio"] {
+  -webkit-appearance: auto;
+  appearance: auto;
+}
+
+/* The little calendar and clock in date and time fields follow the theme. */
+[data-theme="dark"] input:is([type="date"], [type="time"]) {
+  color-scheme: dark;
+}
+
 /* Slide-up animation for bottom sheets */
 @keyframes slide-up {
   from { transform: translateY(100%); opacity: 0; }

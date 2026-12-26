@@ -24,6 +24,9 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Only standard https encryption, which is exempt. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Mapped uses the camera so you can photograph your palm for a palmistry reading. Photos are only used for that reading.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
