@@ -76,7 +76,7 @@ ready to give it rather than surprised by the question.
 
 ## Also fill in
 
-- **Privacy Policy URL** → `https://mapped-astrology.netlify.app/privacy`
+- **Privacy Policy URL** → `https://mappedastrology.com/privacy`
 - **Account deletion**: Apple requires in-app account deletion (5.1.1(v)).
   Mapped has it, on the Account screen. It cascades across 25 of 26 tables
   from `auth.users` (`dolly_reports` included); `bug_reports` is handled

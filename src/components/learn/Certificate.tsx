@@ -31,7 +31,7 @@ export default function Certificate({ cert }: { cert: CertificateRecord }) {
     if (!cardRef.current) return;
     setBusy(true);
     try {
-      const html2canvas = (await import("html2canvas")).default;
+      const html2canvas = (await import("html2canvas-pro")).default;
       const canvas = await html2canvas(cardRef.current, { backgroundColor: null, scale: 2 });
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("Couldn't render the certificate.");

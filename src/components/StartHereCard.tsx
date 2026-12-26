@@ -132,7 +132,7 @@ export default function StartHereCard() {
         type="button"
         onClick={dismiss}
         className="text-[11px] mt-3.5 w-full text-center"
-        style={{ color: "rgba(240,230,210,0.5)" }}
+        style={{ color: "rgba(240,230,210,0.62)" }}
       >
         I&apos;ll explore on my own
       </button>

@@ -56,6 +56,7 @@ import { shareReadingAsImage } from "@/lib/shareCard";
 import { MOOD_PALETTE } from "@/lib/feedback";
 import JournalCrisisDialog from "@/components/journal/JournalCrisisDialog";
 import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
+import { isNativeApp } from "@/lib/isNativeApp";
 
 type View = "home" | "compose" | "entry" | "patterns" | "all";
 
@@ -171,7 +172,10 @@ function JournalPage() {
 
   useEffect(() => {
     const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
-    setVoiceSupported(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
+    // Not in the phone apps: iPhone needs microphone and speech permissions the
+    // app doesn't ask for, so the button could only fail. The keyboard's own
+    // dictation key works there.
+    setVoiceSupported(!isNativeApp() && !!(w.SpeechRecognition || w.webkitSpeechRecognition));
   }, []);
 
   // Entering compose: start at the top. Without this, switching from a
@@ -1379,7 +1383,8 @@ function JournalPage() {
   // for an unbroken run, like the desktop Journal (lib/activityHistory).
   const daysWritten = activeDaysThisMonth(activeDaySet(feed.map((f) => f.date)), nowD);
 
-  // Encouraging banner counts "bright" days in the current month.
+  // Counts this month's entries. It says nothing about how they feel: it used
+  // to call every one a "bright day", including the worst days someone had.
   const monthCount = feed.filter((f) => f.date.getFullYear() === nowD.getFullYear() && f.date.getMonth() === nowD.getMonth()).length;
   const cheer = monthCount >= 5;
   const recent = feed.slice(0, 4);
@@ -1400,7 +1405,7 @@ function JournalPage() {
             <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 36, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1, color: "var(--foreground)" }}>Journal</h1>
           </div>
           {daysWritten > 0 && (
-            <span className="flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-full" aria-label={`Written on ${daysWritten} ${daysWritten === 1 ? "day" : "days"} this month`} style={{ background: "color-mix(in srgb, var(--journal-accent) 14%, transparent)", border: "1px solid color-mix(in srgb, var(--journal-accent) 40%, transparent)" }}>
+            <span className="flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-full" role="img" aria-label={`Written on ${daysWritten} ${daysWritten === 1 ? "day" : "days"} this month`} style={{ background: "color-mix(in srgb, var(--journal-accent) 14%, transparent)", border: "1px solid color-mix(in srgb, var(--journal-accent) 40%, transparent)" }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
               <span className="text-[12.5px] font-bold" style={{ color: "var(--foreground)" }} aria-hidden="true">{daysWritten}</span>
               <span className="text-[11px]" style={{ color: "var(--foreground-muted)" }} aria-hidden="true">this month</span>
@@ -1430,8 +1435,8 @@ function JournalPage() {
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8z" /></svg>
               </div>
               <div className="min-w-0">
-                <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--foreground)", lineHeight: 1.1 }}>{monthCount} bright {monthCount === 1 ? "day" : "days"} this month</div>
-                <div className="text-[12.5px] mt-1" style={{ lineHeight: 1.5, color: "var(--foreground-secondary)" }}>Your reflections have leaned toward the light lately — keep the practice going.</div>
+                <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--foreground)", lineHeight: 1.1 }}>{monthCount} {monthCount === 1 ? "entry" : "entries"} this month</div>
+                <div className="text-[12.5px] mt-1" style={{ lineHeight: 1.5, color: "var(--foreground-secondary)" }}>You keep making room for this. Everything you wrote is here when you want to look back.</div>
               </div>
             </div>
           </div>
@@ -1550,6 +1555,8 @@ function JournalPage() {
           </div>
           <div className="grid grid-cols-7 gap-1">
             {calCells.map((c, i) => {
+              // Blank squares before the 1st are spacing, not buttons.
+              if (!c) return <span key={i} aria-hidden="true" className="aspect-square" />;
               const dayEntry = c ? feed.find((f) => f.entry && f.date.getFullYear() === mYear && f.date.getMonth() === mMonth && f.date.getDate() === c.day)?.entry : null;
               return (
                 <button key={i} type="button" disabled={!dayEntry} onClick={() => { if (dayEntry) openEntry(dayEntry); }} className="aspect-square flex flex-col items-center justify-center gap-[3px] rounded-[10px]" style={c && c.isToday ? { background: "color-mix(in srgb, var(--journal-accent) 14%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--journal-accent) 50%, transparent)" } : undefined}>

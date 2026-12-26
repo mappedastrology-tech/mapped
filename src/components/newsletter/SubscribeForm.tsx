@@ -57,7 +57,7 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
       <div className={wrap} style={wrapStyle} role="status">
         <p className="text-[26px] leading-tight" style={{ fontFamily: "var(--font-display)" }}>You&rsquo;re on the list.</p>
         <p className="mt-2 text-[15px]" style={{ color: c.muted }}>
-          You&rsquo;re on the list. We&rsquo;ll email {email} when the first Mapped Weekly goes out.
+          We&rsquo;ll email {email} when the first Mapped Weekly goes out.
         </p>
       </div>
     );

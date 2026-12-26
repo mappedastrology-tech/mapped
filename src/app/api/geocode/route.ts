@@ -34,7 +34,7 @@ const UPSTREAM = "https://nominatim.openstreetmap.org/search";
  * Identify the app, with a contact address, as the service asks.
  * This works here and does nothing in a browser.
  */
-const USER_AGENT = "Mapped/1.0 (astrology app; +https://mapped-astrology.netlify.app)";
+const USER_AGENT = "Mapped/1.0 (astrology app; +https://mappedastrology.com)";
 
 /** A result as the city picker needs it. */
 interface Place {

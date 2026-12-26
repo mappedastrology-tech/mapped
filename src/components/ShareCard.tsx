@@ -73,7 +73,7 @@ export default function ShareCard({
 
     try {
       // Dynamic import to avoid SSR issues
-      const html2canvas = (await import("html2canvas")).default;
+      const html2canvas = (await import("html2canvas-pro")).default;
 
       // Make the card visible temporarily for capture
       const card = cardRef.current;

@@ -19,6 +19,7 @@ export const USER_TABLES: Record<string, string> = {
   journal_entries: "user_id",
   ritual_completions: "user_id",
   tarot_readings: "user_id",
+  tarot_daily_pulls: "user_id",
   custom_rituals: "user_id",
   saved_rituals: "user_id",
   dolly_conversations: "user_id",

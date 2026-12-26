@@ -11,6 +11,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { keepStartEmail } from "@/lib/startEmail";
 import { useRouter } from "next/navigation";
 import { READINGS, DOLLY_CHAT, EXAMPLE_DAYS, type ExampleChat, type ExampleDay } from "./homeExamples";
 
@@ -53,7 +54,10 @@ export function StartForm({ where }: { where: string }) {
   function go(e: FormEvent) {
     e.preventDefault();
     const v = email.trim();
-    router.push(v ? `/onboarding?email=${encodeURIComponent(v)}&from=${encodeURIComponent(where)}` : "/onboarding");
+    // Carried in this tab, never in the address: the address of every page is
+    // sent to Google Analytics, and an email address must not go with it.
+    if (v) keepStartEmail(v);
+    router.push(v ? `/onboarding?from=${encodeURIComponent(where)}` : "/onboarding");
   }
   return (
     <form className="mh-field" onSubmit={go}>

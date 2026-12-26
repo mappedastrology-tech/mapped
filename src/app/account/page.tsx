@@ -40,6 +40,7 @@ import {
 import { useOracleAccess } from "@/lib/oracleAccess";
 import { getProfile, invalidateProfile } from "@/lib/profileCache";
 import { describeRedemption } from "@/lib/promoCodes";
+import { isNativeIOS } from "@/lib/nativePush";
 import { clearOnSignOut } from "@/lib/accountIsolation";
 import { TIERS, TRIAL_DAYS, type TierLevel } from "@/lib/tier";
 import { fetchSetting, saveSetting } from "@/lib/syncedSettings";
@@ -133,7 +134,7 @@ function EditableField({
         {!editing && (
           <button
             onClick={() => { setEditing(true); setError(null); setSuccess(false); }}
-            className="-mr-3 -my-3.5 px-3 py-3.5 text-xs text-terracotta/70 hover:text-terracotta transition-colors"
+            className="-mr-3 -my-3.5 px-3 py-3.5 text-xs text-terracotta hover:text-terracotta transition-colors"
           >
             Edit
           </button>
@@ -588,7 +589,7 @@ function LocationSection({ userId }: { userId: string }) {
         {!editing && (
           <button
             onClick={() => { setEditing(true); setError(null); setSuccess(false); setSearch(""); }}
-            className="-mr-3 -my-3.5 px-3 py-3.5 text-xs text-terracotta/70 hover:text-terracotta transition-colors"
+            className="-mr-3 -my-3.5 px-3 py-3.5 text-xs text-terracotta hover:text-terracotta transition-colors"
           >
             Edit
           </button>
@@ -1826,6 +1827,10 @@ function PromoCodeSection() {
   // quietly changing what works. Someone who redeemed a code months ago should
   // be able to see what they hold and when it runs out.
   const [perks, setPerks] = useState<{ label: string; detail: string }[]>([]);
+  // Apple's rule 3.1.1: an iPhone app may not unlock features with its own
+  // codes. Codes are entered on the website; what they gave still shows here.
+  const [canEnterCode, setCanEnterCode] = useState(true);
+  useEffect(() => { setCanEnterCode(!isNativeIOS()); }, []);
 
   const loadPerks = useCallback(async () => {
     try {
@@ -1890,10 +1895,12 @@ function PromoCodeSection() {
     }
   };
 
+  if (!canEnterCode && perks.length === 0) return null;
+
   return (
     <div className="rounded-2xl bg-surface border border-foreground/15 p-5">
-      <h2 className="text-xs uppercase tracking-widest text-muted mb-3">Promo Code</h2>
-      <div className="flex gap-2">
+      <h2 className="text-xs uppercase tracking-widest text-muted mb-3">{canEnterCode ? "Promo Code" : "Extras"}</h2>
+      {canEnterCode && <div className="flex gap-2">
         <input
           type="text"
           autoComplete="off"
@@ -1902,7 +1909,7 @@ function PromoCodeSection() {
           placeholder="Enter code"
           aria-label="Promo code"
           /* text-base, not text-sm: below 16px iOS zooms the page in on focus. */
-          className="flex-1 px-3 py-2.5 rounded-xl bg-background border border-foreground/15 text-foreground text-base placeholder:text-muted focus:outline-none focus:border-sage/50 tracking-wider font-mono"
+          className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-background border border-foreground/15 text-foreground text-base placeholder:text-muted focus:outline-none focus:border-sage/50 tracking-wider font-mono"
           onKeyDown={(e) => e.key === "Enter" && handleRedeem()}
           disabled={status === "loading"}
         />
@@ -1913,7 +1920,7 @@ function PromoCodeSection() {
         >
           {status === "loading" ? "..." : "Apply"}
         </button>
-      </div>
+      </div>}
       {message && (
         <p
           role={status === "success" ? "status" : "alert"}
@@ -2267,7 +2274,7 @@ function SystemChoice<T extends string>({ label, value, options, onPick, disable
                 }`}
             >
               {opt.label}
-              {opt.sub && <span className="block text-[10px] mt-0.5 opacity-60">{opt.sub}</span>}
+              {opt.sub && <span className="block text-[10px] mt-0.5 opacity-90">{opt.sub}</span>}
             </button>
           );
         })}
@@ -2787,7 +2794,7 @@ function AccountPage() {
               {!showChangePassword && (
                 <button
                   onClick={() => setShowChangePassword(true)}
-                  className="-mr-3 -my-3.5 px-3 py-3.5 text-xs text-terracotta/70 hover:text-terracotta transition-colors"
+                  className="-mr-3 -my-3.5 px-3 py-3.5 text-xs text-terracotta hover:text-terracotta transition-colors"
                 >
                   {socialProvider ? "Add one" : "Change"}
                 </button>
@@ -3242,7 +3249,7 @@ function AccountPage() {
                   <button
                     type="button"
                     onClick={() => { setShowForgotPassword(true); setResetEmail(formEmail); setError(""); }}
-                    className="text-xs text-terracotta/70 hover:text-terracotta transition-colors self-end -mt-1"
+                    className="text-xs text-terracotta hover:text-terracotta transition-colors self-end -mt-1"
                   >
                     Forgot password?
                   </button>

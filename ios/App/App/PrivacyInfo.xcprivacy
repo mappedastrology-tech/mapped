@@ -28,6 +28,9 @@
 	  CA92.1 = "Access info from same app, per documentation" — the app reads
 	  and writes only its own defaults and never another app's.
 
+	  1C8F.1 = "Access info from same App Group" — SceneDelegate.swift hands
+	  the Home Screen widgets their data through group.com.mappedastrology.app.
+
 	  Deliberately NOT declared, because nothing calls them: file timestamp
 	  APIs, system boot time, disk space, and active-keyboard APIs. The
 	  Capacitor Keyboard plugin resizes the web view; it does not enumerate
@@ -41,6 +44,7 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+				<string>1C8F.1</string>
 			</array>
 		</dict>
 	</array>
