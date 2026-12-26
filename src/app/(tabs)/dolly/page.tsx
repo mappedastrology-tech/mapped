@@ -4,7 +4,7 @@
  * Dolly Tab — AI life coach powered by Claude + your full chart.
  *
  * Streaming chat interface. Dolly knows your birth chart, current transits,
- * and the people in your Maps. Conversations auto-save to Supabase per day.
+ * and the people in your Maps. Every chat auto-saves to Supabase on its own.
  */
 
 import { useEffect, useState, useRef, useCallback } from "react";
@@ -32,6 +32,11 @@ import { parseDollyReply, dollyBody, type DollyTagKind } from "@/lib/dollyReply"
 import { getMoonPhaseLabel, getCurrentMoonSign } from "@/lib/astro/currentSky";
 import { chartSystemFromRow, transitParams } from "@/lib/astro/vedic/system";
 import { dollyChartFromRow } from "@/lib/dollyChart";
+import { localDayKey } from "@/lib/tarotJournal";
+import {
+  DOLLY_CHATS_TABLE, DOLLY_OLD_TABLE, isChatId, mergeChats, newChatId, putLocalChat, removeLocalChats,
+  type DollyChat, type LocalChats,
+} from "@/lib/dollyChats";
 
 /* ═══════════════════════════════════════════
    Types
@@ -163,16 +168,19 @@ const TYPE_COLOR_ON_PLUM: Record<DollyTagKind, string> = {
    Component
    ═══════════════════════════════════════════ */
 
-interface PastConversation {
-  id: string;
-  day: string;       // YYYY-MM-DD the conversation was started
-  messages: Message[];
-  updated_at: string;
+type PastConversation = DollyChat<Message>;
+
+function readLocalChats(key: string): LocalChats<Message> {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || "{}");
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
+  }
 }
 
-// Generate a unique conversation ID
-function generateConvoId(): string {
-  return `convo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+function writeLocalChats(key: string, chats: LocalChats<Message>) {
+  try { localStorage.setItem(key, JSON.stringify(chats)); } catch { /* full or unavailable */ }
 }
 
 /** Return user-scoped Dolly conversations localStorage key. */
@@ -262,9 +270,13 @@ export default function DollyTab() {
   /** True when the 90s safety net fired, so a timeout can be told apart from
    *  the user starting a new chat — one deserves an explanation, one doesn't. */
   const timedOutRef = useRef(false);
-  // The active conversation's canonical id, kept in a ref so saves within a
-  // session always reuse the same id (state updates are async).
-  const conversationIdRef = useRef<string | null>(null);
+  // The chat on screen: its id and the day it began, set at its first message.
+  // A ref, because a send and the save after it must agree on which chat they
+  // belong to even if the reader has started another one in between.
+  const chatRef = useRef<{ id: string; day: string } | null>(null);
+  /** Saves and deletes run one after another, so an early save can't land
+   *  after a later one, or bring back a chat that was just deleted. */
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   // The thread follows new content only while the reader is already at the
   // bottom. Scroll up mid-reply and the position holds while Dolly keeps
@@ -443,54 +455,65 @@ export default function DollyTab() {
     } catch { /* memory is best-effort; never block the reader */ }
   }, []);
 
-  // Save conversation — one row per user/day, mirrored to localStorage under
-  // the same canonical id so a chat never appears twice in history.
-  const saveConversation = useCallback(async (msgs: Message[]) => {
-    if (!msgs.length) return;
-
-    const todayKey = new Date().toISOString().split("T")[0];
-    const day = viewingDay || todayKey;
-    let id = conversationIdRef.current;
-
-    // Supabase first (when signed in): upsert on (user_id, day) so we always
-    // reuse one canonical id per day instead of inserting a new mismatched row.
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        const { data, error } = await supabase
-          .from("dolly_conversations")
-          .upsert(
-            { user_id: session.user.id, day, messages: msgs, updated_at: new Date().toISOString() },
-            { onConflict: "user_id,day" }
-          )
-          .select("id")
-          .single();
-        if (!error && data?.id) id = data.id;
-      }
-    } catch (err) {
-      console.error("Save conversation error (Supabase):", err);
-    }
-
-    // Stable local id when offline / signed out.
-    if (!id) id = generateConvoId();
-    conversationIdRef.current = id;
-    setConversationId(id);
-
-    // Mirror to localStorage under the same id; drop any stale entry for the
-    // same day so history stays deduplicated.
-    try {
+  /** The chat on screen, given an id the first time something is said in it. */
+  function currentChat(): { id: string; day: string } {
+    if (!chatRef.current) chatRef.current = { id: newChatId(), day: localDayKey(new Date()) };
+    // An early chat reopened from this device. The account needs a real id.
+    if (!isChatId(chatRef.current.id)) {
+      const oldId = chatRef.current.id;
+      chatRef.current = { ...chatRef.current, id: newChatId() };
       const lsKey = getDollyLsKey(currentUserId);
-      const existing = JSON.parse(localStorage.getItem(lsKey) || "{}") as Record<string, { messages: Message[]; updated_at: string; day?: string }>;
-      for (const k of Object.keys(existing)) {
-        if (k !== id && existing[k]?.day === day) delete existing[k];
+      writeLocalChats(lsKey, removeLocalChats(readLocalChats(lsKey), [oldId]));
+    }
+    setConversationId(chatRef.current.id);
+    return chatRef.current;
+  }
+
+  // Save one chat: on this device straight away, then to the account. Each
+  // chat has its own row, so starting another never replaces it.
+  const saveConversation = useCallback((msgs: Message[], chat: { id: string; day: string }) => {
+    if (!msgs.length) return;
+    const lsKey = getDollyLsKey(currentUserId);
+    const row: PastConversation = { ...chat, messages: msgs, updated_at: new Date().toISOString() };
+    writeLocalChats(lsKey, putLocalChat(readLocalChats(lsKey), row, false));
+
+    saveQueueRef.current = saveQueueRef.current.then(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) return;
+        const { error } = await supabase
+          .from(DOLLY_CHATS_TABLE)
+          .upsert({ ...row, user_id: session.user.id }, { onConflict: "id" });
+        if (error) throw error;
+        const local = readLocalChats(lsKey);
+        // Only if this is still the copy on the device: not newer, not deleted.
+        if (local[row.id]?.updated_at === row.updated_at) {
+          writeLocalChats(lsKey, putLocalChat(local, row, true));
+        }
+      } catch (err) {
+        console.error("Save conversation error (Supabase):", err);
       }
-      existing[id] = { messages: msgs, updated_at: new Date().toISOString(), day };
-      const entries = Object.entries(existing).sort((a, b) => b[1].updated_at.localeCompare(a[1].updated_at));
-      const out: Record<string, { messages: Message[]; updated_at: string; day?: string }> = {};
-      entries.slice(0, 50).forEach(([k, v]) => { out[k] = v; });
-      localStorage.setItem(lsKey, JSON.stringify(out));
-    } catch { /* localStorage full or unavailable */ }
-  }, [viewingDay, currentUserId]);
+    });
+  }, [currentUserId]);
+
+  /** Delete chats from this device and the account, in both tables. */
+  async function removeChats(ids: string[]) {
+    if (!ids.length) return;
+    const lsKey = getDollyLsKey(currentUserId);
+    writeLocalChats(lsKey, removeLocalChats(readLocalChats(lsKey), ids));
+    const inAccount = ids.filter(isChatId);
+    if (!inAccount.length) return;
+    saveQueueRef.current = saveQueueRef.current.then(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) return;
+        for (const table of [DOLLY_CHATS_TABLE, DOLLY_OLD_TABLE]) {
+          await supabase.from(table).delete().in("id", inAccount).eq("user_id", session.user.id);
+        }
+      } catch { /* ignore */ }
+    });
+    await saveQueueRef.current;
+  }
 
   // Send message
   async function handleSend(text?: string) {
@@ -570,6 +593,10 @@ export default function DollyTab() {
       ? [...messages, userMsg, crisisCard]
       : [...messages, userMsg];
     setMessages(updatedMessages);
+    // Saved as it's sent, not only once she has answered: leaving mid-answer,
+    // or an answer that never came, used to lose the question.
+    const chat = currentChat();
+    saveConversation(updatedMessages, chat);
     if (crisisCard) setAnnouncement(crisisAnnouncement());
     // Sending is an explicit "take me to the bottom", even if they'd scrolled up.
     scrollToBottom("auto");
@@ -578,10 +605,7 @@ export default function DollyTab() {
     // handles this carefully, and a human-sounding response matters here. A
     // free account stops at the card, having been shown the help without ever
     // being asked to pay for it.
-    if (crisis && tier === "free") {
-      saveConversation(updatedMessages);
-      return;
-    }
+    if (crisis && tier === "free") return;
 
     // Create placeholder for streaming response
     const assistantId = `a-${Date.now()}`;
@@ -758,7 +782,7 @@ export default function DollyTab() {
       // Save final conversation
       const finalMessages = [...updatedMessages, { ...assistantMsg, content: fullText }];
       setMessages(finalMessages);
-      saveConversation(finalMessages);
+      saveConversation(finalMessages, chat);
 
       // Read the finished reply out. dollyBody, not the raw text, so the
       // follow-up chips aren't read as part of the sentence.
@@ -1047,31 +1071,20 @@ export default function DollyTab() {
     foldedUpToRef.current = 0;
     setMessages([]);
     setConversationId(null);
-    conversationIdRef.current = null;
+    chatRef.current = null;
     setIsStreaming(false);
     setViewingDay(null);
     setShowLeavePrompt(false);
   }
 
   // "Discard" from the leave prompt: remove the current reading, then start new.
-  async function discardCurrentAndNew() {
-    const id = conversationIdRef.current;
-    const day = viewingDay || new Date().toISOString().split("T")[0];
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        if (id) await supabase.from("dolly_conversations").delete().eq("id", id).eq("user_id", session.user.id);
-        else await supabase.from("dolly_conversations").delete().eq("day", day).eq("user_id", session.user.id);
-      }
-    } catch { /* ignore */ }
-    try {
-      const lsKey = getDollyLsKey(currentUserId);
-      const ls = JSON.parse(localStorage.getItem(lsKey) || "{}") as Record<string, { day?: string }>;
-      for (const k of Object.keys(ls)) { if (k === id || ls[k]?.day === day) delete ls[k]; }
-      localStorage.setItem(lsKey, JSON.stringify(ls));
-    } catch { /* ignore */ }
-    setPastConversations((prev) => prev.filter((c) => c.id !== id && c.day !== day));
+  function discardCurrentAndNew() {
+    const id = chatRef.current?.id;
+    // First, so an answer still arriving can't be saved after the delete.
     handleNewChat();
+    if (!id) return;
+    setPastConversations((prev) => prev.filter((c) => c.id !== id));
+    void removeChats([id]);
   }
 
   // Load conversation history list
@@ -1081,56 +1094,29 @@ export default function DollyTab() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) { setHistoryLoading(false); return; }
 
-      const { data } = await supabase
-        .from("dolly_conversations")
-        .select("id, day, messages, updated_at")
-        .eq("user_id", session.user.id)
-        .order("day", { ascending: false })
-        .limit(50);
+      // Finish any save still on its way, so the list isn't a step behind.
+      await saveQueueRef.current;
+      const read = async (table: string): Promise<PastConversation[] | null> => {
+        const { data, error } = await supabase
+          .from(table)
+          .select("id, day, messages, updated_at")
+          .eq("user_id", session.user.id)
+          .order("day", { ascending: false })
+          .order("updated_at", { ascending: false })
+          .limit(50);
+        return error ? null : ((data ?? []) as PastConversation[]);
+      };
+      const [saved, old] = await Promise.all([read(DOLLY_CHATS_TABLE), read(DOLLY_OLD_TABLE)]);
 
-      let convos: PastConversation[] = (data || []).filter(c => c.messages && c.messages.length > 0);
-
-      // Merge localStorage conversations that Supabase might not have
-      try {
-        const lsData = JSON.parse(localStorage.getItem(getDollyLsKey(currentUserId)) || "{}") as Record<string, { messages: Message[]; updated_at: string; day?: string }>;
-        for (const [convoKey, val] of Object.entries(lsData)) {
-          if (!val?.messages?.length) continue;
-          // day field may be inside val (new format) or the key itself may be a date (old format)
-          const day = val.day || (convoKey.match(/^\d{4}-\d{2}-\d{2}$/) ? convoKey : new Date(val.updated_at).toISOString().split("T")[0]);
-          // Dedup by id AND by day (one conversation per day) so legacy
-          // mismatched-id entries don't show alongside the Supabase row.
-          const alreadyInList = convos.some(c => c.id === convoKey || c.day === day);
-          if (!alreadyInList) {
-            convos.push({ id: convoKey, day, messages: val.messages, updated_at: val.updated_at });
-          }
-        }
-      } catch { /* ignore */ }
-
-      // Merge the current in-memory conversation so it always appears,
-      // even if it hasn't been saved to Supabase yet or has newer messages
-      if (messages.length > 0) {
-        const todayKey = viewingDay || new Date().toISOString().split("T")[0];
-        const currentConvo: PastConversation = {
-          id: conversationId || `local-${todayKey}`,
-          day: todayKey,
-          messages,
-          updated_at: new Date().toISOString(),
-        };
-
-        // Replace the matching DB row with the in-memory version (it's more up to date)
-        // or prepend it if no match exists
-        const existingIdx = convos.findIndex(c =>
-          (conversationId && c.id === conversationId) || c.day === todayKey
-        );
-        if (existingIdx >= 0) {
-          convos[existingIdx] = currentConvo;
-        } else {
-          convos.unshift(currentConvo);
-        }
-
-        // Re-sort by day descending since we may have changed order
-        convos.sort((a, b) => b.day.localeCompare(a.day));
-      }
+      const last = messages[messages.length - 1];
+      const convos = mergeChats<Message>({
+        saved,
+        old,
+        local: readLocalChats(getDollyLsKey(session.user.id)),
+        current: chatRef.current && last
+          ? { ...chatRef.current, messages, updated_at: new Date(last.timestamp || Date.now()).toISOString() }
+          : null,
+      });
 
       setPastConversations(convos);
       void ensureSummaries(convos);
@@ -1138,7 +1124,7 @@ export default function DollyTab() {
       console.error("Load history error:", err);
     }
     setHistoryLoading(false);
-  }, [messages, conversationId, viewingDay]);
+  }, [messages]);
 
   // Load a specific past conversation
   function loadConversation(convo: PastConversation) {
@@ -1148,28 +1134,14 @@ export default function DollyTab() {
     }
     setMessages(convo.messages);
     setConversationId(convo.id);
-    conversationIdRef.current = convo.id;
+    chatRef.current = { id: convo.id, day: convo.day };
     setViewingDay(convo.day);
     setShowHistory(false);
   }
 
   // Delete a conversation
   async function deleteConversation(convo: PastConversation) {
-    // Remove from Supabase
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        await supabase.from("dolly_conversations").delete().eq("id", convo.id).eq("user_id", session.user.id);
-      }
-    } catch { /* ignore */ }
-
-    // Remove from localStorage
-    try {
-      const lsKey = getDollyLsKey(currentUserId);
-      const lsData = JSON.parse(localStorage.getItem(lsKey) || "{}");
-      delete lsData[convo.id];
-      localStorage.setItem(lsKey, JSON.stringify(lsData));
-    } catch { /* ignore */ }
+    void removeChats([convo.id]);
 
     // Remove from state
     setPastConversations((prev) => prev.filter((c) => c.id !== convo.id));
@@ -1178,7 +1150,7 @@ export default function DollyTab() {
     if (convo.id === conversationId) {
       setMessages([]);
       setConversationId(null);
-      conversationIdRef.current = null;
+      chatRef.current = null;
       setViewingDay(null);
     }
   }
@@ -1236,25 +1208,13 @@ export default function DollyTab() {
   async function deleteSelected() {
     const toDelete = pastConversations.filter((c) => selectedIds.has(c.id));
     if (!toDelete.length) { setSelectMode(false); return; }
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const lsKey = getDollyLsKey(currentUserId);
-      const ls = JSON.parse(localStorage.getItem(lsKey) || "{}") as Record<string, { day?: string }>;
-      for (const c of toDelete) {
-        if (session?.user) {
-          try { await supabase.from("dolly_conversations").delete().eq("id", c.id).eq("user_id", session.user.id); } catch { /* */ }
-        }
-        delete ls[c.id];
-        for (const k of Object.keys(ls)) { if (ls[k]?.day === c.day) delete ls[k]; }
-      }
-      localStorage.setItem(lsKey, JSON.stringify(ls));
-    } catch { /* ignore */ }
+    void removeChats(toDelete.map((c) => c.id));
     const deletedActive = conversationId ? selectedIds.has(conversationId) : false;
     setPastConversations((prev) => prev.filter((c) => !selectedIds.has(c.id)));
     if (deletedActive) {
       setMessages([]);
       setConversationId(null);
-      conversationIdRef.current = null;
+      chatRef.current = null;
       setViewingDay(null);
     }
     setSelectedIds(new Set());
@@ -1275,8 +1235,8 @@ export default function DollyTab() {
     const yesterday = new Date();
     yesterday.setDate(today.getDate() - 1);
 
-    const todayStr = today.toISOString().split("T")[0];
-    const yesterdayStr = yesterday.toISOString().split("T")[0];
+    const todayStr = localDayKey(today);
+    const yesterdayStr = localDayKey(yesterday);
 
     if (day === todayStr) return "Today";
     if (day === yesterdayStr) return "Yesterday";
@@ -1494,7 +1454,7 @@ export default function DollyTab() {
             <div>
               {pastConversations.map((convo, idx) => {
                 const isActive = convo.id === conversationId;
-                const isToday = convo.day === new Date().toISOString().split("T")[0];
+                const isToday = convo.day === localDayKey(new Date());
                 const preview = getConvoPreview(convo);
                 const lastResponse = getLastDollyResponse(convo);
                 const msgCount = getConvoMessageCount(convo);
