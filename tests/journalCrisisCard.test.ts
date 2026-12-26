@@ -25,7 +25,7 @@ test("Save still saves a crisis entry and shows the card", () => {
   const save = journal.slice(journal.indexOf("async function saveEntry()"), journal.indexOf("function resetBurn()"));
   assert.match(save, /const crisis = detectCrisisContent\(composeText\);\s*if \(crisis\) setShowCrisisModal\(true\);/);
   // Nothing about what is stored changes: a kept entry is still added.
-  assert.match(save, /if \(!isBurn\) \{\s*addEntry\(entry\);/);
+  assert.match(save, /if \(!isBurn\) \{\s*(\/\/[^\n]*\s*)*if \(!addEntry\(entry\)\)/);
 });
 
 test("Burn waits for the card to be closed before the ceremony starts", () => {
