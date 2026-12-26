@@ -26,6 +26,7 @@ import { useTier } from "@/components/TierProvider";
 import { getWizardUsageThisMonth, incrementWizardUsage } from "@/lib/tier";
 import { chartSystemFromRow, transitParams } from "@/lib/astro/vedic/system";
 import CrisisCard from "@/components/CrisisCard";
+import AiConsentScreen from "@/components/AiConsentScreen";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -37,6 +38,7 @@ type WizardStep =
   | "q4_time"
   | "q5_when"
   | "generating"
+  | "consent"
   | "result"
   | "crisis";
 
@@ -245,6 +247,12 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({ error: "Unknown error" }));
+        // No AI permission on record: ask for it, the way Dolly's page does.
+        // Their answers stay, so a yes goes straight on to the ritual.
+        if (res.status === 403 && errBody.code === "ai_consent_required") {
+          setStep("consent");
+          return;
+        }
         throw new Error(errBody.error || `Error: ${res.status}`);
       }
 
@@ -691,6 +699,22 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
             )}
           </div>
         )}
+      </div>
+    );
+  }
+
+  // ─── Step: AI permission ───────────────────────────────────────────────
+
+  if (step === "consent") {
+    return (
+      <div ref={dialogRef} className="flex-1 flex flex-col">
+        <AiConsentScreen
+          onGranted={() => { void generateRitual(); }}
+          onDeclined={() => {
+            setError("Dolly writes these rituals, and she's switched off. Your answers weren't sent to the AI service. The rituals already in Mapped work without her.");
+            setStep("result");
+          }}
+        />
       </div>
     );
   }

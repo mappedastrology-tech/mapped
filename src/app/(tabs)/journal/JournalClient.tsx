@@ -29,13 +29,16 @@ import {
   deleteEntry,
   canWriteEntry,
   getRemainingEntries,
+  FREE_MONTHLY_CAP,
+  readDraft,
+  writeDraft,
+  clearDraft,
   filterEntries,
   surfaceMetadataPatterns,
   dismissPattern,
   autoTag,
   detectCrisisContent,
   JOURNAL_PRIVACY_COPY,
-  CRISIS_RESPONSE,
   pullJournalEntries,
 } from "@/lib/journal";
 import {
@@ -51,7 +54,7 @@ import {
 } from "@/lib/celestialCalendar";
 import { shareReadingAsImage } from "@/lib/shareCard";
 import { MOOD_PALETTE } from "@/lib/feedback";
-import CrisisCard from "@/components/CrisisCard";
+import JournalCrisisDialog from "@/components/journal/JournalCrisisDialog";
 import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
 
 type View = "home" | "compose" | "entry" | "patterns" | "all";
@@ -130,6 +133,12 @@ function JournalPage() {
   const [currentPrompt, setCurrentPrompt] = useState<JournalPrompt | null>(null);
   const [composeText, setComposeText] = useState("");
   const [composeTitle, setComposeTitle] = useState("");
+  // An unfinished entry was brought back (lib/journal, "Unfinished entry").
+  const [draftBack, setDraftBack] = useState<{ hadPhoto: boolean; confirming?: boolean } | null>(null);
+  // The prompt they came for, kept in case they'd rather start fresh.
+  const freshPromptRef = useRef<JournalPrompt | null>(null);
+  const [saveError, setSaveError] = useState("");
+  const openedPageRef = useRef(false);
   // True when compose was opened via the home-page check-in deep link, so the
   // back button returns to the app home rather than the journal's own home tab.
   const [composeFromHome, setComposeFromHome] = useState(false);
@@ -137,6 +146,9 @@ function JournalPage() {
   const [promptCycleCount, setPromptCycleCount] = useState(0);
   const [cycledIds, setCycledIds] = useState<string[]>([]);
   const [showCrisisModal, setShowCrisisModal] = useState(false);
+  // A burn that waits for the support card to be closed. The card comes
+  // first; the ceremony starts only once they have read it and chosen.
+  const burnAfterCrisisRef = useRef(false);
   const [showFirstSaveMsg, setShowFirstSaveMsg] = useState(false);
   // Burn ceremony: idle → burning (candle + embers, ~3.15s) → gone (release screen)
   const [burnStage, setBurnStage] = useState<"idle" | "burning" | "gone">("idle");
@@ -171,6 +183,46 @@ function JournalPage() {
       if (typeof window !== "undefined") window.scrollTo(0, 0);
     }
   }, [view]);
+
+  // Keep what they're writing as they write it, so Back, another tab, a refresh
+  // or a closed app doesn't lose it. Never in Burn mode: nothing there is kept.
+  useEffect(() => {
+    if (view !== "compose") return;
+    if (isBurn) { clearDraft(); return; }
+    if (!composeText.trim()) return;
+    writeDraft({
+      text: composeText,
+      title: composeTitle,
+      moods: selectedMoods,
+      prompt: currentPrompt,
+      hadPhoto: !!composeImage,
+    });
+  }, [view, isBurn, composeText, composeTitle, selectedMoods, currentPrompt, composeImage]);
+
+  // Every way into the writing screen goes through here: an unfinished entry
+  // comes back with its own prompt, and otherwise the page is blank.
+  function openPage(prompt: JournalPrompt | null) {
+    freshPromptRef.current = prompt;
+    openedPageRef.current = true;
+    const draft = readDraft();
+    setCurrentPrompt(draft ? (draft.prompt as JournalPrompt | null) : prompt);
+    setComposeText(draft?.text ?? "");
+    setComposeTitle(draft?.title ?? "");
+    setSelectedMoods(draft?.moods ?? []);
+    setDraftBack(draft ? { hadPhoto: draft.hadPhoto } : null);
+    setSaveError("");
+    setView("compose");
+  }
+
+  function startFresh() {
+    clearDraft();
+    setDraftBack(null);
+    setCurrentPrompt(freshPromptRef.current);
+    setComposeText("");
+    setComposeTitle("");
+    setSelectedMoods([]);
+    setComposeImage(null);
+  }
   const [aiPromptLoading, setAiPromptLoading] = useState(false);
 
   // Entry detail
@@ -213,14 +265,13 @@ function JournalPage() {
 
       // First-time users go straight to compose with today's prompt
       const hasEntries = local.length > 0;
-      if (!hasEntries) {
+      if (!hasEntries && !openedPageRef.current) {
         const prompt = selectPrompt({
           moonPhase: getMoonPhase(new Date())?.phase || "waxing-crescent",
           dayOfWeek: new Date().getDay(),
           activeTransits: [],
         });
-        setCurrentPrompt(prompt);
-        setView("compose");
+        openPage(prompt);
       }
 
       // Generate patterns
@@ -250,10 +301,7 @@ function JournalPage() {
     if (promptParam) {
       // Already have a cached prompt — go straight to compose
       const ctx = searchParams.get("context") || "";
-      setCurrentPrompt({ id: "ai-prompt", text: promptParam, category: "generic" });
-      setComposeText("");
-      setSelectedMoods([]);
-      setView("compose");
+      openPage({ id: "ai-prompt", text: promptParam, category: "generic" });
       setComposeFromHome(true);
       // Clean URL
       window.history.replaceState({}, "", "/journal");
@@ -264,10 +312,8 @@ function JournalPage() {
         dayOfWeek: new Date().getDay(),
         activeTransits: [],
       });
-      setCurrentPrompt(localPrompt);
-      setComposeText("");
-      setSelectedMoods([]);
-      setView("compose");
+      openPage(localPrompt);
+      const broughtBack = !!readDraft();
       setComposeFromHome(true);
 
       // Fire AI prompt generation in background
@@ -286,7 +332,10 @@ function JournalPage() {
           .then((data) => {
             clearTimeout(timeout);
             if (data.prompt) {
-              setCurrentPrompt({ id: "ai-prompt", text: data.prompt, category: "generic" });
+              const aiPrompt: JournalPrompt = { id: "ai-prompt", text: data.prompt, category: "generic" };
+              freshPromptRef.current = aiPrompt;
+              // An unfinished entry keeps the prompt it was answering.
+              if (!broughtBack) setCurrentPrompt(aiPrompt);
             }
           })
           .catch(() => { clearTimeout(timeout); })
@@ -379,11 +428,7 @@ function JournalPage() {
       return;
     }
     const prompt = selectPrompt(promptContext);
-    setCurrentPrompt(prompt);
-    setComposeText("");
-    setComposeTitle("");
     setIsBurn(false);
-    setSelectedMoods([]);
     setComposeImage(null);
     setComposeFromHome(false);
     usedVoiceRef.current = false;
@@ -391,7 +436,7 @@ function JournalPage() {
     setIsRecording(false);
     setPromptCycleCount(0);
     setCycledIds(prompt ? [prompt.id] : []);
-    setView("compose");
+    openPage(prompt);
   }
 
   // Voice-to-text: the mic FAB opens a "Listening…" sheet; dictated speech is
@@ -478,11 +523,10 @@ function JournalPage() {
   async function saveEntry() {
     if (!composeText.trim()) return;
 
-    // Crisis detection
-    if (detectCrisisContent(composeText)) {
-      setShowCrisisModal(true);
-      // Still save — just show the modal after
-    }
+    // Crisis detection. The entry is still saved exactly as before; the
+    // support card is drawn above every view, so it stays up after Save.
+    const crisis = detectCrisisContent(composeText);
+    if (crisis) setShowCrisisModal(true);
 
     const now = new Date();
     const moonPhase = getMoonPhase(now);
@@ -509,13 +553,23 @@ function JournalPage() {
     };
 
     if (!isBurn) {
-      addEntry(entry);
+      // Stay on the page when it can't be kept. It used to stop here with no
+      // message, and the writing was gone on the next tap of Back.
+      if (!addEntry(entry)) {
+        setSaveError(composeImage
+          ? "This didn\u2019t save: there\u2019s no room left for photos on this device. Your writing is still here. Remove the photo and press Save again."
+          : "This didn\u2019t save: Mapped has run out of room on this device. Your writing is still here. Delete an older entry that has a photo, then press Save again.");
+        return;
+      }
+      setSaveError("");
+      clearDraft();
+      setDraftBack(null);
       setEntries((prev) => [entry, ...prev]);
     }
 
     // Mark the prompt as used so it won't repeat for 30 days
     if (currentPrompt?.id) {
-      markPromptShown(currentPrompt.id);
+      try { markPromptShown(currentPrompt.id); } catch { /* storage full: the entry itself is saved */ }
     }
 
     // Show first-time message
@@ -532,8 +586,10 @@ function JournalPage() {
       setIsRecording(false);
       setListening(false);
       // BurnCeremony shows the page, they hold to light it, and it calls
-      // back when the page has burnt.
-      setBurnStage("burning");
+      // back when the page has burnt. After a crisis entry the support card
+      // comes first and the ceremony waits until it is closed.
+      if (crisis) burnAfterCrisisRef.current = true;
+      else setBurnStage("burning");
     } else {
       setView("home");
     }
@@ -575,6 +631,7 @@ function JournalPage() {
     setSelectedEntry(entry);
     setEditingEntry(false);
     setEditText(entry.text || entry.content || "");
+    setSaveError("");
     setView("entry");
   }
 
@@ -592,7 +649,14 @@ function JournalPage() {
 
   function handleSaveEdit() {
     if (!selectedEntry) return;
-    updateEntry(selectedEntry.id, editText);
+    // An edit can add the words that need the support card, so it gets the
+    // same check as a new entry.
+    if (detectCrisisContent(editText)) setShowCrisisModal(true);
+    if (!updateEntry(selectedEntry.id, editText)) {
+      setSaveError("Your change didn\u2019t save: Mapped has run out of room on this device. Delete an older entry that has a photo, then press Save again.");
+      return;
+    }
+    setSaveError("");
     setEntries((prev) => prev.map((e) => e.id === selectedEntry.id ? { ...e, text: editText, content: editText } : e));
     setSelectedEntry({ ...selectedEntry, text: editText, content: editText });
     setEditingEntry(false);
@@ -601,6 +665,8 @@ function JournalPage() {
   // ─── Filtered entries ──────────────────────────────────────────────────────
   const filteredEntries = useMemo(() => filterEntries(entries, activeFilter), [entries, activeFilter]);
   const remaining = getRemainingEntries(tier as "free" | "mid");
+  const nextMonthStart = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1)
+    .toLocaleDateString("en-US", { month: "long", day: "numeric" });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const todayPrompt = useMemo(() => selectPrompt(promptContext), []);
 
@@ -663,6 +729,16 @@ function JournalPage() {
     })),
   ].filter((f) => !isNaN(f.date.getTime())).sort((a, b) => b.date.getTime() - a.date.getTime()), [entries, pullHistory, classifyEntry]);
 
+  const closeCrisis = () => {
+    setShowCrisisModal(false);
+    if (burnAfterCrisisRef.current) {
+      burnAfterCrisisRef.current = false;
+      setBurnStage("burning");
+    }
+  };
+  const crisisDialog = showCrisisModal ? <JournalCrisisDialog onClose={closeCrisis} /> : null;
+
+  const renderView = () => {
   if (loading) {
     return <div className="flex-1 flex items-center justify-center"><div className="w-6 h-6 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin" role="status" aria-label="Loading" /></div>;
   }
@@ -710,6 +786,21 @@ function JournalPage() {
         )}
 
         <div ref={composeScrollRef} className="flex-1 overflow-y-auto px-4 pt-4 pb-8 relative z-[1]">
+          {saveError && (
+            <p role="alert" className="text-[13px] leading-relaxed rounded-2xl px-4 py-3 mb-4 mt-0" style={{ background: "var(--background-card)", border: "0.5px solid var(--oxblood-light)", color: "var(--foreground)" }}>{saveError}</p>
+          )}
+          {draftBack && !isBurn && !saveError && (
+            <div role="status" className="flex items-center gap-3 text-[13px] leading-relaxed rounded-2xl px-4 py-2 mb-4" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)", color: "var(--foreground-secondary)" }}>
+              <span className="flex-1">Here&rsquo;s what you were writing.{draftBack.hadPhoto ? " The photo needs adding again." : ""}</span>
+              <button
+                onClick={() => draftBack.confirming ? startFresh() : setDraftBack({ ...draftBack, confirming: true })}
+                className="min-h-[44px] px-2 font-semibold underline underline-offset-2"
+                style={{ color: "var(--journal-accent)" }}
+              >
+                {draftBack.confirming ? "Erase it?" : "Start fresh"}
+              </button>
+            </div>
+          )}
           {/* Date */}
           <div className="flex items-baseline gap-3 mb-4 px-1">
             <span style={{ fontFamily: "var(--font-heading)", fontSize: 46, fontWeight: 600, lineHeight: 1, color: "var(--foreground)" }}>{composeDate.day}</span>
@@ -811,7 +902,11 @@ function JournalPage() {
             <textarea
               ref={textareaRef}
               value={composeText}
-              onChange={(e) => setComposeText(e.target.value)}
+              onChange={(e) => {
+                setComposeText(e.target.value);
+                // Emptied on purpose: don't bring it back next time.
+                if (!e.target.value.trim()) clearDraft();
+              }}
               placeholder={`Let the words come — whatever's on your mind ${timeWord}…`}
               aria-label="Journal entry"
               className="w-full bg-transparent resize-none focus:outline-none"
@@ -901,33 +996,6 @@ function JournalPage() {
             </>
           )}
         </div>
-
-        {/* Crisis modal. The wording and the numbers come from CrisisCard, so
-            the journal, Dolly and the ritual wizard all say the same thing —
-            this one used to carry its own copy and a US-only 988 line. */}
-        {showCrisisModal && (
-          <div
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-6"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Support resources"
-          >
-            <div className="bg-background rounded-2xl p-5 max-w-sm w-full animate-in fade-in zoom-in-95 duration-200">
-              <CrisisCard />
-              <div className="flex flex-col gap-2 mt-4">
-                {CRISIS_RESPONSE.options.map((opt) => (
-                  <button
-                    key={opt}
-                    onClick={() => setShowCrisisModal(false)}
-                    className="min-h-[44px] rounded-xl border border-foreground/15 text-secondary text-sm hover:border-foreground/30 transition-colors"
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Mic FAB — opens the voice-to-text listening sheet */}
         {voiceSupported && !listening && burnStage === "idle" && (
@@ -1085,6 +1153,9 @@ function JournalPage() {
               <div style={{ borderLeft: "2px solid var(--journal-accent)", padding: "0 0 0 12px", margin: "2px 0 16px" }}>
                 <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{selectedEntry.prompt_text}</p>
               </div>
+            )}
+            {editingEntry && saveError && (
+              <p role="alert" className="text-[13px] leading-relaxed mb-3 mt-0" style={{ color: "var(--oxblood-light)" }}>{saveError}</p>
             )}
             {editingEntry ? (
               <textarea
@@ -1395,6 +1466,14 @@ function JournalPage() {
           )}
           <p style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 22, fontStyle: "italic", lineHeight: 1.4, color: "var(--foreground)", margin: "0 0 20px", position: "relative", textWrap: "pretty" }}>{promptText}</p>
           <button onClick={startCompose} className="w-full py-[15px] rounded-full text-[12.5px] font-bold uppercase" style={{ letterSpacing: "0.1em", background: "var(--journal-accent)", color: "var(--journal-on-accent)", border: "none" }}>Begin writing</button>
+          {/* The Free limit, said where it stops them. The button used to do
+              nothing at all once the month's entries were used up. */}
+          {remaining === 0 && (
+            <p role="status" className="text-[12.5px] leading-relaxed text-center mt-3 mb-0" style={{ color: "var(--foreground-secondary)" }}>
+              You&rsquo;ve written all {FREE_MONTHLY_CAP} of this month&rsquo;s free entries. You can write again on {nextMonthStart},
+              or keep going now with Mapped+.
+            </p>
+          )}
         </div>
 
         {/* MORNING / EVENING SPLIT */}
@@ -1521,6 +1600,16 @@ function JournalPage() {
         </div>
         </div>
       </div>
+      {/* Without this the paywall opened from here was never drawn. */}
+      {PaywallModal}
     </main>
+  );
+  };
+
+  return (
+    <>
+      {renderView()}
+      {crisisDialog}
+    </>
   );
 }

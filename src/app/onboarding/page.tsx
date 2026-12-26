@@ -18,7 +18,7 @@
  */
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { ageOn, latestAdultBirthDate, MIN_AGE } from "@/lib/age";
+import { ageOn, latestAdultBirthDate, MIN_AGE, UNDER_AGE_MESSAGE } from "@/lib/age";
 import { useRouter } from "next/navigation";
 import { clearOnSignOut } from "@/lib/accountIsolation";
 import { invalidateProfile } from "@/lib/profileCache";
@@ -26,13 +26,13 @@ import CitySearch, { LocationResult } from "@/components/CitySearch";
 import SignPlate from "@/components/SignPlate";
 import { supabase } from "@/lib/supabase";
 import { saveChart } from "@/lib/saveChart";
-import { moonSignRange, type MoonRange } from "@/lib/astro/moonRange";
+import { moonSignRange, sunSignRange, type MoonRange } from "@/lib/astro/moonRange";
 import { SIGN_FULL } from "@/lib/knowledge";
 import { getSectLight, getLordOfTheYear } from "@/lib/rulers";
 import { TRIAL_DAYS } from "@/lib/tier";
 import { getChartRuler } from "@/lib/chartRuler";
 import Logo from "@/components/Logo";
-import { composeBigThreeReading } from "@/lib/bigThreeReading";
+import { composeBigThreeReading, composeEitherReading } from "@/lib/bigThreeReading";
 import { localDaylightNote } from "@/lib/astro/localDaylightTime";
 import LocalDaylightNote from "@/components/LocalDaylightNote";
 import { ONBOARDING_STEP_KEY, LEGACY_ONBOARDING_STEP_KEY, STEP, TOTAL_STEPS, readSavedStep } from "@/lib/onboardingSteps";
@@ -84,6 +84,7 @@ interface ChartHouse {
 }
 interface ChartData {
   previewMoon?: MoonRange | null;
+  previewSun?: MoonRange | null;
   planets: ChartPlanet[];
   houses: ChartHouse[];
   bigThree?: { sun?: string; moon?: string; rising?: string };
@@ -442,7 +443,7 @@ export default function OnboardingPage() {
     // build a chart and an account the terms then say they can't have.
     const age = ageOn(birthDate);
     if (age !== null && age < MIN_AGE) {
-      setError(`Mapped is made for adults ${MIN_AGE} and over, so we can\u2019t set up an account with this birth date. If the date is a typo, fix it and try again.`);
+      setError(UNDER_AGE_MESSAGE);
       requestAnimationFrame(() => { document.getElementById("signup-birthdate")?.focus(); });
       return;
     }
@@ -486,7 +487,11 @@ export default function OnboardingPage() {
             birthDate, latitude: Number(location!.lat), longitude: Number(location!.lon),
             zodiacSystem, ayanamsa,
           });
-        } catch { result.previewMoon = null; }
+          result.previewSun = sunSignRange({
+            birthDate, latitude: Number(location!.lat), longitude: Number(location!.lon),
+            zodiacSystem, ayanamsa,
+          });
+        } catch { result.previewMoon ??= null; result.previewSun ??= null; }
       }
       setChartData(result as ChartData);
       sessionStorage.setItem("mapped:chartData", JSON.stringify(result));
@@ -718,6 +723,8 @@ export default function OnboardingPage() {
    * built, with the same check the You tab uses.
    */
   const range = chartData?.previewMoon ?? null;
+  // The Sun changes sign on about 12 days a year. Null on every other day.
+  const sunRange = chartData?.unknownTime && chartData.previewSun?.changesSign ? chartData.previewSun : null;
 
   /**
    * Births before 1970 that were read on daylight time only because the time
@@ -775,15 +782,16 @@ export default function OnboardingPage() {
     const sun = chartData?.bigThree?.sun;
     const moon = range?.start ?? chartData?.bigThree?.moon;
     if (!chartData?.unknownTime || !sun || !moon) return null;
-    const first = composeBigThreeReading({ sun, moon });
+    const first = composeBigThreeReading({ sun: sunRange?.start ?? sun, moon });
+    const alsoSun = sunRange ? composeEitherReading("sun", [sunRange.start, sunRange.end])[1] : null;
     let alsoMoon: string | null = null;
     if (range?.changesSign) {
       const second = composeBigThreeReading({ sun, moon: range.end }).moon;
       const at = second.indexOf("With your Moon in");
       alsoMoon = at >= 0 ? second.slice(at) : second;
     }
-    return { sun: first.sun, moon: first.moon, alsoMoon };
-  }, [chartData, range]);
+    return { sun: first.sun, alsoSun, moon: first.moon, alsoMoon };
+  }, [chartData, range, sunRange]);
 
   /* ── progress dots (skip disabled screens) ── */
   const dots = Array.from({ length: TOTAL_STEPS }, (_, i) => i).filter((i) => !SKIP_SCREENS.has(i));
@@ -1651,13 +1659,19 @@ export default function OnboardingPage() {
                       <span aria-hidden="true" className="text-[14px] opacity-90">{b.glyph}</span>{b.label}
                     </span>
                     <span className="flex items-center gap-2.5">
-                      {b.label === "Moon" && uncertainMoon ? null : <SignPlate sign={b.sign} size={42} tile />}
+                      {(b.label === "Moon" && uncertainMoon) || (b.label === "Sun" && sunRange) ? null : <SignPlate sign={b.sign} size={42} tile />}
                       <span className="text-[18px] font-semibold" style={{ fontFamily: "var(--font-display)" }}>
-                        {b.label === "Moon" && uncertainMoon ? <span className="block max-w-[145px] text-right text-sm">{uncertainMoon}</span> : b.sign ? fullSign(b.sign) : "needs a birth time"}
+                        {b.label === "Sun" && sunRange ? <span className="block max-w-[145px] text-right text-sm">{fullSign(sunRange.start)} or {fullSign(sunRange.end)}</span> : b.label === "Moon" && uncertainMoon ? <span className="block max-w-[145px] text-right text-sm">{uncertainMoon}</span> : b.sign ? fullSign(b.sign) : "needs a birth time"}
                       </span>
                     </span>
                   </div>
                 ))}
+                {sunRange && (
+                  <p className="text-[12px] leading-relaxed opacity-80 mt-1">
+                    The Sun changed sign on the day you were born, so yours depends on the hour.
+                    Earlier in the day it was {fullSign(sunRange.start)}, and later it was {fullSign(sunRange.end)}.
+                  </p>
+                )}
                 {range?.changesSign && (
                   <p className="text-[12px] leading-relaxed opacity-80 mt-1">
                     The Moon changed sign on the day you were born, so yours depends on the hour.
@@ -1760,9 +1774,18 @@ export default function OnboardingPage() {
                       <div className="rounded-2xl border border-foreground/12 bg-card/60 p-5">
                         <p className="text-terracotta text-[10px] font-bold uppercase tracking-widest mb-2">Your Sun</p>
                         <p className="text-foreground text-lg font-bold mb-2" style={{ fontFamily: "var(--font-display)" }}>
-                          {fullSign(chartData?.bigThree?.sun)}
+                          {sunRange ? `${fullSign(sunRange.start)} or ${fullSign(sunRange.end)}` : fullSign(chartData?.bigThree?.sun)}
                         </p>
+                        {sunRange && (
+                          <p className="text-secondary text-[12px] leading-relaxed mb-2">
+                            The Sun changed sign on your birthday, so here are both. If you were born
+                            earlier in the day, read {fullSign(sunRange.start)}. If later, read {fullSign(sunRange.end)}.
+                          </p>
+                        )}
                         <p className="text-secondary text-[13px] leading-relaxed">{noTimeReading.sun}</p>
+                        {noTimeReading.alsoSun && (
+                          <p className="text-secondary text-[13px] leading-relaxed mt-2">{noTimeReading.alsoSun}</p>
+                        )}
                       </div>
                       <div className="rounded-2xl border border-foreground/12 bg-card/60 p-5">
                         <p className="text-terracotta text-[10px] font-bold uppercase tracking-widest mb-2">Your Moon</p>

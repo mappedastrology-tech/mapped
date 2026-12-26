@@ -93,3 +93,14 @@ export function composeBigThreeReading(bigThree: { sun: string; moon: string; ri
 
   return { sun, moon, rising };
 }
+
+/**
+ * Both readings for a Sun or Moon that changed sign on a birth date with no
+ * known time, earlier sign first. The second leaves out the line about what
+ * the Sun or Moon is, so it isn't said twice.
+ */
+export function composeEitherReading(planet: "sun" | "moon", signs: [string, string]): [string, string] {
+  const [first, second] = signs.map((s) => composeBigThreeReading({ sun: s, moon: s })[planet]);
+  const intro = firstSentence(entry(`planet-${planet}`)?.summary ?? "");
+  return [first, intro && second.startsWith(intro) ? second.slice(intro.length).trim() : second];
+}

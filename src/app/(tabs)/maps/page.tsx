@@ -958,6 +958,10 @@ function sanitizeConnection(conn: Connection): Connection {
    Constants
    ═══════════════════════════════════════════ */
 
+/** What the form says when the database refused. Nothing on screen has changed. */
+const notSaved = (name: string) =>
+  `We couldn\u2019t save ${name.trim() || "this person"}. Check your connection and try again. Nothing on your map has changed.`;
+
 const RELATIONSHIP_OPTIONS: { value: string; label: string; category: string }[] = [
   { value: "partner", label: "Partner", category: "partner" },
   { value: "mother", label: "Mother", category: "family" },
@@ -2126,6 +2130,7 @@ export default function MapsTab() {
   const [formLng, setFormLng] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [removeError, setRemoveError] = useState<{ id: string; text: string } | null>(null);
   const [editingConnectionId, setEditingConnectionId] = useState<string | null>(null);
   const [swipedId, setSwipedId] = useState<string | null>(null);
 
@@ -2529,7 +2534,11 @@ export default function MapsTab() {
      * name so the number lives in one place; the paywall names the right plan
      * because it reads it off the feature, not off a hardcoded string.
      */
-    if (connections.length >= limits.synastryPartners) {
+    // A new partner takes the old one's place, so the old one doesn't count:
+    // "Change partner" used to stop at the paywall.
+    const addingPartner = RELATIONSHIP_OPTIONS.find((r) => r.value === formRelationship)?.category === "partner";
+    const staying = addingPartner ? connections.filter((c) => c.category !== "partner") : connections;
+    if (staying.length >= limits.synastryPartners) {
       if (gate("multiple_synastry")) return;
     }
 
@@ -2599,27 +2608,31 @@ export default function MapsTab() {
         synastry: synastryResult,
       };
 
+      const oldPartners = category === "partner" ? connections.filter(c => c.category === "partner") : [];
+      let stillThere: string[] = [];
       if (userId) {
-        try {
-          // If replacing a partner, delete old one from DB
-          if (category === "partner") {
-            const oldPartners = connections.filter(c => c.category === "partner");
-            for (const old of oldPartners) {
-              try { await supabase.from("connections").delete().eq("id", old.id); } catch { /* ignore */ }
-            }
-          }
-          const { data: dbConn } = await supabase
-            .from("connections")
-            .insert({ ...newConn, user_id: userId })
-            .select().single();
-          if (dbConn) newConn.id = dbConn.id;
-        } catch { /* save locally */ }
+        // Save the new person first. If that fails, say so and change nothing;
+        // it used to show them on the map until the next visit.
+        const { data: dbConn, error: dbErr } = await supabase
+          .from("connections")
+          .insert({ ...newConn, user_id: userId })
+          .select().single();
+        if (dbErr) {
+          console.warn("[addPerson] save failed:", dbErr.message);
+          throw new Error(notSaved(formName));
+        }
+        if (dbConn) newConn.id = dbConn.id;
+        // Only now is it safe to remove the partner they replace.
+        const removed = await Promise.all(oldPartners.map(async (old) => {
+          const { error } = await supabase.from("connections").delete().eq("id", old.id);
+          return error ? old.id : null;
+        }));
+        stillThere = removed.filter((id): id is string => id !== null);
       }
 
-      // Replace existing partner(s) if adding a new partner
-      const base = category === "partner"
-        ? connections.filter(c => c.category !== "partner")
-        : connections;
+      // A replaced partner leaves the map, unless the database still has them.
+      const gone = new Set(oldPartners.map(c => c.id).filter(id => !stillThere.includes(id)));
+      const base = connections.filter(c => !gone.has(c.id));
       const updated = [...base, newConn];
       setConnections(updated);
       if (!userId) saveLocalConnections(updated);
@@ -2636,8 +2649,15 @@ export default function MapsTab() {
 
   // ─── Remove a connection ───
   const handleRemoveConnection = useCallback(async (connId: string) => {
+    setRemoveError(null);
     if (userId) {
-      try { await supabase.from("connections").delete().eq("id", connId); } catch { /* ignore */ }
+      const { error } = await supabase.from("connections").delete().eq("id", connId);
+      if (error) {
+        // They'd have come back on the next visit with no explanation.
+        console.warn("[removeConnection] failed:", error.message);
+        setRemoveError({ id: connId, text: "They couldn\u2019t be removed just now, so they\u2019re still on your map. Check your connection and try again." });
+        return;
+      }
     }
     const updated = connections.filter(c => c.id !== connId);
     setConnections(updated);
@@ -2757,31 +2777,30 @@ export default function MapsTab() {
       };
 
       if (userId) {
-        try {
-          // Only send fields that exist as columns in the connections table
-          const dbPayload: Record<string, unknown> = {
-            name: updatedConn.name,
-            relationship: updatedConn.relationship,
-            category: updatedConn.category,
-            birth_date: updatedConn.birth_date,
-            birth_time: updatedConn.birth_time,
-            unknown_time: updatedConn.unknown_time,
-            city_name: updatedConn.city_name,
-            latitude: updatedConn.latitude,
-            longitude: updatedConn.longitude,
-            timezone: updatedConn.timezone,
-            big_three: updatedConn.big_three,
-            planets: updatedConn.planets,
-            houses: updatedConn.houses,
-            aspects: updatedConn.aspects,
-            special_points: updatedConn.special_points,
-            midheaven: updatedConn.midheaven,
-            synastry: updatedConn.synastry,
-          };
-          const { error: dbErr } = await supabase.from("connections").update(dbPayload).eq("id", updatedConn.id);
-          if (dbErr) console.warn("[editPerson] Supabase update failed:", dbErr.message);
-        } catch (dbCatchErr) {
-          console.warn("[editPerson] DB save failed, using local:", dbCatchErr);
+        // Only send fields that exist as columns in the connections table
+        const dbPayload: Record<string, unknown> = {
+          name: updatedConn.name,
+          relationship: updatedConn.relationship,
+          category: updatedConn.category,
+          birth_date: updatedConn.birth_date,
+          birth_time: updatedConn.birth_time,
+          unknown_time: updatedConn.unknown_time,
+          city_name: updatedConn.city_name,
+          latitude: updatedConn.latitude,
+          longitude: updatedConn.longitude,
+          timezone: updatedConn.timezone,
+          big_three: updatedConn.big_three,
+          planets: updatedConn.planets,
+          houses: updatedConn.houses,
+          aspects: updatedConn.aspects,
+          special_points: updatedConn.special_points,
+          midheaven: updatedConn.midheaven,
+          synastry: updatedConn.synastry,
+        };
+        const { error: dbErr } = await supabase.from("connections").update(dbPayload).eq("id", updatedConn.id);
+        if (dbErr) {
+          console.warn("[editPerson] save failed:", dbErr.message);
+          throw new Error(notSaved(formName));
         }
       }
 
@@ -3176,7 +3195,14 @@ export default function MapsTab() {
     if (val !== pickedCity.current) { setFormLat(null); setFormLng(null); }
   }
 
+  // Your map holds one partner. Say who is replaced before it happens.
+  const currentPartner = connections.find((c) => c.category === "partner");
+  const replacingPartner = !editingConnectionId && formRelationship === "partner" && currentPartner
+    ? `This replaces ${currentPartner.name} as your partner on the map.`
+    : null;
+
   function openAddForm(category: string) {
+    pickedCity.current = "";
     setEditingConnectionId(null);
     setAddCategory(category);
     setShowAddForm(true);
@@ -4377,6 +4403,7 @@ export default function MapsTab() {
         onBack={() => { setSelectedId(null); setPersonTab("overview"); }}
         onEdit={() => openEditForm(selected)}
         onRemove={() => { if (confirm(`Remove ${selected.name} from your map?`)) handleRemoveConnection(selected.id); }}
+        removeError={removeError?.id === selected.id ? removeError.text : null}
         onChangePartner={isPartner ? () => { setSelectedId(null); openAddForm("partner"); } : undefined}
         planets={personPlanets.length ? (personPlanets as Body[]) : null}
         houses={personHouses}
@@ -4446,7 +4473,8 @@ export default function MapsTab() {
                     setFormLng(parseFloat(loc.lon));
                   }}
                 />
-                {formError && <p className="text-terracotta text-xs">{formError}</p>}
+                {replacingPartner && <p className="text-secondary text-xs">{replacingPartner}</p>}
+                {formError && <p role="alert" className="text-terracotta text-xs">{formError}</p>}
                 <button onClick={editingConnectionId ? handleEditPerson : handleAddPerson} disabled={isSubmitting}
                   className="px-6 py-3 rounded-full bg-terracotta text-cream font-semibold text-sm tracking-wide hover:bg-terracotta-light active:scale-[0.98] transition-all disabled:opacity-50 mt-2">
                   {isSubmitting
@@ -5910,7 +5938,8 @@ export default function MapsTab() {
                 }}
               />
 
-              {formError && <p className="text-terracotta text-xs">{formError}</p>}
+              {replacingPartner && <p className="text-secondary text-xs">{replacingPartner}</p>}
+              {formError && <p role="alert" className="text-terracotta text-xs">{formError}</p>}
 
               <button onClick={editingConnectionId ? handleEditPerson : handleAddPerson} disabled={isSubmitting}
                 className="px-6 py-3 rounded-full bg-terracotta text-cream font-semibold text-sm tracking-wide hover:bg-terracotta-light active:scale-[0.98] transition-all disabled:opacity-50 mt-2">

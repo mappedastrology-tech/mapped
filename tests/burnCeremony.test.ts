@@ -6,7 +6,9 @@ const journal = readFileSync("src/app/(tabs)/journal/JournalClient.tsx", "utf8")
 const burn = readFileSync("src/components/journal/BurnCeremony.tsx", "utf8");
 
 test("a burnt entry is never saved", () => {
-  assert.match(journal, /if \(!isBurn\) \{\s*addEntry\(entry\);/);
+  // The only save in the file sits first inside "if (!isBurn)".
+  assert.match(journal, /if \(!isBurn\) \{\s*(\/\/[^\n]*\s*)*if \(!addEntry\(entry\)\)/);
+  assert.equal(journal.match(/addEntry\(/g)?.length, 1);
 });
 
 test("the journal uses the new ceremony and clears the words when it ends", () => {

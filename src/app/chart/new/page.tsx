@@ -8,11 +8,12 @@ import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CitySearch, { LocationResult } from "@/components/CitySearch";
 import { supabase } from "@/lib/supabase";
-import { saveChart, updateChart } from "@/lib/saveChart";
+import { OTHER_CHART_KEY, saveChartIfNone, updateChart } from "@/lib/saveChart";
 import { loadChartSystemPreference } from "@/lib/chartSystemSync";
 import { chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { goBack } from "@/lib/goBack";
 import PasswordInput from "@/components/PasswordInput";
+import { signupAgeError } from "@/lib/age";
 
 export default function NewChartWrapper() {
   return (
@@ -34,7 +35,9 @@ function NewChart() {
 
   const [name, setName] = useState("");
   const [birthDate, setBirthDate] = useState("");
-  const [birthTime, setBirthTime] = useState("12:00");
+  // Starts empty. It used to open on noon, and anyone who left it there got a
+  // noon rising sign as fact.
+  const [birthTime, setBirthTime] = useState("");
   const [unknownTime, setUnknownTime] = useState(false);
   const [cityQuery, setCityQuery] = useState("");
   const [location, setLocation] = useState<LocationResult | null>(null);
@@ -70,7 +73,8 @@ function NewChart() {
 
         setName(data.name || "");
         setBirthDate(data.birth_date || "");
-        setBirthTime(data.birth_time || "12:00");
+        // An unknown time is stored as a noon placeholder; don't show it as theirs.
+        setBirthTime(data.unknown_time ? "" : data.birth_time || "");
         setUnknownTime(data.unknown_time || false);
         if (data.city_name && data.latitude != null && data.longitude != null) {
           setCityQuery(data.city_name);
@@ -102,18 +106,23 @@ function NewChart() {
 
   function handleUnknownTimeToggle() {
     setUnknownTime(!unknownTime);
-    if (!unknownTime) {
-      setBirthTime("12:00");
-    }
+    if (!unknownTime) setBirthTime("");
   }
 
-  const baseValid = name.trim() && birthDate && birthTime && location;
+  const baseValid = name.trim() && birthDate && (birthTime || unknownTime) && location;
   const saveValid = !wantsSave || (email.trim() && password.length >= 6);
   const isValid = baseValid && saveValid;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!isValid) return;
+
+    // This makes an account from "my chart", so its birth date is theirs.
+    const ageProblem = wantsSave && !hasAccount ? signupAgeError(birthDate) : null;
+    if (ageProblem) {
+      setError(ageProblem);
+      return;
+    }
 
     setIsSubmitting(true);
     setError("");
@@ -126,7 +135,7 @@ function NewChart() {
         body: JSON.stringify({
           name: name.trim(),
           birthDate,
-          birthTime,
+          birthTime: unknownTime ? null : birthTime,
           unknownTime,
           latitude: parseFloat(location!.lat),
           longitude: parseFloat(location!.lon),
@@ -152,8 +161,6 @@ function NewChart() {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user) {
           await updateChart(session.user.id, chartData);
-          try { sessionStorage.removeItem(`horoscope-v3-${new Date().toISOString().slice(0, 10)}`); } catch {}
-          sessionStorage.removeItem("chartResult");
           router.push("/home");
           return;
         }
@@ -198,6 +205,7 @@ function NewChart() {
           } else if (data.user && !data.session) {
             // Email confirmation required — save chart to sessionStorage for now
             sessionStorage.setItem("chartResult", JSON.stringify(chartData));
+            sessionStorage.removeItem(OTHER_CHART_KEY);
             sessionStorage.setItem("pendingSave", "true");
             // Not signed in until they open that email, so /home would bounce
             // them to /welcome. Show the chart, which also says to check it.
@@ -209,11 +217,15 @@ function NewChart() {
         if (userId) {
           if (isEdit) {
             await updateChart(userId, chartData);
-          } else {
-            await saveChart(userId, chartData);
+          } else if (!(await saveChartIfNone(userId, chartData))) {
+            // The account they signed in to already has a chart. Keep it, and
+            // let the chart page ask which one should be theirs.
+            sessionStorage.setItem(OTHER_CHART_KEY, JSON.stringify(chartData));
+            sessionStorage.removeItem("chartResult");
+            sessionStorage.removeItem("pendingSave");
+            router.push("/chart/result");
+            return;
           }
-          // Clear cached horoscope so it regenerates with new chart
-          try { sessionStorage.removeItem(`horoscope-v3-${new Date().toISOString().slice(0, 10)}`); } catch {}
           router.push("/home");
           return;
         }
@@ -221,6 +233,7 @@ function NewChart() {
 
       // No save — just store in sessionStorage
       sessionStorage.setItem("chartResult", JSON.stringify(chartData));
+      sessionStorage.removeItem(OTHER_CHART_KEY);
       sessionStorage.removeItem("pendingSave");
       // /home needs an account: it sent signed-out people to /welcome, so they
       // made a chart and never saw it. They get the chart page instead.
@@ -320,6 +333,8 @@ function NewChart() {
           {/* Unknown time toggle */}
           <button
             type="button"
+            role="checkbox"
+            aria-checked={unknownTime}
             onClick={handleUnknownTimeToggle}
             className="flex items-center gap-2 mt-1 self-start group"
           >
@@ -344,8 +359,8 @@ function NewChart() {
           {unknownTime && (
             <p className="text-xs text-amber/50 mt-1 pl-6">
               Without a time, your rising sign, houses, and angles can&apos;t be
-              calculated, so we&apos;ll leave them out. If the Moon changed signs that
-              day, we&apos;ll show both possibilities. You can add your time later.
+              calculated, so we&apos;ll leave them out. If the Sun or Moon changed signs
+              that day, we&apos;ll show both possibilities. You can add your time later.
             </p>
           )}
         </div>
@@ -518,7 +533,7 @@ function NewChart() {
 
         {/* Error message */}
         {error && (
-          <p className="text-terracotta text-sm text-center">{error}</p>
+          <p role="alert" className="text-terracotta text-sm text-center">{error}</p>
         )}
 
         {/* Submit button */}

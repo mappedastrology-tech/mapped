@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { calculateChart } from "@/lib/astro/calculateChart";
 import { isResolvedZone } from "@/lib/astro/birthTimezone";
+import { moonSignRange, sunSignRange } from "@/lib/astro/moonRange";
 import { lookupTimezone } from "@/lib/astro/geoTimezone";
 
 import { withCors, corsPreflight } from "@/lib/cors";
@@ -38,7 +39,19 @@ async function handlePOST(request: NextRequest) {
     }
 
     const result = calculateChart(data);
-    return NextResponse.json(result);
+    if (!data.unknownTime) return NextResponse.json(result);
+
+    // No birth time: the chart is cast for noon, so on a day the Sun or Moon
+    // changed sign its sign is only one of two. Send both, so no screen has to
+    // state the noon one as fact.
+    const day = {
+      birthDate: data.birthDate,
+      latitude: Number(data.latitude),
+      longitude: Number(data.longitude),
+      zodiacSystem: data.zodiacSystem,
+      ayanamsa: data.ayanamsa,
+    };
+    return NextResponse.json({ ...result, previewSun: sunSignRange(day), previewMoon: moonSignRange(day) });
   } catch (err) {
     console.error("Chart calculation error:", err);
     return NextResponse.json(

@@ -87,6 +87,7 @@
 [data-theme="dark"] .pp-foot { background: #211a2c; color: #cfc2dc; }
 .pp-foot button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: inherit; font-size: 15px; font-weight: 500; letter-spacing: 0; }
 .pp-foot button:hover { background: none; color: inherit; text-decoration: underline; }
+.pp-foot-error { flex: 1 0 100%; margin: 0; padding: 0 12px 8px; text-align: center; font-size: 14px; line-height: 1.5; }
 .pp-wait { display: grid; place-items: center; gap: 12px; padding: 64px 24px; text-align: center; color: var(--mut); }
 .pp-spin { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--hl); border-top-color: var(--h); animation: pp-spin 1s linear infinite; }
 @keyframes pp-spin { to { transform: rotate(360deg); } }

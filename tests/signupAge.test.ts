@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
-import { ageOn, latestAdultBirthDate, MIN_AGE } from "../src/lib/age";
+import { ageOn, latestAdultBirthDate, MIN_AGE, signupAgeError, UNDER_AGE_MESSAGE } from "../src/lib/age";
 
 const today = new Date(2026, 11, 9); // 9 Dec 2026, local time
 
@@ -36,4 +36,35 @@ test("a failed chart save after Google/Apple sign-in is not swallowed", () => {
 test("the account step does not save the same chart twice", () => {
   const src = readFileSync("src/app/onboarding/page.tsx", "utf8");
   assert.match(src, /if \(!already\?\.length\)/);
+});
+
+test("one check decides every sign-up form", () => {
+  assert.match(signupAgeError("", today)!, /add your birth date/);
+  assert.equal(signupAgeError("2008-12-10", today), UNDER_AGE_MESSAGE);
+  assert.equal(signupAgeError("2030-05-05", today), UNDER_AGE_MESSAGE, "a birth date in the future");
+  assert.equal(signupAgeError("2008-12-09", today), null);
+});
+
+test("no form can make an account without that check", () => {
+  // Every file that calls signUp. A new one has to be added here on purpose.
+  const forms = ["src/app/onboarding/page.tsx", "src/app/account/page.tsx", "src/app/chart/new/page.tsx", "src/components/AuthModal.tsx"];
+  const found = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.tsx?$/.test(f))
+    .map((f) => `src/${f}`)
+    .filter((f) => /auth\.signUp\(/.test(readFileSync(f, "utf8")));
+  assert.deepEqual(found.sort(), [...forms].sort());
+  for (const f of forms.slice(1)) {
+    const src = readFileSync(f, "utf8");
+    const check = src.indexOf("if (ageProblem)");
+    assert.ok(check > 0 && check < src.indexOf("auth.signUp("), `${f} signs people up before asking`);
+  }
+});
+
+test("Apple and Google wait for the birth date too", () => {
+  for (const f of ["src/app/account/page.tsx", "src/components/AuthModal.tsx"]) {
+    const src = readFileSync(f, "utf8");
+    const locked = src.indexOf("inert={!!ageProblem}");
+    assert.ok(locked > 0 && locked < src.indexOf("<GoogleSignInButton\n"), f);
+    assert.match(src, /mode === "signup" \? signupAgeError\(ownBirthDate\) : null/, `${f} would also stop people signing in`);
+  }
 });
