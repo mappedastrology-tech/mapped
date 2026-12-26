@@ -32,6 +32,8 @@ export interface PersonPageProps {
   onBack: () => void;
   onEdit: () => void;
   onRemove: () => void;
+  /** Why the last Remove didn't work. */
+  removeError?: string | null;
   onChangePartner?: () => void;
   planets: Body[] | null; houses: Cusp[]; points: Body[]; aspects: Asp[];
   reading: ConnectionReading<ReadingLink> | null; compare?: { run: () => void; busy: boolean };
@@ -133,6 +135,7 @@ export default function PersonPage(props: PersonPageProps) {
         {!chart && props.tools(tab, top.title)}
         {props.onChangePartner && <button type="button" onClick={props.onChangePartner}>Change partner</button>}
         <button type="button" onClick={props.onRemove}>Remove</button>
+        {props.removeError && <p role="alert" className="pp-foot-error">{props.removeError}</p>}
       </footer>
     </main>
   );

@@ -243,7 +243,8 @@ test("the map gate reads the limit, not a tier name", () => {
   // A hardcoded tier comparison is how it drifted the first time: the limits
   // table said one thing and the gate did another, and nothing connected them.
   const src = readFileSync(join(process.cwd(), "src/app/(tabs)/maps/page.tsx"), "utf8");
-  assert.match(src, /connections\.length >= limits\.synastryPartners/);
+  // "staying": everyone but a partner who is being replaced.
+  assert.match(src, /staying\.length >= limits\.synastryPartners/);
   assert.doesNotMatch(
     src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""),
     /tier === "free" && connections\.length/,

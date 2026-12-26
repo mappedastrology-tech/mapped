@@ -21,7 +21,7 @@ export default function JournalCrisisDialog({ onClose }: { onClose: () => void }
   // The parent makes a new onClose on every render; keep the latest in a ref
   // so focus is set once, when the card opens, and not on every re-render.
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
