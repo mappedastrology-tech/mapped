@@ -696,10 +696,12 @@ export const tarotFoundations: Course = {
             { kind: "text", text: "How you frame a reading matters, and it matters even more when you read for someone else. The healthiest stance treats the cards as a prompt for reflection and keeps the querent's agency front and center at all times." },
             { kind: "callout", tone: "safety", title: "Lines a responsible reader doesn't cross", text: "Don't diagnose illness, predict death, or give legal or financial directives. If someone is in crisis, point them to real support, not a card. Tarot is for reflection — never a substitute for medical, legal, mental-health, or financial advice." },
             { kind: "callout", tone: "tip", title: "Frame for agency", text: "Instead of 'will X happen to me,' try 'what can I bring to X?' Open questions turn the cards into a mirror for choices you can actually make." },
-            { kind: "callout", tone: "safety", title: "Reading for other people", text: "When you read for someone, you hold real influence over how they feel. Don't read for a third party who isn't present ('what is my ex really thinking?'), don't deliver doom, and get consent before reading on sensitive topics. Offer interpretations as 'one way to see this,' not as verdicts about their life." },
+            { kind: "callout", tone: "safety", title: "Reading for other people", text: "What you say over someone's cards can stay with them for a long time. Ask before you read about anything tender, and leave the doom out. Offer each card as one way to see things, and let them decide what fits." },
+            { kind: "callout", tone: "tip", title: "When a card stands for someone else", text: "The Relationship spread has a card called Them and another called Their Challenge. Read both as how that person looks from where you're standing. The cards can't tell you what your ex is thinking, and your ex never agreed to be asked. They can show you what you've noticed, what you're only guessing at, and what might be worth asking them out loud." },
             { kind: "callout", tone: "culture", title: "Respect, not appropriation", text: "Tarot draws on many traditions and is read in many cultures. Be honest about what you do and don't know, avoid dressing reflection up as ancient secret wisdom you can't source, and don't claim authority or lineage you haven't actually earned." },
             { kind: "list", items: [
-              "**Consent first** — ask before reading for or about someone.",
+              "**Consent first** — get a yes before you read someone's cards.",
+              "**Your view only** — a card that stands for someone else shows how you see them.",
               "**Agency always** — frame outcomes as choices, never as fixed fate.",
               "**Stay in your lane** — refer out for medical, legal, financial, or mental-health concerns.",
               "**No fear-selling** — never use a scary card to create dependence or upsell more readings.",
@@ -707,7 +709,8 @@ export const tarotFoundations: Course = {
             { kind: "keyfacts", items: [
               "Center the querent's agency; frame outcomes as choices.",
               "Never diagnose illness, predict death, or give legal/financial directives.",
-              "Get consent; don't read on absent third parties or deliver doom.",
+              "Get a yes before you read for someone, and leave the doom out.",
+              "A card that stands for someone else shows your view of them. It can't show their thoughts.",
               "Refer people in crisis to real, professional support.",
             ] },
           ],
@@ -724,18 +727,18 @@ export const tarotFoundations: Course = {
             ] },
             { id: "q3", type: "mcq", prompt: "When reading for another person, an ethical reader…", options: [
               { id: "a", text: "Asks first, and offers ideas gently", correct: true, explanation: "It is their life, so they get to decide what fits." },
-              { id: "b", text: "Reads about people who aren't there", correct: false, explanation: "Someone who isn't in the room hasn't said yes to a reading." },
+              { id: "b", text: "Tells them what their ex is thinking", correct: false, explanation: "The cards can't see into anyone's head, and the ex never agreed to it." },
               { id: "c", text: "Uses a scary card to sell another one", correct: false, explanation: "Frightening people into paying is the thing to stay away from." },
             ] },
             { id: "q4", type: "true-false", prompt: "Tarot is an appropriate substitute for professional medical or legal advice.", options: [
               { id: "t", text: "True", correct: false, explanation: "No — it's for reflection, never a substitute for professional advice." },
               { id: "f", text: "False", correct: true, explanation: "Correct — keep tarot to reflection." },
             ] },
-            { id: "q5", type: "true-false", prompt: "It's fine to read about an absent third party and tell the querent what that person 'really' thinks.", options: [
-              { id: "t", text: "True", correct: false, explanation: "No — avoid reading on absent people; respect their privacy and your limits." },
-              { id: "f", text: "False", correct: true, explanation: "Correct — keep readings consenting and agency-centered." },
+            { id: "q5", type: "true-false", prompt: "The card called Them in a Relationship spread tells you what that person really thinks.", options: [
+              { id: "t", text: "True", correct: false, explanation: "It shows how they look from where you stand. Only they know what they think." },
+              { id: "f", text: "False", correct: true, explanation: "It shows your view of them. To find out what they think, you'd have to ask them." },
             ] },
-            { id: "q6", type: "recall", prompt: "What should you get from someone before you read their cards?", options: [], answer: "consent", accept: ["permission"], explanation: "Get consent first — never read for or about someone without it." },
+            { id: "q6", type: "recall", prompt: "What should you get from someone before you read their cards?", options: [], answer: "consent", accept: ["permission", "a yes", "yes"], explanation: "A reading is personal, so they get to say yes first." },
           ],
         },
       ],
@@ -881,7 +884,7 @@ export const tarotFoundations: Course = {
       { id: "c", text: "Look at where each card fell", correct: false, explanation: "That is part of reading any spread." },
       { id: "d", text: "Leave the choices to you", correct: false, explanation: "A good reader does this. It's your life." },
     ] },
-    { id: "f24", type: "mcq", prompt: "Before reading for or about another person, you should…", lessonId: "l12-ethics", options: [
+    { id: "f24", type: "mcq", prompt: "Before reading for another person, you should…", lessonId: "l12-ethics", options: [
       { id: "a", text: "Ask if it's okay with them", correct: true, explanation: "A reading is personal, so they should get to say yes first." },
       { id: "b", text: "Read the scariest card first", correct: false, explanation: "Nobody thinks clearly when they're frightened." },
       { id: "c", text: "Keep it a secret from them", correct: false, explanation: "They should know, and they should have agreed to it." },
