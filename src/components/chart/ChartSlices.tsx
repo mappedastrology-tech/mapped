@@ -15,7 +15,7 @@
  * are the twelve signs instead.
  */
 
-import { Fragment, useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
+import { Fragment, createContext, useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
 import { SIGN_NAMES, ZODIAC_SVG_FILES } from "@/components/ChartWheel";
 import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import { useIsDesktop } from "@/lib/useIsDesktop";
@@ -26,6 +26,8 @@ import {
 import { DIGNITY_MEANS, DIGNITY_NAME, HOUSE_TITLE, HOUSE_WORD, ORDINAL, aboutThem, getsAlong, houseReading, planetReading, planetTrait, signReading } from "@/lib/chartWheel/words";
 import { essentialDignity } from "@/lib/chartAnalysis";
 import "@/components/humanDesign/humanDesign.css";
+import PointArt, { isPoint } from "./PointArt";
+import { SignArt } from "./ReadingTiles";
 import "./chartSlices.css";
 
 interface Aspect { p1Name: string; p2Name: string; aspect: string }
@@ -37,24 +39,22 @@ export const PLANET_ART: Record<string, { src: string; scale?: number }> = {
   Jupiter: { src: "/planets/jupiter.webp" }, Saturn: { src: "/planets/saturn.webp", scale: 1.36 },
   Uranus: { src: "/planets/uranus.webp" }, Neptune: { src: "/planets/neptune.webp" }, Pluto: { src: "/planets/pluto.webp" },
 };
-/** The smaller points are symbols; they have no painting. */
-const POINT_GLYPH: Record<string, string> = {
-  Chiron: "⚷", "North Node": "☊", "South Node": "☋", Lilith: "⚸",
-  Ceres: "⚳", Pallas: "⚴", Juno: "⚵", Vesta: "⚶", "Part of Fortune": "⊗", Vertex: "Vx",
-  Rising: "AC", Descendant: "DC", Midheaven: "MC", IC: "IC",
-};
 /** The four corners of the chart. They sit exactly on a slice's first line, so they belong to the slice it opens. */
 const ANGLES = new Set(["Rising", "Descendant", "Midheaven", "IC"]);
 const ASTEROIDS = new Set(["Ceres", "Pallas", "Juno", "Vesta"]);
 /** The Nodes and Lilith always move backward, so saying it would mean nothing. */
 export const isBackward = (b: { name: string; retrograde?: boolean }) => !!b.retrograde && (!!PLANET_ART[b.name] || ASTEROIDS.has(b.name));
-const GLYPH_FONT = "'Noto Sans Symbols', 'Noto Sans Symbols 2', 'Segoe UI Symbol', serif";
 
 const CX = 180;
 /** The whole wheel, and the close-up you get by tapping a slice: radius, center and the height of the picture. */
 const FAR = { r: 173, cy: 181, h: 362 }, NEAR = { r: 250, cy: 280, h: 212 };
 /** Where planets may sit, for a wheel of radius 190. Clear of the slice's word and of the middle. */
 const PACK = { outer: 141, inner: 60, max: 36, min: 9 };
+/** The reading covers the lowest part of the close-up, so everything stays above it unless that would make a crowded slice too small. */
+const pack = (start: number, end: number, planets: number, points: number) => {
+  const high = packSlice(start, end, planets, { ...PACK, inner: 71 }, points);
+  return high.length === planets + points && (high[0]?.size ?? 99) >= 22 ? high : packSlice(start, end, planets, PACK, points);
+};
 /** Radius of the circle in the middle, where the lines between planets are drawn. */
 const HUB = 0.3;
 
@@ -78,15 +78,7 @@ export function BodyArt({ name, size, className, style }: { name: string; size: 
 function Body({ name, x, y, size }: { name: string; x: number; y: number; size: number }) {
   const art = PLANET_ART[name];
   if (!art) {
-    const g = POINT_GLYPH[name] ?? name[0];
-    return (
-      <>
-        <circle cx={x} cy={y} r={size / 2} fill="#d9cbef" stroke="#5b4a7a" strokeWidth={size * 0.03} />
-        <text x={x} y={y + size * 0.04} textAnchor="middle" dominantBaseline="central" fontSize={size * (g.length > 1 ? 0.5 : 0.72)} fill="#1c1533" style={{ fontFamily: GLYPH_FONT }}>
-          {g.length > 1 ? g : g + "\uFE0E"}
-        </text>
-      </>
-    );
+    return <PointArt name={name} x={x} y={y} size={size} />;
   }
   const w = size * (art.scale ?? 1);
   return <image href={art.src} x={x - w / 2} y={y - w / 2} width={w} height={w} />;
@@ -121,6 +113,9 @@ function useView(at: number) {
 }
 
 export interface ChartHandle { open: (name: string) => void }
+
+/** The reading for one planet or point without its picture and title, for the list, where the row already shows them. `go` opens another one. */
+export const ReadingInPlace = createContext<((name: string, go: (name: string) => void) => ReactNode) | null>(null);
 
 /** The element that scrolls the page: a div inside the app's frame, or the window. */
 function scrollerOf(el: HTMLElement | null): Element | null {
@@ -178,8 +173,9 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   const title = useRef<HTMLHeadingElement>(null);
   const drag = useRef<{ x: number; at: number; lastX: number; lastT: number; speed: number } | null>(null);
   const dragged = useRef(false);
-  /** Where the page was before a reading opened, to go back to. */
+  /** Where the page was before a reading opened, and what was tapped, to go back to. */
   const before = useRef<number | null>(null);
+  const opener = useRef<Element | null>(null);
 
   const cusps = finite(houses);
   const timed = cusps.length === 12;
@@ -187,7 +183,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   const zero = rising ?? (timed ? cusps[0].absPosition : 0);
 
   const main = finite(planets);
-  const minor = finite(points).filter((p) => POINT_GLYPH[p.name]);
+  const minor = finite(points).filter((p) => isPoint(p.name));
   const shown = [...main, ...minor.filter((p) => p.name === picked || (showPoints && !ANGLES.has(p.name)))];
 
   /** "Leo", or "Leo or Virgo" when only the birth time could say which. */
@@ -210,15 +206,19 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
 
   const goTo = (i: number | null, name: string | null = null) => {
     const page = scrollerOf(root.current), was = open;
-    if (pin && was == null && i != null) before.current = page?.scrollTop ?? null;
+    if (was == null && i != null) {
+      before.current = pin && tab === "chart" ? page?.scrollTop ?? null : null;
+      opener.current = document.activeElement;
+    }
     setOpen(i);
     setPicked(name);
     glide(i == null ? 0 : 1, i == null ? zero : middle(i) + 90);
     requestAnimationFrame(() => {
       // Say what opened to a screen reader, without moving the page.
-      title.current?.focus({ preventScroll: true });
+      if (i != null) title.current?.focus({ preventScroll: true });
+      else if (opener.current instanceof SVGElement && opener.current.isConnected) opener.current.focus({ preventScroll: true });
       if (!pin) return;
-      if (i == null) { if (page && before.current != null) page.scrollTop = before.current; return; }
+      if (i == null && page && before.current != null) { page.scrollTop = before.current; return; }
       // Start the new reading at its beginning. The first one replaces the page, so it starts there at once.
       const top = root.current?.getBoundingClientRect().top ?? 0;
       const still = was == null || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -229,7 +229,8 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
     const b = [...main, ...minor].find((p) => p.name === name);
     if (b) goTo(sliceOf(b), name);
   };
-  useImperativeHandle(ref, () => ({ open: openBody }));
+  // Opened from another tab, the reading still belongs to the wheel, so putting it away shows the whole chart.
+  useImperativeHandle(ref, () => ({ open: (name) => { openBody(name); if (tab !== "chart") onTab?.("chart"); } }));
 
   const sliceWord = (i: number) => (slices[i].house ? wordOf(slices[i].house as number) : SIGN_NAMES[slices[i].key]);
   const sliceLabel = (i: number) => {
@@ -292,8 +293,8 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
         {shown.map((b) => { const [x, y] = xy(b.absPosition, R * 0.888); return <circle key={b.name} data-dot={b.name} cx={x} cy={y} r={b.name === picked ? 4 : 2.3} className="cs-dot" pointerEvents="none" />; })}
         {rising != null && <path className="cs-rising" d={`M${xy(rising, R + 6)}L${xy(rising, R - 1)}`} strokeWidth="5" pointerEvents="none" data-rising />}
         {slices.map((s, i) => {
-          const list = inSlice(i);
-          return packSlice(s.start, s.end, list.length, PACK).map((p) => {
+          const all = inSlice(i), planets = all.filter((b) => PLANET_ART[b.name]), list = [...planets, ...all.filter((b) => !PLANET_ART[b.name])];
+          return pack(s.start, s.end, planets.length, list.length - planets.length).map((p) => {
             const b = list[p.index], [x, y] = xy(p.at, p.r * k), size = p.size * k, on = b.name === picked;
             const act = closeUp ? tap(bodyLabel(b), () => { if (!dragged.current) goTo(i, b.name); }, near(p.at)) : { pointerEvents: "none" as const };
             return (
@@ -337,18 +338,74 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
     goTo(next, next === open ? picked : null);
   };
 
+  // Swiping the reading down puts it away. The wheel grows back under your finger as it goes.
+  const swipe = useRef<{ pull: (by: number) => void; end: (close: boolean) => void } | null>(null);
+  useEffect(() => {
+    swipe.current = {
+      pull: (by) => {
+        drag.current = null;
+        const room = ((FAR.h - (tall ? 430 : NEAR.h)) * (root.current?.querySelector(".cs-wheel")?.clientWidth ?? 360)) / 360;
+        const z = 1 - Math.min(1, Math.max(0, by) / Math.max(120, room)), from = middle(open ?? 0) + 90;
+        put({ z, at: from + turnDeg(from, zero) * (1 - z) });
+      },
+      end: (close) => { if (close) goTo(null); else if (open != null) glide(1, middle(open) + 90); },
+    };
+  });
+  const isOpen = open != null;
+  useEffect(() => {
+    const el = root.current;
+    if (!isOpen || !el) return;
+    let d: { x: number; y: number; lastY: number; lastT: number; speed: number; going: boolean } | null = null;
+    const start = (e: TouchEvent) => {
+      const at = e.target as Element, t = e.touches[0];
+      // From the handle it always works. Anywhere else, only once the reading is at its beginning, so scrolling back up never closes it.
+      const from = at.closest(".cs-lip") || (at.closest(".cs-sheet, .cs-sky") && el.getBoundingClientRect().top >= headerHeight - 2);
+      d = from && e.touches.length === 1 ? { x: t.clientX, y: t.clientY, lastY: t.clientY, lastT: e.timeStamp, speed: 0, going: false } : null;
+    };
+    const move = (e: TouchEvent) => {
+      if (!d) return;
+      const t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
+      if (!d.going) {
+        // Sideways turns the wheel, and up scrolls the page.
+        if (dragged.current || dy <= 0 || Math.abs(dx) > dy) { if (Math.hypot(dx, dy) > 4) d = null; return; }
+        if (e.cancelable) e.preventDefault(); else { d = null; return; }
+        if (dy < 8) return;
+        d.going = true;
+      }
+      if (e.cancelable) e.preventDefault();
+      const dt = e.timeStamp - d.lastT;
+      if (dt > 0) d.speed = d.speed * 0.4 + ((t.clientY - d.lastY) / dt) * 0.6;
+      d.lastY = t.clientY; d.lastT = e.timeStamp;
+      swipe.current?.pull(dy);
+    };
+    const end = (e: TouchEvent) => {
+      if (d?.going) swipe.current?.end(e.type === "touchend" && (d.speed > 0.35 || (d.lastY - d.y > 64 && d.speed > -0.1)));
+      d = null;
+    };
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    return () => {
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+    };
+  }, [isOpen, headerHeight]);
+
   const slice = open == null ? null : slices[open];
-  const links = body && PLANET_ART[body.name]
+  const linksOf = (name: string) => (PLANET_ART[name]
     ? (aspects || []).flatMap((a) => {
-        const other = a.p1Name === body.name ? a.p2Name : a.p2Name === body.name ? a.p1Name : null;
+        const other = a.p1Name === name ? a.p2Name : a.p2Name === name ? a.p1Name : null;
         const how = other && PLANET_ART[other] ? getsAlong(a.aspect) : null;
         return other && how ? [{ other, ...how }] : [];
       })
-    : [];
+    : []);
   const signIcon = (d: number) => <span aria-hidden="true" className="cs-glyph" style={{ "--g": `url(${ZODIAC_SVG_FILES[signKeyOf(d)]})` } as CSSProperties} />;
-  const row = (b: WheelBody, text: ReactNode) => (
+  const row = (b: WheelBody, text: ReactNode, go = openBody) => (
     <li key={b.name} className="hd-rule">
-      <button type="button" className="w-full min-h-[56px] flex items-center gap-3 text-left text-[15.5px]" onClick={() => openBody(b.name)}>
+      <button type="button" className="w-full min-h-[56px] flex items-center gap-3 text-left text-[15.5px]" onClick={() => go(b.name)}>
         <BodyArt name={b.name} size={34} /><span className="flex-1">{text}</span><span aria-hidden="true">›</span>
       </button>
     </li>
@@ -369,13 +426,64 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
       </button>
     );
   };
+  /** The first lines about a planet: how it comes out in its sign, how well it does there, and what it is. */
+  const titleOf = (b: WheelBody) => (b.name === "Rising" ? `${signName(b.absPosition)} rising` : `${b.name === "Lilith" ? "Black Moon Lilith" : b.name} in ${signOf(b)}`);
+  const traitOf = (b: WheelBody) => planetTrait(b.name, signKeyOf(b.absPosition));
+  const opening = (b: WheelBody, showTrait = true) => {
+    const two = either[b.name], sign = signKeyOf(b.absPosition), house = slices[sliceOf(b)].house;
+    const dignity = two ? null : dignityOf(b.name, b.absPosition), trait = two ? null : traitOf(b);
+    return (
+      <>
+        {trait && showTrait && <p className="cs-trait">{trait}</p>}
+        {(dignity || isBackward(b)) && (
+          <p className="cs-tags">
+            {dignity && <span>{DIGNITY_NAME[dignity]}: {DIGNITY_MEANS[dignity]}</span>}
+            {isBackward(b) && <span>Retrograde</span>}
+          </p>
+        )}
+        {two && <p className="cs-words">{say(`${b.name === "Sun" || b.name === "Moon" ? "The " : ""}${b.name} changed signs on the day you were born, so your birth time decides which one is yours.`)}</p>}
+        {!!PLANET_ART[b.name] && !two && <p className="cs-words">{say(planetReading(b.name, sign, signName(b.absPosition), house, !!b.retrograde, !trait))}</p>}
+      </>
+    );
+  };
+  /** The longer reading, and how the planet gets along with the others. */
+  const rest = (name: string, go = openBody) => {
+    const links = linksOf(name);
+    return (
+      <>
+        {reading?.(name)}
+        {links.length > 0 && (
+          <section className="hd-paper hd-panel">
+            <h3 className="cs-title">{say("How it gets along with your other planets")}</h3>
+            <ul className="mt-2">{links.map((l) => { const o = main.find((b) => b.name === l.other); return o && row(o, <>{l.word} <b>{l.other}</b></>, go); })}</ul>
+          </section>
+        )}
+      </>
+    );
+  };
+  const inPlace = (name: string, go: (name: string) => void) => {
+    const b = order.find((o) => o.name === name);
+    if (!b) return null;
+    const two = either[b.name];
+    return (
+      <>
+        <section className="hd-plum hd-panel cs-lead">
+          <div className="cs-arted">
+            {two ? <BodyArt name={b.name} size={72} /> : <SignArt sign={signName(b.absPosition)} />}
+            <div><h4 className="cs-title">{titleOf(b)}</h4>{!two && traitOf(b) && <p className="cs-trait">{traitOf(b)}</p>}</div>
+          </div>
+          {opening(b, false)}
+        </section>
+        {rest(name, go)}
+      </>
+    );
+  };
   const twoSigns = body ? either[body.name] : undefined;
-  const dignity = body && !twoSigns ? dignityOf(body.name, body.absPosition) : null;
-  const trait = body && !twoSigns ? planetTrait(body.name, signKeyOf(body.absPosition)) : null;
   const art = body && !!PLANET_ART[body.name];
 
   return (
-    <div ref={root} className={`cs ${pin ? "cs-page" : "cs-alone"}`} data-open={open != null || undefined} data-tab={tab} style={{ "--cs-top": `${headerHeight}px` } as CSSProperties}>
+    <div ref={root} className={`cs ${pin ? "cs-page" : "cs-alone"}`} data-open={open != null || undefined} data-tab={tab} style={{ "--cs-top": `${headerHeight}px` } as CSSProperties}
+      onKeyDown={(e) => { if (e.key === "Escape" && open != null) { e.preventDefault(); goTo(null); } }}>
       {tabs && (
         <div className="cs-tabs" role="tablist" aria-label={someoneElse ? "Their chart" : "Your chart"}>
           {tabs.map((t) => (
@@ -398,11 +506,11 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
             {footer}
           </div>
         ) : (
-          <button type="button" className="cs-all" onClick={() => goTo(null)} aria-label={tab === "chart" ? "Back to the whole chart" : "Close the reading and go back"}>{tab === "chart" ? "All" : "Back"}</button>
+          <button type="button" className="cs-all" onClick={() => goTo(null)} aria-label="Back to the whole chart">All</button>
         )}
       </div>
       {slice == null ? (
-        <div className="cs-rest">{tab === "chart" && lead}{children}</div>
+        <div className="cs-rest">{tab === "chart" && lead}<ReadingInPlace.Provider value={inPlace}>{children}</ReadingInPlace.Provider></div>
       ) : (
         <div className="cs-sheet" data-reading={body?.name ?? sliceWord(open as number)}>
           <button type="button" className="cs-lip" onClick={() => goTo(null)} aria-label="Close the reading"><span aria-hidden="true" /></button>
@@ -412,24 +520,10 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
                 <section className="cs-hero">
                   <BodyArt name={body.name} size={art ? 92 : 64} />
                   <p className="cs-kick">{slice.house ? `${ORDINAL[slice.house]} house · ` : ""}{degree(body)} {twoSigns ? twoSigns.map((s) => <Fragment key={s}>{signIcon(SIGN_ORDER.indexOf(s as (typeof SIGN_ORDER)[number]) * 30)}</Fragment>) : signIcon(body.absPosition)}</p>
-                  <h2 ref={title} tabIndex={-1} className="cs-title">{body.name === "Rising" ? `${signName(body.absPosition)} rising` : `${body.name} in ${signOf(body)}`}</h2>
-                  {trait && <p className="cs-trait">{trait}</p>}
-                  {(dignity || isBackward(body)) && (
-                    <p className="cs-tags">
-                      {dignity && <span>{DIGNITY_NAME[dignity]}: {DIGNITY_MEANS[dignity]}</span>}
-                      {isBackward(body) && <span>Retrograde</span>}
-                    </p>
-                  )}
-                  {twoSigns && <p className="cs-words">{say(`${body.name === "Sun" || body.name === "Moon" ? "The " : ""}${body.name} changed signs on the day you were born, so your birth time decides which one is yours.`)}</p>}
-                  {art && !twoSigns && <p className="cs-words">{say(planetReading(body.name, signKeyOf(body.absPosition), signName(body.absPosition), slice.house, !!body.retrograde, !trait))}</p>}
+                  <h2 ref={title} tabIndex={-1} className="cs-title">{titleOf(body)}</h2>
+                  {opening(body)}
                 </section>
-                {reading?.(body.name)}
-                {links.length > 0 && (
-                  <section className="hd-paper hd-panel">
-                    <h3 className="cs-title">{say("How it gets along with your other planets")}</h3>
-                    <ul className="mt-2">{links.map((l) => { const o = main.find((b) => b.name === l.other); return o && row(o, <>{l.word} <b>{l.other}</b></>); })}</ul>
-                  </section>
-                )}
+                {rest(body.name)}
               </>
             ) : (
               <section className="cs-hero">

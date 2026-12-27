@@ -21,6 +21,7 @@ import { SIGN_NAMES } from "@/components/ChartWheel";
 import ChartSlices, { BodyArt, type ChartHandle } from "@/components/chart/ChartSlices";
 import ChartList, { PointsSwitch, type ListGroup, type ListItem } from "@/components/chart/ChartList";
 import { Panel, Part, PlanetPanels } from "@/components/chart/PlacementPanels";
+import { Art, HouseRing, Tiles } from "@/components/chart/ReadingTiles";
 import { HOUSE_WORD } from "@/lib/chartWheel/words";
 import { EXTRA_POINT_TEXT, houseLine, type SignAbbr } from "@/lib/astro/extraPointText";
 import ShareCard from "@/components/ShareCard";
@@ -37,7 +38,7 @@ import { birthPhaseForAngle, birthPhaseLabel } from "@/lib/astro/birthMoonPhase"
 import { getSectLight, getLordOfTheYear, type SectLightInfo, type LordOfTheYearInfo } from "@/lib/rulers";
 import { detectContradictions, detectStelliums, type Contradiction, type Stellium } from "@/lib/contradictions";
 import { analyzeChart, type ChartAnalysis } from "@/lib/chartAnalysis";
-import ChartInsightsPanel from "@/components/ChartInsightsPanel";
+import InsightsTab from "@/components/chart/InsightsTab";
 import VedicChartPanel from "@/components/VedicChartPanel";
 import type { VedicDetails } from "@/lib/astro/vedic/vedicChart";
 import { chartCalcParams, chartSystemFromRow, chartSystemLabel, type ChartSystem } from "@/lib/astro/vedic/system";
@@ -1205,8 +1206,6 @@ export default function YouTab() {
   const [chartData, setChartData] = useState<ChartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [chartFailed, setChartFailed] = useState(false);
-  const [openAspect, setOpenAspect] = useState<string | null>(null);
-  const [aspectTab, setAspectTab] = useState<"strong" | "medium" | "mild">("strong");
   const [pageTab, setPageTab] = useState<"chart" | "list" | "insights" | "vedic" | "details">("chart");
   const [accountName, setAccountName] = useState<string | null>(null);
   const [ownerId, setOwnerId] = useState<string | null>(null);
@@ -1643,6 +1642,12 @@ export default function YouTab() {
   const orList = (signs: string[]) => signs.map((s) => SIGN_FULL[s] || s).join(", ").replace(/, ([^,]+)$/, " or $1");
   const risingLabel = orList(rough?.risings ?? [effectiveBigThree.rising]);
 
+  const hardAndGrow = (hard: string, grow: string) => (
+    <Tiles items={[
+      { tone: "clay", art: <Art name="rock" />, title: "The hard part", text: hard },
+      { tone: "lilac", art: <Art name="growth" />, title: "Where you grow", text: grow },
+    ]} />
+  );
   /** The full reading for whatever is open on the wheel. */
   const reading = (what: string) => {
     const planet = planets.find((p) => p.name === what);
@@ -1658,18 +1663,18 @@ export default function YouTab() {
       return (
         <PlanetPanels name={what} sign={planet.sign} house={unknownTime ? null : planet.house} retrograde={planet.retrograde}>
           {!unknownTime && chartRuler?.planet === what && (
-            <Panel tone="plum" kicker="Leads your chart" title={`Your chart ruler${chartRuler.coRuler ? `, with ${chartRuler.coRuler}` : ""}`} tip={CHART_TIPS.ruler}><Part>{chartRuler.summary}</Part></Panel>
+            <Panel tone="plum" kicker="Leads your chart" title={`Your chart ruler${chartRuler.coRuler ? `, with ${chartRuler.coRuler}` : ""}`} tip={CHART_TIPS.ruler}><Part fold="Your chart ruler">{chartRuler.summary}</Part></Panel>
           )}
           {!unknownTime && sectLight?.sectLight === what && (
             <Panel tone="lilac" kicker={`${sectLight.sect === "day" ? "Day" : "Night"} chart`} title="Your sect light" tip={CHART_TIPS.sect}>
-              <Part>{sectLight.summary}</Part>
+              <Part fold="Your sect light">{sectLight.summary}</Part>
               <Part label="Helps you most">{sectLight.benefic}</Part>
               <Part label="Asks the most of you">{sectLight.malefic}</Part>
             </Panel>
           )}
           {!unknownTime && lordOfTheYear?.lordPlanet === what && (
             <Panel tone="clay" kicker={`${ORDINAL[lordOfTheYear.profectionHouse] || `${lordOfTheYear.profectionHouse}th`} house year`} title="Your lord of the year" tip={CHART_TIPS.year}>
-              <Part>{lordOfTheYear.summary}</Part>
+              <Part fold="Your lord of the year">{lordOfTheYear.summary}</Part>
               <Part label="Changes on your next birthday">{longDate(lordOfTheYear.nextBirthday)}</Part>
             </Panel>
           )}
@@ -1678,22 +1683,25 @@ export default function YouTab() {
     }
     const where = (h: string | number | null | undefined, text: Record<number, string>) => {
       const n = houseToNum(h);
-      return n && text[n] ? <Panel tone="plum" kicker={`${ORDINAL[n]} house`} title="Where it shows up"><Part>{text[n]}</Part></Panel> : null;
+      return n && text[n] ? <Panel tone="plum" art={<HouseRing lit={[n]} />} kicker={`${ORDINAL[n]} house`} title="Where it shows up"><Part>{text[n]}</Part></Panel> : null;
     };
     if (what === "Rising") {
       const r = RISING_DESCRIPTIONS[effectiveBigThree.rising];
       return r && (<>
         <Panel tone="paper" title="What it means for you" tip={CHART_TIPS.rising}><Part>{r.summary}</Part></Panel>
-        <Panel tone="peach" title="How it shows up"><Part label="How you look and move">{r.appearance}</Part><Part label="In relationships">{r.relationships}</Part></Panel>
-        <Panel tone="clay" title="The hard part, and where you grow"><Part label="The hard part">{r.shadow}</Part><Part label="Where you grow">{r.advice}</Part></Panel>
+        <Tiles items={[
+          { tone: "peach", art: <Art name="creativity" />, title: "How you look and move", text: r.appearance },
+          { tone: "peach", art: <Art name="heart" />, title: "In love", text: r.relationships },
+        ]} />
+        {hardAndGrow(r.shadow, r.advice)}
       </>);
     }
     if (what === "Midheaven") {
       const mc = midheaven && MC_DESCRIPTIONS[midheaven.sign];
       return mc && (<>
         <Panel tone="paper" title="What it means for you" tip={CHART_TIPS.midheaven}><Part>{mc.summary}</Part></Panel>
-        <Panel tone="peach" title="Career paths"><Part>{mc.career}</Part></Panel>
-        <Panel tone="clay" title="The hard part, and where you grow"><Part label="The hard part">{mc.shadow}</Part><Part label="Where you grow">{mc.advice}</Part></Panel>
+        <Panel tone="peach" art={<Art name="wealth" />} title="Career paths"><Part>{mc.career}</Part></Panel>
+        {hardAndGrow(mc.shadow, mc.advice)}
       </>);
     }
     const point = specialPoints.find((p) => p.name === what);
@@ -1701,9 +1709,12 @@ export default function YouTab() {
       const ch = CHIRON_DESCRIPTIONS[point.sign];
       return ch && (<>
         <Panel tone="paper" kicker="The Wounded Healer" title="What it means for you" tip={CHART_TIPS.chiron}><Part>{ch.wound}</Part></Panel>
-        <Panel tone="peach" title="How it shows up"><Part label="Life patterns">{ch.patterns}</Part><Part label="Your healing gift">{ch.healing}</Part></Panel>
+        <Tiles items={[
+          { tone: "clay", art: <Art name="rock" />, title: "Life patterns", text: ch.patterns },
+          { tone: "lilac", art: <Art name="growth" />, title: "Your healing gift", text: ch.healing },
+        ]} />
         {where(point.house, CHIRON_HOUSE)}
-        <Panel tone="clay" title="Working with it"><Part>{ch.advice}</Part></Panel>
+        <Panel tone="peach" art={<Art name="peace" />} title="Working with it"><Part>{ch.advice}</Part></Panel>
       </>);
     }
     if (what === "North Node" || what === "South Node") {
@@ -1715,18 +1726,23 @@ export default function YouTab() {
           <Part label="Coming from">{south ? SIGN_FULL[south.sign] || south.sign : null}</Part>
           <Part>{nd.direction}</Part>
         </Panel>
-        <Panel tone="peach" title="How it shows up"><Part label="Your comfort zone">{nd.comfort}</Part><Part label="Patterns to notice">{nd.patterns}</Part></Panel>
+        <Tiles items={[
+          { tone: "peach", art: <Art name="protection" />, title: "Your comfort zone", text: nd.comfort },
+          { tone: "clay", art: <Art name="release" />, title: "Patterns to notice", text: nd.patterns },
+        ]} />
         {where(north.house, NODE_HOUSE)}
-        <Panel tone="clay" title="The lesson"><Part>{nd.advice}</Part></Panel>
+        <Panel tone="lilac" art={<Art name="growth" />} title="The lesson"><Part>{nd.advice}</Part></Panel>
       </>);
     }
     if (what === "Lilith" && point) {
       const li = LILITH_DESCRIPTIONS[point.sign], n = houseToNum(point.house);
       return li && (<>
         <Panel tone="paper" kicker="The Dark Feminine" title="What it means for you" tip={CHART_TIPS.lilith}><Part>{li.shadow}</Part></Panel>
-        <Panel tone="peach" title="Your raw power"><Part>{li.power}</Part></Panel>
-        {n && <Panel tone="plum" kicker={`${ORDINAL[n]} house`} title="Where it shows up"><Part>{`Lilith in the ${ORDINAL[n]} house suggests this shows up most in your ${LILITH_HOUSE[n]}.`}</Part></Panel>}
-        <Panel tone="clay" title="Reclaiming it"><Part>{li.reclamation}</Part></Panel>
+        <Tiles items={[
+          { tone: "clay", art: <Art name="fire" />, title: "Your raw power", text: li.power },
+          { tone: "lilac", art: <Art name="growth" />, title: "Reclaiming it", text: li.reclamation },
+        ]} />
+        {n && <Panel tone="plum" art={<HouseRing lit={[n]} />} kicker={`${ORDINAL[n]} house`} title="Where it shows up"><Part>{`Lilith in the ${ORDINAL[n]} house suggests this shows up most in your ${LILITH_HOUSE[n]}.`}</Part></Panel>}
       </>);
     }
     const extra = ({
@@ -1739,8 +1755,8 @@ export default function YouTab() {
     const houseText = unknownTime ? null : houseLine(what as keyof typeof EXTRA_POINT_TEXT, extra.house);
     return (<>
       <Panel tone="paper" kicker={text.kicker} title="What it is"><Part>{text.whatItIs}</Part></Panel>
-      {signText && <Panel tone="peach" title="What it means for you"><Part>{signText}</Part></Panel>}
-      {houseText && <Panel tone="plum" title="Where it shows up"><Part>{houseText}</Part></Panel>}
+      {signText && <Panel tone="peach" art={<Art name="clarity" />} title="What it means for you"><Part>{signText}</Part></Panel>}
+      {houseText && <Panel tone="plum" art={houseToNum(extra.house) ? <HouseRing lit={[houseToNum(extra.house) as number]} /> : undefined} title="Where it shows up"><Part>{houseText}</Part></Panel>}
     </>);
   };
 
@@ -1895,87 +1911,28 @@ export default function YouTab() {
           />
         )}
 
-        {pageTab === "insights" && (
-          <div className="cs-panels">
-            {stelliums.map((s) => (
-              <Panel key={s.sign} tone="peach" kicker={`${s.planets.length} planets together`} title={`${SIGN_FULL[s.sign] || s.sign} stellium`}
-                tip={{ term: "Stellium", explanation: getGlossaryEntry("Stellium")?.short || "Three or more planets in the same sign." }}>
-                <Part>{s.summary}</Part>
-              </Panel>
-            ))}
-
-            {contradictions.length > 0 && (
-              <Panel tone="clay" title="Your tensions" tip={CHART_TIPS.tensions}>
-                <Part>Your chart has placements that pull in opposite directions. That&apos;s not a flaw — it&apos;s complexity.</Part>
-                {contradictions.map((c, i) => (
-                  <div key={i} className="hd-rule mt-4 pt-4">
-                    <Part label={c.theme}>{`${c.planet1} in ${SIGN_FULL[c.sign1]} and ${c.planet2} in ${SIGN_FULL[c.sign2]}`}</Part>
-                    <p className="mt-2 text-[15.5px] leading-[1.55]">{c.summary}</p>
-                  </div>
-                ))}
-              </Panel>
-            )}
-
-            {chartData.aspects && chartData.aspects.length > 0 && (() => {
-              const classified = chartData.aspects.map((a) => ({
-                ...a,
-                strength: classifyAspectStrength(a.orbit, a.p1Name, a.p2Name, a.aspect),
-                interpretation: getAspectInterpretation(a.p1Name, a.p2Name, a.aspect),
-              }));
-
-              const tabs: { key: "strong" | "medium" | "mild"; label: string; items: typeof classified; description: string }[] = [
-                { key: "strong", label: "Strong", items: classified.filter((a) => a.strength === "strong"), description: "The dominant forces in your chart — tight orbs between personal planets that shape your core personality. You feel these every day." },
-                { key: "medium", label: "Medium", items: classified.filter((a) => a.strength === "medium"), description: "Clear but less intense influences. They color your personality and show up in recurring patterns, especially under stress or growth." },
-                { key: "mild", label: "Mild", items: classified.filter((a) => a.strength === "mild"), description: "Background hums — subtle influences you might only notice in specific situations or over long periods. They add texture but don't dominate." },
-              ];
-
-              const active = tabs.find((t) => t.key === aspectTab) || tabs[0];
-              return (
-                <Panel tone="paper" title="Your aspects" tip={CHART_TIPS.aspects}>
-                  <p className="text-[15.5px] leading-[1.5] mt-1">How the planets in your chart talk to each other.{unknownTime && " Without a birth time, these are the ones that held all day."}</p>
-                  <div className="cs-seg mt-4">
-                    {tabs.map((tab) => (
-                      <button key={tab.key} type="button" aria-pressed={aspectTab === tab.key} onClick={() => { setAspectTab(tab.key); setOpenAspect(null); }}>
-                        {tab.label} {tab.items.length}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[14px] leading-[1.5] my-4">{active.description}</p>
-                  {active.items.length === 0 ? <p className="text-[15px] hd-rule pt-4">No {active.key} aspects in your chart.</p> : (
-                    <ul>
-                      {active.items.map((a, i) => {
-                        const info = ASPECT_TYPE_INFO[a.aspect] || { label: a.aspect, nature: "", beginnerDesc: "" };
-                        const uid = `${active.key}-${i}`, isOpen = openAspect === uid;
-                        return (
-                          <li key={uid} className="hd-rule">
-                            <button type="button" aria-expanded={isOpen} onClick={() => setOpenAspect(isOpen ? null : uid)} className="w-full min-h-[54px] py-2 flex items-center gap-3 text-left text-[15.5px]">
-                              <span aria-hidden="true" className="hd-label w-6 text-center text-[18px]">{ASPECT_SYMBOLS[a.aspect] || "·"}</span>
-                              <span className="flex-1 min-w-0"><b>{a.p1Name}</b> {info.label.toLowerCase()} <b>{a.p2Name}</b></span>
-                              {!(unknownTime && (a.p1Name === "Moon" || a.p2Name === "Moon")) && <span className="text-[13px]">{a.orbit}&deg;</span>}
-                              <span aria-hidden="true" className={`transition-transform ${isOpen ? "rotate-90" : ""}`}>›</span>
-                            </button>
-                            {isOpen && (
-                              <div className="pb-5">
-                                <Part label="What this means for you">{a.interpretation}</Part>
-                                <Part label={`What's a ${info.label.toLowerCase()}?`}>{info.beginnerDesc}</Part>
-                                {[a.p1Name, a.p2Name].map((p) => PLANET_GOVERNS[p] && <p key={p} className="mt-2 text-[14.5px] leading-[1.5]"><b>{p}</b> governs {PLANET_GOVERNS[p]}.</p>)}
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </Panel>
-              );
-            })()}
-
-            {chartAnalysis && (
-              <ChartInsightsPanel analysis={chartAnalysis} planets={[...chartData.planets, ...(chartData.specialPoints || []).map(sp => ({ ...sp, house: sp.house != null ? String(sp.house) : null }))]} houses={unknownTime ? [] : effectiveHouses}
-                birthPhases={unknownTime ? birthMoon?.phases : null}
-                leftOut={changed.length ? `Your ${changed.join(" and ")} changed signs on the day you were born, so ${changed.length > 1 ? "they're" : "it's"} left out of anything here that depends on the sign.` : null} />
-            )}
-          </div>
+        {pageTab === "insights" && chartAnalysis && (
+          <InsightsTab
+            analysis={chartAnalysis}
+            planets={[...chartData.planets, ...(chartData.specialPoints || []).map(sp => ({ ...sp, house: sp.house != null ? String(sp.house) : null }))]}
+            houses={unknownTime ? [] : effectiveHouses}
+            tensions={contradictions}
+            stelliums={stelliums}
+            aspects={(chartData.aspects || []).map((a) => {
+              const info = ASPECT_TYPE_INFO[a.aspect] || { label: a.aspect, beginnerDesc: "" };
+              return {
+                p1Name: a.p1Name, p2Name: a.p2Name, strength: classifyAspectStrength(a.orbit, a.p1Name, a.p2Name, a.aspect),
+                degrees: unknownTime && (a.p1Name === "Moon" || a.p2Name === "Moon") ? null : String(a.orbit),
+                symbol: ASPECT_SYMBOLS[a.aspect] || "·", label: info.label, about: info.beginnerDesc,
+                meaning: getAspectInterpretation(a.p1Name, a.p2Name, a.aspect),
+                governs: [a.p1Name, a.p2Name].flatMap((p) => (PLANET_GOVERNS[p] ? [`${p} governs ${PLANET_GOVERNS[p]}.`] : [])),
+              };
+            })}
+            birthPhases={unknownTime ? birthMoon?.phases : null}
+            noTime={!!unknownTime}
+            leftOut={changed.length ? `Your ${changed.join(" and ")} changed signs on the day you were born, so ${changed.length > 1 ? "they're" : "it's"} left out of anything here that depends on the sign.` : null}
+            tips={{ tensions: CHART_TIPS.tensions, aspects: CHART_TIPS.aspects }}
+          />
         )}
 
         {pageTab === "vedic" && chartData.vedic && <div className="cs-panels"><VedicChartPanel vedic={chartData.vedic} /></div>}

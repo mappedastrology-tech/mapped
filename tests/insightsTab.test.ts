@@ -1,0 +1,85 @@
+/**
+ * The Insights tab (Dec 26 2026): every finding gets a title, a one-line answer
+ * and the full text behind it, for any chart, with or without a birth time.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { calculateChart } from "../src/lib/astro/calculateChart";
+import { analyzeChart, type Planet } from "../src/lib/chartAnalysis";
+import { detectContradictions, detectStelliums } from "../src/lib/contradictions";
+import { splitGist } from "../src/lib/gist";
+import { TENSION_LINE, balanceFindings, chartFindings, houseFindings, linkFindings, skyFindings, strengthFindings, tensionFindings } from "../src/components/ChartInsightsPanel";
+
+const charts = Array.from({ length: 160 }, (_, i) => {
+  const unknownTime = i % 4 === 0;
+  const c = calculateChart({ name: "T", birthDate: `${1950 + (i * 7) % 60}-${String(1 + (i * 5) % 12).padStart(2, "0")}-${String(1 + (i * 11) % 28).padStart(2, "0")}`, birthTime: unknownTime ? "12:00" : `${String((i * 5) % 24).padStart(2, "0")}:20`, unknownTime, latitude: 30.27, longitude: -97.74, timezone: "America/Chicago" } as never) as unknown as { planets: Planet[]; aspects: never[]; houses: { number: number; sign: string }[] };
+  const planets = unknownTime ? c.planets.map((p) => ({ ...p, house: null })) : c.planets, houses = unknownTime ? [] : c.houses;
+  return { planets, houses, unknownTime, a: analyzeChart(planets as never, houses as never, c.aspects) };
+});
+
+test("every finding in 160 charts has a name, an answer and a reading, and none repeats", () => {
+  for (const { planets, houses, a } of charts) {
+    const pulls = tensionFindings(detectContradictions(planets as never)), strengths = strengthFindings(a, planets), mix = balanceFindings(a), home = houseFindings(a, planets, houses), sky = skyFindings(a);
+    const links = [...linkFindings(a), ...chartFindings(a, planets, detectStelliums(planets as never))];
+    for (const list of [pulls, links, strengths.rows, home.rows, sky.rows, [mix.mix, mix.mode]]) {
+      assert.equal(new Set(list.map((f) => f.key)).size, list.length);
+      for (const f of list) {
+        assert.ok(f.title && f.line && f.parts.length, f.key);
+        assert.ok(f.line.length <= 110, `${f.key}: ${f.line}`);
+        for (const p of f.parts) assert.ok(p.text.trim(), f.key);
+        assert.doesNotMatch(JSON.stringify(f), /undefined|NaN|\bnull\b|\[object/, f.key);
+        assert.doesNotMatch(f.title + f.line, /—| vs\. /);
+      }
+    }
+    for (const h of [strengths.rows.length ? strengths.headline : "x", mix.headline, home.headline, sky.moon.title]) assert.doesNotMatch(h, /undefined|^None/);
+    assert.equal(mix.elements.reduce((n, e) => n + e.count, 0), 10);
+    assert.equal(mix.modes.reduce((n, m) => n + m[1], 0), 10);
+  }
+});
+
+test("no birth time: no house rows, and a planet's own text never names a house", () => {
+  for (const { planets, a, unknownTime } of charts) if (unknownTime) {
+    assert.deepEqual(houseFindings(a, planets, []).rows, []);
+    assert.doesNotMatch(JSON.stringify(strengthFindings(a, planets).rows.map((r) => r.parts[0])), /It sits in your/);
+  }
+});
+
+test("full and empty houses add up to twelve", () => {
+  for (const { planets, houses, a, unknownTime } of charts) if (!unknownTime) {
+    const { lit, rows } = houseFindings(a, planets, houses), empty = rows.find((r) => r.key === "empty");
+    assert.equal(lit.length + (empty ? empty.parts.length - 1 : 0), 12);
+  }
+});
+
+test("every kind of tension has its own short line", () => {
+  const themes = [...readFileSync("src/lib/contradictions.ts", "utf8").matchAll(/theme: "([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(themes.length >= 10);
+  for (const t of themes) assert.ok(TENSION_LINE[t], t);
+});
+
+test("two real planets lead the links before a point such as Lilith", () => {
+  for (const { a } of charts) {
+    const l = linkFindings(a), pointed = l.map((f) => f.bodies!.some((b) => /Node|Lilith|Chiron/.test(b)));
+    assert.deepEqual(pointed, [...pointed].sort((x, y) => Number(x) - Number(y)));
+  }
+});
+
+test("the moon turns from waxing to waning at the full moon", () => {
+  const moon = (angle: number) => skyFindings({ ...charts[1].a, moonPhase: { ...charts[1].a.moonPhase, angle } }).moon.light!;
+  assert.ok(moon(0).illum < 0.01 && moon(180).illum > 99.9);
+  assert.equal(moon(90).waning, false);
+  assert.equal(moon(270).waning, true);
+});
+
+test("a long reading leads with whole sentences and keeps every word", () => {
+  const text = "You feel things before you can name them. Your moods move quickly. You need a home that lets you be quiet, and people who do not ask you to explain. Rest is not a reward for you.";
+  const { gist, more } = splitGist(text);
+  assert.match(gist, /[.!?]$/);
+  assert.equal(`${gist} ${more}`, text);
+  assert.deepEqual(splitGist("Short enough to show."), { gist: "Short enough to show.", more: "" });
+});
+
+test("the pictures the tab asks for exist", () => {
+  for (const n of ["fire", "air", "earth", "water", "spirit", "growth"]) assert.ok(existsSync(`public/ritual icons/${n}.webp`), n);
+});

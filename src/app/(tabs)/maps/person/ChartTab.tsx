@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import ChartSlices, { PLANET_ART, type ChartHandle } from "@/components/chart/ChartSlices";
 import { Panel, Part } from "@/components/chart/PlacementPanels";
+import { Art, HouseRing, Tiles } from "@/components/chart/ReadingTiles";
 import ChartList, { PointsSwitch, type ListItem } from "@/components/chart/ChartList";
 import { SIGN_FULL, fetchPlacementKnowledge } from "@/lib/knowledge";
 import { houseToNum } from "@/lib/chartAnalysis";
@@ -40,10 +41,16 @@ function Reading({ body, noTime, n }: { body: Body; noTime: boolean; n: string }
   return (
     <>
       {s && <Panel tone="paper" title={`What it means for ${n}`}><Part>{t(s.summary)}</Part></Panel>}
-      {s && (s.life_patterns || s.relationships) && <Panel tone="peach" title="How it shows up"><Part label="In everyday life">{t(s.life_patterns)}</Part><Part label="In relationships">{t(s.relationships)}</Part></Panel>}
-      {k?.houseNumber && where && <Panel tone="plum" kicker={`${ORDINAL[k.houseNumber]} house`} title="Where it shows up"><Part>{t(where)}</Part></Panel>}
-      {k?.retrograde && <Panel tone="lilac" title={`Retrograde when ${n} was born`}><Part>{t(k.retrograde.summary)}</Part></Panel>}
-      {s && (s.challenges || s.growth) && <Panel tone="clay" title={`The hard part, and where ${n} grows`}><Part label="The hard part">{t(s.challenges)}</Part><Part label={`Where ${n} grows`}>{t(s.growth)}</Part></Panel>}
+      {s && <Tiles items={[
+        { tone: "peach", art: <Art name="career" />, title: "In everyday life", text: t(s.life_patterns) },
+        { tone: "peach", art: <Art name="heart" />, title: "In love", text: t(s.relationships) },
+      ]} />}
+      {s && <Tiles items={[
+        { tone: "clay", art: <Art name="rock" />, title: "The hard part", text: t(s.challenges) },
+        { tone: "lilac", art: <Art name="growth" />, title: `Where ${n} grows`, text: t(s.growth) },
+      ]} />}
+      {k?.houseNumber && where && <Panel tone="plum" art={<HouseRing lit={[k.houseNumber]} />} kicker={`${ORDINAL[k.houseNumber]} house`} title="Where it shows up"><Part>{t(where)}</Part></Panel>}
+      {k?.retrograde && <Panel tone="paper" art={<Art name="spirit" />} title={`Retrograde when ${n} was born`}><Part>{t(k.retrograde.summary)}</Part></Panel>}
     </>
   );
 }

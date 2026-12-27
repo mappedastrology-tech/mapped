@@ -68,8 +68,16 @@ export function brightDaySentence(element: string, isFull: boolean): string {
   return "The best day this week for creative work and time with people you love.";
 }
 
-/** A sentence for the quietest stretch of the week. */
-export function gentleStretchSentence(moonSign: string): string {
+/** Where the Moon is on Wednesday. If it changes sign that day, the change is what gets said. */
+export function midweekSentence(sign: string, movesInto?: string): string {
+  const clause = MOON_SIGN_CLAUSE[movesInto ?? sign];
+  if (!clause) return "";
+  return movesInto ? `On Wednesday the Moon moves into ${movesInto}, when ${clause}.` : `By midweek the Moon is in ${sign}, when ${clause}.`;
+}
+
+/** A sentence for the quietest stretch of the week, from its first day's Moon sign to its last day's. */
+export function gentleStretchSentence(moonSign: string, lastSign: string = moonSign): string {
+  if (lastSign !== moonSign) return `The quietest stretch this week. The Moon moves from ${moonSign} into ${lastSign}, so plan less and rest more.`;
   const clause = MOON_SIGN_CLAUSE[moonSign];
   return clause
     ? `The quietest stretch this week. The Moon is in ${moonSign}, when ${clause}, so plan less and rest more.`
