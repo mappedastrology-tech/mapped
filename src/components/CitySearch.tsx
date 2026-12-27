@@ -29,6 +29,8 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
   // the field it hinges on, so a dropped request has to read as retryable
   // instead of as "your city isn't in the list".
   const [status, setStatus] = useState<"ok" | "empty" | "error">("ok");
+  // The shown results came from "Search a bigger list" (OpenStreetMap), not ours.
+  const [wide, setWide] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const justSelected = useRef(false);
   // Only typing starts a search. A saved city put back into the box must not
@@ -45,7 +47,33 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  /**
+   * Looked up only when pressed. OpenStreetMap's search is a donated service
+   * that doesn't allow search-as-you-type, so typing uses our own list.
+   */
+  async function searchBiggerList() {
+    setIsLoading(true);
+    setStatus("ok");
+    try {
+      const response = await fetch(`/api/geocode?wide=1&q=${encodeURIComponent(value)}`);
+      const data = await response.json().catch(() => ({ places: [] }));
+      if (!response.ok) throw new Error(data?.error || `Lookup failed (${response.status})`);
+      const places = Array.isArray(data.places) ? data.places : [];
+      setWide(true);
+      setResults(places);
+      setStatus(places.length > 0 ? "ok" : "empty");
+      setIsOpen(places.length > 0);
+    } catch {
+      setResults([]);
+      setStatus("error");
+      setIsOpen(false);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   useEffect(() => {
+    setWide(false);
     // Don't re-search after selecting a result
     if (justSelected.current) {
       justSelected.current = false;
@@ -103,7 +131,7 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
       } finally {
         setIsLoading(false);
       }
-    }, 400);
+    }, 200);
 
     return () => {
       clearTimeout(timer);
@@ -204,28 +232,29 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
       {!isLoading && status === "error" && value.length >= 3 && (
         <p role="status" className="mt-2 text-xs text-terracotta">
           City search isn&apos;t responding right now. Keep typing to retry — it
-          usually comes back within a moment.
+          usually comes back within a moment.{" "}
+          {!wide && <button type="button" onClick={searchBiggerList} className="underline min-h-[44px]">Search a bigger list</button>}
         </p>
       )}
 
       {!isLoading && status === "empty" && value.length >= 3 && (
         <p role="status" className="mt-2 text-xs text-muted">
-          No cities matched &ldquo;{value}&rdquo;. Try the city name on its own, or a
-          larger nearby city.
+          No cities matched &ldquo;{value}&rdquo;.{" "}
+          {wide
+            ? <>Try the city name on its own, or a larger nearby city.</>
+            : <button type="button" onClick={searchBiggerList} className="underline min-h-[44px]">Search a bigger list</button>}
         </p>
       )}
 
       {isOpen && results.length > 0 && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label="City suggestions"
+        <div
           className="absolute z-50 w-full mt-2 rounded-xl border border-foreground/15 overflow-hidden bg-elevated"
           style={{
             boxShadow:
               "0 12px 28px -8px rgba(42, 31, 24, 0.25), 0 4px 10px -4px rgba(42, 31, 24, 0.15)",
           }}
         >
+        <ul id={listId} role="listbox" aria-label="City suggestions">
           {results.map((result, index) => (
             <li
               key={index}
@@ -243,11 +272,18 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
               {result.display_name}
             </li>
           ))}
-          {/* Required by the city data's licence (OpenStreetMap, ODbL). */}
-          <li role="presentation" className="px-4 py-1.5 text-[11px] text-muted border-t border-foreground/10">
-            Places &copy; OpenStreetMap contributors
-          </li>
         </ul>
+          {/* The credit is required by each list's licence (GeoNames CC BY 4.0,
+              OpenStreetMap ODbL). */}
+          <div className="px-4 py-1 text-[11px] text-muted border-t border-foreground/10 flex flex-wrap items-center justify-between gap-x-3">
+            {wide ? <span className="py-1">Places &copy; OpenStreetMap contributors</span> : (
+              <>
+                <span className="py-1">Not here? Add the state or country, or <button type="button" onClick={searchBiggerList} className="underline min-h-[32px]">search a bigger list</button>.</span>
+                <span className="py-1">City list: GeoNames</span>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
