@@ -1,0 +1,52 @@
+-- Text fixes found in the deep test (Dec 26, 2026). Run once in the live database.
+-- 1. The openings for planets in Libra and Aquarius were headings of a few words,
+--    where the other ten signs have two to four sentences. Each line only replaces
+--    the old heading, so it does nothing if the text has been edited since.
+
+UPDATE kb_planet_in_sign SET summary = 'You figure out who you are with other people. A friend, a partner or a good conversation helps you hear what you think, and you feel most like yourself when things are fair. You notice the other side of a story quickly, so people often ask you to settle one.'
+ WHERE planet = 'Sun' AND sign = 'Libra' AND summary = 'Identity through partnership and balance';
+UPDATE kb_planet_in_sign SET summary = 'You feel safe when the people around you are getting along. A tense room can stay with you for the rest of the day, even when the argument has nothing to do with you. A calm talk, good manners and a pretty space help you settle again.'
+ WHERE planet = 'Moon' AND sign = 'Libra' AND summary = 'Emotional needs expressed through balance and connection';
+UPDATE kb_planet_in_sign SET summary = 'You think by comparing. By the time you answer, you have usually pictured how the other person sees it, which makes you tactful and good at explaining one friend to another. A rude tone can bother you more than the disagreement itself.'
+ WHERE planet = 'Mercury' AND sign = 'Libra' AND summary = 'Thinking style that weighs all perspectives and communicates with grace';
+UPDATE kb_planet_in_sign SET summary = 'You love being part of a pair, and you put real effort into making it a nice place to be. You remember the flowers, the table by the window and whose turn it is. Venus is at home in Libra, so charm and good taste tend to come easily to you.'
+ WHERE planet = 'Venus' AND sign = 'Libra' AND summary = 'Love style that is refined, reciprocal, and aesthetically conscious';
+UPDATE kb_planet_in_sign SET summary = 'You get going when there is someone to do it with or something unfair to fix. You would rather win people over than push them, and you often think through how everyone will react before you move. That makes you a good negotiator and sometimes a slow starter.'
+ WHERE planet = 'Mars' AND sign = 'Libra' AND summary = 'Drive expressed through diplomacy rather than direct assertion';
+UPDATE kb_planet_in_sign SET summary = 'Good things tend to reach you through other people. An introduction, a partner or a friend who vouches for you can open more doors than working alone. You are generous about giving others a fair chance, and many of them return the favor later.'
+ WHERE planet = 'Jupiter' AND sign = 'Libra' AND summary = 'Growth through connection, shared vision, and expanding your network';
+UPDATE kb_planet_in_sign SET summary = 'You take promises seriously. Learning how to be fair, how to commit and how to say no kindly is some of the most important work of your life, and you tend to get better at it with age. Saturn is strong in Libra, so people often trust you to keep your word.'
+ WHERE planet = 'Saturn' AND sign = 'Libra' AND summary = 'Discipline and life lessons through fairness, structure, and commitment';
+UPDATE kb_planet_in_sign SET summary = 'You were born while people were rethinking marriage, equality and what a couple could look like, and you carry some of that with you. You like relationships that make their own rules. You get restless when someone expects a role from you just because it is traditional.'
+ WHERE planet = 'Uranus' AND sign = 'Libra' AND summary = 'Generational rebellion through questioning fairness and redefining relationships';
+UPDATE kb_planet_in_sign SET summary = 'You belong to a generation that hoped for peace and a gentler way of living together. You may feel that hope as a soft spot for music, art and love stories, and as a wish to see the best in people. It helps to check that picture against how someone treats you.'
+ WHERE planet = 'Neptune' AND sign = 'Libra' AND summary = 'Generational dreams of harmony, unity, and aesthetic transcendence';
+UPDATE kb_planet_in_sign SET summary = 'You belong to a generation that changed what people expect from a partner. You notice who has the upper hand in a relationship, even when nobody says it out loud. Your closest relationships can change you deeply, and talking openly about power keeps them healthy.'
+ WHERE planet = 'Pluto' AND sign = 'Libra' AND summary = 'Generational transformation of power, partnership, and social justice';
+UPDATE kb_planet_in_sign SET summary = 'You like being yourself, even when it makes you the odd one out. You care about ideas, friends and making things better for more people than just you. Being part of a group matters to you, as long as you never have to pretend to fit in.'
+ WHERE planet = 'Sun' AND sign = 'Aquarius' AND summary = 'Identity through nonconformity and belonging to a tribe, but split between standing out and fitting in.';
+UPDATE kb_planet_in_sign SET summary = 'You need room to breathe before you can talk about how you feel. Friends who let you be a little different make you feel at home. You often think a feeling over first, so people may see you as calm when plenty is going on inside.'
+ WHERE planet = 'Moon' AND sign = 'Aquarius' AND summary = 'Emotional needs centered on intellectual connection, freedom, and being part of something larger than yourself.';
+UPDATE kb_planet_in_sign SET summary = 'Your mind jumps ahead and often lands on an idea nobody else had thought of. You like asking why things are done a certain way, and you say what you think even when it surprises people. It helps to explain the middle steps, because others may not have made the jump with you.'
+ WHERE planet = 'Mercury' AND sign = 'Aquarius' AND summary = 'Thinking style that jumps ahead, sees patterns others miss, and speaks truth unconventionally.';
+UPDATE kb_planet_in_sign SET summary = 'You fall for people who feel like a best friend first. You want good conversation, shared ideas and plenty of freedom for both of you. Somebody a little unusual usually catches your eye faster than somebody who follows every rule.'
+ WHERE planet = 'Venus' AND sign = 'Aquarius' AND summary = 'Love style that''s intellectual, friendship-first, and values radical freedom and equality in partnership.';
+UPDATE kb_planet_in_sign SET summary = 'You work hardest for something you believe in. A cause, a group of friends or a problem nobody has solved yet gets you moving. You like finding your own way to do a job, and hearing that there is only one right way makes you want to try another.'
+ WHERE planet = 'Mars' AND sign = 'Aquarius' AND summary = 'Drive directed toward innovation, rebellion, group action, and fighting for future-forward causes.';
+UPDATE kb_planet_in_sign SET summary = 'Your luck grows when you try something new with other people. Groups, friends of friends and ideas that are a little ahead of their time tend to bring you chances. You are generous with what you know, and you like seeing everyone get a share.'
+ WHERE planet = 'Jupiter' AND sign = 'Aquarius' AND summary = 'Expansion through unconventional knowledge, humanitarian vision, and elevating consciousness and community.';
+UPDATE kb_planet_in_sign SET summary = 'You do well when you give a big idea a plan. Groups bring hard lessons about who shows up, who does the work and when to speak for yourself. Saturn is strong in Aquarius, so over time you can become the person a whole team relies on.'
+ WHERE planet = 'Saturn' AND sign = 'Aquarius' AND summary = 'Life lessons centered on building sustainable structures for collective freedom, personal responsibility within community.';
+UPDATE kb_planet_in_sign SET summary = 'You belong to a generation that grew up with constant change and expects more of it. New tools and new ways of living make sense to you quickly, and you like to question a rule first and then decide whether to follow it. Uranus is at home in Aquarius, so this independent streak is strong.'
+ WHERE planet = 'Uranus' AND sign = 'Aquarius' AND summary = 'Generational rebellion that rewires consciousness, technology, and collective paradigms—Uranus is at home here.';
+UPDATE kb_planet_in_sign SET summary = 'You belong to a generation that grew up online and dreams of people everywhere being connected. You may feel close to friends you have never met in person, and care about strangers as if you knew them. Time on your own helps you tell your feelings from everyone else''s.'
+ WHERE planet = 'Neptune' AND sign = 'Aquarius' AND summary = 'Generational dreams of collective awakening, global consciousness, technological transcendence, and spiritual unity.';
+UPDATE kb_planet_in_sign SET summary = 'You belong to a generation born while technology was changing how people live, work and share power. You may have a strong sense that old systems can be rebuilt. The groups you join can change you deeply, so choose with care which ones get your energy.'
+ WHERE planet = 'Pluto' AND sign = 'Aquarius' AND summary = 'Generational transformation of consciousness, social structures, and collective power through radical decentralization and reimagining.';
+
+-- 2. Two glossary sentences. The Moon doesn't stay near the Sun, and the Midheaven
+--    isn't the zodiac's highest point.
+UPDATE blog_posts SET explainer_sections = replace(explainer_sections::text, 'People born near a sign change often have the Moon, Mercury or Venus in the neighboring sign, because those planets travel close to the Sun.', 'People born near a sign change often have Mercury or Venus in the neighboring sign, because those two planets never travel far from the Sun.')::jsonb, updated_at = now()
+ WHERE slug = 'born-on-the-cusp' AND explainer_sections::text LIKE '%' || 'People born near a sign change often have the Moon, Mercury or Venus in the neighboring sign, because those planets travel close to the Sun.' || '%';
+UPDATE blog_posts SET explainer_sections = replace(explainer_sections::text, 'In the sky, it marks the spot where the Sun''s yearly path through the zodiac reached its high point above the place you were born.', 'In the sky, it marks where the zodiac crossed the north to south line that ran overhead at the place you were born.')::jsonb, updated_at = now()
+ WHERE slug = 'midheaven' AND explainer_sections::text LIKE '%' || 'In the sky, it marks the spot where the Sun''s yearly path through the zodiac reached its high point above the place you were born.' || '%';

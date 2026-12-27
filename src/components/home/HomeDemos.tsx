@@ -133,7 +133,7 @@ export function ReadingCard() {
         </div>
         <div className="lbl">{p.label}</div>
         <div className="cnt">
-          <span style={{ color: "#8E9CC4" }}>{p.harmonious} harmonious</span> · <span style={{ color: "#c9a961" }}>{p.challenging} challenging</span> · <span style={{ color: "#c9a961" }}>{p.meaningful} meaningful</span>
+          <span style={{ color: "#8E9CC4" }}>{p.easy} easy links</span> · <span style={{ color: "#c9a961" }}>{p.hard} that take care</span>
         </div>
         <h4>Strengths</h4>
         {p.strengths.map((s, k) => (
