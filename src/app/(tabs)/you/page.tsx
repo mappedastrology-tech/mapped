@@ -31,6 +31,7 @@ import { calculateChart } from "@/lib/astro/calculateChart";
 import { getMeanLilithData } from "@/lib/astro/lilithClient";
 import { SIGN_FULL } from "@/lib/knowledge";
 import { RISING_DESCRIPTIONS } from "@/lib/risingDescriptions";
+import { storedRising } from "@/lib/storedRising";
 import { getChartRuler } from "@/lib/chartRuler";
 import { roughTime } from "@/lib/astro/roughTime";
 import { moonSignRange, moonPhaseRange } from "@/lib/astro/moonRange";
@@ -1316,6 +1317,7 @@ export default function YouTab() {
               aspects: data.aspects,
               specialPoints: data.special_points || [],
               midheaven: data.midheaven || null,
+              ascendant: storedRising(data),
               system,
             });
           }
@@ -1641,6 +1643,11 @@ export default function YouTab() {
   const changed = Object.keys(either);
   const orList = (signs: string[]) => signs.map((s) => SIGN_FULL[s] || s).join(", ").replace(/, ([^,]+)$/, " or $1");
   const risingLabel = orList(rough?.risings ?? [effectiveBigThree.rising]);
+  const roughRising = rough && rough.risings.length > 1 ? risingLabel : undefined;
+  const bigThree = [
+    effectiveBigThree.sun && `${signLabel("Sun", effectiveBigThree.sun)} Sun`, effectiveBigThree.moon && `${signLabel("Moon", effectiveBigThree.moon)} Moon`,
+    !unknownTime && effectiveBigThree.rising && `${risingLabel} rising`,
+  ].filter(Boolean);
 
   const hardAndGrow = (hard: string, grow: string) => (
     <Tiles items={[
@@ -1663,18 +1670,18 @@ export default function YouTab() {
       return (
         <PlanetPanels name={what} sign={planet.sign} house={unknownTime ? null : planet.house} retrograde={planet.retrograde}>
           {!unknownTime && chartRuler?.planet === what && (
-            <Panel tone="plum" kicker="Leads your chart" title={`Your chart ruler${chartRuler.coRuler ? `, with ${chartRuler.coRuler}` : ""}`} tip={CHART_TIPS.ruler}><Part fold="Your chart ruler">{chartRuler.summary}</Part></Panel>
+            <Panel tone="plum" kicker="Leads your chart" title={`Your chart ruler${chartRuler.coRuler ? `, with ${chartRuler.coRuler}` : ""}`} tip={CHART_TIPS.ruler}><Part>{chartRuler.summary}</Part></Panel>
           )}
           {!unknownTime && sectLight?.sectLight === what && (
             <Panel tone="lilac" kicker={`${sectLight.sect === "day" ? "Day" : "Night"} chart`} title="Your sect light" tip={CHART_TIPS.sect}>
-              <Part fold="Your sect light">{sectLight.summary}</Part>
+              <Part>{sectLight.summary}</Part>
               <Part label="Helps you most">{sectLight.benefic}</Part>
               <Part label="Asks the most of you">{sectLight.malefic}</Part>
             </Panel>
           )}
           {!unknownTime && lordOfTheYear?.lordPlanet === what && (
             <Panel tone="clay" kicker={`${ORDINAL[lordOfTheYear.profectionHouse] || `${lordOfTheYear.profectionHouse}th`} house year`} title="Your lord of the year" tip={CHART_TIPS.year}>
-              <Part fold="Your lord of the year">{lordOfTheYear.summary}</Part>
+              <Part>{lordOfTheYear.summary}</Part>
               <Part label="Changes on your next birthday">{longDate(lordOfTheYear.nextBirthday)}</Part>
             </Panel>
           )}
@@ -1686,15 +1693,18 @@ export default function YouTab() {
       return n && text[n] ? <Panel tone="plum" art={<HouseRing lit={[n]} />} kicker={`${ORDINAL[n]} house`} title="Where it shows up"><Part>{text[n]}</Part></Panel> : null;
     };
     if (what === "Rising") {
-      const r = RISING_DESCRIPTIONS[effectiveBigThree.rising];
-      return r && (<>
+      return (roughRising && rough ? rough.risings : [effectiveBigThree.rising]).map((s) => {
+        const r = RISING_DESCRIPTIONS[s];
+        return r && (<Fragment key={s}>
+        {roughRising && <Panel tone="lilac" title={`If it's ${SIGN_FULL[s] || s}`} />}
         <Panel tone="paper" title="What it means for you" tip={CHART_TIPS.rising}><Part>{r.summary}</Part></Panel>
         <Tiles items={[
           { tone: "peach", art: <Art name="creativity" />, title: "How you look and move", text: r.appearance },
           { tone: "peach", art: <Art name="heart" />, title: "In love", text: r.relationships },
         ]} />
         {hardAndGrow(r.shadow, r.advice)}
-      </>);
+        </Fragment>);
+      });
     }
     if (what === "Midheaven") {
       const mc = midheaven && MC_DESCRIPTIONS[midheaven.sign];
@@ -1766,11 +1776,13 @@ export default function YouTab() {
     p && Number.isFinite(p.absPosition) ? [{ name: p.name, absPosition: p.absPosition, house: unknownTime ? null : houseToNum(p.house), retrograde: p.retrograde, ...over }] : [];
   // With whole-sign houses the Midheaven and IC can fall in other houses than the 10th and 4th.
   const wholeSign = chartData.system?.houseSystem === "whole_sign";
-  const corner = (name: string, p: { absPosition: number } | null | undefined, house: number | null) => (unknownTime || !p ? [] : item({ name, absPosition: p.absPosition, house }));
+  const corner = (name: string, p: { absPosition: number } | null | undefined, house: number | null, over?: Partial<ListItem>) => (unknownTime || !p ? [] : item({ name, absPosition: p.absPosition, house }, over));
+  const bodies = planets.flatMap((p) => item(p, { signs: either[p.name] ? signLabel(p.name, p.sign) : undefined, noDegree: !!unknownTime && p.name === "Moon" }));
   const special = (name: string, title?: string) => item(specialPoints.find((p) => p.name === name), { retrograde: false, title });
   const groups: ListGroup[] = [
-    { title: "The planets", items: planets.flatMap((p) => item(p, { signs: either[p.name] ? signLabel(p.name, p.sign) : undefined, noDegree: !!unknownTime && p.name === "Moon" })) },
-    { title: "The four corners", items: [...corner("Rising", chartData.ascendant, 1), ...corner("Midheaven", midheaven, wholeSign ? null : 10), ...corner("Descendant", chartData.descendant, 7), ...corner("IC", chartData.ic, wholeSign ? null : 4)] },
+    // The Sun, the Moon and the rising sign come first: they are what people look for.
+    { title: "The planets", items: [...bodies.slice(0, 2), ...corner("Rising", chartData.ascendant, 1, { signs: roughRising }), ...bodies.slice(2)] },
+    { title: "The other corners", items: [...corner("Midheaven", midheaven, wholeSign ? null : 10), ...corner("Descendant", chartData.descendant, 7), ...corner("IC", chartData.ic, wholeSign ? null : 4)] },
     { title: "Smaller points", items: [
       ...special("Chiron"), ...special("North Node"), ...special("South Node"), ...special("Lilith", "Black Moon Lilith"),
       ...(unknownTime ? [] : [...item(chartData.partOfFortune && { ...chartData.partOfFortune, name: "Part of Fortune" }), ...item(chartData.vertex && { ...chartData.vertex, name: "Vertex" })]),
@@ -1805,7 +1817,7 @@ export default function YouTab() {
         pin
         planets={planets}
         points={wheelPoints}
-        either={either}
+        either={roughRising && rough ? { ...either, Rising: rough.risings } : either}
         showPoints={showPoints}
         houses={unknownTime ? [] : effectiveHouses}
         aspects={chartData.aspects || []}
@@ -1819,6 +1831,7 @@ export default function YouTab() {
           <>
             <h1 className="cs-name">{name.split(" ")[0]}</h1>
             <p>{longDate(chartData.birthDate)} · {unknownTime ? "Time unknown" : `${rough ? "About " : ""}${clockTime(chartData.birthTime)}`}{chartData.cityName ? ` · ${chartData.cityName}` : ""}</p>
+            <p className="cs-big3" data-testid="big-three">{bigThree.map((s, i) => <span key={i}>{s}</span>)}</p>
             {birthMoon && (
               <p className="flex items-center justify-center gap-2 mt-1" data-testid="birth-moon-phase">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

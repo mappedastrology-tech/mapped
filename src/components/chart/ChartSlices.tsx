@@ -140,7 +140,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   points?: WheelBody[];
   aspects?: Aspect[];
   /** With no birth time, each body that changed sign that day, with both signs. */
-  either?: Record<string, [string, string]>;
+  either?: Record<string, string[]>;
   /** A chart in Connections: the words say "their" instead of "your". */
   someoneElse?: boolean;
   showPoints?: boolean;
@@ -184,7 +184,8 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
 
   const main = finite(planets);
   const minor = finite(points).filter((p) => isPoint(p.name));
-  const shown = [...main, ...minor.filter((p) => p.name === picked || (showPoints && !ANGLES.has(p.name)))];
+  // The rising sign is one of the first things people look for, so it is always drawn.
+  const shown = [...main, ...minor.filter((p) => p.name === picked || p.name === "Rising" || (showPoints && !ANGLES.has(p.name)))];
 
   /** "Leo", or "Leo or Virgo" when only the birth time could say which. */
   const signOf = (b: WheelBody) => either[b.name]?.map((s) => SIGN_NAMES[s] ?? s).join(" or ") ?? signName(b.absPosition);
@@ -290,7 +291,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
           })}
         </g>
         {/* The exact degree of everything drawn, on the edge of the signs. */}
-        {shown.map((b) => { const [x, y] = xy(b.absPosition, R * 0.888); return <circle key={b.name} data-dot={b.name} cx={x} cy={y} r={b.name === picked ? 4 : 2.3} className="cs-dot" pointerEvents="none" />; })}
+        {shown.filter((b) => b.name !== "Rising" || !either.Rising).map((b) => { const [x, y] = xy(b.absPosition, R * 0.888); return <circle key={b.name} data-dot={b.name} cx={x} cy={y} r={b.name === picked ? 4 : 2.3} className="cs-dot" pointerEvents="none" />; })}
         {rising != null && <path className="cs-rising" d={`M${xy(rising, R + 6)}L${xy(rising, R - 1)}`} strokeWidth="5" pointerEvents="none" data-rising />}
         {slices.map((s, i) => {
           const all = inSlice(i), planets = all.filter((b) => PLANET_ART[b.name]), list = [...planets, ...all.filter((b) => !PLANET_ART[b.name])];
@@ -412,7 +413,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   );
 
   // The next and previous planet, in the order of the list; or the next slice, with none open.
-  const order = [...main, ...minor];
+  const order = [...main.slice(0, 2), ...minor.filter((p) => p.name === "Rising"), ...main.slice(2), ...minor.filter((p) => p.name !== "Rising")];
   const step = (by: number) => {
     if (body) { const b = order[(order.findIndex((o) => o.name === body.name) + by + order.length) % order.length]; return { label: b.name, art: b.name, go: () => openBody(b.name) }; }
     const i = ((open ?? 0) + by + 12) % 12;
@@ -427,10 +428,12 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
     );
   };
   /** The first lines about a planet: how it comes out in its sign, how well it does there, and what it is. */
-  const titleOf = (b: WheelBody) => (b.name === "Rising" ? `${signName(b.absPosition)} rising` : `${b.name === "Lilith" ? "Black Moon Lilith" : b.name} in ${signOf(b)}`);
+  /** More than one sign it could be in. A single one only means that its degree isn't known. */
+  const twoOf = (name: string) => ((either[name]?.length ?? 0) > 1 ? either[name] : undefined);
+  const titleOf = (b: WheelBody) => (b.name === "Rising" ? `${signOf(b)} rising` : `${b.name === "Lilith" ? "Black Moon Lilith" : b.name} in ${signOf(b)}`);
   const traitOf = (b: WheelBody) => planetTrait(b.name, signKeyOf(b.absPosition));
   const opening = (b: WheelBody, showTrait = true) => {
-    const two = either[b.name], sign = signKeyOf(b.absPosition), house = slices[sliceOf(b)].house;
+    const two = twoOf(b.name), sign = signKeyOf(b.absPosition), house = slices[sliceOf(b)].house;
     const dignity = two ? null : dignityOf(b.name, b.absPosition), trait = two ? null : traitOf(b);
     return (
       <>
@@ -441,7 +444,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
             {isBackward(b) && <span>Retrograde</span>}
           </p>
         )}
-        {two && <p className="cs-words">{say(`${b.name === "Sun" || b.name === "Moon" ? "The " : ""}${b.name} changed signs on the day you were born, so your birth time decides which one is yours.`)}</p>}
+        {two && <p className="cs-words">{say(b.name === "Rising" ? "The rising sign changes about every two hours, so an exact birth time decides which one is yours." : `${b.name === "Sun" || b.name === "Moon" ? "The " : ""}${b.name} changed signs on the day you were born, so your birth time decides which one is yours.`)}</p>}
         {!!PLANET_ART[b.name] && !two && <p className="cs-words">{say(planetReading(b.name, sign, signName(b.absPosition), house, !!b.retrograde, !trait))}</p>}
       </>
     );
@@ -464,7 +467,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   const inPlace = (name: string, go: (name: string) => void) => {
     const b = order.find((o) => o.name === name);
     if (!b) return null;
-    const two = either[b.name];
+    const two = twoOf(b.name);
     return (
       <>
         <section className="hd-plum hd-panel cs-lead">
@@ -478,7 +481,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
       </>
     );
   };
-  const twoSigns = body ? either[body.name] : undefined;
+  const twoSigns = body ? twoOf(body.name) : undefined;
   const art = body && !!PLANET_ART[body.name];
 
   return (

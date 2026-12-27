@@ -97,6 +97,17 @@ test("the drawn wheel shows every planet at its true degree, and no houses witho
   assert.ok(!untimed.includes("data-rising") && !untimed.includes(">Rising<") && !/\d(st|nd|rd|th) house/.test(untimed));
 });
 
+test("the wheel names the rising sign without any switch, and never without a birth time", async () => {
+  const { default: ChartSlices } = await import("../src/components/chart/ChartSlices");
+  const c = charts[0], points = [{ name: "Rising", absPosition: c.ascendant.absPosition }];
+  const draw = (props: object) => renderToStaticMarkup(React.createElement(ChartSlices, { planets: c.planets, houses: c.houses, points, ...props } as never));
+  assert.ok(draw({}).includes('data-body="Rising"') && draw({}).includes('data-dot="Rising"'));
+  // Only the sign is known: it is drawn in its slice, but not at a degree.
+  const signOnly = draw({ either: { Rising: ["Lib"] } });
+  assert.ok(signOnly.includes('data-body="Rising"') && !signOnly.includes('data-dot="Rising"'));
+  assert.ok(!draw({ houses: [], points: [] }).includes('data-body="Rising"'));
+});
+
 test("the list names every planet and point, with its house and whether it is in fall", async () => {
   const { default: ChartList } = await import("../src/components/chart/ChartList");
   const { dignityOf } = await import("../src/components/chart/ChartSlices");

@@ -62,12 +62,16 @@ export default function ChartTab({ p, planets, houses, points, aspects, wholeSig
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("chart");
   const cusps = p.noTime ? [] : houses;
   const first = cusps.find((h) => h.number === 1);
-  // A whole-sign cusp is the start of the sign and not the rising degree, so the corner is left off the wheel there.
-  const rising: Body | null = first && !wholeSign ? { name: "Rising", sign: first.sign, position: first.absPosition % 30, absPosition: first.absPosition, house: 1, retrograde: false } : null;
+  // A whole-sign cusp is the start of the rising sign and not the rising degree, so only the sign is said there.
+  const rising: Body | null = first ? { name: "Rising", sign: first.sign, position: first.absPosition % 30, absPosition: first.absPosition, house: 1, retrograde: false } : null;
+  const either = rising && wholeSign ? { ...p.either, Rising: [rising.sign] } : p.either;
   const small = points.filter((x) => (p.noTime ? !["Vertex", "Part of Fortune", "Ascendant", "Midheaven"].includes(x.name) : true));
   const bodies = [...planets, ...(rising ? [rising] : []), ...small];
   const links = distinctChartLinks(aspects.filter((a) => !p.noTime || (a.p1Name !== "Moon" && a.p2Name !== "Moon")));
   const easy = links.filter(isEasyChartLink), hard = links.filter((l) => !isEasyChartLink(l));
+
+  const signOf = (name: string) => p.either?.[name]?.map((s) => SIGN_FULL[s] ?? s).join(" or ") ?? SIGN_FULL[planets.find((b) => b.name === name)?.sign ?? ""];
+  const bigThree = [signOf("Sun") && `${signOf("Sun")} Sun`, signOf("Moon") && `${signOf("Moon")} Moon`, rising && `${SIGN_FULL[rising.sign] ?? rising.sign} rising`].filter(Boolean);
 
   const link = (l: Asp) => {
     const v = isEasyChartLink(l) ? 0 : 2;
@@ -87,17 +91,18 @@ export default function ChartTab({ p, planets, houses, points, aspects, wholeSig
       </>
     );
   };
-  const item = (b: Body): ListItem => ({ name: b.name, absPosition: b.absPosition, house: p.noTime ? null : houseToNum(b.house), retrograde: b.retrograde, signs: p.either?.[b.name]?.map((s) => SIGN_FULL[s] ?? s).join(" or ") });
+  const item = (b: Body): ListItem => ({ name: b.name, absPosition: b.absPosition, house: p.noTime ? null : houseToNum(b.house), retrograde: b.retrograde, noDegree: b.name === "Rising" && wholeSign, signs: p.either?.[b.name]?.map((s) => SIGN_FULL[s] ?? s).join(" or ") });
 
   return (
     <div className="pp-chart">
-      <ChartSlices ref={chart} pin someoneElse either={p.either} planets={planets} houses={cusps} points={bodies.filter((b) => !PLANET_ART[b.name])}
+      <ChartSlices ref={chart} pin someoneElse either={either} planets={planets} houses={cusps} points={bodies.filter((b) => !PLANET_ART[b.name])}
         ascendant={null} reading={reading} showPoints={showPoints}
         tabs={TABS} tab={tab} onTab={(k) => setTab(k as typeof tab)}
         header={(
           <>
             <h1 className="cs-name">{n}</h1>
             <p>{[longDate(p.birthDate), p.noTime ? "Time unknown" : p.birthTime && clock(p.birthTime), p.city].filter(Boolean).join(" · ")}</p>
+            <p className="cs-big3">{bigThree.map((s, i) => <span key={i}>{s}</span>)}</p>
           </>
         )}
         footer={<div className="cs-pills"><button type="button" onClick={onEdit}>Edit details</button></div>}
@@ -111,7 +116,7 @@ export default function ChartTab({ p, planets, houses, points, aspects, wholeSig
         {tab === "list" && (
           <ChartList title={`${n}\u2019s planets`} kicker={rising ? `${SIGN_FULL[rising.sign] ?? rising.sign} rising` : null} onOpen={(name) => chart.current?.open(name)}
             wordOf={(h) => (h === 1 ? "Them" : HOUSE_WORD[h])}
-            groups={[{ title: "The planets", items: planets.map(item) }, { title: "Smaller points", items: [...(rising ? [rising] : []), ...small].map(item) }]} />
+            groups={[{ title: "The planets", items: [...planets.slice(0, 2), ...(rising ? [rising] : []), ...planets.slice(2)].map(item) }, { title: "Smaller points", items: small.map(item) }]} />
         )}
         {tab !== "list" && <div className="cs-panels pp-hd">
           {tab === "chart" && small.length > 0 && (

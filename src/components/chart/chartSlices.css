@@ -51,6 +51,8 @@
 .cs-all { position: absolute; left: 10px; top: 8px; min-width: 48px; min-height: 44px; padding: 0 13px; border-radius: 99px; background: var(--fl-sheet); color: var(--fl-ink); border: 1px solid var(--fl-line); font-size: 14px; }
 
 .cs-head { padding: 12px 20px 8px; text-align: center; font-size: 14px; line-height: 1.45; color: var(--fl-mut); }
+.cs-big3 { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 5px; font-size: 16px; line-height: 1.35; color: var(--fl-ink); }
+.cs-big3 span:not(:last-child)::after { content: "·"; margin: 0 7px; color: var(--fl-line); }
 .cs-name { font: italic 400 42px/1.05 var(--font-display); color: var(--fl-line); overflow-wrap: anywhere; }
 .cs-foot { padding: 8px 20px 18px; text-align: center; font-size: 14px; line-height: 1.4; color: var(--fl-mut); }
 .cs-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 14px 0 0; }
@@ -107,33 +109,26 @@
 .cs-l-read { display: grid; gap: 12px; padding: 4px 0 24px; animation: cs-in .24s ease-out; }
 @keyframes cs-in { from { transform: translateY(-8px); opacity: 0; } }
 .cs-l-read .cs-tags { justify-content: flex-start; }
-/* A reading's parts: a picture, a title and its main point, two to a row. */
+/* A reading's parts: a picture and a title, then the whole text. One to a row on a phone, two on a laptop. */
 .cs-art { display: block; flex: none; object-fit: contain; }
 .cs-arted { display: flex; align-items: center; gap: 14px; }
 .cs-arted > div { min-width: 0; }
 .cs-lead { --fl-line: var(--hd-accent); }
 .cs-lead .cs-title { font-size: 32px; }
 .cs-lead .cs-trait { font-size: 20px; }
-.cs-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.cs-tiles[data-one] { grid-template-columns: minmax(0, 1fr); }
-.cs-tile { position: relative; display: flex; flex-direction: column; padding: 16px 15px; }
-.cs-tile h4 { margin: 10px 0 5px; font: 400 23px/1.1 var(--font-display); text-wrap: balance; }
-.cs-tile p { font-size: 14.5px; line-height: 1.45; }
-.cs-tile[data-open] p { font-size: 15.5px; line-height: 1.55; }
-.cs-rest-of { display: none; }
-:is(.cs-tile, .cs-fold)[data-open] .cs-rest-of { display: inline; }
-
-:is(.cs-tile, .cs-fold) button { display: flex; align-items: center; gap: 8px; min-height: 34px; margin-top: auto; padding-top: 8px; font-size: 14px; font-weight: 600; color: var(--hd-accent); }
-:is(.cs-tile, .cs-fold) .cs-l-turn { color: inherit; }
-.cs-fold button { min-height: 40px; padding-top: 0; }
-/* The whole tile answers a tap. */
-.cs-tile button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.cs-tiles { display: grid; gap: 12px; }
+.cs-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 16px 20px 18px; }
+.cs-tile h4 { font: 400 26px/1.1 var(--font-display); text-wrap: balance; }
+.cs-tile p { grid-column: 1 / -1; font-size: 15.5px; line-height: 1.55; }
+/* The other panels with a picture sit the same way, so a reading scrolls as one piece. */
+.cs-l-read .cs-arted + *, .cs-sheet .cs-arted + * { margin-top: 8px; }
 @media (min-width: 1024px) {
-  .cs-tiles[data-one]:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cs-rest-of { display: inline; }
-  :is(.cs-tile, .cs-fold) button { display: none; }
+  .cs-tiles:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cs-tile { align-content: start; padding: 16px; }
+  .cs-tile h4 { font-size: 23px; }
+  .cs-tile p { font-size: 14.5px; line-height: 1.45; }
 }
-@media (max-width: 359px) { .cs-tile { padding: 14px 12px; } .cs-tile h4 { font-size: 21px; } }
+@media (max-width: 359px) { .cs-tile { padding: 14px 15px 16px; } }
 .cs-list small { display: block; margin-top: 3px; font: 400 13.5px/1.25 var(--font-body); color: var(--fl-mut); }
 .cs-l-name b { display: block; font: 400 24px/1.05 var(--font-display); }
 .cs-l-name small { color: var(--fl-line); }
