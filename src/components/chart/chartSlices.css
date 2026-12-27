@@ -36,6 +36,11 @@
 .cs-wheel .cs-sign { font-family: var(--font-body); letter-spacing: .1em; fill: var(--fl-ink); }
 .cs-wheel .cs-word { font-style: italic; fill: var(--fl-line); }
 .cs-wheel .cs-word.cs-on { fill: var(--fl-ink); }
+/* The rising sign's tab, outside the wheel. The wider clear arc under it gives a finger room. */
+.cs-wheel .cs-rising-name { font-style: italic; fill: var(--fl-sheet); }
+.cs-tab, .cs-reach { fill: none; stroke: var(--fl-line); stroke-linecap: round; }
+.cs-reach { stroke: transparent; stroke-width: 42; }
+.cs-tap:focus-visible > .cs-tab { stroke: var(--fl-ink); }
 .cs-dot, .cs-rising { fill: var(--fl-line); stroke: none; }
 .cs-rising { stroke: var(--fl-line); }
 .cs-halo { fill: transparent; stroke: transparent; }

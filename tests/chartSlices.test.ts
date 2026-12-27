@@ -6,7 +6,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Module from "node:module";
 import { calculateChart } from "../src/lib/astro/calculateChart";
-import { mod360, packSlice, polar, slicesOf, sliceIndexOf, spanDeg, turnDeg, openMiddle } from "../src/lib/chartWheel/geometry";
+import { mod360, packSlice, polar, signKeyOf, slicesOf, sliceIndexOf, spanDeg, turnDeg, openMiddle } from "../src/lib/chartWheel/geometry";
 import { aboutThem, HOUSE_TITLE, HOUSE_WORD, planetReading, houseReading } from "../src/lib/chartWheel/words";
 
 // Styles don't matter here, and node can't load a .css file.
@@ -84,7 +84,7 @@ test("the drawn wheel shows every planet at its true degree, and no houses witho
     for (const p of c.planets) {
       const m = new RegExp(`data-dot="${p.name}" cx="([\\d.]+)" cy="([\\d.]+)"`).exec(html);
       assert.ok(m, p.name);
-      const deg = mod360((Math.atan2(181 - Number(m[2]), Number(m[1]) - 180) * 180) / Math.PI - 180 + asc);
+      const deg = mod360((Math.atan2(171 - Number(m[2]), Number(m[1]) - 190) * 180) / Math.PI - 180 + asc);
       assert.ok(Math.abs(turnDeg(deg, p.absPosition)) < 0.05, `${p.name} ${deg} ${p.absPosition}`);
       assert.ok(html.includes(`data-body="${p.name}"`));
     }
@@ -97,15 +97,22 @@ test("the drawn wheel shows every planet at its true degree, and no houses witho
   assert.ok(!untimed.includes("data-rising") && !untimed.includes(">Rising<") && !/\d(st|nd|rd|th) house/.test(untimed));
 });
 
-test("the wheel names the rising sign without any switch, and never without a birth time", async () => {
+test("the wheel names the rising sign at its line without any switch, and never without a birth time", async () => {
   const { default: ChartSlices } = await import("../src/components/chart/ChartSlices");
-  const c = charts[0], points = [{ name: "Rising", absPosition: c.ascendant.absPosition }];
+  const { SIGN_NAMES } = await import("../src/components/ChartWheel");
+  const c = charts[1], points = [{ name: "Rising", absPosition: c.ascendant.absPosition }];
+  const name = `>${SIGN_NAMES[signKeyOf(c.ascendant.absPosition)]} rising</textPath>`;
   const draw = (props: object) => renderToStaticMarkup(React.createElement(ChartSlices, { planets: c.planets, houses: c.houses, points, ...props } as never));
-  assert.ok(draw({}).includes('data-body="Rising"') && draw({}).includes('data-dot="Rising"'));
-  // Only the sign is known: it is drawn in its slice, but not at a degree.
-  const signOnly = draw({ either: { Rising: ["Lib"] } });
-  assert.ok(signOnly.includes('data-body="Rising"') && !signOnly.includes('data-dot="Rising"'));
-  assert.ok(!draw({ houses: [], points: [] }).includes('data-body="Rising"'));
+  assert.ok(draw({}).includes(name) && draw({}).includes("data-rising=") && draw({}).includes(`rising. Read about it"`));
+  assert.ok(draw({ points: [] }).includes(name), "the line is enough");
+  assert.ok(!draw({}).includes('data-body="Rising"'), "never squeezed in with the planets");
+  // Whole-sign houses with no saved degree: the sign is named, and no line claims a degree.
+  const first = Math.floor(c.ascendant.absPosition / 30) * 30;
+  const whole = c.houses.map((h: object, i: number) => ({ ...h, absPosition: (first + i * 30) % 360 }));
+  const signOnly = draw({ houses: whole, either: { Rising: [signKeyOf(c.ascendant.absPosition)] } });
+  assert.ok(signOnly.includes(name) && !signOnly.includes("data-rising="));
+  assert.ok(draw({ either: { Rising: ["Lib", "Sco"] } }).includes(">Libra or Scorpio rising<"));
+  assert.ok(!/rising<|data-rising/.test(draw({ houses: [], points: [] })));
 });
 
 test("the list names every planet and point, with its house and whether it is in fall", async () => {
