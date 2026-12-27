@@ -20,12 +20,18 @@
  * across users (city names repeat enormously — every prefix of "London" is the
  * same handful of answers), and failures come back as something the UI can
  * explain honestly.
+ *
+ * Dec 26, 2026: typing is now answered from our own list (lib/cityList).
+ * Nominatim's rules don't allow search-as-you-type, however few requests the
+ * cache lets through. It is asked only for ?wide=1, which the picker sends when
+ * someone presses "Search a bigger list" for a place too small for ours.
  */
 
 import { NextResponse } from "next/server";
 import { checkRateLimitDurable, getClientIP } from "@/lib/rateLimit";
 
 import { withCors, corsPreflight } from "@/lib/cors";
+import { searchCities } from "@/lib/cityList";
 export const runtime = "nodejs";
 
 const UPSTREAM = "https://nominatim.openstreetmap.org/search";
@@ -86,12 +92,25 @@ async function handleGET(request: Request) {
   // direct caller cannot turn this into a firehose.
   if (query.length < 3) return NextResponse.json({ places: [] });
 
+  if (url.searchParams.get("wide") !== "1") {
+    try {
+      return NextResponse.json(
+        { places: searchCities(query.slice(0, 120), 8) },
+        { headers: { "Cache-Control": "public, max-age=86400" } },
+      );
+    } catch (err) {
+      // The list didn't ship with this build: the picker still offers the wide search.
+      console.error("[geocode] built-in list failed:", err);
+      return NextResponse.json({ error: "City lookup is unavailable right now.", places: [] }, { status: 503 });
+    }
+  }
+
   const key = query.toLowerCase();
 
   const hit = cached(key);
   if (hit) return NextResponse.json({ places: hit, cached: true });
 
-  const { allowed } = await checkRateLimitDurable(`geocode:${getClientIP(request)}`, 60, 60 * 1000);
+  const { allowed } = await checkRateLimitDurable(`geocode:${getClientIP(request)}`, 20, 60 * 1000);
   if (!allowed) {
     return NextResponse.json(
       { error: "Too many searches just now. Give it a moment.", places: [] },

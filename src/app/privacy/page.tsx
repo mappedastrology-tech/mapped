@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalShell title="Privacy Policy" updated="December 14, 2026">
+    <LegalShell title="Privacy Policy" updated="December 26, 2026">
       <p>
         This Privacy Policy explains how Mapped (&ldquo;Mapped,&rdquo; &ldquo;we,&rdquo; &ldquo;us&rdquo;) collects,
         uses, and protects your information when you use our astrology app and website (the &ldquo;Service&rdquo;).
@@ -144,7 +144,7 @@ export default function PrivacyPage() {
         &bull; <strong>Apple and Google</strong> — payment processing for purchases made in the iPhone and Android apps.<br />
         &bull; <strong>RevenueCat</strong> — confirming in-app purchases and keeping them linked to your account.<br />
         &bull; <strong>Netlify</strong> — application hosting and content delivery.<br />
-        &bull; <strong>OpenStreetMap / Nominatim</strong> — converting a city name you search into coordinates.<br />
+        &bull; <strong>OpenStreetMap / Nominatim</strong> — finding a birthplace that isn&rsquo;t in our own city list. The name goes to them only when you press &ldquo;Search a bigger list&rdquo;.<br />
         &bull; <strong>Resend</strong> — sending email, including the weekly email if you sign up for it.<br />
         &bull; <strong>Google, Meta and TikTok</strong> — website analytics and measuring our ads, on the website only,
         as described under Cookies and local storage.<br />
