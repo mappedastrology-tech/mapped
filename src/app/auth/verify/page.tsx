@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Suspense } from "react";
+import { authLinkMessage, readAuthLink } from "@/lib/authLink";
 
 function VerifyContent() {
   const router = useRouter();
@@ -23,6 +24,7 @@ function VerifyContent() {
       const tokenHash = searchParams.get("token_hash");
       const type = searchParams.get("type");
       const code = searchParams.get("code");
+      const link = readAuthLink(window.location.search, window.location.hash);
 
       // Password reset and email change finish on the account page, which runs
       // its own verifyOtp. Hand the token straight over without spending it —
@@ -39,7 +41,13 @@ function VerifyContent() {
         if (code) params.set("code", code);
         if (tokenHash) params.set("token_hash", tokenHash);
         params.set("type", type);
+        if (link !== "ok") params.set("linkError", link);
         router.replace(`/account?${params.toString()}`);
+        return;
+      }
+
+      if (link !== "ok") {
+        setError(authLinkMessage(link, "signup"));
         return;
       }
 

@@ -27,6 +27,7 @@ import {
 import { resolveBirthOffset, type BirthOffset } from "./birthTimezone";
 import { ayanamsaDegrees, normalizeAyanamsa, type AyanamsaName } from "./vedic/ayanamsa";
 import { normalizeHouseSystem, wholeSignCusps, wholeSignHouse, type HouseSystem } from "./vedic/houses";
+import { aboveHorizon } from "./sect";
 import { normalizeNodeType, trueNodeLongitude, type NodeType } from "./vedic/nodes";
 import { buildVedicDetails } from "./vedic/vedicChart";
 
@@ -210,14 +211,14 @@ export function calculateChart(data: ChartInput) {
   }
 
   // --- Part of Fortune --- A calculated point, not a body. Day/night
-  // formula (the traditional one, and the same sect rule chartAnalysis uses:
-  // the Sun in houses 7–12 is above the horizon): day = Asc + Moon − Sun,
+  // formula (the traditional one, and the same rule as the day or night chart:
+  // is the Sun above the horizon, lib/astro/sect): day = Asc + Moon − Sun,
   // night = Asc + Sun − Moon. Needs the birth time, like the Ascendant.
   let partOfFortune: { sign: string; signNum: number; position: number; absPosition: number; house: number | null; isDayChart: boolean } | null = null;
   if (ascendant && planets[0]?.house != null) {
     const sun = planetLons[0];
     const moon = planetLons[1];
-    const isDayChart = planets[0].house >= 7 && planets[0].house <= 12;
+    const isDayChart = aboveHorizon(sun, ascLon);
     const lon = (((ascLon + (isDayChart ? moon - sun : sun - moon)) % 360) + 360) % 360;
     const info = posToSign(lon);
     partOfFortune = {
@@ -268,6 +269,31 @@ export function calculateChart(data: ChartInput) {
     }
   }
   aspects.sort((a, b) => a.orbit - b.orbit);
+
+  // --- No birth time --- Everything above is cast for noon. In a day the Moon
+  // moves about 13° and the fast planets about 1°, so nearly one in four Moon
+  // aspects found at noon isn't in the person's real chart. Keep only the ones
+  // that hold from the start of the day to the end, and name every body whose
+  // sign depends on the time.
+  let either: Record<string, [string, string]> = {};
+  if (data.unknownTime) {
+    const [first, last] = [0, 23 + 59 / 60].map((h) => {
+      const off = resolveBirthOffset(data.timezone, data.latitude, data.longitude, year, month, day, h).offsetHours;
+      const at = julday(year, month, day, h - off);
+      const lons = new Map<string, number>(getAllPlanetPositions(at, true).map((p) => [p.name as string, toZodiac(p.longitude)]));
+      for (const p of getSpecialPoints(at)) lons.set(p.name, toZodiac(p.longitude));
+      return lons;
+    });
+    const holds = (a: (typeof aspects)[number], lons: Map<string, number>) => {
+      const x = lons.get(a.p1Name), y = lons.get(a.p2Name);
+      return x == null || y == null || findAspect(x, y, ASPECTS)?.[0] === a.aspect;
+    };
+    aspects.splice(0, aspects.length, ...aspects.filter((a) => holds(a, first) && holds(a, last)));
+    either = Object.fromEntries(planets.flatMap((p) => {
+      const s = posToSign(first.get(p.name) ?? p.absPosition).sign, e = posToSign(last.get(p.name) ?? p.absPosition).sign;
+      return s === e ? [] : [[p.name, [s, e] as [string, string]]];
+    }));
+  }
 
   // --- Big Three --- (Rising requires an exact birth time; empty when unknown)
   const bigThree = {
@@ -328,6 +354,8 @@ export function calculateChart(data: ChartInput) {
     // consumer can render/interpret an assumed-noon house wheel as real.
     houses: data.unknownTime ? [] : houses,
     aspects,
+    // With no birth time: the bodies that changed sign that day, with both signs.
+    eitherSign: either,
     risingCusp,
   };
 

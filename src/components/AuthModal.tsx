@@ -207,6 +207,7 @@ export default function AuthModal({ onAuthenticated, defaultName, defaultBirthDa
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
+            maxLength={80}
             aria-label="Your name"
             className={inputClass}
           />

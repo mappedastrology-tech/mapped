@@ -64,3 +64,11 @@ export function returnUrl(origin: string | null | undefined, path: string): stri
   }
   return `${returnBaseUrl(origin)}${path}`;
 }
+
+/** Pages the app sends to the website: its own legal pages, and what the app build leaves out. */
+const SITE_PAGES = /^\/(terms|privacy|blog|glossary|holidays|astrology|tarot-pull)(\/|$)/;
+
+/** Where on the website a link tapped inside the app should open, or null if it is one of the app's own screens. */
+export function sitePageFor(url: URL): string | null {
+  return SITE_PAGES.test(url.pathname) ? `${FALLBACK.replace(/\/$/, "")}${url.pathname}${url.search}${url.hash}` : null;
+}

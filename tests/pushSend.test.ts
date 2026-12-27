@@ -6,7 +6,7 @@ test("web subscriptions still go through web-push, untouched", async () => {
   const calls: unknown[] = [];
   const webpush = { sendNotification: async (...args: unknown[]) => { calls.push(args); } };
   await sendPush(webpush, { endpoint: "https://web.push.apple.com/abc", keys_p256dh: "p", keys_auth: "a" }, "{}");
-  assert.deepEqual(calls, [[{ endpoint: "https://web.push.apple.com/abc", keys: { p256dh: "p", auth: "a" } }, "{}"]]);
+  assert.deepEqual(calls, [[{ endpoint: "https://web.push.apple.com/abc", keys: { p256dh: "p", auth: "a" } }, "{}", { timeout: 8000 }]]);
 });
 
 test("an app token is never sent to web-push", async () => {

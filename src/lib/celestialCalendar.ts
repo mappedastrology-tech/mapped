@@ -9,6 +9,7 @@
  * table — a missing festival is better than last year's date.
  */
 
+import { isSouthern } from "./southern";
 import * as Astronomy from "astronomy-engine";
 import {
   eclipsesBetween,
@@ -932,6 +933,13 @@ export function getCelestialEvents(year: number): CelestialEvent[] {
     { id: `autumn-eq-${year}`, name: "Autumn Equinox", date: autumnEq, ritualEvent: "autumn-equinox", tradition: "astronomical", category: "solar", description: "Balance returns. Day equals night again before darkness grows. Celebrated as Mabon (Celtic), Chuseok (Korean harvest), and the start of many harvest festivals worldwide.", ritualHint: "Gratitude harvest — name everything that grew this year", element: "earth" },
     { id: `winter-sol-${year}`, name: "Winter Solstice", date: winterSol, ritualEvent: "winter-solstice", tradition: "astronomical", category: "solar", description: "The longest night. The turning point where light returns. Celebrated as Yule (Celtic/Norse), Dongzhi (Chinese), Inti Raymi (Incan), and Shab-e Yalda (Persian).", ritualHint: "Light a candle in the darkness. What inner light carries you through?", element: "water" },
   );
+  // Below the equator June is midwinter, so the four swap names and rituals.
+  if (isSouthern()) {
+    for (const e of events) {
+      const m = solarMeta(e.ritualEvent as SolarEventKind);
+      Object.assign(e, { name: m.name, description: m.description, ritualHint: m.ritualHint, ritualEvent: m.kind, element: m.element });
+    }
+  }
 
   // ── CELTIC WHEEL OF THE YEAR ──
   events.push(
@@ -1278,7 +1286,11 @@ function makarSankranti(year: number): Date {
     const t = Astronomy.SearchSunLongitude(270 + ayanamsa, new Date(at.getTime() - 5 * DAY_MS), 10);
     if (t) at = t.date;
   }
-  return calendarDayIn(at, "Asia/Kolkata");
+  // When the Sun crosses after sunset in India (2027, 2031, 2035), the festival
+  // is kept the next day, as printed panchangs list it.
+  const day = calendarDayIn(at, "Asia/Kolkata");
+  const sunset = localDayWindow(day, "Asia/Kolkata").start.getTime() + 17.75 * 60 * 60 * 1000;
+  return at.getTime() < sunset ? day : new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
 }
 
 /**
@@ -1723,6 +1735,38 @@ const SOLAR_META: Record<SolarEventKind, Omit<TodaysSolarEvent, "date">> = {
 };
 
 /**
+ * The same four days below the equator, where June is midwinter. Keyed by the
+ * northern name of the day; the sign the Sun enters is the same everywhere.
+ */
+const SOUTHERN_SOLAR: Record<SolarEventKind, { as: SolarEventKind; description: string }> = {
+  "spring-equinox": {
+    as: "autumn-equinox",
+    description: "Day and night are equal, and from here the nights grow longer. The Sun enters Aries and starts the zodiac's new year, while the southern half of the world moves into autumn. A time for gratitude, gathering what you've grown, and releasing what you haven't.",
+  },
+  "summer-solstice": {
+    as: "winter-solstice",
+    description: "The longest night of the year south of the equator, and the day the light starts to come back, as the Sun enters Cancer. In the Andes it is honored as Inti Raymi. A time for rest, reflection, and inner warmth.",
+  },
+  "autumn-equinox": {
+    as: "spring-equinox",
+    description: "Day and night are equal, and from here the days grow longer. The Sun enters Libra as the southern half of the world moves into spring. A time for renewal, fresh starts, and planting what you want to grow.",
+  },
+  "winter-solstice": {
+    as: "summer-solstice",
+    description: "The longest day of the year south of the equator, as the Sun enters Capricorn. A time to celebrate your fullest expression, soak in light, and stand in your own warmth.",
+  },
+};
+
+function solarMeta(kind: SolarEventKind): Omit<TodaysSolarEvent, "date"> {
+  if (!isSouthern()) return SOLAR_META[kind];
+  const { as, description } = SOUTHERN_SOLAR[kind];
+  return { ...SOLAR_META[as], sign: SOLAR_META[kind].sign, description };
+}
+
+/** What this day is called where the reader is. */
+export const solarName = (kind: SolarEventKind) => solarMeta(kind).name;
+
+/**
  * Returns the solstice/equinox falling on `date` (local calendar day), or null.
  * Dates are computed exactly from astronomy-engine, so this fires on the real
  * day each year (e.g. the solstice may be Jun 20, 21, or 22).
@@ -1741,7 +1785,7 @@ export function getTodaysSolarEvent(date: Date): TodaysSolarEvent | null {
     a.getDate() === b.getDate();
   for (const [kind, eventDate] of candidates) {
     if (sameLocalDay(eventDate, date)) {
-      return { ...SOLAR_META[kind], date: eventDate };
+      return { ...solarMeta(kind), date: eventDate };
     }
   }
   return null;
@@ -1751,10 +1795,10 @@ export function getTodaysSolarEvent(date: Date): TodaysSolarEvent | null {
 export function getSolarEventsForYear(year: number): TodaysSolarEvent[] {
   const seasons = getSeasonDates(year);
   return [
-    { ...SOLAR_META["spring-equinox"], date: seasons.springEquinox },
-    { ...SOLAR_META["summer-solstice"], date: seasons.summerSolstice },
-    { ...SOLAR_META["autumn-equinox"], date: seasons.autumnEquinox },
-    { ...SOLAR_META["winter-solstice"], date: seasons.winterSolstice },
+    { ...solarMeta("spring-equinox"), date: seasons.springEquinox },
+    { ...solarMeta("summer-solstice"), date: seasons.summerSolstice },
+    { ...solarMeta("autumn-equinox"), date: seasons.autumnEquinox },
+    { ...solarMeta("winter-solstice"), date: seasons.winterSolstice },
   ];
 }
 

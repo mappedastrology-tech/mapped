@@ -14,6 +14,8 @@
  * All colors use CSS custom properties for light/dark theme support.
  */
 
+import { COMPLETIONS_EVENT } from "@/lib/completionSync";
+import { accountRitualTools, localRitualTools, storeRitualTools } from "@/lib/ritualTools";
 import { chosenNameOf } from "@/lib/chosenName";
 import { useState, useMemo, useEffect, useCallback, useLayoutEffect, useRef, createContext, useContext } from "react";
 import {
@@ -222,11 +224,22 @@ const TOOL_OPTIONS = [
   { id: "oils", icon: "💧", label: "Essential Oils", desc: "For anointing and scent" },
   { id: "tarot", icon: "🃏", label: "Tarot / Oracle Deck", desc: "For card-based rituals" },
 ];
-const MY_TOOLS_KEY = "mapped:my-tools";
+
+/** It lights something, and doesn't already say to put it out. */
+function needsCandleNote(r: Pick<CatalogRitual, "toolsNeeded" | "steps">): boolean {
+  const all = `${(r.toolsNeeded || []).join(" ")} ${r.steps.join(" ")}`;
+  return /\b(candles?|incense|flame|lighter)\b/i.test(all)
+    && !/before you leave the room|put it out|put the (candle|incense) out/i.test(all);
+}
+
+/** "Saturn takes ~29.5 years…", not "Saturn takes ~29." */
+function firstSentence(text: string): string {
+  return /^[\s\S]*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+}
 
 /** Save the "what I have at home" tool list (shared with Account settings). */
 function storeTools(next: Record<string, boolean>) {
-  try { localStorage.setItem(MY_TOOLS_KEY, JSON.stringify(next)); } catch {}
+  try { storeRitualTools(next); } catch {}
 }
 
 /**
@@ -708,6 +721,13 @@ function RitualDetailCard({
               doneToday={doneToday}
             />
 
+            {/* Half the candle rituals never said to put it out. */}
+            {needsCandleNote(ritual as CatalogRitual) && (
+              <p className="mt-3 text-[12px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>
+                Put any candle or flame out before you leave the room or go to sleep, and stand it well away from children, pets, hair and curtains. A battery candle works too.
+              </p>
+            )}
+
             {/* Honest framing — only when the ritual leans on crystals, oils, or chakras */}
             {(() => {
               const r = ritual as CatalogRitual;
@@ -841,10 +861,11 @@ export default function RitualPageContent() {
   }, [updateTools]);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("mapped:my-tools");
-      if (saved) setMyTools(JSON.parse(saved));
-    } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMyTools(localRitualTools());
+    let alive = true;
+    accountRitualTools().then((t) => { if (alive && t) setMyTools(t); }).catch(() => {});
+    return () => { alive = false; };
   }, []);
 
   // Catalog state
@@ -1032,8 +1053,9 @@ export default function RitualPageContent() {
 
   // Local day-of-year (avoids UTC rollover mid-evening)
   const localDayOfYear = useMemo(() => {
-    const start = new Date(today.getFullYear(), 0, 0);
-    return Math.floor((today.getTime() - start.getTime()) / 86400000);
+    // From the date alone: counted in hours, the day after the clocks change
+    // gave the day before's ritual.
+    return Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(today.getFullYear(), 0, 0)) / 86400000);
   }, [today]);
 
   // Active ritual tracking — persists across page visits
@@ -1071,11 +1093,9 @@ export default function RitualPageContent() {
           if (found) return found;
         }
         // Clean old days
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith("mapped:daily-ritual-") && k !== cacheKey) {
-            localStorage.removeItem(k);
-          }
+        const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+        for (const k of keys) {
+          if (k && k.startsWith("mapped:daily-ritual-") && k !== cacheKey) localStorage.removeItem(k);
         }
       } catch {}
 
@@ -1134,36 +1154,32 @@ export default function RitualPageContent() {
 
   // Filtered catalog rituals (category + tools + search)
   // Filtered + paginated rituals for Browse section
-  const filteredRituals = useMemo(() => {
+  const { filteredRituals, hiddenMatches } = useMemo(() => {
     // Searching reaches the whole library, including the opt-in-gated rituals
     // — the catalog's own notes say "Always searchable regardless of opt-in
     // status". Browsing and the daily suggestion do not.
-    const searching = !!searchQuery.trim();
-    const base = searching ? ALL_RITUALS.filter(userHasToolsFor) : toolFilteredCatalog;
-    let pool = selectedCategory
-      ? base.filter((r) => r.category === selectedCategory)
-      : base;
-    if (kindFilter) pool = pool.filter((r) => ritualKind(r) === kindFilter);
-    if (phaseFilter) pool = pool.filter((r) => (r.bestPhases as string[]).includes(phaseFilter));
-    if (occasionFilter) pool = pool.filter((r) => r.eventType === occasionFilter);
-    if (searching) {
-      const q = searchQuery.toLowerCase().trim();
-      const kindLabel = (r: CatalogRitual) => RITUAL_KINDS.find((k) => k.key === ritualKind(r))?.label.toLowerCase() ?? "";
-      const occasionLabel = (r: CatalogRitual) => (r.eventType ? RITUAL_OCCASIONS[r.eventType] ?? r.eventType : "").toLowerCase();
-      pool = pool.filter(
-        (r) =>
-          r.title.toLowerCase().includes(q) ||
-          r.description.toLowerCase().includes(q) ||
-          r.category.toLowerCase().includes(q) ||
-          r.mood.toLowerCase().includes(q) ||
-          kindLabel(r).includes(q) ||
-          occasionLabel(r).includes(q) ||
-          (r.toolsNeeded ?? []).some((t) => t.toLowerCase().includes(q)) ||
-          (r.contentTags && r.contentTags.some((t) => t.toLowerCase().includes(q)))
-      );
-    }
-    return pool;
-  }, [selectedCategory, toolFilteredCatalog, searchQuery, kindFilter, phaseFilter, occasionFilter]);
+    const q = searchQuery.toLowerCase().trim();
+    const kindLabel = (r: CatalogRitual) => RITUAL_KINDS.find((k) => k.key === ritualKind(r))?.label.toLowerCase() ?? "";
+    const occasionLabel = (r: CatalogRitual) => (r.eventType ? RITUAL_OCCASIONS[r.eventType] ?? r.eventType : "").toLowerCase();
+    const matches = (r: CatalogRitual) =>
+      (!selectedCategory || r.category === selectedCategory) &&
+      (!kindFilter || ritualKind(r) === kindFilter) &&
+      (!phaseFilter || (r.bestPhases as string[]).includes(phaseFilter)) &&
+      (!occasionFilter || r.eventType === occasionFilter) &&
+      (!q ||
+        r.title.toLowerCase().includes(q) ||
+        r.description.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q) ||
+        r.mood.toLowerCase().includes(q) ||
+        kindLabel(r).includes(q) ||
+        occasionLabel(r).includes(q) ||
+        (r.toolsNeeded ?? []).some((t) => t.toLowerCase().includes(q)) ||
+        !!r.contentTags?.some((t) => t.toLowerCase().includes(q)));
+    const pool = (q ? ALL_RITUALS : RITUAL_CATALOG).filter(matches);
+    const usable = pool.filter(userHasToolsFor);
+    // Counted, so a search for something that exists never just says "nothing".
+    return { filteredRituals: usable, hiddenMatches: pool.length - usable.length };
+  }, [selectedCategory, userHasToolsFor, searchQuery, kindFilter, phaseFilter, occasionFilter]);
 
   const totalPages = Math.ceil(filteredRituals.length / ITEMS_PER_PAGE);
   const paginatedRituals = useMemo(
@@ -1182,7 +1198,11 @@ export default function RitualPageContent() {
   const refreshRitualLog = useCallback(() => {
     try { setRitualLog(getAllCompletions()); } catch { setRitualLog([]); }
   }, []);
-  useEffect(() => { refreshRitualLog(); }, [refreshRitualLog]);
+  useEffect(() => {
+    refreshRitualLog();
+    window.addEventListener(COMPLETIONS_EVENT, refreshRitualLog);
+    return () => window.removeEventListener(COMPLETIONS_EVENT, refreshRitualLog);
+  }, [refreshRitualLog]);
   const history = useMemo(() => ritualHistory(ritualLog, today), [ritualLog, today]);
 
   const dateStr = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
@@ -1327,7 +1347,11 @@ export default function RitualPageContent() {
               </div>
             ))}
 
-            {filteredRituals.length === 0 && (
+            {hiddenMatches > 0 && (searchQuery || filteredRituals.length === 0) && (
+              <ToolsUnlockNote count={hiddenMatches} onChoose={() => setShowCustomize(true)} onAll={turnOnAllTools} />
+            )}
+
+            {filteredRituals.length === 0 && hiddenMatches === 0 && (
               <div className="text-center py-10">
                 <div className="text-[32px] mb-3 opacity-40">🔮</div>
                 <p className="text-[14px] font-medium mb-1" style={{ color: "var(--foreground-muted)" }}>No rituals found</p>
@@ -1480,7 +1504,7 @@ export default function RitualPageContent() {
             {customId ? "My rituals" : "Rituals"}
           </p>
         </div>
-        <div className="rounded-2xl overflow-hidden" style={{ boxShadow: cardShadow }}>
+        <div className="rounded-2xl overflow-clip" style={{ boxShadow: cardShadow }}>
           <RitualDetailCard
             ritual={ritual}
             isExpanded={true}
@@ -1558,7 +1582,11 @@ export default function RitualPageContent() {
       <div className="relative pt-5 pb-4">
         <div className="absolute right-0 flex items-center gap-2" style={{ top: 20 }}>
           <button
-            onClick={() => document.getElementById("saved-shelf")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            onClick={() => {
+              const shelf = document.getElementById("saved-shelf");
+              if (shelf) shelf.scrollIntoView({ behavior: "smooth", block: "start" });
+              else toast.info("Tap the heart on a ritual to save it for later.");
+            }}
             aria-label={`Saved rituals: ${savedRituals.length}`}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-colors"
             style={{ border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}
@@ -1638,7 +1666,7 @@ export default function RitualPageContent() {
               </div>
             </div>
             {expandedRitual === activeRitual.id && (
-              <div className="mb-4 -mt-1 rounded-2xl overflow-hidden" style={{ boxShadow: cardShadow }}>
+              <div className="mb-4 -mt-1 rounded-2xl overflow-clip" style={{ boxShadow: cardShadow }}>
                 <RitualDetailCard
                   ritual={ritual}
                   isExpanded={true}
@@ -1681,7 +1709,7 @@ export default function RitualPageContent() {
             {dailySuggestion.title}
           </h2>
           <p style={{ fontFamily: "var(--font-ui)", fontStyle: "italic", fontSize: 14.5, lineHeight: 1.45, color: "#cbbf9e", margin: "0 0 16px" }}>
-            {dailySuggestion.description.split(".")[0]}.
+            {firstSentence(dailySuggestion.description)}
           </p>
           <button
             onClick={() => setExpandedRitual(expandedRitual === dailySuggestion.id ? null : dailySuggestion.id)}
@@ -1720,7 +1748,7 @@ export default function RitualPageContent() {
 
       {/* Expanded today's ritual detail */}
       {expandedRitual === dailySuggestion.id && (
-        <div className="mb-4 -mt-3 rounded-2xl overflow-hidden" style={{ boxShadow: cardShadow }}>
+        <div className="mb-4 -mt-3 rounded-2xl overflow-clip" style={{ boxShadow: cardShadow }}>
           <RitualDetailCard
             ritual={dailySuggestion}
             isExpanded={true}
@@ -1749,21 +1777,13 @@ export default function RitualPageContent() {
               const cat = RITUAL_CATEGORIES.find((c) => c.key === r.category);
               const accent = INTENTION_ACCENTS[r.category] || INTENTION_ACCENTS.all;
               return (
+                <div key={r.id} className="relative shrink-0">
                 <button
-                  key={r.id}
+                  aria-expanded={expandedSaved === r.id}
                   onClick={() => setExpandedSaved(expandedSaved === r.id ? null : r.id)}
                   className="relative shrink-0 text-left active:scale-[0.98] transition-transform"
                   style={{ width: 158, padding: 14, borderRadius: 16, background: "var(--background-card)", border: "0.5px solid var(--border-card)", boxShadow: cardShadow }}
                 >
-                  <span
-                    role="button"
-                    aria-label="Remove from saved"
-                    onClick={(e) => { e.stopPropagation(); toggleSaved(r.id); if (expandedSaved === r.id) setExpandedSaved(null); }}
-                    className="absolute flex items-center justify-center"
-                    style={{ top: 8, right: 8, padding: 6, cursor: "pointer" }}
-                  >
-                    <HeartIcon filled={true} color={accent} size={15} />
-                  </span>
                   <span
                     className="inline-flex items-center justify-center"
                     style={{ width: 38, height: 38, borderRadius: 11, background: `color-mix(in srgb, ${accent} 18%, transparent)`, border: `0.5px solid color-mix(in srgb, ${accent} 30%, transparent)` }}
@@ -1777,6 +1797,16 @@ export default function RitualPageContent() {
                     {savedContent[r.id] ? `From ${savedContent[r.id].from.title}` : (cat?.label || r.category)} · {r.duration || "5 min"}
                   </span>
                 </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${r.title} from saved`}
+                    onClick={() => { toggleSaved(r.id); if (expandedSaved === r.id) setExpandedSaved(null); }}
+                    className="absolute flex items-center justify-center"
+                    style={{ top: 0, right: 0, width: 44, height: 44 }}
+                  >
+                    <HeartIcon filled={true} color={accent} size={15} />
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -1784,7 +1814,7 @@ export default function RitualPageContent() {
             const r = savedRitualObjects.find((s) => s.id === expandedSaved);
             if (!r) return null;
             return (
-              <div className="mt-2 rounded-2xl overflow-hidden" style={{ boxShadow: cardShadow }}>
+              <div className="mt-2 rounded-2xl overflow-clip" style={{ boxShadow: cardShadow }}>
                 <RitualDetailCard ritual={r} isExpanded={true} onToggle={() => setExpandedSaved(null)} onComplete={handleRitualComplete} variant="featured" />
               </div>
             );
@@ -1851,12 +1881,12 @@ export default function RitualPageContent() {
                   </span>
                   <span className="flex-1 min-w-0 px-4 py-3.5 flex flex-col justify-center">
                     <span className="block" style={{ fontFamily: "var(--font-heading)", fontSize: 17, lineHeight: 1.15, color: "var(--foreground)" }}>{r.title}</span>
-                    <span className="block text-[12.5px] mt-0.5" style={{ lineHeight: 1.4, color: "var(--foreground-muted)" }}>{r.description.split(".")[0]}.</span>
+                    <span className="block text-[12.5px] mt-0.5" style={{ lineHeight: 1.4, color: "var(--foreground-muted)" }}>{firstSentence(r.description)}</span>
                   </span>
                   <span className="self-center text-[20px] px-4 shrink-0" style={{ color: "var(--foreground-faint)", transform: expandedQuick === r.id ? "rotate(90deg)" : "none", transition: "transform .2s" }}>›</span>
                 </button>
                 {expandedQuick === r.id && (
-                  <div className="mt-2 rounded-2xl overflow-hidden" style={{ boxShadow: cardShadow }}>
+                  <div className="mt-2 rounded-2xl overflow-clip" style={{ boxShadow: cardShadow }}>
                     <RitualDetailCard ritual={r} isExpanded={true} onToggle={() => setExpandedQuick(null)} onComplete={handleRitualComplete} variant="featured" />
                   </div>
                 )}
@@ -1937,7 +1967,7 @@ export default function RitualPageContent() {
 
       {/* Expanded moon ritual */}
       {moonRitual && expandedRitual === moonRitual.id && (
-        <div className="mb-4 -mt-2 rounded-2xl overflow-hidden" style={{ boxShadow: cardShadow }}>
+        <div className="mb-4 -mt-2 rounded-2xl overflow-clip" style={{ boxShadow: cardShadow }}>
           <RitualDetailCard
             ritual={moonRitual}
             isExpanded={true}

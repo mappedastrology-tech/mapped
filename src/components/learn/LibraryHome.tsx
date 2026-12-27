@@ -180,8 +180,8 @@ export function StatBlock({
  * Shared with the desktop Library page.
  */
 export function HistoryStrip({
-  lessonsDone, daysThisMonth, active,
-}: { lessonsDone: number; daysThisMonth: number; active: ReadonlySet<string> }) {
+  lessonsDone, daysThisMonth, active, ready = true,
+}: { lessonsDone: number; daysThisMonth: number; active: ReadonlySet<string>; ready?: boolean }) {
   const week = recentDays(active, 7);
   return (
     <div
@@ -216,7 +216,12 @@ export function HistoryStrip({
                 boxShadow: d.isToday ? "0 0 0 1.5px color-mix(in srgb, var(--brass) 65%, transparent)" : undefined,
               }}
             />
-            <span style={{ fontFamily: "var(--font-body)", fontSize: 8, fontWeight: 600, color: "var(--lib-muted)" }}>{d.label}</span>
+            <span style={{ fontFamily: "var(--font-body)", fontSize: 8, fontWeight: 600, color: "var(--lib-muted)" }}>
+              {/* The server writes this page on its own day. In a US evening
+                  that is tomorrow, and the letters not matching made React
+                  throw the page away and build it again. */}
+              {ready ? d.label : "\u00a0"}
+            </span>
           </span>
         ))}
       </span>
@@ -288,7 +293,10 @@ export default function LibraryHome() {
             <span style={{ width: 16, height: 1, background: "var(--lib-wordmark-rule)" }} />
           </div>
 
-          {failed && <LoadFailed onRetry={reload} />}
+          {/* Level 1 with nothing done would be wrong for someone whose record
+              didn't load, so only the notice shows then. */}
+          {failed ? <LoadFailed onRetry={reload} /> : (
+          <>
 
           {/* 3 — Plum hero: gauge + resume */}
           <section
@@ -394,6 +402,7 @@ export default function LibraryHome() {
               lessonsDone={eng.ctx.lessonsCompleted}
               daysThisMonth={activeDaysThisMonth(active)}
               active={active}
+              ready={loaded}
             />
 
             {/* 5 — Review due / Weak spots */}
@@ -419,6 +428,8 @@ export default function LibraryHome() {
             </div>
 
             </div>
+          )}
+          </>
           )}
 
           {/* 6/7 — Topic grid */}

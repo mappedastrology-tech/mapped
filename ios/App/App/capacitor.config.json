@@ -22,8 +22,10 @@
 	"packageClassList": [
 		"AppPlugin",
 		"CAPBrowserPlugin",
+		"FilesystemPlugin",
 		"KeyboardPlugin",
 		"PushNotificationsPlugin",
+		"SharePlugin",
 		"PurchasesPlugin"
 	]
 }

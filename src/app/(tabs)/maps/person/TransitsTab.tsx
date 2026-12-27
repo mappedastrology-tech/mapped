@@ -60,7 +60,7 @@ export default function TransitsTab({ p, all, date }: { p: Person; all: Transit[
       <h4>For the curious</h4>
       <p>
         {transitAstrology(t, n)}
-        {!p.noTime && HOUSE_TITLE[t.transitHouse] && ` ${theBody(t.transitPlanet)} is passing through the ${ORDINAL[t.transitHouse]} house of ${n}'s chart, which is about ${lower(aboutThem(HOUSE_TITLE[t.transitHouse]))}.`}
+        {!p.noTime && HOUSE_TITLE[t.transitHouse] && ` ${theBody(t.transitPlanet)} is passing through the ${ORDINAL[t.transitHouse]} house of ${n}'s chart, which is about ${lower(aboutThem(t.transitHouse === 5 && p.category !== "partner" ? "Fun and play" : HOUSE_TITLE[t.transitHouse]))}.`}
         {t.transitRetrograde && ` ${t.transitPlanet} looks like it's moving backward right now, which is called retrograde, so this can take longer or come around twice.`}
       </p>
     </Row>

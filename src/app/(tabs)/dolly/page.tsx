@@ -8,6 +8,8 @@
  */
 
 import { useEffect, useState, useRef, useCallback } from "react";
+import { readEvents } from "@/lib/eventStream";
+import { localDay } from "@/lib/localDay";
 import { supabase } from "@/lib/supabase";
 import { greetingFor, firstNameOf, dayPart } from "@/lib/greeting";
 import { authedFetch } from "@/lib/authedFetch";
@@ -31,12 +33,15 @@ import { useKeyboardInset } from "@/lib/useKeyboardInset";
 import { parseDollyReply, dollyBody, type DollyTagKind } from "@/lib/dollyReply";
 import { getMoonPhaseLabel, getCurrentMoonSign } from "@/lib/astro/currentSky";
 import { chartSystemFromRow, transitParams } from "@/lib/astro/vedic/system";
-import { dollyChartFromRow } from "@/lib/dollyChart";
+import { dollyChartFromRow, eitherSignsFromRow } from "@/lib/dollyChart";
 import { localDayKey } from "@/lib/tarotJournal";
 import {
   DOLLY_CHATS_TABLE, DOLLY_OLD_TABLE, isChatId, mergeChats, newChatId, putLocalChat, removeLocalChats,
   type DollyChat, type LocalChats,
 } from "@/lib/dollyChats";
+import type { ChartContext, ConnectionContext, TransitContext } from "@/lib/dollyContext";
+import { certainChart } from "@/lib/dollyUntimed";
+import { PROMPT_LIMITS } from "@/lib/ai/promptLimits";
 
 /* ═══════════════════════════════════════════
    Types
@@ -63,43 +68,6 @@ interface Message {
   notice?: boolean;
   /** Renders the local support card instead of any text. See lib/crisis.ts. */
   crisis?: boolean;
-}
-
-interface ChartContext {
-  bigThree?: { sun: string; moon: string; rising: string };
-  planets?: { name: string; sign: string; position: number; house: string | null; retrograde: boolean }[];
-  houses?: { number: number; sign: string; position: number }[];
-  specialPoints?: { name: string; sign: string; position: number; house: string | null }[];
-  birthDate?: string;
-  birthTime?: string;
-  ascendant?: { sign: string; position: number } | null;
-  midheaven?: { sign: string; position: number } | null;
-  // Which zodiac/houses the positions are in — so Dolly never mixes systems.
-  zodiacSystem?: string;
-  ayanamsa?: string;
-  houseSystem?: string;
-  nodeType?: string;
-}
-
-interface TransitContext {
-  transitDate?: string;
-  transitAspects?: {
-    transitPlanet: string;
-    transitSign: string;
-    natalPlanet: string;
-    aspect: string;
-    orb: number;
-    transitHouse: number;
-  }[];
-}
-
-interface ConnectionContext {
-  name: string;
-  relationship: string;
-  category: string;
-  bigThree?: { sun: string; moon: string; rising: string } | null;
-  planets?: { name: string; sign: string; position: number; house: string | null; retrograde: boolean }[] | null;
-  houses?: { number: number; sign: string; position: number }[] | null;
 }
 
 /* ═══════════════════════════════════════════
@@ -169,6 +137,19 @@ const TYPE_COLOR_ON_PLUM: Record<DollyTagKind, string> = {
    ═══════════════════════════════════════════ */
 
 type PastConversation = DollyChat<Message>;
+
+/** How many chats the list reads at a time. */
+const HISTORY_PAGE = 50;
+
+const OFFLINE_NOTE = "You're offline, so Dolly can't answer right now. Your question is saved. Try again when you're back.";
+
+interface Sky {
+  failed: boolean;
+  chart: ChartContext | null;
+  transits: TransitContext | null;
+  connections: ConnectionContext[];
+}
+
 
 function readLocalChats(key: string): LocalChats<Message> {
   try {
@@ -243,6 +224,10 @@ export default function DollyTab() {
   const [summaries, setSummaries] = useState<Record<string, string>>({});
   const [pastConversations, setPastConversations] = useState<PastConversation[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  /** The account could not be read, so the list may be missing chats. */
+  const [historyFailed, setHistoryFailed] = useState(false);
+  /** How many are listed when the account has older ones, else null. */
+  const [olderFrom, setOlderFrom] = useState<number | null>(null);
   const [viewingDay, setViewingDay] = useState<string | null>(null); // which day's chat is loaded
   /**
    * The delete about to happen, pending confirmation.
@@ -257,9 +242,6 @@ export default function DollyTab() {
     { kind: "one"; convo: PastConversation } | { kind: "many"; count: number } | null
   >(null);
 
-  /** The last question actually sent, so a failed turn can be retried
-   *  without the reader retyping it. */
-  const lastAskRef = useRef<string | null>(null);
   /** How far through `messages` the stored memory is up to date. */
   const foldedUpToRef = useRef(0);
   const leaveRef = useRef<HTMLDivElement>(null);
@@ -270,6 +252,8 @@ export default function DollyTab() {
   /** True when the 90s safety net fired, so a timeout can be told apart from
    *  the user starting a new chat — one deserves an explanation, one doesn't. */
   const timedOutRef = useRef(false);
+  /** Stop was pressed, so what is on screen stays there. */
+  const stoppedRef = useRef(false);
   // The chat on screen: its id and the day it began, set at its first message.
   // A ref, because a send and the save after it must agree on which chat they
   // belong to even if the reader has started another one in between.
@@ -277,12 +261,84 @@ export default function DollyTab() {
   /** Saves and deletes run one after another, so an early save can't land
    *  after a later one, or bring back a chat that was just deleted. */
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  /** Chats deleted here, so an answer still arriving can't save one again. */
+  const removedRef = useRef<Set<string>>(new Set());
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The question was refused for want of permission; ask it once that's given. */
+  const askAfterConsentRef = useRef(false);
 
   // The thread follows new content only while the reader is already at the
   // bottom. Scroll up mid-reply and the position holds while Dolly keeps
   // generating underneath — see useStickToBottom for why scrollIntoView, which
   // this replaces, could never do that.
   const { ref: threadRef, pinned, scrollToBottom } = useStickToBottom<HTMLDivElement>(messages, messages.length > 0);
+
+  /**
+   * The chart, today's sky and the people on their map: what Dolly answers
+   * from. `failed` means it exists but could not be read, which is not the
+   * same as having no chart. Dolly answering without the chart reads as her
+   * having forgotten it, so a send tries again first (see handleSend).
+   */
+  const skyFailedRef = useRef(false);
+  const loadSky = useCallback(async (userId: string): Promise<Sky> => {
+    const sky: Sky = { failed: false, chart: null, transits: null, connections: [] };
+    const [mine, theirs] = await Promise.all([
+      supabase.from("charts").select("*").eq("user_id", userId)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("connections")
+        .select("name, relationship, category, big_three, planets, houses, unknown_time, birth_date, latitude, longitude, timezone")
+        .eq("user_id", userId),
+    ]);
+    if (mine.error || theirs.error) {
+      console.warn("Dolly could not read the chart or connections:", mine.error ?? theirs.error);
+      sky.failed = true;
+    }
+    const chartData = mine.data;
+    const system = chartData ? chartSystemFromRow(chartData) : undefined;
+
+    if (chartData && system) {
+      sky.chart = dollyChartFromRow(chartData) as ChartContext;
+      setChart(sky.chart);
+      setUserName(chartData.name || "");
+      try {
+        const loc = getCachedLocation(userId) ?? (await fetchUserLocation(userId));
+        const res = await fetch("/api/transits", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            // Without a birth time the Moon's place is a guess, and so is
+            // anything today's sky makes to it.
+            natalPlanets: certainChart(sky.chart).planets || [],
+            natalHouses: certainChart(sky.chart).houses || [],
+            transitDate: localDay(),
+            latitude: chartData.latitude ?? loc?.lat,
+            longitude: chartData.longitude ?? loc?.lng,
+            ...transitParams(system),
+          }),
+        });
+        if (res.ok) {
+          sky.transits = await res.json();
+          setTransits(sky.transits);
+        }
+      } catch (err) {
+        console.error("Transit fetch for Dolly:", err);
+      }
+    }
+
+    sky.connections = (theirs.data ?? []).map((c) => ({
+      name: c.name,
+      relationship: c.relationship,
+      category: c.category,
+      bigThree: c.big_three,
+      planets: c.planets,
+      houses: c.houses,
+      unknownTime: !!c.unknown_time,
+      eitherSign: c.unknown_time ? eitherSignsFromRow(c, system) : null,
+    }));
+    setConnections(sky.connections);
+    skyFailedRef.current = sky.failed;
+    return sky;
+  }, []);
 
   // Load chart data, transits, connections, and saved conversation
   useEffect(() => {
@@ -326,62 +382,7 @@ export default function DollyTab() {
         return;
       }
 
-      // Load chart from Supabase
-      const { data: chartData } = await supabase
-        .from("charts")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .single();
-
-      if (chartData) {
-        const system = chartSystemFromRow(chartData);
-        // Shared with desktop (WebDolly) so the two cannot drift again.
-        setChart(dollyChartFromRow(chartData) as ChartContext);
-        setUserName(chartData.name || "");
-
-        // Fetch current transits
-        try {
-          const today = new Date().toISOString().split("T")[0];
-          const loc = getCachedLocation(userId) ?? (await fetchUserLocation(userId));
-          const res = await fetch("/api/transits", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              natalPlanets: chartData.planets || [],
-              natalHouses: chartData.houses || [],
-              transitDate: today,
-              latitude: chartData.latitude ?? loc?.lat,
-              longitude: chartData.longitude ?? loc?.lng,
-              ...transitParams(system),
-            }),
-          });
-          if (res.ok) {
-            const transitData = await res.json();
-            setTransits(transitData);
-          }
-        } catch (err) {
-          console.error("Transit fetch for Dolly:", err);
-        }
-      }
-
-      // Load connections for Maps context (include full chart data)
-      const { data: conns } = await supabase
-        .from("connections")
-        .select("name, relationship, category, big_three, planets, houses")
-        .eq("user_id", userId);
-
-      if (conns) {
-        setConnections(conns.map(c => ({
-          name: c.name,
-          relationship: c.relationship,
-          category: c.category,
-          bigThree: c.big_three,
-          planets: c.planets,
-          houses: c.houses,
-        })));
-      }
+      await loadSky(userId);
 
       // Start fresh each time — don't auto-load previous conversations.
       // History is browsable via the chat list.
@@ -398,17 +399,17 @@ export default function DollyTab() {
     }
 
     loadContext();
-  }, []);
+  }, [loadSky]);
 
   // Auto-send pending context from horoscope "Go deeper"
   const [pendingContext, setPendingContext] = useState<string | null>(null);
   useEffect(() => {
-    if (pendingContext && !isLoading && !isStreaming && messages.length === 0) {
+    if (pendingContext && aiConsent === "granted" && !isLoading && !isStreaming && messages.length === 0) {
       handleSend(pendingContext);
       setPendingContext(null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingContext, isLoading]);
+  }, [pendingContext, isLoading, aiConsent]);
 
   /**
    * Fold recent turns into Dolly's stored memory — every few exchanges, not
@@ -472,7 +473,7 @@ export default function DollyTab() {
   // Save one chat: on this device straight away, then to the account. Each
   // chat has its own row, so starting another never replaces it.
   const saveConversation = useCallback((msgs: Message[], chat: { id: string; day: string }) => {
-    if (!msgs.length) return;
+    if (!msgs.length || removedRef.current.has(chat.id)) return;
     const lsKey = getDollyLsKey(currentUserId);
     const row: PastConversation = { ...chat, messages: msgs, updated_at: new Date().toISOString() };
     writeLocalChats(lsKey, putLocalChat(readLocalChats(lsKey), row, false));
@@ -496,27 +497,66 @@ export default function DollyTab() {
     });
   }, [currentUserId]);
 
-  /** Delete chats from this device and the account, in both tables. */
-  async function removeChats(ids: string[]) {
-    if (!ids.length) return;
+  /**
+   * Delete chats from this device and the account, in both tables. False when
+   * the account still has one: it is then put back, because a chat that looks
+   * deleted and isn't is worse than one that wouldn't go.
+   */
+  async function removeChats(ids: string[]): Promise<boolean> {
+    if (!ids.length) return true;
     const lsKey = getDollyLsKey(currentUserId);
-    writeLocalChats(lsKey, removeLocalChats(readLocalChats(lsKey), ids));
+    const before = readLocalChats(lsKey);
+    ids.forEach((id) => removedRef.current.add(id));
+    writeLocalChats(lsKey, removeLocalChats(before, ids));
     const inAccount = ids.filter(isChatId);
-    if (!inAccount.length) return;
+    if (!inAccount.length) return true;
+    let gone = false;
     saveQueueRef.current = saveQueueRef.current.then(async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.user) return;
+        // Signed out from the start: these chats were only ever on this device.
+        if (!session?.user) { gone = !currentUserId; return; }
         for (const table of [DOLLY_CHATS_TABLE, DOLLY_OLD_TABLE]) {
-          await supabase.from(table).delete().in("id", inAccount).eq("user_id", session.user.id);
+          const { error } = await supabase.from(table).delete().in("id", inAccount).eq("user_id", session.user.id);
+          if (error) throw error;
         }
-      } catch { /* ignore */ }
+        gone = true;
+      } catch (err) {
+        console.warn("Deleting a Dolly chat failed:", err);
+      }
     });
     await saveQueueRef.current;
+    if (!gone) {
+      ids.forEach((id) => removedRef.current.delete(id));
+      const kept = Object.fromEntries(Object.entries(before).filter(([id]) => ids.includes(id)));
+      writeLocalChats(lsKey, { ...kept, ...readLocalChats(lsKey) });
+      say(ids.length === 1
+        ? "That chat could not be deleted, so it is still saved. Check your connection and try again."
+        : "Those chats could not be deleted, so some may still be saved. Check your connection and try again.");
+    }
+    return gone;
   }
 
-  // Send message
-  async function handleSend(text?: string) {
+  /** One line under the header, gone after a few seconds. */
+  function say(note: string) {
+    setTranscriptNote(note);
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setTranscriptNote(null), 8000);
+  }
+
+  /**
+   * Ask the last question again. It replaces the turn that failed, so the
+   * thread, the account and what Dolly is sent all hold the question once.
+   */
+  function askAgain() {
+    const at = messages.map((m) => m.role).lastIndexOf("user");
+    if (at < 0) return;
+    void handleSend(messages[at].content, messages.slice(0, at));
+  }
+
+  // Send message. `thread` is what comes before it, when that isn't everything
+  // on screen (see askAgain).
+  async function handleSend(text?: string, thread: Message[] = messages) {
     const msg = (text || input).trim();
     if (!msg || isStreaming) return;
 
@@ -573,9 +613,6 @@ export default function DollyTab() {
     }
 
     setInput("");
-    // Nothing to retry for a crisis turn — "Try again" under a support card
-    // would be a strange thing to offer.
-    lastAskRef.current = crisis ? null : msg;
     if (!crisis) incrementDollyUsage();
 
     const userMsg: Message = {
@@ -590,8 +627,8 @@ export default function DollyTab() {
       : null;
 
     const updatedMessages = crisisCard
-      ? [...messages, userMsg, crisisCard]
-      : [...messages, userMsg];
+      ? [...thread, userMsg, crisisCard]
+      : [...thread, userMsg];
     setMessages(updatedMessages);
     // Saved as it's sent, not only once she has answered: leaving mid-answer,
     // or an answer that never came, used to lose the question.
@@ -620,11 +657,28 @@ export default function DollyTab() {
     setIsStreaming(true);
 
     let streamTimeout: ReturnType<typeof setTimeout> | undefined;
+    let fullText = "";
     try {
       const controller = new AbortController();
+      stoppedRef.current = false;
       abortRef.current = controller;
       // Safety net: abort a hung stream after 90s so it can never spin forever.
       streamTimeout = setTimeout(() => { timedOutRef.current = true; controller.abort(); }, 90000);
+
+      // The chart or their people didn't load with the page. Try once more
+      // before asking, and say so rather than let her answer without them.
+      let sky: Omit<Sky, "failed"> = { chart, transits, connections };
+      if (skyFailedRef.current && currentUserId && !crisis) {
+        const again = await loadSky(currentUserId);
+        if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
+        if (again.failed) {
+          const note = navigator.onLine === false ? OFFLINE_NOTE : "Your chart did not load, so Dolly can't read it yet. Check your connection and try again.";
+          setMessages(prev => prev.map(m => (m.id === assistantId ? { ...m, content: note, notice: true } : m)));
+          setAnnouncement(note);
+          return;
+        }
+        sky = again;
+      }
 
       const { journalContext, tarotContext } = gatherCrossFeatureContext(currentUserId);
       const res = await authedFetch("/api/dolly", {
@@ -636,16 +690,16 @@ export default function DollyTab() {
           // conversation. A crisis card carries no text at all, so sending it
           // would put an empty assistant turn in the history — which the API
           // rejects outright.
-          history: messages
+          history: thread
             .filter(m => !m.notice && !m.crisis && m.content.trim())
             .slice(-20)
             .map(m => ({
               role: m.role,
               content: m.role === "assistant" ? dollyBody(m.content) : m.content,
             })),
-          chart,
-          transits,
-          connections,
+          chart: sky.chart,
+          transits: sky.transits,
+          connections: sky.connections,
           userName,
           journalContext,
           tarotContext,
@@ -678,6 +732,7 @@ export default function DollyTab() {
         if (res.status === 403 && errBody.code === "ai_consent_required") {
           setMessages(prev => prev.filter(m => m.id !== assistantId));
           if (!crisis) {
+            askAfterConsentRef.current = true;
             setAiConsent("unknown");
             setAnnouncement("Mapped needs your permission again before Dolly can answer.");
           }
@@ -744,39 +799,16 @@ export default function DollyTab() {
         }
       }
 
-      const reader = res.body?.getReader();
-      if (!reader) throw new Error("No response stream");
+      if (!res.body) throw new Error("No response stream");
 
-      const decoder = new TextDecoder();
-      let fullText = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split("\n");
-
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const data = line.slice(6);
-            if (data === "[DONE]") break;
-
-            try {
-              const parsed = JSON.parse(data);
-              if (parsed.text) {
-                fullText += parsed.text;
-                setMessages(prev =>
-                  prev.map(m =>
-                    m.id === assistantId ? { ...m, content: fullText } : m
-                  )
-                );
-              }
-            } catch {
-              // Skip malformed chunks
-            }
-          }
+      for await (const part of readEvents(res.body)) {
+        // The server says so when a reply breaks off partway.
+        if (part.error) {
+          if (!fullText.trim()) throw new Error(part.error);
+          fullText += `\n\n${part.error}`;
         }
+        if (part.text) fullText += part.text;
+        setMessages(prev => prev.map(m => (m.id === assistantId ? { ...m, content: fullText } : m)));
       }
 
       // Save final conversation
@@ -795,8 +827,20 @@ export default function DollyTab() {
       const aborted = (err as Error).name === "AbortError";
       // A timeout is an abort too, and it used to return here silently —
       // leaving an empty bubble on screen after ninety seconds of waiting.
-      // Only the user's own "new chat" abort should vanish without a word.
-      if (aborted && !timedOutRef.current) return;
+      // The reader's own abort says nothing. What she had written by then is
+      // part of the chat, so it is kept and saved; if she hadn't started, the
+      // empty bubble goes and the question can be asked again.
+      if (aborted && !timedOutRef.current) {
+        const kept = dollyBody(fullText).trim()
+          ? [...updatedMessages, { ...assistantMsg, content: fullText }]
+          : updatedMessages;
+        if (kept !== updatedMessages) saveConversation(kept, chat);
+        if (stoppedRef.current) {
+          setMessages(kept);
+          setAnnouncement("Stopped.");
+        }
+        return;
+      }
 
       const errMsg = err instanceof Error ? err.message : "Unknown error";
       console.error("Dolly stream error:", errMsg);
@@ -811,7 +855,7 @@ export default function DollyTab() {
       }
       const offline = typeof navigator !== "undefined" && navigator.onLine === false;
       const failure = offline
-        ? "You're offline, so Dolly can't answer right now. She'll pick this up when you're back."
+        ? OFFLINE_NOTE
         : aborted
         ? "That one took too long and I lost the thread. Ask me again?"
         : "Dolly couldn't finish that answer. Try asking again?";
@@ -968,7 +1012,6 @@ export default function DollyTab() {
    * throws, and the person is left believing a file they never got was saved.
    * That is three of the four platforms this ships to.
    */
-  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (noteTimer.current) clearTimeout(noteTimer.current); }, []);
 
   const saveTranscript = useCallback(
@@ -1088,8 +1131,9 @@ export default function DollyTab() {
   }
 
   // Load conversation history list
-  const loadHistory = useCallback(async () => {
+  const loadHistory = useCallback(async (limit = HISTORY_PAGE) => {
     setHistoryLoading(true);
+    setHistoryFailed(false);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) { setHistoryLoading(false); return; }
@@ -1103,11 +1147,13 @@ export default function DollyTab() {
           .eq("user_id", session.user.id)
           .order("day", { ascending: false })
           .order("updated_at", { ascending: false })
-          .limit(50);
+          .limit(limit);
         return error ? null : ((data ?? []) as PastConversation[]);
       };
       const [saved, old] = await Promise.all([read(DOLLY_CHATS_TABLE), read(DOLLY_OLD_TABLE)]);
 
+      setHistoryFailed(saved === null || old === null);
+      setOlderFrom((saved?.length ?? 0) >= limit || (old?.length ?? 0) >= limit ? limit : null);
       const last = messages[messages.length - 1];
       const convos = mergeChats<Message>({
         saved,
@@ -1122,6 +1168,7 @@ export default function DollyTab() {
       void ensureSummaries(convos);
     } catch (err) {
       console.error("Load history error:", err);
+      setHistoryFailed(true);
     }
     setHistoryLoading(false);
   }, [messages]);
@@ -1132,6 +1179,10 @@ export default function DollyTab() {
       abortRef.current?.abort();
       setIsStreaming(false);
     }
+    // Fold the chat being left, then count this one's turns as already known:
+    // they were folded when it was live.
+    foldMemory(messages, true);
+    foldedUpToRef.current = convo.messages.length;
     setMessages(convo.messages);
     setConversationId(convo.id);
     chatRef.current = { id: convo.id, day: convo.day };
@@ -1141,7 +1192,7 @@ export default function DollyTab() {
 
   // Delete a conversation
   async function deleteConversation(convo: PastConversation) {
-    void removeChats([convo.id]);
+    void removeChats([convo.id]).then((gone) => { if (!gone) void loadHistory(); });
 
     // Remove from state
     setPastConversations((prev) => prev.filter((c) => c.id !== convo.id));
@@ -1208,7 +1259,7 @@ export default function DollyTab() {
   async function deleteSelected() {
     const toDelete = pastConversations.filter((c) => selectedIds.has(c.id));
     if (!toDelete.length) { setSelectMode(false); return; }
-    void removeChats(toDelete.map((c) => c.id));
+    void removeChats(toDelete.map((c) => c.id)).then((gone) => { if (!gone) void loadHistory(); });
     const deletedActive = conversationId ? selectedIds.has(conversationId) : false;
     setPastConversations((prev) => prev.filter((c) => !selectedIds.has(c.id)));
     if (deletedActive) {
@@ -1340,7 +1391,14 @@ export default function DollyTab() {
   if (aiConsent !== "granted") {
     return (
       <AiConsentScreen
-        onGranted={() => setAiConsent("granted")}
+        onGranted={() => {
+          setAiConsent("granted");
+          // They asked before this screen came up, and have now said yes.
+          if (askAfterConsentRef.current) {
+            askAfterConsentRef.current = false;
+            askAgain();
+          }
+        }}
         onDeclined={() => setAiConsent("declined")}
       />
     );
@@ -1434,11 +1492,27 @@ export default function DollyTab() {
 
         {/* Conversation list */}
         <div className="flex-1 overflow-y-auto">
+          {historyFailed && !historyLoading && (
+            <div role="alert" className="flex flex-col items-center gap-3 px-8 py-6 text-center">
+              <p className="text-sm" style={{ color: "var(--foreground-secondary)", margin: 0 }}>
+                {pastConversations.length
+                  ? "Your saved chats did not load, so some may be missing here."
+                  : "Your saved chats did not load. They are still saved."}
+              </p>
+              <button
+                onClick={() => void loadHistory()}
+                className="px-4 min-h-[44px] rounded-full font-semibold transition-transform active:scale-[0.98]"
+                style={{ background: "transparent", color: "var(--foreground)", border: "0.5px solid var(--border-card)", fontFamily: "var(--font-ui)", fontSize: 13 }}
+              >
+                Try again
+              </button>
+            </div>
+          )}
           {historyLoading ? (
             <div className="flex items-center justify-center py-16">
               <div className="w-5 h-5 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin" role="status" aria-label="Loading" />
             </div>
-          ) : pastConversations.length === 0 ? (
+          ) : pastConversations.length === 0 ? historyFailed ? null : (
             <div className="flex flex-col items-center justify-center py-20 px-8">
               <div className="w-16 h-16 rounded-full bg-terracotta/8 border border-terracotta/15 flex items-center justify-center mb-4">
                 <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" strokeWidth="1" stroke="var(--terracotta)" strokeLinecap="round" strokeLinejoin="round" className="opacity-40">
@@ -1594,6 +1668,17 @@ export default function DollyTab() {
                   </div>
                 );
               })}
+              {olderFrom !== null && (
+                <div className="flex justify-center py-5">
+                  <button
+                    onClick={() => void loadHistory(olderFrom + HISTORY_PAGE)}
+                    className="px-4 min-h-[44px] rounded-full font-semibold transition-transform active:scale-[0.98]"
+                    style={{ background: "transparent", color: "var(--foreground)", border: "0.5px solid var(--border-card)", fontFamily: "var(--font-ui)", fontSize: 13 }}
+                  >
+                    Show older chats
+                  </button>
+                </div>
+              )}
               {/* Spacer so the last row's delete button clears the floating
                   "report a bug" button at the bottom-right. */}
               <div className="h-36" aria-hidden="true" />
@@ -1989,7 +2074,8 @@ export default function DollyTab() {
               // screen — had no route to plans on mobile at all (desktop got
               // one), and a failed answer meant retyping the question.
               const isUpgrade = /Mapped\+|plan/i.test(msg.content);
-              const isFailure = msg.id.startsWith("a-");
+              // Only the last turn, and never under a support card.
+              const canAskAgain = msg === lastMessage && prev?.role === "user";
               return withDivider(
                 <div key={msg.id} className="self-center w-full flex flex-col items-center gap-2.5" style={{ padding: "4px 8px" }}>
                   <p
@@ -2012,16 +2098,9 @@ export default function DollyTab() {
                       See plans
                     </button>
                   )}
-                  {isFailure && lastAskRef.current && (
+                  {canAskAgain && (
                     <button
-                      onClick={() => {
-                        const again = lastAskRef.current;
-                        if (!again) return;
-                        // Drop the failed turn so the thread doesn't keep a
-                        // dead end in it, then ask the same thing again.
-                        setMessages((prev) => prev.filter((m) => m.id !== msg.id));
-                        handleSend(again);
-                      }}
+                      onClick={askAgain}
                       disabled={isStreaming}
                       className="px-4 min-h-[44px] rounded-full font-semibold transition-transform active:scale-[0.98] disabled:opacity-45"
                       style={{ background: "transparent", color: "var(--foreground)", border: "0.5px solid var(--border-card)", fontFamily: "var(--font-ui)", fontSize: 13 }}
@@ -2137,6 +2216,23 @@ export default function DollyTab() {
               </div>
             );
           })}
+
+          {/* A question with nothing under it: stopped before she began, the
+              app was closed, or it was asked on a bad connection. */}
+          {!isStreaming && lastMessage?.role === "user" && (
+            <div className="self-center w-full flex flex-col items-center gap-2.5" style={{ padding: "4px 8px" }}>
+              <p className="text-center" style={{ fontFamily: "var(--font-body)", fontSize: 12.5, lineHeight: 1.6, color: "var(--foreground-secondary)", margin: 0 }}>
+                Dolly has not answered this yet.
+              </p>
+              <button
+                onClick={askAgain}
+                className="px-4 min-h-[44px] rounded-full font-semibold transition-transform active:scale-[0.98]"
+                style={{ background: "transparent", color: "var(--foreground)", border: "0.5px solid var(--border-card)", fontFamily: "var(--font-ui)", fontSize: 13 }}
+              >
+                Ask again
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -2259,7 +2355,7 @@ export default function DollyTab() {
               chat", which is behind a prompt and destroys the conversation. */}
           <button
             onClick={() => {
-              if (isStreaming) { abortRef.current?.abort(); return; }
+              if (isStreaming) { stoppedRef.current = true; abortRef.current?.abort(); return; }
               handleSend();
             }}
             disabled={!isStreaming && !input.trim()}
@@ -2288,6 +2384,11 @@ export default function DollyTab() {
             )}
           </button>
         </div>
+        {input.trim().length > PROMPT_LIMITS.message && (
+          <p role="status" className="text-center mt-2" style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--foreground-secondary)" }}>
+            This is a long one. Dolly reads the first {PROMPT_LIMITS.message.toLocaleString()} characters, and this is {input.trim().length.toLocaleString()}.
+          </p>
+        )}
         {/* Said plainly and once, where someone about to type a real thing
             about their life will see it. 10px, not 9: this is the line that
             tells them who they are talking to. */}

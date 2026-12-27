@@ -13,6 +13,7 @@
 
 import { useState } from "react";
 import { apiUrl } from "@/lib/apiBase";
+import { useTypedText } from "@/lib/useTypedText";
 import { firstTouch, trackLead } from "@/lib/tracking";
 
 export const SIGN_NAMES = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"] as const;
@@ -22,7 +23,7 @@ type State = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind:
 export default function SubscribeForm({ tone = "dark", source = "blog", heading = true, inline = false, button = "Get Mapped Weekly" }: {
   tone?: "dark" | "light"; source?: string; heading?: boolean; inline?: boolean; button?: string;
 }) {
-  const [email, setEmail] = useState("");
+  const { text: email, field } = useTypedText();
   const [website, setWebsite] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
   const dark = tone === "dark";
@@ -80,7 +81,7 @@ export default function SubscribeForm({ tone = "dark", source = "blog", heading 
       <div className={inline ? "flex flex-col sm:flex-row gap-2" : "mt-4"}>
         <label className={inline ? "flex-1 min-w-0" : "block"}>
           <span className="sr-only">Email</span>
-          <input type="email" required autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)}
+          <input type="email" required autoComplete="email" inputMode="email" {...field}
             placeholder="Your email address" className="w-full rounded-full px-5 py-3.5 text-[16px] outline-none" style={fieldStyle} />
         </label>
         <button type="submit" disabled={state.kind === "sending"} className={`${inline ? "" : "mt-3 w-full"} rounded-full px-6 py-3.5 text-[16px] font-semibold whitespace-nowrap`}

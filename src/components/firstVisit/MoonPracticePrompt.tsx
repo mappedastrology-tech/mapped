@@ -14,13 +14,23 @@
  */
 
 import { useEffect, useState } from "react";
+import { readSetting, saveSetting } from "@/lib/syncedSettings";
 import { supabase } from "@/lib/supabase";
 
 export const MOON_PRACTICE_PROMPT_KEY = "mapped:moon-practice-prompt-seen";
 
+/**
+ * Who it is being shown to, kept while the app is open. Coming back from a
+ * ritual rebuilds the page, and a question that turned up a moment later
+ * pushed everything down from the spot they had returned to.
+ */
+let openFor: string | null = null;
+
+const MOON_PRACTICE_SETTING = "moon-practice";
+
 export default function MoonPracticePrompt() {
-  const [userId, setUserId] = useState<string | null>(null);
-  const [show, setShow] = useState(false);
+  const [userId, setUserId] = useState<string | null>(openFor);
+  const [show, setShow] = useState(openFor !== null);
   const [answered, setAnswered] = useState(false);
 
   useEffect(() => {
@@ -32,10 +42,16 @@ export default function MoonPracticePrompt() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const uid = session?.user?.id;
-        if (!uid || cancelled) return;
-        const { data } = await supabase.from("profiles").select("wants_moon_practice").eq("id", uid).single();
-        // Someone who already said yes in the old onboarding is not asked again.
-        if (cancelled || data?.wants_moon_practice === true) return;
+        if (cancelled) return;
+        if (uid !== openFor) { openFor = null; setShow(false); }
+        if (!uid) return;
+        // Someone who already said yes, on any device, is not asked again. Kept
+        // as an account setting: the profile column this used to write doesn't
+        // exist in the live database, so a yes was never saved and the question
+        // came back on every visit.
+        const { known, value } = await readSetting(uid, MOON_PRACTICE_SETTING);
+        if (cancelled || !known || value !== null) return;
+        openFor = uid;
         setUserId(uid);
         setShow(true);
       } catch { /* offline: just don't ask */ }
@@ -44,15 +60,15 @@ export default function MoonPracticePrompt() {
   }, []);
 
   function retire() {
+    openFor = null;
     try { localStorage.setItem(MOON_PRACTICE_PROMPT_KEY, "1"); } catch { /* ignore */ }
   }
 
   async function yes() {
     retire();
     setAnswered(true);
-    if (userId) {
-      await supabase.from("profiles").update({ wants_moon_practice: true }).eq("id", userId);
-    }
+    // Tried again on the next visit if it doesn't get there (lib/syncedSettings).
+    if (userId) await saveSetting(userId, MOON_PRACTICE_SETTING, "yes");
   }
 
   if (!show) return null;
@@ -66,7 +82,7 @@ export default function MoonPracticePrompt() {
       {answered ? (
         <>
           <p role="status" className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>
-            Saved. The rituals on this page follow the moon, so start with whichever one fits
+            Good. The rituals on this page follow the moon, so start with whichever one fits
             tonight. Reminders for each new and full moon are in Settings, under notifications.
           </p>
           <button type="button" onClick={() => setShow(false)} className="text-[12px] font-semibold min-h-[44px]" style={{ color: "var(--brass)" }}>

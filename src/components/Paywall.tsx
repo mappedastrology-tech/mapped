@@ -19,6 +19,7 @@ import { activeTierPreview, TIER_PREVIEW_CHECKOUT_MESSAGE } from "@/lib/tierPrev
 import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
 import { CHECKOUT_UNAVAILABLE_MESSAGE } from "@/lib/checkoutPolicy";
 import { useTier } from "@/components/TierProvider";
+import { supabase } from "@/lib/supabase";
 import {
   buyPlanInStore,
   getPlanPrices,
@@ -226,6 +227,8 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
   const storeName = platform === "android" ? "Google Play" : "the App Store";
   const [storePrices, setStorePrices] = useState<Awaited<ReturnType<typeof getPlanPrices>>>({});
   const [storeError, setStoreError] = useState<string | null>(null);
+  /** The plan whose button failed, so the message shows under that button. */
+  const [failedPlan, setFailedPlan] = useState<"mid" | "max" | null>(null);
   const [restoring, setRestoring] = useState(false);
   useEffect(() => {
     if (!storeMode) return;
@@ -283,6 +286,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
 
   async function handleStoreUpgrade(plan: "mid" | "max") {
     setLoadingPlan(plan);
+    setFailedPlan(plan);
     setStoreError(null);
     try {
       const outcome = await buyPlanInStore(plan, billing);
@@ -304,6 +308,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
 
   async function handleRestore() {
     setRestoring(true);
+    setFailedPlan(null);
     setStoreError(null);
     try {
       const result = await restoreStorePurchases();
@@ -321,16 +326,13 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
   async function handleUpgrade(plan: "mid" | "max") {
     // A test account previewing a plan must never reach a checkout or a store
     // purchase (lib/tierPreview.ts). The server refuses too.
-    if (activeTierPreview()) { setStoreError(TIER_PREVIEW_CHECKOUT_MESSAGE); return; }
+    if (activeTierPreview()) { setFailedPlan(plan); setStoreError(TIER_PREVIEW_CHECKOUT_MESSAGE); return; }
     if (storeMode) return handleStoreUpgrade(plan);
     if (stripeBlocked) return;
     setLoadingPlan(plan);
+    setFailedPlan(plan);
+    setStoreError(null);
     try {
-      const { createClient } = await import("@supabase/supabase-js");
-      const supabase = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-      );
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
         // Not signed in — redirect to account page
@@ -347,17 +349,18 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
         body: JSON.stringify({ plan, interval: billing }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (data.url) {
         openCheckout(data.url);
-      } else {
-        console.error("No checkout URL returned:", data);
-        setLoadingPlan(null);
+        return; // on the way there; leave the button busy
       }
+      console.error("No checkout URL returned:", data);
+      setStoreError(data.message ?? "We couldn't open checkout. Nothing has been charged. Please try again.");
     } catch (err) {
       console.error("Checkout error:", err);
-      setLoadingPlan(null);
+      setStoreError("We couldn't reach checkout. Nothing has been charged. Check your connection and try again.");
     }
+    setLoadingPlan(null);
   }
 
   /**
@@ -441,7 +444,13 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
 
         {isCurrent && (
           <div className="text-center  text-xs font-semibold py-2" style={{ color: "var(--sage-bright)" }}>
-            {onTrial ? "On your free trial" : "Current plan"}
+            {onTrial ? "On your free trial"
+              // Beside a yearly price, "Current plan" told someone who pays
+              // monthly that they pay by the year, and the other way round.
+              : currentInterval && currentInterval !== billing && plan !== "free"
+                ? `Your plan, billed ${currentInterval === "year" ? "yearly" : "monthly"} now`
+                : storeSubscription && !currentInterval ? "Your plan, billed by your phone’s store"
+                : "Current plan"}
           </div>
         )}
         {canBuy && (
@@ -461,6 +470,9 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
               `Subscribe — ${price}`
             )}
           </button>
+        )}
+        {canBuy && storeError && failedPlan === plan && (
+          <p role="alert" className="text-center text-xs mt-2" style={{ color: "var(--danger-text)" }}>{storeError}</p>
         )}
         {/* Said before they press it, not discovered on the Stripe screen. */}
         {canBuy && switching && (
@@ -585,7 +597,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
             )}
           </p>
           )}
-          {storeError && (
+          {storeError && !failedPlan && (
             <p role="alert" className="text-center text-xs" style={{ color: "var(--danger-text)" }}>
               {storeError}
             </p>

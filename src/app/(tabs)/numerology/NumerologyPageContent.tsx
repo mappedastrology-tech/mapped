@@ -6,27 +6,26 @@
  * the page. Reached from the menu at /numerology.
  */
 
+import ChartDidNotLoad from "@/components/ChartDidNotLoad";
 import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import type { NumerologySystem } from "@/lib/numerology";
-import { fetchSetting, saveSetting, clearSetting } from "@/lib/syncedSettings";
+import { fetchSetting, readSetting, saveSetting, clearSetting } from "@/lib/syncedSettings";
 import NumerologyReading from "@/components/numerology/NumerologyReading";
 
 const NAME_KEY = "mapped:numerology-fullname";
 const MARRIED_KEY = "mapped:numerology-marriedname";
-const SYSTEM_KEY = "mapped:numerology-system";
 
 export default function NumerologyPageContent() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
+  const [chartFailed, setChartFailed] = useState(false);
   const [birthDate, setBirthDate] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("");
   /** The full birth name they saved here. Empty until they do: the account's name is often only a first name. */
   const [fullName, setFullName] = useState("");
   const [marriedName, setMarriedName] = useState("");
-  const [system, setSystem] = useState<NumerologySystem>("pythagorean");
   const [now, setNow] = useState(() => new Date());
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -44,8 +43,9 @@ export default function NumerologyPageContent() {
       try {
         storedName = localStorage.getItem(NAME_KEY) || "";
         storedMarried = localStorage.getItem(MARRIED_KEY) || "";
-        const sys = localStorage.getItem(SYSTEM_KEY);
-        if (sys === "chaldean" || sys === "pythagorean") setSystem(sys);
+        // A switch the page no longer has. Left set, it gave one person other
+        // numbers here than on their profile, with no way to change it back.
+        localStorage.removeItem("mapped:numerology-system");
       } catch {
         /* ignore */
       }
@@ -58,13 +58,14 @@ export default function NumerologyPageContent() {
         setUserId(session.user.id);
         metaName =
           chosenNameOf(session.user) || "";
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("charts")
           .select("name, birth_date")
           .eq("user_id", session.user.id)
           .order("created_at", { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
+        if (error) setChartFailed(true);
         if (data) {
           date = data.birth_date;
           if (!metaName && data.name) metaName = data.name;
@@ -75,10 +76,14 @@ export default function NumerologyPageContent() {
           storedName = acctName;
           try { localStorage.setItem(NAME_KEY, acctName); } catch { /* ignore */ }
         }
-        const acctMarried = await fetchSetting(session.user.id, "numerology-marriedname");
-        if (acctMarried != null) {
-          storedMarried = acctMarried;
-          try { localStorage.setItem(MARRIED_KEY, acctMarried); } catch { /* ignore */ }
+        // Removed on another device means removed here too.
+        const married = await readSetting(session.user.id, "numerology-marriedname");
+        if (married.known) {
+          storedMarried = married.value ?? "";
+          try {
+            if (storedMarried) localStorage.setItem(MARRIED_KEY, storedMarried);
+            else localStorage.removeItem(MARRIED_KEY);
+          } catch { /* ignore */ }
         }
       }
       setMarriedName(storedMarried);
@@ -102,7 +107,7 @@ export default function NumerologyPageContent() {
       setFullName(storedName);
       setIsLoading(false);
     }
-    load();
+    load().catch(() => { setChartFailed(true); setIsLoading(false); });
   }, []);
 
   function saveName(name: string) {
@@ -136,6 +141,8 @@ export default function NumerologyPageContent() {
     );
   }
 
+  if (!birthDate && chartFailed) return <ChartDidNotLoad />;
+
   if (!birthDate) {
     return (
       <main className="flex-1 flex flex-col items-center justify-center px-6 text-center">
@@ -160,7 +167,7 @@ export default function NumerologyPageContent() {
       suggestedName={profileName}
       fullName={fullName}
       marriedName={marriedName}
-      system={system}
+      system="pythagorean"
       now={now}
       onSaveName={saveName}
       onSaveMarriedName={saveMarriedName}

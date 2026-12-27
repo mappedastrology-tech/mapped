@@ -9,6 +9,7 @@
  */
 
 import { useRef, useEffect, useCallback, useState } from "react";
+import { localDay } from "@/lib/localDay";
 
 interface DateWheelProps {
   selectedDate: string; // "YYYY-MM-DD"
@@ -124,7 +125,7 @@ export default function DateWheel({ selectedDate, onChange }: DateWheelProps) {
   const [y, m, d] = selectedDate.split("-").map(Number);
   const [showWheel, setShowWheel] = useState(false);
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = localDay();
   const isToday = selectedDate === todayStr;
 
   // Ranges

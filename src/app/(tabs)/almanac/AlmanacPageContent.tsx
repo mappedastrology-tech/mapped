@@ -7,6 +7,7 @@
  * Why These Picks (collapsible), Your Tracked Categories.
  */
 
+import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -28,7 +29,8 @@ import {
   type MonthData,
 } from "@/lib/almanacData";
 import { useAlmanacCategories } from "@/components/almanac/useAlmanacCategories";
-import { getCelestialData, DEFAULT_COORDS } from "@/lib/celestialMechanics";
+import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
+import { getCelestialData } from "@/lib/tonightSky";
 import { supabase } from "@/lib/supabase";
 import {
   getCachedLocation,
@@ -42,7 +44,7 @@ import {
 } from "@/lib/userLocation";
 import { getGardeningData, getPlantingCalendar, USDA_ZONES } from "@/lib/gardeningAlmanac";
 import { getZoneFromZip } from "@/lib/zipToZone";
-import { fetchSetting, saveSetting, clearSetting } from "@/lib/syncedSettings";
+import { readSetting, saveSetting, clearSetting } from "@/lib/syncedSettings";
 import { getSabianSymbolForDate } from "@/lib/sabianSymbols";
 import HappeningNow from "@/components/almanac/HappeningNow";
 import HeavyDay from "@/components/almanac/HeavyDay";
@@ -861,12 +863,17 @@ function AlmanacSection({
 // ─── COMPONENT ──────────────────────────────────────────────────────────────
 
 export default function AlmanacPageContent() {
+  const headerHeight = useHeaderHeight();
   // The day the page reads. Phones keep the app open for days, and a date read
   // once at load stayed on yesterday until the app was closed, so it moves on
   // at midnight and whenever the app comes back to the front.
   const [today, setToday] = useState(() => new Date());
   useEffect(() => {
-    const refresh = () => setToday((prev) => (prev.toDateString() === new Date().toDateString() ? prev : new Date()));
+    // On coming back it also moves on within the day: the Moon changes sign and
+    // a quiet stretch ends in the middle of one.
+    const refresh = () => setToday((prev) => (
+      prev.toDateString() === new Date().toDateString() && Date.now() - prev.getTime() < 15 * 60_000 ? prev : new Date()
+    ));
     const now = new Date();
     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
     const timer = window.setTimeout(refresh, nextMidnight.getTime() - now.getTime());
@@ -911,14 +918,21 @@ export default function AlmanacPageContent() {
 
   // Today's aspects to the reader's own chart ("For your chart").
   const [personalAspects, setPersonalAspects] = useState<PersonalAspect[]>([]);
+  // Only "none" offers to add birth details: that line used to show to people
+  // with a chart too, while it loaded, on a quiet day, or with no connection.
+  const [ownChart, setOwnChart] = useState<"checking" | "none" | "saved" | "unread">("checking");
   useEffect(() => {
-    if (!userId) return;
+    if (!userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (locationChecked) setOwnChart("none");
+      return;
+    }
     let cancelled = false;
     loadPersonalAspects(userId, today)
-      .then((list) => { if (!cancelled) setPersonalAspects(list); })
-      .catch(() => { /* no chart or offline: the screen says nothing personal */ });
+      .then((list) => { if (!cancelled) { setPersonalAspects(list ?? []); setOwnChart(list ? "saved" : "none"); } })
+      .catch(() => { if (!cancelled) setOwnChart((s) => (s === "checking" ? "unread" : s)); });
     return () => { cancelled = true; };
-  }, [userId, today]);
+  }, [userId, today, locationChecked]);
 
   const coords = useMemo(
     () => (userLocation ? { lat: userLocation.lat, lng: userLocation.lng } : DEFAULT_COORDS),
@@ -966,7 +980,7 @@ export default function AlmanacPageContent() {
     if (!userLocation) return;
     try {
       if (!localStorage.getItem("mapped:garden-zone")) {
-        setGardenZone(estimateGardenZone(userLocation.lat));
+        setGardenZone(estimateGardenZone(userLocation.lat, userLocation.lng));
       }
     } catch {
       // localStorage unavailable — keep current zone
@@ -1009,11 +1023,14 @@ export default function AlmanacPageContent() {
     if (!userId) return;
     let cancelled = false;
     (async () => {
-      const spot = await fetchSetting(userId, "fishing-location");
-      if (spot != null && !cancelled) {
-        setFishingLocation(spot);
-        try { localStorage.setItem("mapped:fishing-location", spot); } catch { /* ignore */ }
-      }
+      const { known, value } = await readSetting(userId, "fishing-location");
+      if (!known || cancelled) return;
+      // Cleared on another device means cleared here too.
+      setFishingLocation(value ?? "");
+      try {
+        if (value) localStorage.setItem("mapped:fishing-location", value);
+        else localStorage.removeItem("mapped:fishing-location");
+      } catch { /* ignore */ }
     })();
     return () => { cancelled = true; };
   }, [userId]);
@@ -1041,9 +1058,10 @@ export default function AlmanacPageContent() {
     return () => { cancelled = true; };
   }, [onThisDayWanted, today]);
   // weatherLore drawer removed
-  const fishingForecast = useMemo(() => getFishingForecast(today, fishingLocation || undefined), [today, fishingLocation]);
+  const moonPlace = useMemo(() => ({ ...coords, timeZone: placeZone ?? null }), [coords, placeZone]);
+  const fishingForecast = useMemo(() => getFishingForecast(today, fishingLocation || undefined, moonPlace), [today, fishingLocation, moonPlace]);
   // Moon-based bite data is pure astronomy — works anywhere, even without a US water body
-  const universalBite = useMemo(() => getUniversalBiteForecast(today), [today]);
+  const universalBite = useMemo(() => getUniversalBiteForecast(today, moonPlace), [today, moonPlace]);
   const fishingBite = fishingForecast ?? universalBite;
   const dailyEnergy = useMemo(() => (settled ? getDailyEnergy(today) : null), [today, settled]);
   // "Coming up": holidays already running over several nights first, so the
@@ -1222,7 +1240,7 @@ export default function AlmanacPageContent() {
         {/* ━━━ View Mode Tabs ━━━ pinned while scrolling, so the week and
             month are one tap away from anywhere on the page (Taylor's rule
             for any row that jumps around a page). */}
-        <div className="sticky top-[68px] lg:top-[77px] z-[6] -mx-5 px-5 py-2" style={{ background: "var(--background)" }}>
+        <div className="sticky z-[6] -mx-5 px-5 py-2" style={{ top: headerHeight, background: "var(--background)" }}>
         <div
           className="flex rounded-lg overflow-hidden"
           style={{
@@ -1234,6 +1252,7 @@ export default function AlmanacPageContent() {
             <button
               key={mode}
               onClick={() => setViewMode(mode)}
+              aria-pressed={viewMode === mode}
               className="flex-1 py-2 text-[13px] font-semibold capitalize transition-colors"
               style={{
                 background: viewMode === mode ? "var(--background-card)" : "transparent",
@@ -1994,7 +2013,16 @@ export default function AlmanacPageContent() {
             <Link href="/you" className="inline-block mt-2 text-[12.5px] font-semibold" style={{ color: "var(--sage)" }}>See your chart →</Link>
           </div>
         )}
-        {!chartToday && (
+        {!chartToday && ownChart === "saved" && (
+          <div data-panel="foryou" className="px-[18px] py-4" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
+            <p className="text-[12px] uppercase font-bold mb-1.5" style={{ letterSpacing: "0.14em", color: "var(--sage)" }}>For you today</p>
+            <p className="text-[14px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-on-card)" }}>
+              Nothing in today&apos;s sky presses on your birth chart, so the general notes below fit you as they are.
+            </p>
+            <Link href="/you" className="inline-block mt-2 text-[12.5px] font-semibold" style={{ color: "var(--sage)" }}>See your chart →</Link>
+          </div>
+        )}
+        {!chartToday && ownChart === "none" && (
           <div data-panel="foryou" className="px-[18px] py-4" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
             <p className="text-[12px] uppercase font-bold mb-1.5" style={{ letterSpacing: "0.14em", color: "var(--sage)" }}>For you today</p>
             <p className="text-[14px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-on-card)" }}>
@@ -2285,7 +2313,7 @@ export default function AlmanacPageContent() {
             <span className="shrink-0 text-[12px] font-bold px-2.5 py-1 rounded-full" style={{ background: "color-mix(in srgb, var(--sage) 14%, transparent)", color: "var(--sage)" }}>
               Zone {gardenZone}
             </span>
-            <InfoTip text="Your USDA Hardiness Zone sets your frost dates and what's plantable now. We estimate it from your location — tap the row to set it exactly with your zip code." />
+            <InfoTip text="Your USDA hardiness zone guides the planting list and gives a usual frost date. We estimate the zone from your location. Tap the row to enter a zip code or pick your zone. Frost varies from yard to yard, so check your local forecast before you plant." />
           </div>
           {showZonePicker && (
             <div className="mt-2 rounded-xl px-4 py-3" style={{ background: "color-mix(in srgb, var(--foreground) 4%, transparent)", border: "1px solid var(--border-card)" }}>
@@ -2324,10 +2352,12 @@ export default function AlmanacPageContent() {
                 }}
                 aria-label="Zip code for garden zone"
               />
-              {gardenZip.length === 5 && !getZoneFromZip(gardenZip) && (
-                <>
-                  <p className="text-[11px] mt-2 mb-1.5" style={{ color: "var(--terracotta)" }}>
-                    We couldn&apos;t match that zip — pick your zone below.
+              {/* Always here: people outside the US, and anyone who knows their
+                  zone, used to have to type a wrong zip to see these. */}
+                  <p className="text-[11px] mt-2 mb-1.5" style={{ color: gardenZip.length === 5 && !getZoneFromZip(gardenZip) ? "var(--terracotta)" : "var(--foreground-muted)" }}>
+                    {gardenZip.length === 5 && !getZoneFromZip(gardenZip)
+                      ? "We couldn\u2019t match that zip. Pick your zone below."
+                      : "Or pick your zone:"}
                   </p>
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: "none" }}>
                     {USDA_ZONES.map((z) => (
@@ -2349,8 +2379,6 @@ export default function AlmanacPageContent() {
                       </button>
                     ))}
                   </div>
-                </>
-              )}
             </div>
           )}
 
@@ -2372,10 +2400,10 @@ export default function AlmanacPageContent() {
             </div>
             <div className="text-right">
               <p className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>
-                Last frost: {plantingCal.lastFrost}
+                Usual last frost: {plantingCal.lastFrost}
               </p>
               <p className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>
-                First frost: {plantingCal.firstFrost}
+                Usual first frost: {plantingCal.firstFrost}
               </p>
             </div>
           </div>
@@ -2779,7 +2807,8 @@ export default function AlmanacPageContent() {
               </div>
               <div className="flex gap-[3px] mt-1">
                 {fishingBite.biteIntensity.map((bar, i) => (
-                  <span key={i} className="flex-1 text-center text-[11px]" style={{ color: "var(--foreground-faint)" }}>
+                  // Every other hour on a phone: all eleven ran off the card's edge.
+                  <span key={i} className={`flex-1 min-w-0 flex justify-center whitespace-nowrap text-[11px] ${i % 2 ? "invisible sm:visible" : ""}`} style={{ color: "var(--foreground-faint)" }}>
                     {bar.label}
                   </span>
                 ))}
@@ -2862,82 +2891,8 @@ export default function AlmanacPageContent() {
 
             {/* ── US-only details below: conditions, species, week, wisdom ── */}
             {fishingForecast && (<>
-            {/* ── Conditions 2x2 grid ── */}
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.12em] font-bold mb-2" style={{ color: "var(--foreground-muted)" }}>
-                Conditions
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {/* Water temp */}
-                <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                  <p className="text-[11px] uppercase tracking-wider mb-0.5 flex items-center gap-1" style={{ color: "var(--foreground-on-card-faint)" }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" /></svg>
-                    Water Temp
-                  </p>
-                  <p className="text-[16px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.conditions.waterTemp.value}</p>
-                  <p className="text-[11px]" style={{ color: "var(--sage)" }}>{fishingForecast.conditions.waterTemp.qualifier}</p>
-                </div>
-                {/* Sky */}
-                <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                  <p className="text-[11px] uppercase tracking-wider mb-0.5 flex items-center gap-1" style={{ color: "var(--foreground-on-card-faint)" }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" /></svg>
-                    Sky
-                  </p>
-                  <p className="text-[16px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.conditions.sky.value}</p>
-                  <p className="text-[11px]" style={{ color: "var(--sage)" }}>{fishingForecast.conditions.sky.qualifier}</p>
-                </div>
-                {/* Wind */}
-                <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                  <p className="text-[11px] uppercase tracking-wider mb-0.5 flex items-center gap-1" style={{ color: "var(--foreground-on-card-faint)" }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" /></svg>
-                    Wind
-                  </p>
-                  <p className="text-[16px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.conditions.wind.value}</p>
-                  <p className="text-[11px]" style={{ color: "var(--sage)" }}>{fishingForecast.conditions.wind.qualifier}</p>
-                </div>
-                {/* Barometer */}
-                <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                  <p className="text-[11px] uppercase tracking-wider mb-0.5 flex items-center gap-1" style={{ color: "var(--foreground-on-card-faint)" }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                    Barometer
-                  </p>
-                  <p className="text-[16px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.conditions.barometer.value}</p>
-                  <p className="text-[11px]" style={{
-                    color: fishingForecast.conditions.barometer.trend === "falling" ? "var(--terracotta)" : "var(--sage)",
-                  }}>{fishingForecast.conditions.barometer.qualifier}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* ── Ocean data (saltwater only) ── */}
-            {fishingForecast.oceanData && (
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.12em] font-bold mb-2" style={{ color: "var(--foreground-muted)" }}>
-                  Ocean Conditions
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                    <p className="text-[11px] uppercase tracking-wider mb-0.5" style={{ color: "var(--foreground-on-card-faint)" }}>Tides</p>
-                    <p className="text-[12px] font-medium" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.oceanData.tide}</p>
-                  </div>
-                  <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                    <p className="text-[11px] uppercase tracking-wider mb-0.5" style={{ color: "var(--foreground-on-card-faint)" }}>Swell</p>
-                    <p className="text-[14px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.oceanData.swellFt} ft {fishingForecast.oceanData.swellDirection}</p>
-                  </div>
-                  <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                    <p className="text-[11px] uppercase tracking-wider mb-0.5" style={{ color: "var(--foreground-on-card-faint)" }}>Surf Temp</p>
-                    <p className="text-[14px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.oceanData.surfTemp}</p>
-                  </div>
-                  <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                    <p className="text-[11px] uppercase tracking-wider mb-0.5" style={{ color: "var(--foreground-on-card-faint)" }}>Clarity</p>
-                    <p className="text-[12px] font-medium" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.oceanData.waterClarity}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {/* ── What's biting ── */}
-            <div>
+            {fishingForecast.species.length > 0 && <div>
               <p className="text-[11px] uppercase tracking-[0.12em] font-bold mb-2" style={{ color: "var(--foreground-muted)" }}>
                 {"What's Biting"}
               </p>
@@ -2963,7 +2918,7 @@ export default function AlmanacPageContent() {
                   </div>
                 ))}
               </div>
-            </div>
+            </div>}
 
             {/* ── Best days this week ── */}
             <div>
@@ -2992,7 +2947,7 @@ export default function AlmanacPageContent() {
                       }}
                     >
                       <p className="text-[11px] font-bold uppercase" style={{ color: labelColor }}>
-                        {day.dayLabel}
+                        {day.dayLabel}{day.isPeak ? "★" : ""}
                       </p>
                       <p className="text-[15px] font-bold tabular-nums" style={{ fontFamily: "var(--font-ui)", color: textColor }}>
                         {day.dayNum}
@@ -3213,7 +3168,7 @@ export default function AlmanacPageContent() {
                   >
                     <div className="flex flex-col items-start shrink-0 w-12">
                       <span className="text-[12px] font-bold tabular-nums" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>
-                        {evt.year}
+                        {evt.year < 0 ? `${-evt.year} BC` : evt.year < 1000 ? `AD ${evt.year}` : evt.year}
                       </span>
                       <span className="text-[12px] mt-0.5 uppercase" style={{ letterSpacing: "0.06em", color: "var(--foreground-on-card-faint)" }}>
                         {evt.category}
@@ -3263,7 +3218,7 @@ export default function AlmanacPageContent() {
                         <span className="font-bold" style={{ color: "var(--sage)" }}>Get ready: </span>{prep}
                       </p>
                     ) : (
-                      <p className="text-[11px] mt-0.5 truncate" style={{ color: "var(--foreground-on-card-faint)" }}>
+                      <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: "var(--foreground-on-card-faint)" }}>
                         {evt.description}
                       </p>
                     )}

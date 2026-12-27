@@ -17,9 +17,10 @@ import { chosenNameOf } from "@/lib/chosenName";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { authedFetch } from "@/lib/authedFetch";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import AiConsentScreen from "@/components/AiConsentScreen";
 import { readAiConsent } from "@/lib/aiConsent";
-import { sharePalmReadingAsImage } from "@/lib/shareCard";
+import { SHARE_SAID, sharePalmReadingAsImage } from "@/lib/shareCard";
 import {
   SECTION_ORDER,
   type Hand,
@@ -35,6 +36,8 @@ interface Palm {
   hand: Hand;
   reading: PalmReading;
   savedAt: string;
+  /** True once the account holds this reading; missing or false means this device may be the only copy. */
+  synced?: boolean;
 }
 interface Person {
   id: string;
@@ -108,6 +111,22 @@ function statusText(p: Person): string {
   return "Not read yet";
 }
 
+/** Puts one reading in the account. False when it didn't get there; the next visit tries again. */
+async function savePalm(userId: string, person: { id: string; name: string; isSelf: boolean }, palm: Palm): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("palm_readings").upsert(
+      {
+        user_id: userId, person_id: person.id, person_name: person.name,
+        is_self: person.isSelf, hand: palm.hand, reading: palm.reading, updated_at: palm.savedAt,
+      },
+      { onConflict: "user_id,person_id,hand" },
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export default function PalmistryTab() {
   const [view, setView] = useState<View>("person");
   const [people, setPeople] = useState<Person[]>([]);
@@ -128,12 +147,15 @@ export default function PalmistryTab() {
   const [unreadableReason, setUnreadableReason] = useState<string>("");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [shareSaid, setShareSaid] = useState("");
 
   const [userId, setUserId] = useState<string | null>(null);
   const [userName, setUserName] = useState<string>("");
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  // Counts camera starts and stops, so one that opens after you've left is shut again.
+  const cameraRun = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   /* ─── Auth / name ─── */
@@ -191,7 +213,16 @@ export default function PalmistryTab() {
           .eq("user_id", userId);
         if (error || !data || cancelled) return;
         const map = new Map<string, Person>();
-        for (const p of local) map.set(p.id, { ...p, hands: { ...p.hands } });
+        for (const p of local) {
+          const hands = { ...p.hands };
+          // The account had it and no longer does: removed on another device.
+          // It used to come back from this one's copy.
+          for (const h of ["right", "left"] as const) {
+            if (hands[h]?.synced && !data.some((d) => d.person_id === p.id && d.hand === h)) hands[h] = null;
+          }
+          if (!p.isSelf && (p.hands.right || p.hands.left) && !hands.right && !hands.left) continue;
+          map.set(p.id, { ...p, hands });
+        }
         for (const row of data as {
           person_id: string; person_name: string; is_self: boolean;
           hand: string; reading: PalmReading; updated_at: string;
@@ -204,7 +235,17 @@ export default function PalmistryTab() {
           person.name = row.person_name || person.name;
           person.isSelf = row.is_self ?? person.isSelf;
           if (row.hand === "right" || row.hand === "left") {
-            person.hands[row.hand] = { hand: row.hand, reading: row.reading, savedAt: row.updated_at };
+            // A newer reading that never reached the account stays: the older
+            // one used to replace it on the next visit.
+            const here = person.hands[row.hand];
+            const keep = here && !here.synced && Date.parse(here.savedAt) > Date.parse(row.updated_at);
+            if (!keep) person.hands[row.hand] = { hand: row.hand, reading: row.reading, savedAt: row.updated_at, synced: true };
+          }
+        }
+        for (const p of map.values()) {
+          for (const h of ["right", "left"] as const) {
+            const palm = p.hands[h];
+            if (palm && !palm.synced) palm.synced = await savePalm(userId, p, palm);
           }
         }
         const merged = sortPeople(ensureSelf(Array.from(map.values()), userName));
@@ -218,38 +259,9 @@ export default function PalmistryTab() {
     return () => { cancelled = true; };
   }, [userId, userName, persistPeople]);
 
-  const saveToCloud = useCallback(
-    async (person: { id: string; name: string; isSelf: boolean }, h: Hand, reading: PalmReading) => {
-      if (!userId) return;
-      try {
-        await supabase.from("palm_readings").upsert(
-          {
-            user_id: userId, person_id: person.id, person_name: person.name,
-            is_self: person.isSelf, hand: h, reading, updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id,person_id,hand" },
-        );
-      } catch {
-        /* local holds it */
-      }
-    },
-    [userId],
-  );
-
-  const deletePersonCloud = useCallback(
-    async (personId: string) => {
-      if (!userId) return;
-      try {
-        await supabase.from("palm_readings").delete().eq("user_id", userId).eq("person_id", personId);
-      } catch {
-        /* ignore */
-      }
-    },
-    [userId],
-  );
-
   /* ─── Camera ─── */
   const stopCamera = useCallback(() => {
+    cameraRun.current++;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -263,11 +275,13 @@ export default function PalmistryTab() {
       setCameraError("unsupported");
       return;
     }
+    const run = cameraRun.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: mode, width: { ideal: 1280 }, height: { ideal: 1280 } },
         audio: false,
       });
+      if (run !== cameraRun.current) { stream.getTracks().forEach((t) => t.stop()); return; }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -282,7 +296,9 @@ export default function PalmistryTab() {
   }, [stopCamera]);
 
   useEffect(() => {
-    if (view !== "camera") stopCamera();
+    // Only on the way out of the camera. Stopping on the way in would shut the
+    // one that is just opening.
+    if (view !== "camera") return;
     return () => stopCamera();
   }, [view, stopCamera]);
 
@@ -344,8 +360,11 @@ export default function PalmistryTab() {
           const dataUrl = downscaleToDataUrl(img, img.naturalWidth, img.naturalHeight);
           if (dataUrl) { setPhoto(dataUrl); setView("preview"); }
         };
+        img.onerror = () => setError("That file didn't open as a photo. Try a JPG or PNG, or take one with the camera.");
         img.src = reader.result as string;
       };
+      reader.onerror = () => setError("That photo couldn't be read. Try another one.");
+      setError(null);
       reader.readAsDataURL(file);
       e.target.value = "";
     },
@@ -382,8 +401,7 @@ export default function PalmistryTab() {
           res.status === 401
             ? "Please sign in again to get a reading."
             : data?.error || `Something went wrong (${res.status}). Please try again.`;
-        if (data?.detail) console.error("[palmistry] server detail:", data.detail);
-        setError(data?.detail ? `${msg} (${data.detail})` : msg);
+        setError(msg);
         setView("preview");
         return;
       }
@@ -396,16 +414,14 @@ export default function PalmistryTab() {
       const leftDone = !!person?.hands.left;
       const meta = { id: scanPersonId, name: personName, isSelf: !!person?.isSelf };
 
-      setPeople((prev) => {
-        const next = prev.map((p) =>
-          p.id === scanPersonId
-            ? { ...p, hands: { ...p.hands, [scanHand]: { hand: scanHand, reading: newReading, savedAt: new Date().toISOString() } } }
-            : p,
-        );
+      const palm: Palm = { hand: scanHand, reading: newReading, savedAt: new Date().toISOString() };
+      const put = (kept: Palm) => setPeople((prev) => {
+        const next = prev.map((p) => (p.id === scanPersonId ? { ...p, hands: { ...p.hands, [kept.hand]: kept } } : p));
         persistPeople(next);
         return next;
       });
-      void saveToCloud(meta, scanHand, newReading);
+      put(palm);
+      if (userId) void savePalm(userId, meta, palm).then((synced) => { if (synced) put({ ...palm, synced }); });
       setPhoto(null);
 
       if (guided && scanHand === "right" && !leftDone) {
@@ -428,7 +444,7 @@ export default function PalmistryTab() {
       setError("Network error. Please try again.");
       setView("preview");
     }
-  }, [photo, scanHand, scanPersonId, people, userName, guided, persistPeople, saveToCloud]);
+  }, [photo, scanHand, scanPersonId, people, userName, guided, persistPeople, userId]);
 
   /* ─── Navigation ─── */
   const goPeople = useCallback(() => {
@@ -483,23 +499,33 @@ export default function PalmistryTab() {
     startGuidedFor(person);
   }, [newPersonName, persistPeople, startGuidedFor]);
 
-  const deletePerson = useCallback((p: Person) => {
+  const [removing, setRemoving] = useState<Person | null>(null);
+  const [removeError, setRemoveError] = useState("");
+  const keepPerson = useCallback(() => setRemoving(null), []);
+  const deletePerson = useCallback(async (p: Person) => {
+    // The account first. It used to be removed here either way, and came back
+    // on the next visit when the account hadn't heard.
+    if (userId) {
+      const { error } = await supabase.from("palm_readings").delete().eq("user_id", userId).eq("person_id", p.id);
+      if (error) { setRemoveError("That didn't go through, so nothing was removed. Check your internet and try again."); return; }
+    }
+    setRemoving(null);
     setPeople((prev) => {
       const next = prev.filter((x) => x.id !== p.id);
       persistPeople(next);
       return next;
     });
-    void deletePersonCloud(p.id);
     setView("people");
-  }, [persistPeople, deletePersonCloud]);
+  }, [persistPeople, userId]);
 
   const doShare = useCallback(async (person: Person, palm: Palm) => {
     setSharing(true);
+    setShareSaid("");
     try {
       const highlights = orderedSections(palm.reading).slice(0, 3).map((s) => ({ title: s.title, text: s.meaning }));
       const who = person.isSelf ? (person.name && person.name !== "You" ? person.name : "My") : `${person.name}'s`;
       const fallback = `${who} ${palm.hand} hand palm reading — ${palm.reading.summary} (via Mapped)`;
-      await sharePalmReadingAsImage(
+      const said = await sharePalmReadingAsImage(
         {
           personName: person.isSelf && (!person.name || person.name === "You") ? "Your palm" : person.name,
           handLabel: `${cap(palm.hand)} hand · ${handMeaning(palm.hand)}`,
@@ -508,6 +534,10 @@ export default function PalmistryTab() {
         },
         fallback,
       );
+      if (said !== "cancelled") {
+        setShareSaid(SHARE_SAID[said]);
+        setTimeout(() => setShareSaid(""), 2500);
+      }
     } finally {
       setSharing(false);
     }
@@ -715,6 +745,7 @@ export default function PalmistryTab() {
                   openSections={openSections}
                   onToggle={toggleSection}
                   sharing={sharing}
+                  shareSaid={shareSaid}
                   onShare={() => doShare(selectedPerson, activePalm)}
                   onRescan={() => startSingle(selectedPerson, activeHand)}
                 />
@@ -722,7 +753,7 @@ export default function PalmistryTab() {
 
               {!selectedPerson.isSelf && (
                 <button
-                  onClick={() => deletePerson(selectedPerson)}
+                  onClick={() => { setRemoveError(""); setRemoving(selectedPerson); }}
                   className="w-full py-3 rounded-2xl border border-foreground/15 text-muted text-[13px] hover:bg-foreground/5"
                 >
                   Remove {selectedPerson.name}
@@ -751,7 +782,7 @@ export default function PalmistryTab() {
               </button>
               {!selectedPerson.isSelf && (
                 <button
-                  onClick={() => deletePerson(selectedPerson)}
+                  onClick={() => { setRemoveError(""); setRemoving(selectedPerson); }}
                   className="w-full py-3 rounded-2xl border border-foreground/15 text-muted text-[13px] hover:bg-foreground/5"
                 >
                   Remove {selectedPerson.name}
@@ -786,6 +817,7 @@ export default function PalmistryTab() {
           <div className="space-y-2">
             <button onClick={openCamera} className="w-full py-3.5 rounded-2xl bg-terracotta text-white font-medium text-[15px] active:scale-[0.98] transition-transform">Open camera</button>
             <button onClick={() => fileInputRef.current?.click()} className="w-full py-3 rounded-2xl border border-foreground/15 text-secondary text-[14px] hover:bg-foreground/5">Upload a photo instead</button>
+            {error && <p role="alert" className="text-[13px] text-center" style={{ color: "var(--terracotta)" }}>{error}</p>}
             <button onClick={() => openPerson(scanPersonId)} className="w-full py-2 text-muted text-[13px]">Cancel</button>
           </div>
         </div>
@@ -808,6 +840,7 @@ export default function PalmistryTab() {
                   : "You can upload a photo of the palm instead."}
               </p>
               <button onClick={() => fileInputRef.current?.click()} className="w-full py-3 rounded-xl bg-terracotta text-white text-[14px] font-medium">Upload a photo</button>
+            {error && <p role="alert" className="text-[13px] text-center" style={{ color: "var(--terracotta)" }}>{error}</p>}
             </div>
           ) : (
             <>
@@ -891,19 +924,32 @@ export default function PalmistryTab() {
         </div>
       )}
 
-      <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={onFilePicked} className="hidden" />
+      {removing && (
+        <ConfirmDialog
+          title={`Remove ${removing.name}?`}
+          message="Their palm readings are deleted from your account and can't be brought back."
+          confirmLabel="Remove"
+          confirmDestructive
+          error={removeError}
+          onConfirm={() => void deletePerson(removing)}
+          onCancel={keepPerson}
+        />
+      )}
+
+      <input ref={fileInputRef} type="file" accept="image/*" onChange={onFilePicked} className="hidden" />
     </div>
   );
 }
 
 /* ─── Inline reading: summary + rare markings + an accordion of sections ─── */
 function ReadingPanel({
-  palm, openSections, onToggle, sharing, onShare, onRescan,
+  palm, openSections, onToggle, sharing, shareSaid, onShare, onRescan,
 }: {
   palm: Palm;
   openSections: string[];
   onToggle: (key: string) => void;
   sharing: boolean;
+  shareSaid: string;
   onShare: () => void;
   onRescan: () => void;
 }) {
@@ -998,7 +1044,7 @@ function ReadingPanel({
         disabled={sharing}
         className="w-full py-3.5 rounded-2xl bg-terracotta text-white font-medium text-[15px] disabled:opacity-60 active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
       >
-        <ShareIcon /> {sharing ? "Preparing…" : "Share reading"}
+        <ShareIcon /> {sharing ? "Preparing…" : shareSaid || "Share reading"}
       </button>
       <button onClick={onRescan} className="w-full py-3 rounded-2xl border border-foreground/15 text-secondary text-[14px] hover:bg-foreground/5">Re-scan this hand</button>
     </div>

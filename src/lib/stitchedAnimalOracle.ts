@@ -373,7 +373,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
     {
       id: "sa-19",
       number: 19,
-      animal: "Hen",
+      animal: "Watchful Hen",
       keyword: "Protection",
       message: "Say exactly what you're worried about",
       onCard: "A brown and gold stitched hen with a red comb stands among small white flowers.",

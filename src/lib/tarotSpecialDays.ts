@@ -11,6 +11,7 @@
  * Pure: the sky source is passed in, so this file has no astronomy import.
  */
 
+import { isSouthern } from "./southern";
 import { localDayKey, dayKeyToDate, type JournalReading, type PullKind, kindOf } from "./tarotJournal";
 
 export type SpecialKind = Exclude<PullKind, "daily" | "spread" | "own-deck">;
@@ -149,14 +150,7 @@ export const PULL_LABEL: Record<SpecialKind, string> = {
 
 /* ─── Hemisphere ─── */
 
-const SOUTHERN_ZONE = /^(Australia\/|Pacific\/Auckland|Pacific\/Chatham|Pacific\/Fiji|America\/(Argentina|Sao_Paulo|Santiago|Montevideo|Asuncion|Lima|La_Paz)|Africa\/(Johannesburg|Maputo|Harare|Windhoek|Lusaka|Gaborone)|Indian\/(Mauritius|Reunion))/;
-
-/** True where the seasons are flipped, judged from the device's time zone. */
-export function isSouthern(timeZone?: string): boolean {
-  let tz = timeZone;
-  if (!tz) { try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { tz = ""; } }
-  return SOUTHERN_ZONE.test(tz || "");
-}
+export { isSouthern };
 
 /* ─── The days ─── */
 
@@ -215,8 +209,13 @@ export function specialDaysForMonth(year: number, month: number, sky: SkySource,
   return specialDaysForYear(year, sky, opts).filter((d) => d.key.startsWith(prefix));
 }
 
-export function toPull(day: SpecialDay): SpecialPull {
-  const info = PULL_INFO[day.kind];
+/** `southern` names New Year's four seasons as they fall below the equator. */
+export function toPull(day: SpecialDay, southern = false): SpecialPull {
+  let info = PULL_INFO[day.kind];
+  if (southern && day.kind === "new-year") {
+    const flipped = ["Summer", "Fall", "Winter", "Spring"];
+    info = { ...info, positions: info.positions.map((p, i) => ({ ...p, name: flipped[i] })) };
+  }
   const pullName = day.kind === "monthly" ? `Your ${day.title}` : `${day.title} pull`;
   return { ...day, pullName, ...info };
 }
@@ -287,7 +286,7 @@ export function bannerPull(today: Date, sky: SkySource, readings: JournalReading
     .filter((d) => !(nowDay && d.kind === nowDay.kind && Math.abs(daysBetween(d.key, nowDay.key)) <= 2));
   const nextDay = upcoming.find((d) => !open.includes(d)) ?? null;
   return {
-    now: nowDay ? { ...toPull(nowDay), when: whenText(nowDay.key, todayKey) } : null,
-    next: nextDay ? { ...toPull(nextDay), when: whenText(nextDay.key, todayKey) } : null,
+    now: nowDay ? { ...toPull(nowDay, opts.southern), when: whenText(nowDay.key, todayKey) } : null,
+    next: nextDay ? { ...toPull(nextDay, opts.southern), when: whenText(nextDay.key, todayKey) } : null,
   };
 }

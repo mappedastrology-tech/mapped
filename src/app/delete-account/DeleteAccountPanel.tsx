@@ -67,7 +67,10 @@ export default function DeleteAccountPanel() {
       setState({ kind: "deleted" });
     } catch (err) {
       setConfirming(false);
-      setError(err instanceof Error ? err.message : "We couldn't delete your account just now. Please try again.");
+      const raw = err instanceof Error ? err.message : "";
+      setError(!raw || /fetch|network|load failed/i.test(raw)
+        ? "We couldn't reach Mapped just then. Check your connection and try again."
+        : raw);
     } finally {
       setDeleting(false);
     }

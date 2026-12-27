@@ -89,8 +89,8 @@ test("the checkbox-shaped buttons report their state", () => {
   // One of them decides whether the flow signs you up or signs you in.
   const src = read("src/app/onboarding/page.tsx");
   const count = (src.match(/role="checkbox"/g) ?? []).length;
-  assert.equal(count, 2, `expected both fake checkboxes to be fixed, found ${count}`);
-  assert.equal((src.match(/aria-checked=\{/g) ?? []).length >= 2, true);
+  assert.ok(count >= 3, `day or night, "I already have an account" and the Sunday email, found ${count}`);
+  assert.equal((src.match(/role="checkbox"\s+aria-checked=\{/g) ?? []).length, count, "each one says whether it is ticked");
 });
 
 test("the account button is readable in dark mode", () => {

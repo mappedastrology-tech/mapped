@@ -69,7 +69,7 @@ export default function CourseView({ courseId }: { courseId: string }) {
   const total = lessons.length;
   const pct = total > 0 ? Math.round((Math.min(doneCount, total) / total) * 100) : 0;
   // First not-yet-done lesson = the "current" node on the path (unless certified).
-  const currentIndex = certified || !loaded ? -1 : lessons.findIndex((l) => !completedSet.has(l.id));
+  const currentIndex = certified || !loaded || failed ? -1 : lessons.findIndex((l) => !completedSet.has(l.id));
   // "In progress" only means something once the course has been started. A
   // never-opened lesson 1 used to be labelled "In progress".
   const courseStarted = doneCount > 0;
@@ -127,7 +127,7 @@ export default function CourseView({ courseId }: { courseId: string }) {
                 <div style={{ height: "100%", borderRadius: 999, width: `${pct}%`, background: "linear-gradient(90deg,#a88a40,#e2c785)", transition: "width .45s cubic-bezier(.34,1.56,.64,1)" }} />
               </div>
               <p style={{ fontFamily: "var(--font-body)", fontSize: 10, fontWeight: 600, color: "#e2c785", marginTop: 8 }}>
-                {loaded ? `${doneCount} of ${total} complete` : "Loading your progress…"}
+                {failed ? "Your progress didn’t load" : loaded ? `${doneCount} of ${total} complete` : "Loading your progress…"}
               </p>
             </>
           )}
@@ -249,6 +249,11 @@ export default function CourseView({ courseId }: { courseId: string }) {
                 <div className="text-[9px] uppercase font-semibold mt-3" style={{ letterSpacing: "0.2em", color: "var(--brass)" }}>Reward</div>
                 <div className="mt-0.5 text-[17px]" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--foreground)" }}>Course certificate</div>
                 <div className="mt-0.5 text-[10px]" style={{ color: "var(--foreground-muted)" }}>{certified ? "Earned ✓" : "Pass the final test to earn"}</div>
+                {certified && (
+                  <Link href={`/library/${course.id}/test`} className="inline-flex items-center text-[13px] font-semibold active:opacity-70" style={{ minHeight: 44, color: "var(--brass)" }}>
+                    See your certificate →
+                  </Link>
+                )}
               </div>
             </div>
           </>

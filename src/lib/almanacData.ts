@@ -16,6 +16,7 @@ import {
   type MoonPhaseInfo,
   type ZodiacSeason,
   type PlanetaryDay,
+  solarName,
 } from "@/lib/celestialCalendar";
 import { getSunriseSunset } from "@/lib/celestialMechanics";
 import { MOON_SIGN_CLAUSE, moonDirectionSentence, brightDaySentence, gentleStretchSentence } from "@/lib/almanacVoice";
@@ -963,10 +964,10 @@ export function getComingUp(date: Date): ComingUpEvent[] {
   for (const y of [year, year + 1]) {
     const s = getSeasonDates(y);
     astronomicalEvents.push(
-      { date: calendarDayIn(s.springEquinox), label: "Spring Equinox" },
-      { date: calendarDayIn(s.summerSolstice), label: "Summer Solstice" },
-      { date: calendarDayIn(s.autumnEquinox), label: "Autumn Equinox" },
-      { date: calendarDayIn(s.winterSolstice), label: "Winter Solstice" },
+      { date: calendarDayIn(s.springEquinox), label: solarName("spring-equinox") },
+      { date: calendarDayIn(s.summerSolstice), label: solarName("summer-solstice") },
+      { date: calendarDayIn(s.autumnEquinox), label: solarName("autumn-equinox") },
+      { date: calendarDayIn(s.winterSolstice), label: solarName("winter-solstice") },
     );
   }
 

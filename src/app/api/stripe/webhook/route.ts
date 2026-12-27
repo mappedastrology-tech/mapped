@@ -13,6 +13,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
+import { ENTITLED_STATUSES, tierOfSubscription } from "@/lib/stripeCustomer";
 import { readStoreTier, stripeTierWithStore } from "@/lib/storeEntitlements";
 
 /**
@@ -45,48 +46,6 @@ function getCustomerId(
 }
 
 /**
- * Which tier a subscription grants.
- *
- * /api/stripe/checkout stamps `mapped_tier` onto both the session and the
- * subscription. Defaulting to "mid" rather than "free" matters: subscriptions
- * sold before this metadata existed carry none, and reading them as free would
- * cancel paying customers the first time Stripe sent an update about them.
- */
-function tierFromMetadata(metadata: Stripe.Metadata | null | undefined): "mid" | "max" {
-  return metadata?.mapped_tier === "max" ? "max" : "mid";
-}
-
-/**
- * Which tier a subscription grants, read off the PRICE it is actually billing.
- *
- * It used to read `mapped_tier` from the subscription metadata. That metadata
- * is stamped once, at checkout, and nothing ever updates it — while every plan
- * change by an existing subscriber goes through the billing portal's
- * subscription_update flow (see /api/stripe/checkout), which swaps the price on
- * the same subscription and leaves metadata alone. So an upgrade to Complete
- * billed the Complete price and left the account on Mapped+ forever, and a
- * downgrade kept full Complete access while billing Mapped+.
- *
- * The interval is already read off the price for exactly this reason; tier now
- * does the same. Metadata stays as the fallback for subscriptions sold before
- * the price ids existed, and "mid" is the final default rather than "free" so
- * an unrecognised price can never cancel a paying customer.
- */
-function tierOfSubscription(sub: Stripe.Subscription): "mid" | "max" {
-  const maxPrices = [process.env.STRIPE_PRICE_ID_MAX, process.env.STRIPE_PRICE_ID_MAX_ANNUAL]
-    .filter(Boolean);
-  const midPrices = [process.env.STRIPE_PRICE_ID, process.env.STRIPE_PRICE_ID_ANNUAL]
-    .filter(Boolean);
-
-  const priceId = sub.items?.data?.[0]?.price?.id;
-  if (priceId) {
-    if (maxPrices.includes(priceId)) return "max";
-    if (midPrices.includes(priceId)) return "mid";
-  }
-  return sub.metadata?.mapped_tier === "max" ? "max" : "mid";
-}
-
-/**
  * Which subscription statuses still entitle someone to what they paid for.
  *
  * `past_due` is the important one, and it used to be missing. When a renewal
@@ -107,12 +66,6 @@ function tierOfSubscription(sub: Stripe.Subscription): "mid" | "max" {
  * `unpaid` is NOT here: Stripe sets it once retries are exhausted and it has
  * given up, which is a genuine end of the relationship.
  */
-const ENTITLED_STATUSES = new Set<Stripe.Subscription.Status>([
-  "active",
-  "trialing",
-  "past_due",
-]);
-
 function isEntitled(status: Stripe.Subscription.Status): boolean {
   return ENTITLED_STATUSES.has(status);
 }
@@ -216,49 +169,34 @@ export async function POST(request: Request) {
           break;
         }
 
-        if (!userId) {
-          // Try to get user ID from subscription metadata
-          if (session.subscription) {
-            const subscription = await stripe.subscriptions.retrieve(
-              typeof session.subscription === "string"
-                ? session.subscription
-                : session.subscription.id
-            );
-            const subUserId = subscription.metadata?.supabase_user_id;
-            if (subUserId) {
-              await saved(supabaseAdmin
-                .from("profiles")
-                .update({
-                  tier: stripeTierWithStore(tierOfSubscription(subscription), await readStoreTier(supabaseAdmin, subUserId)),
-                  stripe_customer_id: session.customer
-                    ? getCustomerId(session.customer as string | Stripe.Customer | Stripe.DeletedCustomer)
-                    : null,
-                  stripe_subscription_id: subscription.id,
-                  subscription_status: "active",
-                })
-                .eq("id", subUserId));
-            }
-          }
-          break;
-        }
+        const subscriptionId = typeof session.subscription === "string"
+          ? session.subscription
+          : session.subscription?.id;
+        if (!subscriptionId) break;
 
-        const subscriptionId = session.subscription
-          ? typeof session.subscription === "string"
-            ? session.subscription
-            : session.subscription.id
-          : null;
+        /**
+         * Ask Stripe for the subscription as it is now, not as it was sold.
+         *
+         * Stripe retries a failed message for days. One about a plan that has
+         * since been cancelled used to switch that plan back on, over whatever
+         * the person had bought meanwhile. This also records at once whether
+         * they pay by the month or the year; the account screen used to quote
+         * the monthly price to a yearly customer until a later message came.
+         */
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+        const buyer = userId ?? subscription.metadata?.supabase_user_id;
+        if (!buyer || !isEntitled(subscription.status)) break;
 
         await saved(supabaseAdmin
           .from("profiles")
           .update({
-            tier: stripeTierWithStore(tierFromMetadata(session.metadata), await readStoreTier(supabaseAdmin, userId)),
-            stripe_customer_id: session.customer
-              ? getCustomerId(session.customer as string | Stripe.Customer | Stripe.DeletedCustomer)
-              : null,
-            stripe_subscription_id: subscriptionId,
-            subscription_status: "active",
+            tier: stripeTierWithStore(tierOfSubscription(subscription), await readStoreTier(supabaseAdmin, buyer)),
+            stripe_customer_id: getCustomerId(subscription.customer),
+            stripe_subscription_id: subscription.id,
+            subscription_status: subscription.status,
+            ...billingShape(subscription),
           })
-          .eq("id", userId));
+          .eq("id", buyer));
 
         break;
       }
@@ -333,7 +271,11 @@ export async function POST(request: Request) {
           await saved(supabaseAdmin
             .from("profiles")
             .update({ subscription_status: "past_due" })
-            .eq("stripe_customer_id", customerId));
+            .eq("stripe_customer_id", customerId)
+            // Only a plan they have. A card declined while buying one again
+            // told someone on Free that their last payment failed and
+            // everything still works.
+            .not("stripe_subscription_id", "is", null));
           console.info(`[stripe] payment failed for customer ${customerId} — in dunning, access kept`);
         }
         break;
@@ -350,46 +292,36 @@ export async function POST(request: Request) {
           await saved(supabaseAdmin
             .from("profiles")
             .update({ subscription_status: "active" })
-            .eq("stripe_customer_id", customerId));
+            .eq("stripe_customer_id", customerId)
+            .not("stripe_subscription_id", "is", null));
         }
         break;
       }
 
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
-        const userId = subscription.metadata?.supabase_user_id;
-
-        if (!userId) {
-          // Look up user by stripe_customer_id
-          const customerId = getCustomerId(subscription.customer);
-          const { data: profile } = await supabaseAdmin
-            .from("profiles")
-            .select("id")
-            .eq("stripe_customer_id", customerId)
-            .single();
-
-          if (profile) {
-            await saved(supabaseAdmin
-              .from("profiles")
-              .update({
-                tier: stripeTierWithStore("free", await readStoreTier(supabaseAdmin, profile.id)),
-                subscription_status: "canceled",
-                stripe_subscription_id: null,
-              })
-              .eq("id", profile.id));
-          }
-          break;
-        }
-
+        // The plan on file, and nothing else. Someone who cancelled and came
+        // back was dropped to Free by a late message about the old plan, while
+        // paying for the new one.
+        const { data: holder, error: holderError } = await supabaseAdmin
+          .from("profiles")
+          .select("id")
+          .eq("stripe_subscription_id", subscription.id)
+          .maybeSingle();
+        if (holderError) throw new Error(`profile read failed: ${holderError.message}`);
+        if (!holder) break;
         await saved(supabaseAdmin
           .from("profiles")
           .update({
-            tier: stripeTierWithStore("free", await readStoreTier(supabaseAdmin, userId)),
+            // A lapsed web plan falls back to an active App Store / Play plan.
+            tier: stripeTierWithStore("free", await readStoreTier(supabaseAdmin, holder.id)),
             subscription_status: "canceled",
             stripe_subscription_id: null,
+            subscription_interval: null,
+            subscription_period_end: null,
+            subscription_cancel_at_period_end: false,
           })
-          .eq("id", userId));
-
+          .eq("id", holder.id));
         break;
       }
 

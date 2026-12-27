@@ -68,15 +68,23 @@ export function BirthTimeProvider({ children }: { children: ReactNode }) {
   const [repromptState, setRepromptState] = useState<RepromptState | null>(null);
 
   const loadFromSupabase = useCallback(async () => {
+    // A failed read isn't "no birth time": try again before settling, or the
+    // map and Human Design tell someone who gave a time that they never did.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (await loadOnce()) return;
+      await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
+    }
+    async function loadOnce(): Promise<boolean> {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setLoading(false); return; }
+      if (!user) return true;
 
-      const { data: profile } = await supabase
+      const { data: profile, error } = await supabase
         .from("profiles")
         .select("birth_time_precision, birth_time_window, day_night_known, is_daytime, created_at")
         .eq("id", user.id)
-        .single();
+        .maybeSingle();
+      if (error) throw error;
 
       if (profile) {
         let effectivePrecision = profile.birth_time_precision || "unknown";
@@ -84,13 +92,14 @@ export function BirthTimeProvider({ children }: { children: ReactNode }) {
         // If precision was never set (pre-onboarding account), check if user has
         // a chart with a birth time — if so, treat as "exact" so they aren't blocked
         if (effectivePrecision === "unknown") {
-          const { data: chart } = await supabase
+          const { data: chart, error: chartError } = await supabase
             .from("charts")
             .select("birth_time, unknown_time")
             .eq("user_id", user.id)
             .order("created_at", { ascending: false })
             .limit(1)
             .maybeSingle();
+          if (chartError) throw chartError;
           if (chart?.birth_time && !chart?.unknown_time) {
             effectivePrecision = "exact";
           }
@@ -115,10 +124,13 @@ export function BirthTimeProvider({ children }: { children: ReactNode }) {
           localStorage.setItem(REPROMPT_KEY, JSON.stringify(initial));
         }
       }
+      return true;
     } catch (e) {
-      console.error("BirthTimeProvider load error:", e);
+      console.warn("Birth time not loaded yet:", e);
+      return false;
     } finally {
       setLoading(false);
+    }
     }
   }, []);
 

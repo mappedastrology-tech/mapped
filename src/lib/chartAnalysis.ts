@@ -6,6 +6,7 @@
 
 import { TRADITIONAL_RULER } from "./rulerships";
 import { birthPhaseForAngle } from "./astro/birthMoonPhase";
+import { aboveHorizon, isDayBirth } from "./astro/sect";
 
 // ─── Input Types ───────────────────────────────────────────────────────────────
 
@@ -96,8 +97,8 @@ export interface ChartAnalysis {
   sect: { isDayChart: boolean; sectLight: string; benefic: string; malefic: string } | null;
   moonPhase: { phase: string; angle: number; description: string };
   hemispheres: { above: number; below: number; east: number; west: number; emphasis: string };
-  elementBalance: { fire: number; earth: number; air: number; water: number; dominant: string; lacking: string | null };
-  modalityBalance: { cardinal: number; fixed: number; mutable: number; dominant: string; lacking: string | null };
+  elementBalance: { fire: number; earth: number; air: number; water: number; /** The strongest, or every one that ties for it. */ dominant: string[]; lacking: string[] };
+  modalityBalance: { cardinal: number; fixed: number; mutable: number; dominant: string[]; lacking: string[] };
   tightAspects: TightAspect[];
   sunMoonAspect: { aspect: string; orb: number } | null;
   emptyHouses: number[];
@@ -283,28 +284,14 @@ function detectTSquares(aspects: Aspect[]): ChartPattern[] {
   const oppositions = aspects.filter(a => a.aspect === 'opposition');
   const squares = aspects.filter(a => a.aspect === 'square');
 
-  for (const opp of oppositions) {
-    const { p1Name, p2Name } = opp;
-    // Find a planet that squares both ends
-    for (const sq1 of squares) {
-      const apex1 = sq1.p1Name === p1Name ? sq1.p2Name : sq1.p1Name === p2Name ? sq1.p2Name : null;
-      if (!apex1) continue;
-      if (sq1.p1Name !== p1Name && sq1.p2Name !== p1Name) continue;
-      // apex1 squares p1Name; check if it also squares p2Name
-      const apex = otherPlanet(sq1, sq1.p1Name === p1Name ? p1Name : p2Name);
-      const sq2 = squares.find(s =>
-        ((s.p1Name === apex && s.p2Name === p2Name) || (s.p1Name === p2Name && s.p2Name === apex))
-      );
-      if (sq2) {
-        // Avoid duplicates
-        const key = [apex, p1Name, p2Name].sort().join(',');
-        if (!patterns.some(p => p.planets.sort().join(',') === key)) {
-          patterns.push({
-            type: 't-square',
-            planets: [apex, p1Name, p2Name],
-            details: { apex },
-          });
-        }
+  // The planet in the middle can come before or after the other two in the list,
+  // so look it up by name. Looking only at one side of each square missed the
+  // T-squares led by an earlier planet, on 1 chart in 7.
+  for (const { p1Name, p2Name } of oppositions) {
+    const apexes = new Set(squares.filter(q => q.p1Name === p1Name || q.p2Name === p1Name).map(q => otherPlanet(q, p1Name)));
+    for (const apex of apexes) {
+      if (apex !== p2Name && findAspect(squares, apex, p2Name)) {
+        patterns.push({ type: 't-square', planets: [apex, p1Name, p2Name], details: { apex } });
       }
     }
   }
@@ -626,7 +613,7 @@ function computeDignities(planets: Planet[]): PlanetDignity[] {
 
 // ─── Sect (Day/Night) ──────────────────────────────────────────────────────────
 
-function computeSect(planets: Planet[]): ChartAnalysis['sect'] {
+function computeSect(planets: Planet[], ascendant?: number | null): ChartAnalysis['sect'] {
   const sun = planets.find(p => p.name === 'Sun');
   const sunHouse = sun ? houseToNum(sun.house) : null;
 
@@ -636,8 +623,7 @@ function computeSect(planets: Planet[]): ChartAnalysis['sect'] {
   // sunset. Say nothing instead (rulers.ts getSectLight does the same).
   if (sunHouse === null) return null;
 
-  // Houses 7-12 are above the horizon
-  const isDayChart = sunHouse >= 7 && sunHouse <= 12;
+  const isDayChart = isDayBirth(sun, sunHouse, ascendant) ?? false;
 
   return {
     isDayChart,
@@ -667,15 +653,17 @@ function computeMoonPhase(planets: Planet[]): ChartAnalysis['moonPhase'] {
 
 // ─── Hemisphere & Balance ──────────────────────────────────────────────────────
 
-function computeHemispheres(planets: Planet[]): ChartAnalysis['hemispheres'] {
+/** Above the horizon: by the exact Ascendant when it's given, else by house (7 to 12). */
+const isAbove = (p: Planet, house: number, ascendant?: number | null) => (ascendant != null ? aboveHorizon(p.absPosition, ascendant) : house >= 7);
+
+function computeHemispheres(planets: Planet[], ascendant?: number | null): ChartAnalysis['hemispheres'] {
   let above = 0, below = 0, east = 0, west = 0;
 
   for (const p of planets) {
     const h = houseToNum(p.house);
     if (h === null) continue;
 
-    // Above horizon: houses 7-12; Below: 1-6
-    if (h >= 7 && h <= 12) above++;
+    if (isAbove(p, h, ascendant)) above++;
     else below++;
 
     // East: houses 10, 11, 12, 1, 2, 3; West: 4, 5, 6, 7, 8, 9
@@ -693,6 +681,12 @@ function computeHemispheres(planets: Planet[]): ChartAnalysis['hemispheres'] {
   return { above, below, east, west, emphasis };
 }
 
+/** The strongest group (every one that ties for it) and the empty ones. */
+function mostAndNone(counts: Record<string, number>): { dominant: string[]; lacking: string[] } {
+  const entries = Object.entries(counts), most = Math.max(...entries.map(([, n]) => n));
+  return { dominant: entries.filter(([, n]) => n === most).map(([k]) => k), lacking: entries.filter(([, n]) => n === 0).map(([k]) => k) };
+}
+
 function computeElementBalance(planets: Planet[]): ChartAnalysis['elementBalance'] {
   const counts = { fire: 0, earth: 0, air: 0, water: 0 };
 
@@ -701,12 +695,7 @@ function computeElementBalance(planets: Planet[]): ChartAnalysis['elementBalance
     if (el in counts) counts[el]++;
   }
 
-  const entries = Object.entries(counts) as [string, number][];
-  entries.sort((a, b) => b[1] - a[1]);
-  const dominant = entries[0][0];
-  const lacking = entries[entries.length - 1][1] === 0 ? entries[entries.length - 1][0] : null;
-
-  return { ...counts, dominant, lacking };
+  return { ...counts, ...mostAndNone(counts) };
 }
 
 function computeModalityBalance(planets: Planet[]): ChartAnalysis['modalityBalance'] {
@@ -717,12 +706,7 @@ function computeModalityBalance(planets: Planet[]): ChartAnalysis['modalityBalan
     if (mod in counts) counts[mod]++;
   }
 
-  const entries = Object.entries(counts) as [string, number][];
-  entries.sort((a, b) => b[1] - a[1]);
-  const dominant = entries[0][0];
-  const lacking = entries[entries.length - 1][1] === 0 ? entries[entries.length - 1][0] : null;
-
-  return { ...counts, dominant, lacking };
+  return { ...counts, ...mostAndNone(counts) };
 }
 
 // ─── Aspect Markers ────────────────────────────────────────────────────────────
@@ -809,7 +793,7 @@ function findRetrogradePlanets(planets: Planet[]): RetrogradeMarker[] {
     }));
 }
 
-function findSingletons(planets: Planet[]): Singleton[] {
+function findSingletons(planets: Planet[], ascendant?: number | null): Singleton[] {
   const results: Singleton[] = [];
 
   // Element singletons
@@ -841,7 +825,7 @@ function findSingletons(planets: Planet[]): Singleton[] {
   for (const p of planets) {
     const h = houseToNum(p.house);
     if (h === null) continue;
-    if (h >= 7 && h <= 12) hemiGroups['above'].push(p.name);
+    if (isAbove(p, h, ascendant)) hemiGroups['above'].push(p.name);
     else hemiGroups['below'].push(p.name);
     if ([10, 11, 12, 1, 2, 3].includes(h)) hemiGroups['east'].push(p.name);
     else hemiGroups['west'].push(p.name);
@@ -939,6 +923,7 @@ function findFinalDispositor(planets: Planet[]): string | null {
  * @param aspects - Array of aspects between planets
  * @param specialPoints - Optional array of special chart points (Nodes, Part of Fortune, etc.)
  * @param midheaven - Optional midheaven degree
+ * @param ascendant - The exact Ascendant degree, so whole-sign charts know day from night
  * @returns Complete chart analysis
  */
 export function analyzeChart(
@@ -947,6 +932,7 @@ export function analyzeChart(
   aspects: Aspect[],
   specialPoints?: Planet[],
   midheaven?: number,
+  ascendant?: number | null,
 ): ChartAnalysis {
   // Chiron, the Nodes and Lilith are points, not planets. They can sit on a
   // notable degree, but counting them as planets hid empty elements and made
@@ -971,9 +957,9 @@ export function analyzeChart(
     patterns,
     criticalDegrees: detectCriticalDegrees(allBodies),
     dignities: computeDignities(planets),
-    sect: computeSect(planets),
+    sect: computeSect(planets, ascendant),
     moonPhase: computeMoonPhase(planets),
-    hemispheres: computeHemispheres(planets),
+    hemispheres: computeHemispheres(planets, ascendant),
     elementBalance: computeElementBalance(planets),
     modalityBalance: computeModalityBalance(planets),
     tightAspects: findTightAspects(aspects),
@@ -983,7 +969,7 @@ export function analyzeChart(
     angularPlanets: findAngularPlanets(planets),
     cadentPlanets: findCadentPlanets(planets),
     retrogradePlanets: findRetrogradePlanets(planets),
-    singletons: findSingletons(planets),
+    singletons: findSingletons(planets, ascendant),
     unaspectedPlanets: findUnaspectedPlanets(planets, planetAspects),
     mutualReceptions: findMutualReceptions(planets),
     finalDispositor: findFinalDispositor(planets),

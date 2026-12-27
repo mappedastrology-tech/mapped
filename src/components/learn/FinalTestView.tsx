@@ -5,10 +5,10 @@ import Link from "next/link";
 import { getCourse, passThresholdFor, domainAccent } from "@/lib/learn/registry";
 import { sampleQuestions, type QuizScore } from "@/lib/learn/quiz";
 import { lessonsToReview, resultHeading, resultLine } from "@/lib/learn/finalTestReview";
-import { retrySave, saveFinalResult, type FinalSave } from "@/lib/learn/progress";
+import { readCertificates, retrySave, saveFinalResult, type FinalSave } from "@/lib/learn/progress";
 import { detectNewAchievements } from "@/lib/learn/achievementsNotify";
 import { useToast } from "@/components/Toast";
-import type { Lesson, QuizQuestion } from "@/lib/learn/types";
+import type { CertificateRecord, Lesson, QuizQuestion } from "@/lib/learn/types";
 import LibraryHeader from "./LibraryHeader";
 import { PrimaryPill } from "./LessonChrome";
 import { NotSaved, SignedOutNotice, useRetryWhenOnline } from "./SaveNotice";
@@ -31,6 +31,13 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
   const [save, setSave] = useState<FinalSave | null>(null);
   const [retrying, setRetrying] = useState(false);
   const cert = save?.certificate ?? null;
+  /** Earned on an earlier visit. The course page sends people here to see it. */
+  const [earned, setEarned] = useState<CertificateRecord | null>(null);
+  useEffect(() => {
+    let alive = true;
+    readCertificates().then((r) => { if (alive) setEarned(r.certificates.find((c) => c.courseId === courseId) ?? null); });
+    return () => { alive = false; };
+  }, [courseId]);
   const [attemptKey, setAttemptKey] = useState(0);
   /** The attempt on screen, so a slow save can't show up on the next one. */
   const attempt = useRef(0);
@@ -127,12 +134,13 @@ export default function FinalTestView({ courseId }: { courseId: string }) {
             </div>
           </div>
           <div className="lt-in lt-read">
+            {earned && <Certificate cert={earned} />}
             <div className="hd-panel lt-panel hd-peach">
               <p className="lt-label">How it works</p>
               <h3>Get {Math.ceil(size * threshold)} right and you pass</h3>
               <p>You get a certificate when you do. If it takes more than one try, that is fine, and you can take it as often as you like.</p>
             </div>
-            <PrimaryPill full onClick={start}>Begin test</PrimaryPill>
+            <PrimaryPill full onClick={start}>{earned ? "Take the test again" : "Begin test"}</PrimaryPill>
           </div>
         </>
       )}

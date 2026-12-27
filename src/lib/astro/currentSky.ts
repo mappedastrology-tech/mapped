@@ -176,13 +176,16 @@ function eclipticLongitude(body: Astronomy.Body, date: Date): number {
 /**
  * Which major planets are retrograde on a given date, computed from the
  * ephemeris (Sun and Moon never retrograde). A planet is retrograde when its
- * apparent ecliptic longitude is decreasing day over day.
+ * apparent ecliptic longitude is falling at that moment. It was compared with
+ * the day before, which was about half a day late at each turn.
  */
 export function getActiveRetrogrades(date: Date = new Date()): RetrogradeInfo[] {
-  const prev = new Date(date.getTime() - 24 * 60 * 60 * 1000);
+  const HOUR = 60 * 60 * 1000;
+  const prev = new Date(date.getTime() - HOUR);
+  const next = new Date(date.getTime() + HOUR);
   const found: RetrogradeInfo[] = [];
   for (const [planet, body] of Object.entries(RETRO_BODIES)) {
-    const today = eclipticLongitude(body, date);
+    const today = eclipticLongitude(body, next);
     const yesterday = eclipticLongitude(body, prev);
     let delta = today - yesterday;
     if (delta > 180) delta -= 360;

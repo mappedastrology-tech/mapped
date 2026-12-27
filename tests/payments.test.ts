@@ -24,7 +24,7 @@ test("past_due keeps its tier — Stripe is still retrying the card", () => {
   // and past_due is what Stripe sets while it spends ~3 weeks retrying. A
   // subscriber lost everything the instant a card blipped.
   const src = read("src/app/api/stripe/webhook/route.ts");
-  assert.match(src, /ENTITLED_STATUSES[\s\S]{0,200}"past_due"/, "past_due is not an entitled status");
+  assert.match(read("src/lib/stripeCustomer.ts"), /ENTITLED_STATUSES[\s\S]{0,200}"past_due"/, "past_due is not an entitled status");
   assert.doesNotMatch(
     strip(src),
     /status === "active" \|\| \w+\.status === "trialing"/,
@@ -33,7 +33,7 @@ test("past_due keeps its tier — Stripe is still retrying the card", () => {
 });
 
 test("unpaid does NOT keep its tier — that is Stripe giving up", () => {
-  const src = read("src/app/api/stripe/webhook/route.ts");
+  const src = read("src/lib/stripeCustomer.ts");
   const start = src.indexOf("ENTITLED_STATUSES");
   const set = src.slice(start, src.indexOf("]", start));
   assert.doesNotMatch(set, /"unpaid"/, "unpaid should end access; retries are exhausted");
@@ -229,7 +229,7 @@ test("an existing subscriber cannot be sold a second subscription", () => {
   // like an error to Stripe.
   const src = read("src/app/api/stripe/checkout/route.ts");
   const guard = src.slice(0, src.indexOf("const sessionParams"));
-  assert.match(guard, /subscriptions\.list/, "checkout never looks for an existing subscription");
+  assert.match(guard, /findSubscriptions\(/, "checkout never looks for an existing subscription");
   assert.match(guard, /billingPortal\.sessions\.create/, "no plan-change path");
   assert.match(guard, /subscription_update/, "not sent to Stripe's plan-change flow");
   // And the fallback when that flow is not configured must not be "sell anyway".

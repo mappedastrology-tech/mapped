@@ -100,7 +100,7 @@ test("told nothing, it says the whole day rather than inventing a minute", () =>
 });
 
 test("a window that crosses midnight is handled without wrapping", () => {
-  // late_night is 11 PM – 2 AM. A modular-arithmetic slip here would silently
+  // late_night is 11 PM – midnight (it was 11 PM – 2 AM until Dec 26, 2026). A modular-arithmetic slip here would silently
   // produce an empty or inverted span.
   const r = rectifyBirthTime({ ...AUSTIN, window: "late_night", candidateSigns: [] });
   assert.ok(r.endHour > r.startHour, "span inverted across midnight");

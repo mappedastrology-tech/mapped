@@ -11,6 +11,7 @@ import { TIER_PREVIEW_CHECKOUT_MESSAGE } from "@/lib/tierPreview";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
+import { findSubscriptions } from "@/lib/stripeCustomer";
 import { returnUrl } from "@/lib/siteUrl";
 
 import { withCors, corsPreflight } from "@/lib/cors";
@@ -47,11 +48,23 @@ async function handlePOST(request: Request) {
       return NextResponse.json({ error: TIER_PREVIEW_CHECKOUT_MESSAGE, preview: true }, { status: 409 });
     }
 
-    const { data: profile } = await supabaseAdmin
+    const { data: profile, error: profileError } = await supabaseAdmin
       .from("profiles")
-      .select("stripe_customer_id")
+      .select("stripe_customer_id, store_tier, store_platform")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
+    // Not knowing whether they already pay is a reason to stop, not to sell.
+    if (profileError) throw new Error(`profile read failed: ${profileError.message}`);
+
+    // A plan bought in the iPhone or Android app is billed by the store. A
+    // second one here would bill them twice for the same thing.
+    if (profile?.store_tier === "mid" || profile?.store_tier === "max") {
+      const store = profile.store_platform === "play_store" ? "Google Play" : "the App Store";
+      return NextResponse.json({
+        error: "Already subscribed in a store",
+        message: `Your plan is billed by ${store}. Change it in your ${store === "Google Play" ? "Google Play" : "App Store"} subscriptions, so you aren't charged twice.`,
+      }, { status: 409 });
+    }
 
     // Which plan is being bought. Anything unrecognised is treated as the
     // $11.11 tier rather than rejected, so an older client that posts no body
@@ -88,44 +101,37 @@ async function handlePOST(request: Request) {
      * a screen for it: the portal's subscription_update flow, which prorates
      * the difference and replaces the plan rather than adding one. Sending
      * them there is both the correct billing and the honest one.
+     *
+     * Looked up by email as well as by the id on file: that id is written by a
+     * webhook, and someone whose webhook got lost taps Subscribe again.
      */
-    if (profile?.stripe_customer_id) {
-      const existing = await stripe.subscriptions.list({
-        customer: profile.stripe_customer_id,
-        status: "all",
-        limit: 10,
-      });
-      // Same entitled set as the webhook and the sync route: past_due counts,
-      // because Stripe is still retrying and the subscription is still live.
-      const live = existing.data.find((s) =>
-        s.status === "active" || s.status === "trialing" || s.status === "past_due",
-      );
-      if (live) {
-        try {
-          const flow = await stripe.billingPortal.sessions.create({
-            customer: profile.stripe_customer_id,
-            return_url: back("/account"),
-            flow_data: {
-              type: "subscription_update",
-              subscription_update: { subscription: live.id },
-            },
-          });
-          return NextResponse.json({ url: flow.url, mode: "portal" });
-        } catch (err) {
-          /**
-           * The update flow needs the portal configuration to have plan
-           * switching turned on with the products listed. If it is not, this
-           * throws — and the one thing we must not do then is fall through to
-           * creating a second subscription. A plain portal session still lets
-           * them change or cancel; it just costs them a click.
-           */
-          console.error("[stripe] subscription_update flow unavailable:", err);
-          const plain = await stripe.billingPortal.sessions.create({
-            customer: profile.stripe_customer_id,
-            return_url: back("/account"),
-          });
-          return NextResponse.json({ url: plain.url, mode: "portal" });
-        }
+    const found = await findSubscriptions({ id: user.id, email: user.email, customerId: profile?.stripe_customer_id });
+    const live = found.best;
+    if (live) {
+      try {
+        const flow = await stripe.billingPortal.sessions.create({
+          customer: found.customerId!,
+          return_url: back("/account"),
+          flow_data: {
+            type: "subscription_update",
+            subscription_update: { subscription: live.id },
+          },
+        });
+        return NextResponse.json({ url: flow.url, mode: "portal" });
+      } catch (err) {
+        /**
+         * The update flow needs the portal configuration to have plan
+         * switching turned on with the products listed. If it is not, this
+         * throws — and the one thing we must not do then is fall through to
+         * creating a second subscription. A plain portal session still lets
+         * them change or cancel; it just costs them a click.
+         */
+        console.error("[stripe] subscription_update flow unavailable:", err);
+        const plain = await stripe.billingPortal.sessions.create({
+          customer: found.customerId!,
+          return_url: back("/account"),
+        });
+        return NextResponse.json({ url: plain.url, mode: "portal" });
       }
     }
 

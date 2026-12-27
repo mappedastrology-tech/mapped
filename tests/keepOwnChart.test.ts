@@ -47,10 +47,10 @@ function load(rows: Row[], fail: Fail = {}) {
   const source = read("src/lib/saveChart.ts").replace(/^import .*$/gm, "").replace(/^export /gm, "");
   const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const make = new Function(
-    "supabase", "isMissingColumnError", "saveChartSystemPreference", "chartSystemFromChart", "clearCachedChartCopies",
+    "supabase", "isMissingColumnError", "saveChartSystemPreference", "chartSystemFromChart", "clearCachedChartCopies", "forgetTodaysReading",
     `${js}\nreturn { saveChart, saveChartIfNone, updateChart, hasSavedChart };`,
   );
-  const api = make({ from }, () => false, async () => null, () => ({}), (u: string) => cleared.push(u));
+  const api = make({ from }, () => false, async () => null, () => ({}), (u: string) => cleared.push(u), () => {});
   return { api, log, cleared, rows };
 }
 

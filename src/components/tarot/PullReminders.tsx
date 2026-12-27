@@ -39,6 +39,7 @@ export default function PullReminders({ userId, demo }: { userId: string | null;
   }, [userId, demo]);
 
   const save = async (next: { every: Every; weekday: number; hour: number }) => {
+    const was = { every, weekday, hour };
     setEvery(next.every); setWeekday(next.weekday); setHour(next.hour);
     if (demo) { setNote(next.every === "off" ? "Reminders are off." : "Saved."); return; }
     if (!userId) { setNote("Sign in to set a reminder."); return; }
@@ -59,6 +60,8 @@ export default function PullReminders({ userId, demo }: { userId: string | null;
       invalidateProfile();
       setNote(next.every === "off" ? "Reminders are off." : "Saved. Make sure notifications are on for Mapped in Account.");
     } catch {
+      // The reminder is still what it was, so show that.
+      setEvery(was.every); setWeekday(was.weekday); setHour(was.hour);
       setNote("Couldn't save that. Check your connection and try again.");
     }
   };

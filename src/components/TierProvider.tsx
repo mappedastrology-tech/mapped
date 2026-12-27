@@ -22,7 +22,9 @@ import {
   type TrialStatus,
 } from "@/lib/tier";
 import { getActivePromoTier } from "@/lib/promoCodes";
-import { getProfile, invalidateProfile } from "@/lib/profileCache";
+import { getProfile, invalidateProfile, profileReadFailed } from "@/lib/profileCache";
+import { storedUserId } from "@/lib/accountIsolation";
+import { rememberTier, rememberedTier } from "@/lib/lastTier";
 import { API_BASE } from "@/lib/apiBase";
 import { storeBillingAvailable, syncStorePurchases } from "@/lib/iap";
 import {
@@ -43,6 +45,10 @@ interface TierContextValue {
   hasAccess: (feature: FeatureKey) => boolean;
   /** Get usage limits for current tier */
   limits: Limits;
+  /** The account couldn't be read, so `tier` is what it was last time. */
+  loadFailed: boolean;
+  /** A plan is on file with Stripe, as opposed to a trial or a promo. */
+  hasSubscription: boolean;
   /** Force-refresh tier from Supabase */
   refreshTier: () => Promise<void>;
   /**
@@ -72,6 +78,8 @@ interface TierContextValue {
 const TierContext = createContext<TierContextValue>({
   tier: "free",
   loading: true,
+  loadFailed: false,
+  hasSubscription: false,
   hasAccess: () => true,
   limits: USAGE_LIMITS.free as unknown as Limits,
   refreshTier: async () => {},
@@ -88,6 +96,8 @@ export function TierProvider({ children }: { children: ReactNode }) {
   const [trialLeft, setTrialLeft] = useState(0);
   const [trial, setTrial] = useState<TrialStatus>({ state: "none" });
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [hasSubscription, setHasSubscription] = useState(false);
   const [realTier, setRealTier] = useState<TierLevel>("free");
   const [tierPreview, setTierPreviewState] = useState<TierLevel | null>(null);
   const [canPreview, setCanPreview] = useState(false);
@@ -120,6 +130,23 @@ export function TierProvider({ children }: { children: ReactNode }) {
       // of two places that additionally paid for a networked auth.getUser().
       const profile = await getProfile();
       const userId = profile?.id ?? null;
+      const signedInAs = storedUserId();
+      if (!userId && signedInAs && profileReadFailed()) {
+        // Not Free: unknown. Keep the plan they had, and look again shortly.
+        // On a device that has never seen their plan, assume they have one: the
+        // server still refuses what a Free account can't use, and telling
+        // someone who pays that they don't is the worse mistake.
+        const last = rememberedTier(signedInAs) ?? "mid";
+        setTier(last);
+        setRealTier(last);
+        realTierRef.current = last;
+        resolvedForRef.current = undefined;
+        setLoadFailed(true);
+        setLoading(false);
+        return;
+      }
+      setLoadFailed(false);
+      setHasSubscription(!!profile?.stripe_subscription_id);
       resolvedForRef.current = userId;
       if (!userId) {
         setTier("free");
@@ -159,6 +186,7 @@ export function TierProvider({ children }: { children: ReactNode }) {
       const real = higherTier(paidTier, promoTier);
       realTierRef.current = real;
       setRealTier(real);
+      rememberTier(userId, real);
 
       // Tier preview (lib/tierPreview.ts): only read for the test accounts on
       // the list, and it can only lower the tier. The server reads the same
@@ -183,7 +211,7 @@ export function TierProvider({ children }: { children: ReactNode }) {
         setTrial(trialStatus(profile?.tier, profile?.created_at, promoTier));
       }
     } catch {
-      setTier("free");
+      setLoadFailed(true);
     }
     setLoading(false);
   }, []);
@@ -191,6 +219,19 @@ export function TierProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     fetchTier();
   }, [fetchTier]);
+
+  // Look again after a failed read: soon, then every half minute.
+  const retriesRef = useRef(0);
+  useEffect(() => {
+    if (!loadFailed) { retriesRef.current = 0; return; }
+    let timer: ReturnType<typeof setTimeout>;
+    const again = () => {
+      timer = setTimeout(() => { retriesRef.current += 1; void fetchTier({ fresh: true }).finally(again); },
+        retriesRef.current < 3 ? 4_000 : 30_000);
+    };
+    again();
+    return () => clearTimeout(timer);
+  }, [loadFailed, fetchTier]);
 
   /**
    * Read the tier again whenever WHO is signed in changes.
@@ -324,6 +365,8 @@ export function TierProvider({ children }: { children: ReactNode }) {
   const value: TierContextValue = {
     tier,
     loading,
+    loadFailed,
+    hasSubscription,
     hasAccess: (feature: FeatureKey) => checkAccess(tier, feature),
     limits: getLimits(tier),
     refreshTier: () => fetchTier({ fresh: true }),

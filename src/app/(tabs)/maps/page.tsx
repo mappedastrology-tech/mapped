@@ -10,10 +10,12 @@
  */
 
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import { localDay } from "@/lib/localDay";
 import { useTheme } from "@/components/ThemeProvider";
 import { useIsDesktop } from "@/lib/useIsDesktop";
 import { fmtDateRange, fmtExactDate, natalPointsLabel } from "@/lib/transitFormat";
 import { supabase } from "@/lib/supabase";
+import { distanceToLine } from "@/lib/astro/lineDistance";
 import { calculateChart } from "@/lib/astro/calculateChart";
 import { birthTimeToUtcHour, isResolvedZone } from "@/lib/astro/birthTimezone";
 import { fetchBirthTimezone, fillConnectionZones } from "@/lib/chartSystemSync";
@@ -959,8 +961,47 @@ function sanitizeConnection(conn: Connection): Connection {
    ═══════════════════════════════════════════ */
 
 /** What the form says when the database refused. Nothing on screen has changed. */
+/** The birthday year someone is in: this year's once their birthday has come, last year's until then. */
+const birthdayYear = (birthDate?: string | null) => {
+  const today = localDay(), y = Number(today.slice(0, 4));
+  return birthDate && today.slice(5) < birthDate.slice(5) ? y - 1 : y;
+};
+
+/** "Cap" as "Capricorn". */
+const signWord = (code?: string | null) => (code ? SIGN_FULL[code] || code : "");
+
+/**
+ * With no birth time the start of a birthday year is known only to within half
+ * a day, and its Moon moves up to eight degrees in that. Near the edge of a sign
+ * it could be in either, so it is left out rather than stated.
+ */
+function hedgeReturnMoon<T extends Record<string, any>>(data: T): T {
+  const at = data?.planets?.find((p: { name: string }) => p.name === "Moon")?.absPosition;
+  if (!data?.unknownTime || at == null || (at % 30 > 8 && at % 30 < 22)) return data;
+  return { ...data, bigThree: { ...data.bigThree, moon: "" } };
+}
+
+/** Why a stay's dates can't be right, or null. An empty end means they still live there. */
+const datesProblem = (from: string, to: string) =>
+  from > localDay() ? "Check the start date. It can\u2019t be in the future."
+    : to && to < from ? "The end date is before the start date." : null;
+
 const notSaved = (name: string) =>
   `We couldn\u2019t save ${name.trim() || "this person"}. Check your connection and try again. Nothing on your map has changed.`;
+
+/** What a form says when a save or a calculation didn't go through. */
+const formTrouble = (err: unknown) =>
+  err instanceof TypeError ? "That didn\u2019t go through. Check your connection and try again."
+    : err instanceof Error ? err.message : "Something went wrong. Try again.";
+
+/** What is wrong with the form, or null when it can be sent. */
+function formProblem(f: { name: string; relationship: string; birthDate: string; lat: number | null; lng: number | null }): string | null {
+  if (!f.name.trim() || !f.relationship || !f.birthDate) return "Name, relationship, and birth date are required.";
+  if (f.birthDate > localDay()) return "Check the birth date. It can't be in the future.";
+  if (f.birthDate < "1800-01-01") return "Check the birth date. Charts go back to the year 1800.";
+  if (f.lat == null || f.lng == null) return "Please select a birth city.";
+  return null;
+}
 
 const RELATIONSHIP_OPTIONS: { value: string; label: string; category: string }[] = [
   { value: "partner", label: "Partner", category: "partner" },
@@ -1008,7 +1049,7 @@ function moonText(conn: Connection, sys: { zodiacSystem?: string; ayanamsa?: str
   if (!timeMissing(conn) || conn.latitude == null || conn.longitude == null) return sign ? full(sign) : "";
   try {
     const r = moonSignRange({
-      birthDate: conn.birth_date, latitude: conn.latitude, longitude: conn.longitude,
+      birthDate: conn.birth_date, latitude: conn.latitude, longitude: conn.longitude, timezone: conn.timezone,
       zodiacSystem: sys?.zodiacSystem, ayanamsa: (sys?.ayanamsa as "lahiri" | "krishnamurti" | "raman" | undefined) ?? null,
     });
     if (r) return r.changesSign ? `${full(r.start)} or ${full(r.end)}` : full(r.start);
@@ -1019,13 +1060,13 @@ function moonText(conn: Connection, sys: { zodiacSystem?: string; ayanamsa?: str
 /** The Sun, Mercury, Venus or Mars, when it changed sign on a birth date with no time. Usually none did. */
 function unsureSigns(
   date: string | null | undefined, latitude: number | null | undefined, longitude: number | null | undefined,
-  sys: { zodiacSystem?: string; ayanamsa?: string } | null,
+  sys: { zodiacSystem?: string; ayanamsa?: string } | null, timezone?: string | null,
 ): { planet: string; label: string }[] {
   if (!date || latitude == null || longitude == null) return [];
   return (["Sun", "Mercury", "Venus", "Mars"] as const).flatMap((planet) => {
     try {
       const r = signRange(planet, {
-        birthDate: date, latitude, longitude,
+        birthDate: date, latitude, longitude, timezone,
         zodiacSystem: sys?.zodiacSystem, ayanamsa: (sys?.ayanamsa as "lahiri" | "krishnamurti" | "raman" | undefined) ?? null,
       });
       return r?.changesSign ? [{ planet, label: `${SIGN_FULL[r.start] || r.start} or ${SIGN_FULL[r.end] || r.end}` }] : [];
@@ -1132,7 +1173,7 @@ function getLocationSynopsis(lat: number, lng: number, lines: AstroLine[]): { pl
   const nearby: { planet: string; angle: string; dist: number; theme: string; synopsis: string }[] = [];
 
   for (const line of lines) {
-    const dist = minDistToLine(lat, lng, line.points);
+    const dist = distanceToLine(lat, lng, line.points);
     if (dist > 15) continue; // Only count lines within 15 degrees
 
     const info = PLANET_LIVING_SYNOPSIS[line.planet];
@@ -1640,17 +1681,6 @@ interface CityScore {
 }
 
 /** Calculate distance in degrees between a point and the nearest point on a line */
-function minDistToLine(lat: number, lng: number, linePoints: [number, number][]): number {
-  let minDist = Infinity;
-  for (const [pLat, pLng] of linePoints) {
-    const dLat = lat - pLat;
-    const dLng = lng - pLng;
-    const dist = Math.sqrt(dLat * dLat + dLng * dLng);
-    if (dist < minDist) minDist = dist;
-  }
-  return minDist;
-}
-
 /** Convert proximity to a score: closer = higher. Max ~10 for right on the line, 0 for far away */
 function proximityScore(distDeg: number): number {
   if (distDeg <= 2) return 10;
@@ -1673,7 +1703,7 @@ function scoreCitiesAstro(lines: AstroLine[], country?: string | null): CityScor
     for (const area of LIFE_AREAS) scores[area.id] = 0;
 
     for (const line of lines) {
-      const dist = minDistToLine(city.lat, city.lng, line.points);
+      const dist = distanceToLine(city.lat, city.lng, line.points);
       if (dist > 30) continue;
 
       nearby.push({ planet: line.planet, angle: line.angle, dist });
@@ -2049,6 +2079,39 @@ export default function MapsTab() {
   const [astroParans, setAstroParans] = useState<Paran[]>([]);
   const [expandedParan, setExpandedParan] = useState<string | null>(null);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+  /**
+   * A person, your own page, the places map and the family notes each get a step
+   * in the browser's history, so Back (and a phone's back swipe) goes to the map
+   * instead of out of Connections, and a refresh keeps the person open.
+   */
+  const applyView = useCallback((search: string) => {
+    const q = new URLSearchParams(search), view = q.get("view");
+    setSelectedId(q.get("person"));
+    setShowSelfView(view === "you");
+    if (view !== "places") { setShowAstroMap(false); setAstroLines(null); setAstroNearby(null); setAstroParans([]); setAdvancedMode(false); }
+    if (view !== "patterns") setFamilyAnalysis(null);
+    setShowAddForm(false); setEditingConnectionId(null); setShowCityPicker(false);
+  }, []);
+  const enterView = useCallback((query: string) => {
+    if (window.location.search === query) return;
+    window.history.pushState({ mappedStep: true }, "", window.location.pathname + query);
+  }, []);
+  const leaveView = useCallback(() => {
+    applyView("");
+    if (window.history.state?.mappedStep && window.location.search) window.history.back();
+    else if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+  }, [applyView]);
+  useEffect(() => {
+    // Only a person and your own page can be opened again straight from the address.
+    const q = new URLSearchParams(window.location.search);
+    if (q.has("person") || q.get("view") === "you") applyView(window.location.search);
+    else if (q.has("view")) window.history.replaceState(null, "", window.location.pathname);
+    const back = () => { if (/\/maps\/?$/.test(window.location.pathname)) applyView(window.location.search); };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [applyView]);
+
   // Reset to main view when Maps tab is tapped in bottom nav
   useEffect(() => {
     const handler = (e: Event) => {
@@ -2109,6 +2172,7 @@ export default function MapsTab() {
   const [tlStart, setTlStart] = useState("");
   const [tlEnd, setTlEnd] = useState("");
   const [tlPresent, setTlPresent] = useState(false);
+  const [tlError, setTlError] = useState("");
   const [expandedTimeline, setExpandedTimeline] = useState<string | null>(null);
 
   const [editingTimelineId, setEditingTimelineId] = useState<string | null>(null);
@@ -2126,6 +2190,8 @@ export default function MapsTab() {
   // The city the coordinates below belong to. Typing anything else drops them,
   // or a new city name would be saved with the old city's chart.
   const pickedCity = useRef("");
+  // The same for the two city boxes on the places map.
+  const pickedPlace = useRef("");
   const [formLat, setFormLat] = useState<number | null>(null);
   const [formLng, setFormLng] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -2158,12 +2224,28 @@ export default function MapsTab() {
   const [transitData, setTransitData] = useState<TransitData | null>(null);
   const [transitLoading, setTransitLoading] = useState(false);
   const [transitPersonId, setTransitPersonId] = useState<string | null>(null); // track which person's transits are loaded
-  const [transitDate, setTransitDate] = useState(() => new Date().toISOString().split("T")[0]);
-  const [selfTransitDate, setSelfTransitDate] = useState(() => new Date().toISOString().split("T")[0]);
+  // Escape closes whichever pop-up is on top, as it does elsewhere in the app.
+  useEffect(() => {
+    if (!showAddForm && !showCityPicker && !showFamilyPanel) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (showCityPicker) setShowCityPicker(false);
+      else if (showAddForm) { setShowAddForm(false); setEditingConnectionId(null); }
+      else setShowFamilyPanel(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showAddForm, showCityPicker, showFamilyPanel]);
+
+  const [transitDate, setTransitDate] = useState(() => localDay());
+  const [selfTransitDate, setSelfTransitDate] = useState(() => localDay());
 
   // Solar return
   const transitTurn = useRef(0);
   const solarTurn = useRef(0);
+  const compositeTurn = useRef(0);
+  const selfTransitTurn = useRef(0);
+  const selfSolarTurn = useRef(0);
   const [solarReturnData, setSolarReturnData] = useState<Record<string, any> | null>(null);
   const [solarReturnLoading, setSolarReturnLoading] = useState(false);
   const [solarReturnPersonId, setSolarReturnPersonId] = useState<string | null>(null);
@@ -2270,13 +2352,15 @@ export default function MapsTab() {
       // comparisons never mix zodiacs (a tropical Venus vs a sidereal Mars).
       let userSystem: ChartSystem = chartSystemFromRow(null);
       if (signedInUserId) {
-        const { data: chartData } = await supabase
+        const { data: chartData, error: chartErr } = await supabase
           .from("charts")
           .select("*")
           .eq("user_id", signedInUserId)
           .order("created_at", { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
+        // Not the same as having no chart: an empty map would tell them to start over.
+        if (chartErr) { setLoadFailed(true); setIsLoading(false); return; }
         if (chartData) {
           own = {
             planets: chartData.planets || [],
@@ -2328,10 +2412,11 @@ export default function MapsTab() {
 
       if (signedInUserId) {
         try {
-          const { data: conns } = await supabase
+          const { data: conns, error: connsErr } = await supabase
             .from("connections").select("*")
             .eq("user_id", signedInUserId)
             .order("created_at", { ascending: true });
+          if (connsErr) { setLoadFailed(true); setIsLoading(false); return; }
           if (conns && conns.length > 0) {
             // Recalculate every connection's chart client-side to ensure
             // correct timezone + Placidus house cusps.
@@ -2391,8 +2476,7 @@ export default function MapsTab() {
             setConnections([]);
           }
         } catch {
-          // Supabase error for signed-in user — start empty
-          setConnections([]);
+          setLoadFailed(true); setIsLoading(false); return;
         }
       } else {
         setConnections(loadLocalConnections());
@@ -2471,8 +2555,8 @@ export default function MapsTab() {
           birthHourUtc: birthTimeToUtcHour(String(birthDate), String(birthTime || "12:00"), zone, lat, lng),
           birthLat: lat,
           birthLng: lng,
-          targetLat: cityLat || birthLat || 30,
-          targetLng: cityLng || birthLng || -98,
+          targetLat: cityLat ?? birthLat ?? 30,
+          targetLng: cityLng ?? birthLng ?? -98,
           radius: 8,
         }),
       }))
@@ -2498,6 +2582,17 @@ export default function MapsTab() {
     return raw ? sanitizeConnection(raw) : null;
   }, [connections, selectedId]);
 
+  // With no birth time, whatever changed sign that day could be in either of two.
+  const either = useMemo(() => {
+    if (!selected || !timeMissing(selected) || !selected.birth_date || selected.latitude == null || selected.longitude == null) return undefined;
+    try {
+      return (calculateChart({
+        name: "", birthDate: selected.birth_date, birthTime: "12:00", unknownTime: true, latitude: selected.latitude, longitude: selected.longitude,
+        cityName: selected.city_name, timezone: selected.timezone ?? undefined, ...chartCalcParams(chartSystemFromChart(userChart)),
+      } as Parameters<typeof calculateChart>[0]) as unknown as { eitherSign?: Record<string, [string, string]> }).eitherSign;
+    } catch { return undefined; }
+  }, [selected, userChart]);
+
   // Auto-refresh stale synastry: stored synastry JSON predating the current
   // SYNASTRY_VERSION (old copy, nodal duplicates, direction bugs) gets
   // recalculated once when the connection is opened.
@@ -2516,14 +2611,9 @@ export default function MapsTab() {
 
   // ─── Add person ───
   const handleAddPerson = useCallback(async () => {
-    if (!formName || !formRelationship || !formBirthDate) {
-      setFormError("Name, relationship, and birth date are required.");
-      return;
-    }
-    if (!formLat || !formLng) {
-      setFormError("Please select a birth city.");
-      return;
-    }
+    const problem = formProblem({ name: formName, relationship: formRelationship, birthDate: formBirthDate, lat: formLat, lng: formLng });
+    if (problem) { setFormError(problem); return; }
+    const name = formName.trim();
     /**
      * How many people this plan may have on the map.
      *
@@ -2554,7 +2644,7 @@ export default function MapsTab() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: formName,
+          name,
           birthDate: formBirthDate,
           birthTime: formUnknownTime ? "12:00" : formBirthTime || "12:00",
           unknownTime: formUnknownTime || !formBirthTime,
@@ -2588,7 +2678,7 @@ export default function MapsTab() {
 
       const newConn: Connection = {
         id: crypto.randomUUID(),
-        name: formName,
+        name,
         relationship: formRelationship,
         category,
         birth_date: formBirthDate,
@@ -2641,7 +2731,7 @@ export default function MapsTab() {
       setFormBirthTime(""); setFormUnknownTime(false); setFormCity("");
       setFormLat(null); setFormLng(null); setShowAddForm(false);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Something went wrong.");
+      setFormError(formTrouble(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -2662,24 +2752,17 @@ export default function MapsTab() {
     const updated = connections.filter(c => c.id !== connId);
     setConnections(updated);
     if (!userId) saveLocalConnections(updated);
-    setSelectedId(null);
+    leaveView();
     setOpenAspect(null);
     setPersonTab("overview");
-   
-   
-  }, [userId, connections]);
+  }, [userId, connections, leaveView]);
 
   // ─── Edit person ───
   const handleEditPerson = useCallback(async () => {
     if (!editingConnectionId) return;
-    if (!formName || !formRelationship || !formBirthDate) {
-      setFormError("Name, relationship, and birth date are required.");
-      return;
-    }
-    if (!formLat || !formLng) {
-      setFormError("Please select a birth city.");
-      return;
-    }
+    const problem = formProblem({ name: formName, relationship: formRelationship, birthDate: formBirthDate, lat: formLat, lng: formLng });
+    if (problem) { setFormError(problem); return; }
+    const name = formName.trim();
 
     setIsSubmitting(true);
     setFormError("");
@@ -2706,7 +2789,7 @@ export default function MapsTab() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name: formName,
+            name,
             birthDate: formBirthDate,
             birthTime: formUnknownTime ? "12:00" : formBirthTime || "12:00",
             unknownTime: formUnknownTime || !formBirthTime,
@@ -2727,17 +2810,22 @@ export default function MapsTab() {
           throw new Error("Chart calculation returned incomplete data. Try again.");
         }
 
-        // Recalculate synastry
-        if (userChart) {
+      }
+      const cat = RELATIONSHIP_OPTIONS.find(r => r.value === formRelationship)?.category || oldConn.category;
+      // A new chart needs a new comparison, and so does a friend who becomes family.
+      if (birthChanged || cat !== oldConn.category) {
+        const now = chartResult ?? {
+          planets: oldConn.planets, specialPoints: oldConn.special_points, bigThree: oldConn.big_three, unknownTime: timeMissing(oldConn),
+          vertex: chartVertex(oldConn.birth_date, oldConn.birth_time, oldConn.latitude, oldConn.longitude, oldConn.unknown_time, (userChart as any)?.zodiacSystem, (userChart as any)?.ayanamsa, oldConn.timezone),
+        };
+        if (userChart && now.planets) {
           try {
-            const rel = RELATIONSHIP_OPTIONS.find(r => r.value === formRelationship);
-            const cat = rel?.category || oldConn.category;
             const synRes = await fetch("/api/synastry", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 chart1: { planets: userChart.planets, specialPoints: userChart.specialPoints, bigThree: userChart.bigThree, unknownTime: !!userChart.unknownTime, vertex: userVertex(userChart) },
-                chart2: { planets: chartResult.planets, specialPoints: chartResult.specialPoints || [], bigThree: chartResult.bigThree, unknownTime: !!chartResult.unknownTime, vertex: chartResult.vertex ?? null },
+                chart2: { planets: now.planets, specialPoints: now.specialPoints || [], bigThree: now.bigThree, unknownTime: !!now.unknownTime, vertex: now.vertex ?? null },
                 context: cat,
               }),
             });
@@ -2749,12 +2837,11 @@ export default function MapsTab() {
         }
       }
 
-      const rel = RELATIONSHIP_OPTIONS.find(r => r.value === formRelationship);
-      const category = rel?.category || oldConn.category;
+      const category = cat;
 
       const updatedConn: Connection = {
         ...oldConn,
-        name: formName,
+        name,
         relationship: formRelationship,
         category,
         birth_date: formBirthDate,
@@ -2797,11 +2884,13 @@ export default function MapsTab() {
           midheaven: updatedConn.midheaven,
           synastry: updatedConn.synastry,
         };
-        const { error: dbErr } = await supabase.from("connections").update(dbPayload).eq("id", updatedConn.id);
+        const { data: kept, error: dbErr } = await supabase.from("connections").update(dbPayload).eq("id", updatedConn.id).select("id");
         if (dbErr) {
           console.warn("[editPerson] save failed:", dbErr.message);
           throw new Error(notSaved(formName));
         }
+        // No error and no row: they were removed on another device meanwhile.
+        if (!kept?.length) throw new Error(`${oldConn.name} was removed from your map on another device, so there was nothing to change.`);
       }
 
       const updated = connections.map(c => c.id === editingConnectionId ? updatedConn : c);
@@ -2815,13 +2904,14 @@ export default function MapsTab() {
       // After editing (especially birthday), go back to map view so
       // the detail view re-mounts cleanly when the user taps again.
       if (birthChanged) {
-        setSelectedId(null);
+        // Their sky, year and shared chart were worked out from the old birth details.
+        setTransitPersonId(null); setSolarReturnPersonId(null); setCompositePersonId(null);
+        leaveView();
         setPersonTab("overview");
-       
       }
     } catch (err) {
-      console.error("[editPerson] Error:", err);
-      setFormError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+      console.warn("[editPerson] Error:", err);
+      setFormError(formTrouble(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -2894,8 +2984,8 @@ export default function MapsTab() {
         if (turn !== transitTurn.current) return;
         setTransitData(data);
         setTransitPersonId(conn.id);
-      }
-    } catch { /* the page offers to try again */ }
+      } else if (turn === transitTurn.current) setTransitData(null);
+    } catch { if (turn === transitTurn.current) setTransitData(null); } // the page offers to try again
     finally { if (turn === transitTurn.current) setTransitLoading(false); }
   }
 
@@ -2929,6 +3019,7 @@ export default function MapsTab() {
           year: targetYear,
           name: conn.name,
           cityName: conn.city_name || "",
+          houseSystem: userChart?.houseSystem,
           zodiacSystem: userChart?.zodiacSystem || "tropical",
           ...(userChart?.zodiacSystem === "sidereal" ? { ayanamsa: userChart?.ayanamsa || "lahiri" } : {}),
         }),
@@ -2936,12 +3027,13 @@ export default function MapsTab() {
       if (res.ok) {
         const data = await res.json();
         if (turn !== solarTurn.current) return;
-        setSolarReturnData(data);
+        setSolarReturnData(hedgeReturnMoon(data));
         setSolarReturnPersonId(conn.id);
         setSolarReturnYear(targetYear);
-      }
+      } else if (turn === solarTurn.current) setSolarReturnData(null);
     } catch (err) {
-      console.error("Solar return fetch error:", err);
+      console.warn("Solar return fetch error:", err);
+      if (turn === solarTurn.current) setSolarReturnData(null);
     } finally {
       if (turn === solarTurn.current) setSolarReturnLoading(false);
     }
@@ -2950,6 +3042,7 @@ export default function MapsTab() {
   // ─── Fetch composite chart ───
   async function fetchComposite(conn: Connection) {
     if (!conn.planets || !userChart?.planets) return;
+    const turn = ++compositeTurn.current;
     setCompositeLoading(true);
     try {
       const res = await fetch("/api/composite", {
@@ -2972,13 +3065,14 @@ export default function MapsTab() {
       });
       if (res.ok) {
         const data = await res.json();
+        if (turn !== compositeTurn.current) return;
         setCompositeData(data);
         setCompositePersonId(conn.id);
       }
     } catch (err) {
-      console.error("Composite fetch error:", err);
+      console.warn("Composite fetch error:", err);
     } finally {
-      setCompositeLoading(false);
+      if (turn === compositeTurn.current) setCompositeLoading(false);
     }
   }
 
@@ -2991,7 +3085,7 @@ export default function MapsTab() {
     setSelfTransitLoading(true);
     setOverlapTransitLoading(true);
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = localDay();
     const loc = await resolveUserLoc();
 
     // Build both requests
@@ -3101,6 +3195,7 @@ export default function MapsTab() {
   // Standalone fetcher for the "You" circle tap (no overlap needed)
   async function fetchSelfTransits(date?: string) {
     if (!userChart?.planets) return;
+    const turn = ++selfTransitTurn.current;
     setSelfTransitLoading(true);
     const useDate = date || selfTransitDate;
     try {
@@ -3118,10 +3213,25 @@ export default function MapsTab() {
           ...(userChart.zodiacSystem === "sidereal" ? { ayanamsa: userChart.ayanamsa || "lahiri" } : {}),
         }),
       });
-      if (res.ok) { setSelfTransitData(await res.json()); setSelfTransitDateLoaded(useDate); }
-    } catch (err) { console.error("Self transit error:", err); }
-    finally { setSelfTransitLoading(false); }
+      const data = res.ok ? await res.json() : null;
+      if (turn !== selfTransitTurn.current) return;
+      setSelfTransitData(data);
+      setSelfTransitDateLoaded(data ? useDate : null);
+    } catch (err) {
+      console.warn("Self transit error:", err);
+      if (turn === selfTransitTurn.current) { setSelfTransitData(null); setSelfTransitDateLoaded(null); }
+    } finally { if (turn === selfTransitTurn.current) setSelfTransitLoading(false); }
   }
+
+  // Your own page opened straight from its address, before anything had asked for its sky.
+  const selfAsked = useRef(false);
+  useEffect(() => {
+    if (!showSelfView) { selfAsked.current = false; return; }
+    if (selfAsked.current || !userChart?.planets || selfTransitData || selfTransitLoading) return;
+    selfAsked.current = true;
+    fetchSelfTransits();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showSelfView, userChart, selfTransitData, selfTransitLoading]);
 
   // ─── Fetch self solar return ───
   const [selfSolarReturn, setSelfSolarReturn] = useState<Record<string, any> | null>(null);
@@ -3131,6 +3241,7 @@ export default function MapsTab() {
   async function fetchSelfSolarReturn(year?: number) {
     if (!userChart?.planets) return;
     const targetYear = year || selfSolarYear;
+    const turn = ++selfSolarTurn.current;
     setSelfSolarLoading(true);
     try {
       const sunPlanet = userChart.planets.find((p: any) => p.name === "Sun");
@@ -3154,19 +3265,22 @@ export default function MapsTab() {
           longitude: userChart.longitude ?? loc?.lng ?? DEFAULT_COORDS.lng,
           year: targetYear,
           name: "You",
+          houseSystem: userChart.houseSystem,
           zodiacSystem: userChart.zodiacSystem || "tropical",
           ...(userChart.zodiacSystem === "sidereal" ? { ayanamsa: userChart.ayanamsa || "lahiri" } : {}),
         }),
       });
       if (res.ok) {
         const data = await res.json();
-        setSelfSolarReturn(data);
+        if (turn !== selfSolarTurn.current) return;
+        setSelfSolarReturn(hedgeReturnMoon(data));
         setSelfSolarYear(targetYear);
-      }
+      } else if (turn === selfSolarTurn.current) setSelfSolarReturn(null);
     } catch (err) {
-      console.error("Self solar return error:", err);
+      console.warn("Self solar return error:", err);
+      if (turn === selfSolarTurn.current) setSelfSolarReturn(null);
     } finally {
-      setSelfSolarLoading(false);
+      if (turn === selfSolarTurn.current) setSelfSolarLoading(false);
     }
   }
 
@@ -3180,6 +3294,7 @@ export default function MapsTab() {
       setSavedFamily(saved);
       try { localStorage.setItem(familyKey(userId), JSON.stringify(saved)); } catch { /* ignore */ }
       setFamilyAnalysis(analysis);
+      enterView("?view=patterns");
       setAnalysisLoading(false);
       setShowFamilyPanel(false);
     }, 500);
@@ -3233,7 +3348,11 @@ export default function MapsTab() {
     setShowAddForm(true);
   }
 
-  const filteredRelationships = addCategory
+  // Editing offers every relationship, so a friend can become a brother. "Partner"
+  // is left out while someone else already is one, because the map holds one.
+  const filteredRelationships = editingConnectionId
+    ? RELATIONSHIP_OPTIONS.filter((r) => r.category !== "partner" || !currentPartner || currentPartner.id === editingConnectionId)
+    : addCategory
     ? addCategory === "circle"
       ? RELATIONSHIP_OPTIONS.filter((r) => CIRCLE_RELATIONSHIPS.includes(r.value))
       : addCategory === "origin"
@@ -3245,6 +3364,15 @@ export default function MapsTab() {
      Render
      ═══════════════════════════════════════════ */
 
+  if (loadFailed) {
+    return (
+      <main className="flex-1 flex flex-col items-center justify-center px-6 py-24 text-center">
+        <h1 className="text-2xl text-foreground mb-2" style={{ fontFamily: "var(--font-heading)" }}>Your connections did not load</h1>
+        <p className="text-secondary text-sm mb-6 max-w-xs leading-relaxed">Everyone you added is safe. Check your connection and try again.</p>
+        <button type="button" onClick={() => window.location.reload()} className="px-8 min-h-[44px] rounded-full font-semibold text-sm" style={{ background: "var(--brass)", color: "var(--on-brass)" }}>Try again</button>
+      </main>
+    );
+  }
   if (isLoading) {
     return (
       <main className="flex-1 flex items-center justify-center">
@@ -3255,6 +3383,14 @@ export default function MapsTab() {
 
   // ─── Self view: My Transits + Relationship weather ───
   if (showSelfView) {
+    // With no birth time the Moon, and now and then the Sun, could be in either of two signs.
+    const selfSun = userChart?.unknownTime
+      ? unsureSigns(userChart.birthDate, userChart.latitude, userChart.longitude, userChart, userChart.timezone).find((x) => x.planet === "Sun")?.label : undefined;
+    const selfMoon = userChart ? moonText({
+      big_three: userChart.bigThree, birth_date: userChart.birthDate, birth_time: userChart.birthTime ?? null, unknown_time: !!userChart.unknownTime,
+      latitude: userChart.latitude ?? null, longitude: userChart.longitude ?? null, timezone: userChart.timezone ?? null,
+    } as unknown as Connection, userChart) : "";
+    const selfSigns = userChart ? `${selfSun ?? signWord(userChart.bigThree.sun)} Sun · ${selfMoon} Moon` : "";
     const overlapPerson = overlapPersonId ? connections.find(c => c.id === overlapPersonId) : null;
     const personName = String(overlapPerson?.name || "").split(" ")[0] || "";
     const isPartnerOverlap = overlapPerson?.category === "partner";
@@ -3524,7 +3660,7 @@ export default function MapsTab() {
     return (
       <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
         <button
-          onClick={() => { setShowSelfView(false); setOverlapPersonId(null); setOverlapTransitData(null); setOverlapTransitPersonId(null); }}
+          onClick={() => { leaveView(); setOverlapPersonId(null); setOverlapTransitData(null); setOverlapTransitPersonId(null); }}
           className="flex items-center gap-2 text-muted text-sm mb-4 active:text-secondary"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -3539,7 +3675,7 @@ export default function MapsTab() {
           </h2>
           {userChart?.bigThree && (
             <p className="text-muted text-sm">
-              {SIGN_FULL[userChart.bigThree.sun] || userChart.bigThree.sun} Sun · {SIGN_FULL[userChart.bigThree.moon] || userChart.bigThree.moon} Moon
+              {selfSigns}
               {userChart.bigThree.rising && ` · ${SIGN_FULL[userChart.bigThree.rising] || userChart.bigThree.rising} Rising`}
             </p>
           )}
@@ -3565,7 +3701,11 @@ export default function MapsTab() {
           <button
             onClick={() => {
               setSelfTab("solar");
-              if (!selfSolarReturn && !selfSolarLoading) fetchSelfSolarReturn();
+              if (!selfSolarReturn && !selfSolarLoading) {
+                const y = birthdayYear(userChart?.birthDate);
+                setSelfSolarYear(y);
+                fetchSelfSolarReturn(y);
+              }
             }}
             className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
               selfTab === "solar"
@@ -4004,13 +4144,13 @@ export default function MapsTab() {
                     {/* Big three */}
                     <div className="flex items-center justify-center gap-3 mb-5">
                       {[
-                        { label: "SR Sun", sign: selfSolarReturn.bigThree?.sun },
-                        { label: "SR Moon", sign: selfSolarReturn.bigThree?.moon },
+                        { label: "SR Sun", sign: signWord(selfSolarReturn.bigThree?.sun) },
+                        ...(selfSolarReturn.bigThree?.moon ? [{ label: "SR Moon", sign: signWord(selfSolarReturn.bigThree.moon) }] : []),
                         // Without a birth time the return instant is only known
                         // to within 12 hours, which moves this Ascendant more
                         // than a hundred degrees. Better absent than invented.
                         ...(selfSolarReturn.bigThree?.rising
-                          ? [{ label: "SR Rising", sign: selfSolarReturn.bigThree.rising }]
+                          ? [{ label: "SR Rising", sign: signWord(selfSolarReturn.bigThree.rising) }]
                           : []),
                       ].map((item) => (
                         <div key={item.label} className="flex-1 text-center py-2.5 rounded-xl border border-foreground/15 bg-card/40">
@@ -4028,16 +4168,16 @@ export default function MapsTab() {
                         theme={yearSummary.title}
                         subtitle={selfSolarReturn.bigThree
                           ? [
-                              `SR Sun ${selfSolarReturn.bigThree.sun}`,
-                              `SR Moon ${selfSolarReturn.bigThree.moon}`,
-                              ...(selfSolarReturn.bigThree.rising ? [`SR Rising ${selfSolarReturn.bigThree.rising}`] : []),
+                              `SR Sun ${signWord(selfSolarReturn.bigThree.sun)}`,
+                              ...(selfSolarReturn.bigThree.moon ? [`SR Moon ${signWord(selfSolarReturn.bigThree.moon)}`] : []),
+                              ...(selfSolarReturn.bigThree.rising ? [`SR Rising ${signWord(selfSolarReturn.bigThree.rising)}`] : []),
                             ].join(" · ")
                           : undefined}
                         highlights={[
-                          { label: "SR Sun", value: selfSolarReturn.bigThree?.sun || "?" },
-                          { label: "SR Moon", value: selfSolarReturn.bigThree?.moon || "?" },
+                          { label: "SR Sun", value: signWord(selfSolarReturn.bigThree?.sun) || "?" },
+                          ...(selfSolarReturn.bigThree?.moon ? [{ label: "SR Moon", value: signWord(selfSolarReturn.bigThree.moon) }] : []),
                           ...(selfSolarReturn.bigThree?.rising
-                            ? [{ label: "SR Rising", value: selfSolarReturn.bigThree.rising }]
+                            ? [{ label: "SR Rising", value: signWord(selfSolarReturn.bigThree.rising) }]
                             : []),
                         ]}
                       />
@@ -4082,7 +4222,7 @@ export default function MapsTab() {
                               {planet.retrograde && <span className="text-red-400/50 text-[9px] font-medium">Rx</span>}
                             </div>
                             <div className="text-right">
-                              <span className="text-secondary text-sm">{planet.sign}</span>
+                              <span className="text-secondary text-sm">{signWord(planet.sign)}</span>
                               <span className="text-muted text-[10px] ml-1.5">{planet.position?.toFixed(1)}&deg;</span>
                               {planet.house && <span className="text-muted text-[10px] ml-1.5">H{planet.house}</span>}
                             </div>
@@ -4101,7 +4241,7 @@ export default function MapsTab() {
                         {(selfSolarReturn.houses || []).map((house: any) => (
                           <div key={house.number} className="text-center py-2 rounded-lg border border-foreground/15 bg-card/30">
                             <p className="text-muted text-[9px] uppercase tracking-widest">House {house.number}</p>
-                            <p className="text-muted text-xs mt-0.5">{house.sign} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
+                            <p className="text-muted text-xs mt-0.5">{signWord(house.sign)} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
                           </div>
                         ))}
                       </div>
@@ -4319,7 +4459,7 @@ export default function MapsTab() {
           <p className="text-muted text-xs mb-4 max-w-sm break-words">{errMsg}</p>
           <pre className="text-muted text-[8px] leading-tight mb-4 max-w-sm overflow-auto max-h-48 text-left whitespace-pre-wrap break-all bg-foreground/5 p-2 rounded">{errStack}</pre>
           <button
-            onClick={() => { setSelectedId(null); setPersonTab("overview"); }}
+            onClick={() => { leaveView(); setPersonTab("overview"); }}
             className="px-5 py-2 rounded-full bg-terracotta text-cream text-sm font-medium"
           >
             Back to your map
@@ -4332,13 +4472,13 @@ export default function MapsTab() {
     const firstName = String(selected.name || "").split(" ")[0] || "them";
     const moonLabel = moonText(selected, userChart);
     const noTime = timeMissing(selected);
-    const open = noTime ? unsureSigns(selected.birth_date, selected.latitude, selected.longitude, userChart) : [];
+    const open = noTime ? unsureSigns(selected.birth_date, selected.latitude, selected.longitude, userChart, selected.timezone) : [];
     const sunLabel = open.find((x) => x.planet === "Sun")?.label;
     const person: Person = {
       name: String(selected.name || "Them"), first: firstName === "them" ? "Them" : firstName, relationship: RELATIONSHIP_OPTIONS.find((r) => r.value === selected.relationship)?.label ?? selected.relationship,
       category: selected.category as Relationship, birthDate: selected.birth_date, birthTime: selected.birth_time, noTime,
       city: selected.city_name, latitude: selected.latitude, longitude: selected.longitude, timezone: selected.timezone,
-      sun: sunLabel ? null : bt?.sun || null, sunLabel, unsure: open.map((x) => x.planet), rising: noTime ? null : bt?.rising || null, moonLabel,
+      sun: sunLabel ? null : bt?.sun || null, sunLabel, unsure: open.map((x) => x.planet), either, rising: noTime ? null : bt?.rising || null, moonLabel,
       // The code for the one sign it can be, or nothing when it could be either of two.
       moon: Object.keys(SIGN_FULL).find((k) => SIGN_FULL[k] === moonLabel) ?? null,
     };
@@ -4347,7 +4487,11 @@ export default function MapsTab() {
       if (!selected.planets) return;
       if (tab === "composite" && userChart?.planets && (compositePersonId !== selected.id || !compositeData)) fetchComposite(selected);
       if (tab === "transits" && (transitPersonId !== selected.id || !transitData)) fetchTransits(selected);
-      if (tab === "solar" && (solarReturnPersonId !== selected.id || !solarReturnData)) fetchSolarReturn(selected);
+      if (tab === "solar" && (solarReturnPersonId !== selected.id || !solarReturnData)) {
+      const y = solarReturnPersonId === selected.id ? solarReturnYear : birthdayYear(selected.birth_date);
+      setSolarReturnYear(y);
+      fetchSolarReturn(selected, y);
+    }
     };
     const signLine = (three: { sun?: string; moon?: string; rising?: string } | null | undefined) =>
       [["sun", "Sun"], ["moon", "Moon"], ["rising", "Rising"]].flatMap(([k, label]) => {
@@ -4390,21 +4534,21 @@ export default function MapsTab() {
     };
 
     return (
-      <DetailErrorBoundary onReset={() => { setSelectedId(null); setPersonTab("overview"); }}>
+      <DetailErrorBoundary onReset={() => { leaveView(); setPersonTab("overview"); }}>
       <PersonPage
         key={selected.id}
         person={person}
         you={{
           planets: (userChart?.planets as Body[] | undefined) ?? null, noTime: !!userChart?.unknownTime,
-          unsure: userChart?.unknownTime ? unsureSigns(userChart.birthDate, userChart.latitude, userChart.longitude, userChart).map((x) => x.planet) : undefined,
+          unsure: userChart?.unknownTime ? unsureSigns(userChart.birthDate, userChart.latitude, userChart.longitude, userChart, userChart.timezone).map((x) => x.planet) : undefined,
         }}
         tab={personTab}
         onTab={openPersonTab}
-        onBack={() => { setSelectedId(null); setPersonTab("overview"); }}
+        onBack={() => { leaveView(); setPersonTab("overview"); }}
         onEdit={() => openEditForm(selected)}
         onRemove={() => { if (confirm(`Remove ${selected.name} from your map?`)) handleRemoveConnection(selected.id); }}
         removeError={removeError?.id === selected.id ? removeError.text : null}
-        onChangePartner={isPartner ? () => { setSelectedId(null); openAddForm("partner"); } : undefined}
+        onChangePartner={isPartner ? () => { leaveView(); setTimeout(() => openAddForm("partner"), 80); } : undefined}
         planets={personPlanets.length ? (personPlanets as Body[]) : null}
         houses={personHouses}
         points={(selected.special_points || []) as Body[]}
@@ -4450,7 +4594,7 @@ export default function MapsTab() {
                     <option key={r.value} value={r.value}>{r.label}</option>
                   ))}
                 </select>
-                <input type="date" value={formBirthDate} onChange={(e) => setFormBirthDate(e.target.value)}
+                <input type="date" min="1800-01-01" max={localDay()} value={formBirthDate} onChange={(e) => setFormBirthDate(e.target.value)}
                   aria-label="Their birth date" className={inputClass} />
                 {!formUnknownTime && (
                   <input type="time" value={formBirthTime} onChange={(e) => setFormBirthTime(e.target.value)}
@@ -4494,7 +4638,7 @@ export default function MapsTab() {
     return (
       <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
         <button
-          onClick={() => setFamilyAnalysis(null)}
+          onClick={leaveView}
           className="flex items-center gap-2 text-muted text-sm mb-6 active:text-secondary"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -4642,7 +4786,7 @@ export default function MapsTab() {
 
   // ─── City handlers ───
   function handleCitySubmit() {
-    if (!cityLat || !cityLng) return;
+    if (cityLat == null || cityLng == null) return;
 
     // Save to localStorage (scoped per user)
     if (userId) {
@@ -4718,7 +4862,7 @@ export default function MapsTab() {
     return (
       <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
         <button
-          onClick={() => { setShowAstroMap(false); setAstroLines(null); setAstroNearby(null); setAstroParans([]); setAdvancedMode(false); }}
+          onClick={leaveView}
           className="flex items-center gap-2 text-muted text-sm mb-6 active:text-secondary"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -5010,7 +5154,7 @@ export default function MapsTab() {
                   const pts = line.points;
                   if (pts.length < 2) return null;
                   const isRelevant = advancedMode || relevantLineSet.has(`${line.planet}|${line.angle}`);
-                  const pathD = pts.map((p, i) => `${i === 0 ? "M" : "L"}${projX(p[1]).toFixed(1)},${projY(p[0]).toFixed(1)}`).join(" ");
+                  const pathD = pts.map((p, i) => `${i === 0 || Math.abs(p[1] - pts[i - 1][1]) > 180 ? "M" : "L"}${projX(p[1]).toFixed(1)},${projY(p[0]).toFixed(1)}`).join(" ");
                   const isHovered = hoveredLine?.planet === line.planet && hoveredLine?.angle === line.angle;
                   return (
                     <g key={`line-${li}`}>
@@ -5064,7 +5208,7 @@ export default function MapsTab() {
                 ))}
 
                 {/* Birth location */}
-                {userChart.latitude && userChart.longitude && (
+                {userChart.latitude != null && userChart.longitude != null && (
                   <g>
                     <circle cx={projX(userChart.longitude)} cy={projY(userChart.latitude)} r="3" fill="#5a1f1a" stroke="#f0e6d2" strokeWidth="0.8" />
                     <text x={projX(userChart.longitude)} y={projY(userChart.latitude) - 6} textAnchor="middle" fill="#5a1f1a" fontSize="4" fontWeight="700">Born</text>
@@ -5131,10 +5275,10 @@ export default function MapsTab() {
             {advancedMode && astroNearby && astroNearby.length > 0 && (
               <div className="mb-8">
                 <h2 className="text-foreground text-base font-medium mb-2" style={{ fontFamily: "var(--font-heading)" }}>
-                  Lines Near {cityName ? cityName.split(",")[0] : "You"}
+                  {cityName ? `Lines near ${cityName.split(",")[0]}` : "Lines near where you were born"}
                 </h2>
                 <p className="text-muted text-xs mb-4">
-                  Planetary lines within ~500 miles{cityName ? ` of ${cityName.split(",")[0]}` : ""}. The closer the line, the stronger you feel its energy in your daily life.
+                  Planetary lines within ~500 miles{cityName ? ` of ${cityName.split(",")[0]}` : " of your birthplace"}. The closer the line, the stronger you feel its energy in your daily life.
                 </p>
                 <div className="flex flex-col gap-3">
                   {astroNearby.map((nl) => {
@@ -5289,7 +5433,7 @@ export default function MapsTab() {
                             {/* How crossings work */}
                             <div className="rounded bg-foreground/3 px-2.5 py-2">
                               <p className="text-muted text-[10px] leading-relaxed">
-                                This crossing is where your {p.planet1} {angleName1.toLowerCase()} line meets your {p.planet2} {angleName2.toLowerCase()} line within about 75 miles. The closer the crossing, the more tightly the two energies blend. Think of it as both planets &ldquo;speaking&rdquo; at the same time in the same place.
+                                This crossing is where your {p.planet1} {angleName1.toLowerCase()} line meets your {p.planet2} {angleName2.toLowerCase()} line. The closer you are to it, the more tightly the two energies blend. Think of it as both planets &ldquo;speaking&rdquo; at the same time in the same place.
                               </p>
                             </div>
                           </div>
@@ -5533,10 +5677,14 @@ export default function MapsTab() {
                                       )}
                                     </div>
                                   </div>
+                                  {tlError && <p role="alert" className="text-xs text-terracotta mb-2">{tlError}</p>}
                                   <div className="flex gap-2">
                                     <button
                                       onClick={() => {
                                         if (!editStart) return;
+                                        const wrong = datesProblem(editStart, editPresent ? "" : editEnd);
+                                        setTlError(wrong ?? "");
+                                        if (wrong) return;
                                         const updated = timelineEntries.map(t =>
                                           t.id === entry.id
                                             ? { ...t, startDate: editStart, endDate: editPresent ? "present" : (editEnd || "present") }
@@ -5564,6 +5712,7 @@ export default function MapsTab() {
                                   <button
                                     onClick={(e) => {
                                       e.stopPropagation();
+                                      setTlError("");
                                       setEditingTimelineId(entry.id);
                                       setEditStart(entry.startDate);
                                       setEditEnd(entry.endDate === "present" ? "" : entry.endDate);
@@ -5608,9 +5757,10 @@ export default function MapsTab() {
                     <label className="text-muted text-xs mb-1 block">City</label>
                     <CitySearch
                       value={tlCity}
-                      onChange={(v: string) => setTlCity(v)}
+                      onChange={(v: string) => { setTlCity(v); if (v !== pickedPlace.current) { setTlLat(null); setTlLng(null); } setTlError(""); }}
                       onSelect={(loc: LocationResult) => {
-                        setTlCity(String(loc.display_name || "").split(",")[0]);
+                        pickedPlace.current = loc.display_name;
+                        setTlCity(loc.display_name);
                         setTlLat(parseFloat(loc.lat));
                         setTlLng(parseFloat(loc.lon));
                       }}
@@ -5659,33 +5809,46 @@ export default function MapsTab() {
                     </div>
                   </div>
 
+                  {tlError && <p role="alert" className="text-xs text-terracotta mb-3">{tlError}</p>}
                   <div className="flex gap-2">
                     <button
                       onClick={async () => {
                         if (!tlCity || !tlStart) return;
+                        const wrong = datesProblem(tlStart, tlPresent ? "" : tlEnd);
+                        if (wrong) { setTlError(wrong); return; }
                         // If lat is missing (user typed but didn't select), geocode now
                         let lat = tlLat;
                         let lng = tlLng;
-                        if (!lat) {
+                        if (lat == null || lng == null) {
                           try {
                             // Through our own /api/geocode, like CitySearch —
                             // never the geocoder straight from the device. See
                             // that route for why (the User-Agent a browser
                             // drops, the shared cache, honest failures).
-                            const res = await fetch(`/api/geocode?q=${encodeURIComponent(tlCity)}`);
-                            const data = await res.json().catch(() => ({ places: [] }));
-                            const first = res.ok && Array.isArray(data?.places) ? data.places[0] : null;
+                            const look = async (extra: string) => {
+                              const res = await fetch(`/api/geocode?q=${encodeURIComponent(tlCity)}${extra}`);
+                              const data = await res.json().catch(() => ({ places: [] }));
+                              return res.ok && Array.isArray(data?.places) ? data.places[0] ?? null : null;
+                            };
+                            // Our own list first, then the wider one for small places.
+                            const first = (await look("")) ?? (await look("&wide=1"));
                             if (first) {
                               lat = parseFloat(first.lat);
                               lng = parseFloat(first.lon);
                             }
-                          } catch { /* proceed without coords */ }
+                          } catch { /* said below */ }
+                        }
+                        // Without a place on the map there is nothing to read, and a
+                        // stand-in would read the lines off the coast of Africa.
+                        if (lat == null || lng == null) {
+                          setTlError(`We couldn\u2019t find ${tlCity}. Pick a city from the list, or check your connection.`);
+                          return;
                         }
                         const newEntry: TimelineEntry = {
                           id: `tl-${Date.now()}`,
                           cityName: tlCity,
-                          lat: lat || 0,
-                          lng: lng || 0,
+                          lat,
+                          lng,
                           startDate: tlStart,
                           endDate: tlPresent ? "present" : (tlEnd || "present"),
                         };
@@ -5694,7 +5857,7 @@ export default function MapsTab() {
                         saveTimeline(updated, userId);
                         setShowTimelineForm(false);
                         setTlCity(""); setTlLat(null); setTlLng(null);
-                        setTlStart(""); setTlEnd(""); setTlPresent(false);
+                        setTlStart(""); setTlEnd(""); setTlPresent(false); setTlError("");
                         setExpandedTimeline(newEntry.id); // Auto-expand the new entry
                       }}
                       disabled={!tlCity || !tlStart}
@@ -5706,7 +5869,7 @@ export default function MapsTab() {
                       onClick={() => {
                         setShowTimelineForm(false);
                         setTlCity(""); setTlLat(null); setTlLng(null);
-                        setTlStart(""); setTlEnd(""); setTlPresent(false);
+                        setTlStart(""); setTlEnd(""); setTlPresent(false); setTlError("");
                       }}
                       className="px-4 py-2.5 rounded-full border border-foreground/18 text-muted text-sm"
                     >
@@ -5754,14 +5917,15 @@ export default function MapsTab() {
               <div className="flex flex-col gap-3">
                 <CitySearch
                   value={cityName || ""}
-                  onChange={(val) => { setCityName(val); if (!val) { setCityLat(null); setCityLng(null); } }}
+                  onChange={(val) => { setCityName(val); if (val !== pickedPlace.current) { setCityLat(null); setCityLng(null); } }}
                   onSelect={(loc: LocationResult) => {
-                    setCityName(loc.display_name);
+                    pickedPlace.current = loc.display_name;
+                setCityName(loc.display_name);
                     setCityLat(parseFloat(loc.lat));
                     setCityLng(parseFloat(loc.lon));
                   }}
                 />
-                <button onClick={handleCitySubmit} disabled={!cityLat}
+                <button onClick={handleCitySubmit} disabled={cityLat == null}
                   className="px-6 py-3 rounded-full bg-ink text-cream font-semibold text-sm tracking-wide active:scale-[0.98] transition-all disabled:opacity-50 mt-2">
                   Set city
                 </button>
@@ -5788,8 +5952,8 @@ export default function MapsTab() {
     relation: RELATIONSHIP_OPTIONS.find((r) => r.value === c.relationship)?.label
       ?? (c.relationship ? c.relationship.charAt(0).toUpperCase() + c.relationship.slice(1) : "Friend"),
   }));
-  const openPerson = (id: string) => { setSelectedId(id); setPersonTab("overview"); setShowSelfView(false); };
-  const openSelf = () => { setShowSelfView(true); setSelectedId(null); setSelfTab("transits"); if (!selfTransitData) fetchSelfTransits(); };
+  const openPerson = (id: string) => { setSelectedId(id); setPersonTab("overview"); setShowSelfView(false); enterView(`?person=${encodeURIComponent(id)}`); };
+  const openSelf = () => { setShowSelfView(true); setSelectedId(null); setSelfTab("transits"); enterView("?view=you"); if (!selfTransitData) fetchSelfTransits(); };
   const openGroup = (g: string) => { if (g === "origin") setShowFamilyPanel(true); };
   const addPerson = (category: string) => openAddForm(category);
   const openPlaces = () => {
@@ -5807,6 +5971,7 @@ export default function MapsTab() {
       } catch { /* ignore */ }
     }
     setShowAstroMap(true);
+    enterView("?view=places");
   };
   const userSunName = userChart ? SIGN_FULL[userChart.bigThree.sun] ?? null : null;
 
@@ -5868,7 +6033,7 @@ export default function MapsTab() {
                   <button
                     onClick={() => {
                       if (analysisLoading) return;
-                      if (hasCurrent && savedFamily) { setFamilyAnalysis(savedFamily.analysis); setShowFamilyPanel(false); }
+                      if (hasCurrent && savedFamily) { setFamilyAnalysis(savedFamily.analysis); enterView("?view=patterns"); setShowFamilyPanel(false); }
                       else { handleFamilyAnalysis(); }
                     }}
                     disabled={analysisLoading || !userChart}
@@ -5913,7 +6078,7 @@ export default function MapsTab() {
                 ))}
               </select>
 
-              <input type="date" value={formBirthDate} onChange={(e) => setFormBirthDate(e.target.value)}
+              <input type="date" min="1800-01-01" max={localDay()} value={formBirthDate} onChange={(e) => setFormBirthDate(e.target.value)}
                 aria-label="Their birth date" className={inputClass} />
 
               {!formUnknownTime && (
@@ -5974,15 +6139,16 @@ export default function MapsTab() {
             <div className="flex flex-col gap-3">
               <CitySearch
                 value={cityName || ""}
-                onChange={(val) => { setCityName(val); if (!val) { setCityLat(null); setCityLng(null); } }}
+                onChange={(val) => { setCityName(val); if (val !== pickedPlace.current) { setCityLat(null); setCityLng(null); } }}
                 onSelect={(loc: LocationResult) => {
-                  setCityName(loc.display_name);
+                  pickedPlace.current = loc.display_name;
+                setCityName(loc.display_name);
                   setCityLat(parseFloat(loc.lat));
                   setCityLng(parseFloat(loc.lon));
                 }}
               />
 
-              <button onClick={handleCitySubmit} disabled={!cityLat}
+              <button onClick={handleCitySubmit} disabled={cityLat == null}
                 className="px-6 py-3 rounded-full bg-ink text-cream font-semibold text-sm tracking-wide active:scale-[0.98] transition-all disabled:opacity-50 mt-2">
                 Set city
               </button>

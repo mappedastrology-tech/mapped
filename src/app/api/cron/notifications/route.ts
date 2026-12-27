@@ -18,7 +18,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getTodaysMoonEvent } from "@/lib/celestialCalendar";
-import { computeStreak } from "@/lib/learn/stats";
 import {
   effectivePreferences,
   getPriority,
@@ -33,7 +32,7 @@ import {
   type NotificationCategory,
   type SentNotification,
 } from "@/lib/notifications/catalogue";
-import { copyFor, renderCopy } from "@/lib/notifications/copy";
+import { copyFor, renderCopy, shortPoint } from "@/lib/notifications/copy";
 import {
   personalTransitNotification,
   journalCheckinNotification,
@@ -41,9 +40,14 @@ import {
   type ChartRow,
 } from "@/lib/notifications/transitPush";
 import {
-  stationsOn, ingressesOn, eclipseOn, eclipseSeasonOpensOn, solarReturnOn,
+  stationsOn, ingressesOn, eclipseOn, eclipseSeasonOpensOn, solarReturnOn, SLOW_MOVERS,
 } from "@/lib/notifications/skyEvents";
-import { apparentLongitude, clockIn, hourIn, ymdIn } from "@/lib/astro/skyCalendar";
+import {
+  apparentLongitude, clockIn, hourIn, ymdIn, localDayWindow, retrogradePeriodsBetween, STATION_PLANETS,
+} from "@/lib/astro/skyCalendar";
+import { ayanamsaDegrees, normalizeAyanamsa, toSidereal } from "@/lib/astro/vedic/ayanamsa";
+import { allRows, allRowsFor } from "@/lib/db/allRows";
+import * as Astronomy from "astronomy-engine";
 import { dailyHoroscopePush } from "@/lib/notifications/dailyHoroscope";
 import { witchyHolidayOn } from "@/lib/notifications/witchyHolidays";
 
@@ -74,6 +78,29 @@ export interface Candidate {
    * one that arrives when it happens.
    */
   atHour?: number;
+  /** The page a tap opens. Home when the category has none of its own. */
+  url?: string;
+}
+
+/** Where a tap goes: the page the message is about, not always Home. */
+const OPENS: Partial<Record<NotificationCategory, string>> = {
+  daily_content: "/home",
+  tarot_reminder: "/tarot",
+  new_moon: "/almanac",
+  new_moon_act: "/journal",
+  full_moon: "/almanac",
+  quarter_moon: "/almanac",
+  eclipses: "/almanac",
+  eclipse_season: "/almanac",
+  retrograde_stations: "/almanac",
+  retrograde_shadow: "/almanac",
+  major_ingresses: "/almanac",
+  witchy_holidays: "/almanac",
+  learning_reminder: "/learn",
+  journal_checkin: "/journal",
+};
+export function opensAt(category: NotificationCategory): string {
+  return OPENS[category] ?? "/home";
 }
 
 /* ─── The user's own clock ─── */
@@ -145,6 +172,9 @@ export function candidatesFor(
 ): Candidate[] {
   const out: Candidate[] = [];
   const push = (c: Candidate) => { if (prefs[c.category] === true) out.push(c); };
+  const { start: dayStart, end: dayEnd } = localDayWindow(localDay, timeZone);
+  /** Another of their calendar days, counted from this one. */
+  const dayFrom = (n: number) => new Date(localDay.getFullYear(), localDay.getMonth(), localDay.getDate() + n, 12);
   const ymd = `${localDay.getFullYear()}-${String(localDay.getMonth() + 1).padStart(2, "0")}-${String(localDay.getDate()).padStart(2, "0")}`;
 
   /* Job 01 — the sky did something */
@@ -173,7 +203,11 @@ export function candidatesFor(
   if (eclipse) {
     push({
       category: "eclipses",
-      ...renderCopy(copyFor("eclipses", eclipse.kind), { sign: moon?.zodiacSign ?? "the sky" }),
+      ...renderCopy(copyFor("eclipses", eclipse.kind), {
+        // From the eclipse itself. The moon's own "today" can fall on the other
+        // side of midnight, and the title then read "Lunar eclipse in the sky".
+        sign: SIGNS[Math.floor(apparentLongitude("Moon", eclipse.at) / 30) % 12],
+      }),
       atHour: hourIn(eclipse.at, timeZone),
     });
   }
@@ -195,7 +229,6 @@ export function candidatesFor(
       : st.direction;
     const slots: Record<string, string> = {
       planet: st.planet,
-      house: houseOf(chart, st.longitude),
     };
     if (st.retrogradeSince) slots.month = monthName(st.retrogradeSince, timeZone);
     push({
@@ -206,13 +239,36 @@ export function candidatesFor(
   }
 
   for (const ing of ingressesOn(localDay, timeZone)) {
+    const house = houseOf(chart, signStart(ing.sign), dayEnd);
     push({
       category: "major_ingresses",
-      ...renderCopy(copyFor("major_ingresses", "default"), {
-        planet: ing.planet, sign: ing.sign, years: ing.years,
-        house: houseOf(chart, signStart(ing.sign)),
+      ...renderCopy(copyFor("major_ingresses", house ? "default" : "no-house"), {
+        planet: ing.planet, sign: ing.sign, years: ing.years, ...(house ? { house } : {}),
       }),
     });
+  }
+
+  // The quieter half of the moon's month, for people who asked for all of it.
+  if (prefs.quarter_moon) {
+    for (const [angle, variant] of [[90, "first"], [270, "last"]] as const) {
+      const at = Astronomy.SearchMoonPhase(angle, dayStart, 1.1)?.date;
+      if (at && at < dayEnd) {
+        push({ category: "quarter_moon", ...renderCopy(copyFor("quarter_moon", variant)), atHour: hourIn(at, timeZone) });
+      }
+    }
+  }
+  if (prefs.new_moon_act) {
+    const then = localDayWindow(dayFrom(-4), timeZone);
+    const at = Astronomy.SearchMoonPhase(0, then.start, 1.1)?.date;
+    if (at && at < then.end) push({ category: "new_moon_act", ...renderCopy(copyFor("new_moon_act", "default")) });
+  }
+  if (prefs.retrograde_shadow) {
+    // Mercury, Venus and Mars: the ones whose aftermath is short enough to feel.
+    for (const planet of STATION_PLANETS.slice(0, 3)) {
+      const done = retrogradePeriodsBetween(planet, new Date(dayStart.getTime() - 120 * 86400000), dayEnd)
+        .some((p) => p.shadowEnd && p.shadowEnd >= dayStart && p.shadowEnd < dayEnd);
+      if (done) push({ category: "retrograde_shadow", ...renderCopy(copyFor("retrograde_shadow", "clears"), { planet }) });
+    }
   }
 
   const holiday = witchyHolidayOn(ymd, timeZone);
@@ -235,9 +291,27 @@ export function candidatesFor(
     if (journal) push(journal);
     if (transit) push(transit);
 
+    if (prefs.transit_approaching && !transit && !journal) {
+      const d = dayFrom(4);
+      const soon = exactTransitToday(chart, `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+      // Only the ones worth four days' notice: a slow planet arriving on a point.
+      if (soon?.aspect === "conjunction" && (SLOW_MOVERS as readonly string[]).includes(soon.transitPlanet)) {
+        push({
+          category: "transit_approaching",
+          ...renderCopy(copyFor("transit_approaching", "default"), {
+            planet: soon.transitPlanet, natal: shortPoint(soon.natalPlanet),
+          }),
+        });
+      }
+    }
+
     const natalSun = chart.planets?.find((p) => p.name === "Sun");
     if (natalSun) {
-      const at = solarReturnOn(localDay, natalSun.absPosition, timeZone);
+      const sun = skyLongitude(chart, natalSun.absPosition, dayStart);
+      if (prefs.birthday_week && solarReturnOn(dayFrom(4), sun, timeZone)) {
+        push({ category: "birthday_week", ...renderCopy(copyFor("birthday_week", "default"), { days: "four" }) });
+      }
+      const at = solarReturnOn(localDay, sun, timeZone);
       if (at) {
         push({
           category: "solar_return",
@@ -281,20 +355,37 @@ function ordinal(n: number): string {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
-/** Which of this person's houses a longitude falls in. "1st" when unknown. */
-export function houseOf(chart: ChartRow | undefined, longitude: number): string {
+/**
+ * A Vedic chart keeps its positions in the sidereal zodiac, about 24 degrees
+ * from where the sky helpers measure. Unconverted, a Vedic reader's solar
+ * return arrived 24 days early and planets landed in the wrong house.
+ */
+function skyLongitude(chart: ChartRow, chartLongitude: number, at: Date): number {
+  if (chart.zodiac_system !== "sidereal") return chartLongitude;
+  return (chartLongitude + ayanamsaDegrees(at.getTime() / 86400000 + 2440587.5, normalizeAyanamsa(chart.ayanamsa))) % 360;
+}
+
+/**
+ * Which of this person's houses a place in the sky falls in, or null without a
+ * birth time. (It used to answer "1st", which told everyone without one that
+ * the change was about "you and how you come across".)
+ */
+export function houseOf(chart: ChartRow | undefined, longitude: number, at: Date = new Date()): string | null {
   const cusps = chart?.houses;
-  if (!Array.isArray(cusps) || cusps.length < 12) return "1st";
+  if (!Array.isArray(cusps) || cusps.length < 12) return null;
+  const here = chart!.zodiac_system === "sidereal"
+    ? toSidereal(longitude, at.getTime() / 86400000 + 2440587.5, normalizeAyanamsa(chart!.ayanamsa))
+    : longitude;
   const sorted = [...cusps].sort((a, b) => a.number - b.number);
   for (let i = 0; i < 12; i++) {
     const from = sorted[i].absPosition;
     const to = sorted[(i + 1) % 12].absPosition;
     const inside = from < to
-      ? longitude >= from && longitude < to
-      : longitude >= from || longitude < to;
+      ? here >= from && here < to
+      : here >= from || here < to;
     if (inside) return ordinal(sorted[i].number);
   }
-  return "1st";
+  return null;
 }
 
 /** The sign axis an eclipse falls across — the Sun's sign and its opposite. */
@@ -380,13 +471,27 @@ export function dueNotification(
   if (quiet(local.hour)) return null;
   if (exceedsCaps(log, now, prefs.alert_amount, local.timeZone)) return null;
 
-  const untimedSlot = readingToday ? readingSlot + 1 : readingSlot;
+  // Half an hour after the horoscope, unless that is already quiet time: a
+  // horoscope at 9:30 or 10 PM used to mean no transit or holiday ever came.
+  const slotQuiet = (n: number) => n > 47 || quiet(Math.floor(n / 2));
+  let untimedSlot = readingToday ? readingSlot + 1 : readingSlot;
+  if (slotQuiet(untimedSlot)) {
+    let earlier = untimedSlot;
+    while (earlier > 0 && (slotQuiet(earlier) || (readingToday && earlier === readingSlot))) earlier -= 1;
+    let later = untimedSlot;
+    while (later < 47 && slotQuiet(later)) later += 1;
+    // An early-morning time waits for quiet hours to end; a late one goes before they start.
+    untimedSlot = !slotQuiet(later) && later - untimedSlot <= 24 ? later : earlier;
+  }
   for (const c of candidates) {
     let target: number;
     if (c.atHour === undefined) target = untimedSlot;
     else if (quiet(c.atHour)) target = slotOf(prefs.quiet_end, 0);
     else target = slotOf(c.atHour, 0);
     if (inWindow(slot, target)) return c;
+    // There is one alert a day, and they are in order of rarity. A half moon at
+    // breakfast must not use it up on the day Saturn reaches their Sun.
+    if (slot < target) return null;
   }
   return null;
 }
@@ -418,98 +523,115 @@ export async function GET(request: Request) {
 
   const now = new Date();
 
-  const { data: subscriptions, error: subErr } = await supabase
-    .from("push_subscriptions")
-    .select("id, user_id, endpoint, keys_p256dh, keys_auth");
-  if (subErr || !subscriptions || subscriptions.length === 0) {
-    return NextResponse.json({ sent: 0, skipped: 0, error: subErr?.message ?? "no subscriptions" });
+  // Every read has to work, and be complete, before anything is sent. A read
+  // that failed used to count as "nothing there": no settings meant the
+  // defaults for people who had switched everything off, and no record of what
+  // was sent meant sending today's horoscope again.
+  let subscriptions: PushSubscriptionRow[];
+  let profiles: ProfileRow[];
+  let charts: (ChartRow & { created_at: string })[];
+  let logRows: ({ user_id: string } & SentNotification)[];
+  try {
+    subscriptions = await allRows<PushSubscriptionRow>((from, to) => supabase
+      .from("push_subscriptions").select("id, user_id, endpoint, keys_p256dh, keys_auth")
+      .order("id").range(from, to));
+    if (subscriptions.length === 0) return NextResponse.json({ sent: 0, skipped: 0, error: "no subscriptions" });
+    const userIds = [...new Set(subscriptions.map((s) => s.user_id))];
+    const since = new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000).toISOString();
+    [profiles, charts, logRows] = await Promise.all([
+      allRowsFor<ProfileRow>(userIds, (ids, from, to) => supabase
+        .from("profiles").select("id, notification_preferences, timezone").in("id", ids)
+        .order("id").range(from, to)),
+      allRowsFor<ChartRow & { created_at: string }>(userIds, (ids, from, to) => supabase
+        .from("charts").select("user_id, planets, houses, zodiac_system, ayanamsa, created_at").in("user_id", ids)
+        .order("created_at", { ascending: false }).order("id").range(from, to)),
+      // 31 days covers the longest window any cap looks at.
+      allRowsFor<{ user_id: string } & SentNotification>(userIds, (ids, from, to) => supabase
+        .from("notification_log").select("user_id, category, sent_at").in("user_id", ids)
+        .gte("sent_at", since).order("sent_at").order("id").range(from, to)),
+    ]);
+  } catch (err) {
+    console.error("[notifications] nothing sent, a read failed:", err);
+    return NextResponse.json({ sent: 0, error: (err as Error).message }, { status: 503 });
   }
 
-  const userIds = [...new Set((subscriptions as PushSubscriptionRow[]).map((s) => s.user_id))];
-
-  const [{ data: profiles }, { data: charts }, { data: learningRows }, { data: logRows }] = await Promise.all([
-    supabase.from("profiles").select("id, notification_preferences, timezone").in("id", userIds),
-    supabase.from("charts").select("user_id, planets, houses, zodiac_system, ayanamsa, created_at")
-      .in("user_id", userIds).order("created_at", { ascending: false }),
-    supabase.from("learning_activity").select("user_id, activity_date, xp, items").in("user_id", userIds),
-    // 31 days covers the longest window any cap looks at.
-    supabase.from("notification_log").select("user_id, category, sent_at")
-      .in("user_id", userIds)
-      .gte("sent_at", new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000).toISOString()),
-  ]);
-
-  const profileMap = new Map((profiles as ProfileRow[] | null)?.map((p) => [p.id, p]) ?? []);
-
+  const profileMap = new Map(profiles.map((p) => [p.id, p]));
   const chartMap = new Map<string, ChartRow>();
-  for (const c of (charts as (ChartRow & { created_at: string })[] | null) ?? []) {
-    if (!chartMap.has(c.user_id)) chartMap.set(c.user_id, c);
-  }
-
-  const activeByUser = new Map<string, Set<string>>();
-  for (const r of (learningRows as { user_id: string; activity_date: string; xp: number; items: number }[] | null) ?? []) {
-    if ((r.items ?? 0) <= 0 && (r.xp ?? 0) <= 0) continue;
-    const set = activeByUser.get(r.user_id) ?? new Set<string>();
-    set.add(r.activity_date);
-    activeByUser.set(r.user_id, set);
-  }
+  for (const c of charts) if (!chartMap.has(c.user_id)) chartMap.set(c.user_id, c);
 
   const logByUser = new Map<string, SentNotification[]>();
-  for (const r of (logRows as { user_id: string; category: NotificationCategory; sent_at: string }[] | null) ?? []) {
+  for (const r of logRows) {
     const list = logByUser.get(r.user_id) ?? [];
     list.push({ category: r.category, sent_at: r.sent_at });
     logByUser.set(r.user_id, list);
   }
 
   const subsByUser = new Map<string, PushSubscriptionRow[]>();
-  for (const sub of subscriptions as PushSubscriptionRow[]) {
+  for (const sub of subscriptions) {
     const list = subsByUser.get(sub.user_id) ?? [];
     list.push(sub);
     subsByUser.set(sub.user_id, list);
   }
 
   const staleEndpoints: string[] = [];
-  const logInserts: { user_id: string; category: string; sent_at: string }[] = [];
   let sent = 0, failed = 0, skipped = 0;
 
-  for (const [userId, userSubs] of subsByUser) {
+  const one = async (userId: string, userSubs: PushSubscriptionRow[]) => {
     const profile = profileMap.get(userId);
+    // No profile means we can't see their choices, so they hear nothing.
+    if (!profile) { skipped++; return; }
     const prefs = getPrefs(profile);
-    if (isPaused(prefs, now)) { skipped++; continue; }
+    if (isPaused(prefs, now)) { skipped++; return; }
 
-    const local = localNow(now, profile?.timezone ?? null);
+    const local = localNow(now, profile.timezone ?? null);
     const log = logByUser.get(userId) ?? [];
+    const chart = chartMap.get(userId);
 
-    const { streak, atRisk } = computeStreak(activeByUser.get(userId) ?? new Set<string>(), now);
-    const candidates = candidatesFor(local.date, prefs, chartMap.get(userId), { streak, atRisk }, local.timeZone);
+    // What the sky did to their chart takes real work to find, so it is only
+    // looked for when an alert could go out at all.
+    const alertsOpen = !(prefs.quiet_hours && isQuietHour(local.hour, prefs.quiet_start, prefs.quiet_end))
+      && !exceedsCaps(log, now, prefs.alert_amount, local.timeZone);
+    const candidates = alertsOpen ? candidatesFor(local.date, prefs, chart, undefined, local.timeZone) : [];
 
-    const notif = dueNotification(now, local, prefs, candidates, log, chartMap.get(userId));
-    if (!notif) { skipped++; continue; }
+    const notif = dueNotification(now, local, prefs, candidates, log, chart);
+    if (!notif) { skipped++; return; }
+
+    // Written down before it is sent, one person at a time. It used to be
+    // written once at the end for everybody, so a run cut short by its time
+    // limit left no record and sent the same messages again half an hour later.
+    const { data: claim, error: claimError } = await supabase.from("notification_log")
+      .insert({ user_id: userId, category: notif.category, sent_at: now.toISOString() }).select("id").single();
+    if (claimError) { failed++; return; }
 
     const payload = JSON.stringify({
-      title: notif.title, body: notif.body, url: "/home", tag: notif.category,
+      title: notif.title, body: notif.body, url: notif.url ?? opensAt(notif.category), tag: notif.category,
     });
-
-    let deliveredToAny = false;
-    for (const sub of userSubs) {
+    const results = await Promise.all(userSubs.map(async (sub) => {
       try {
         await sendPush(webpush, sub, payload);
-        deliveredToAny = true;
         sent++;
+        return true;
       } catch (err: unknown) {
         const code = (err as { statusCode?: number })?.statusCode;
         if (code === 404 || code === 410) staleEndpoints.push(sub.endpoint);
         failed++;
+        return false;
       }
-    }
+    }));
 
-    // Logged once per person, not once per device: the budget is about how
-    // often someone hears from us, not how many phones they own.
-    if (deliveredToAny) {
-      logInserts.push({ user_id: userId, category: notif.category, sent_at: now.toISOString() });
-    }
-  }
+    // One line per person, not per device: the budget is about how often
+    // someone hears from us. If no device got it, it doesn't count.
+    if (!results.some(Boolean)) await supabase.from("notification_log").delete().eq("id", claim.id);
+  };
 
-  if (logInserts.length > 0) await supabase.from("notification_log").insert(logInserts);
+  // A few people at a time, so one slow phone company doesn't hold up everyone.
+  const queue = [...subsByUser];
+  await Promise.all(Array.from({ length: 10 }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      try { await one(...next); } catch (err) { failed++; console.error("[notifications] one person failed:", err); }
+    }
+  }));
+
   if (staleEndpoints.length > 0) {
     await supabase.from("push_subscriptions").delete().in("endpoint", staleEndpoints);
   }

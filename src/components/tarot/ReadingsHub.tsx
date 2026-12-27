@@ -8,6 +8,7 @@
  * Phone shows the calendar and the list one at a time with a switch. Desktop
  * shows them side by side, with no switch.
  */
+import { offerSupport } from "@/lib/supportCheck";
 import { useEffect, useMemo, useState } from "react";
 import {
   byDay, cardImage, dayCover, displayName, filterReadings, kindOf, localDayKey, tagsByUse, patterns,
@@ -148,7 +149,7 @@ export default function ReadingsHub({ variant, userId, demo, today: todayProp, b
                 {isThisMonth ? "Three cards for the month ahead. You haven't pulled them yet." : monthDay && monthDay.key > todayKey ? `This opens on ${monthName} 1.` : "There was no monthly pull this month."}
               </p>
               {isThisMonth && onStartPull && monthDay && !pullDone(monthDay, readings) && (
-                <button type="button" className="rj-btn" style={{ marginTop: 8, minHeight: 36, padding: "7px 14px", fontSize: 13 }} onClick={() => onStartPull(toPull(monthDay))}>{startLabel(toPull(monthDay))}{locked?.(toPull(monthDay)) ? " · Mapped+" : ""}</button>
+                <button type="button" className="rj-btn" style={{ marginTop: 8, minHeight: 36, padding: "7px 14px", fontSize: 13 }} onClick={() => onStartPull(toPull(monthDay, southern))}>{startLabel(toPull(monthDay, southern))}{locked?.(toPull(monthDay, southern)) ? " · Mapped+" : ""}</button>
               )}
             </div>
           )}
@@ -242,7 +243,7 @@ export default function ReadingsHub({ variant, userId, demo, today: todayProp, b
         <Sheet onClose={() => setOpenDay(null)} label="This day">
           <p className="rj-caps">{shortDate(openDay + "T12:00")}</p>
           {daySpecial.map((d) => {
-            const pull = toPull(d);
+            const pull = toPull(d, southern);
             const canStart = onStartPull && Math.abs(Math.round((new Date(d.key + "T12:00").getTime() - new Date(todayKey + "T12:00").getTime()) / 86400000)) <= 1 && !pullDone(d, readings);
             return (
               <div key={d.kind} className="rj-panel" style={{ marginTop: 10 }}>
@@ -260,10 +261,10 @@ export default function ReadingsHub({ variant, userId, demo, today: todayProp, b
         </Sheet>
       )}
       {open && <ReadingSheet r={open} usedTags={tags} onClose={() => setOpenId(null)}
-        onSave={(v) => { journal.update(open.id, patchFrom(open, v)); setOpenId(null); }}
+        onSave={(v) => { journal.update(open.id, patchFrom(open, v)); setOpenId(null); offerSupport(v.question, v.note); }}
         onDelete={() => { journal.remove(open.id); setOpenId(null); }} />}
       {logging && <LogReading onClose={() => setLogging(false)} usedTags={tags} today={today}
-        onSave={(r) => { journal.save(r); setLogging(false); }} />}
+        onSave={(r) => { journal.save(r); setLogging(false); offerSupport(r.question, r.note); }} />}
     </section>
   );
 }
@@ -340,13 +341,23 @@ function ReadingSheet({ r, usedTags, onClose, onSave, onDelete }: {
   const [value, setValue] = useState<FieldsValue>(() => fieldsFrom(r));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState<"" | "image" | "pdf">("");
+  const [said, setSaid] = useState("");
+  // A tap outside or Escape used to throw away a note half written. Closing
+  // keeps what was changed, as Done does.
+  const close = () => {
+    const was = JSON.stringify(patchFrom(r, fieldsFrom(r)));
+    if (JSON.stringify(patchFrom(r, value)) === was) onClose(); else onSave(value);
+  };
   const run = async (what: "image" | "pdf") => {
-    setBusy(what);
-    try { await (what === "image" ? exportImage(r) : exportPdf(r)); } catch { /* the share sheet was closed */ }
+    setBusy(what); setSaid("");
+    // What is typed here goes into the file, not only what was saved before.
+    const now: JournalReading = { ...r, ...patchFrom(r, value) };
+    try { setSaid(what === "image" ? await exportImage(now) : (await exportPdf(now), "")); }
+    catch { setSaid(`Couldn't make the ${what === "image" ? "image" : "PDF"}. Try again.`); }
     setBusy("");
   };
   return (
-    <Sheet onClose={onClose} label={displayName(r)}>
+    <Sheet onClose={close} label={displayName(r)}>
       <p className="rj-caps">{shortDate(r.date)} · {r.deckLabel || deckLabel(r.deck)}{r.source === "own-deck" ? " · your own deck" : ""}</p>
       <h3 className="rj-title" style={{ margin: "4px 0 12px" }}>{displayName(r)}</h3>
       <div className="rj-panel" style={{ marginBottom: 12 }}>
@@ -363,6 +374,7 @@ function ReadingSheet({ r, usedTags, onClose, onSave, onDelete }: {
         <button type="button" className="rj-btn ghost" disabled={!!busy} onClick={() => run("image")}>{busy === "image" ? "Making the image…" : "Save as image"}</button>
         <button type="button" className="rj-btn ghost" disabled={!!busy} onClick={() => run("pdf")}>{busy === "pdf" ? "Making the PDF…" : "Save as PDF"}</button>
       </div>
+      {said && <p className="rj-meta" role="status">{said}</p>}
       {confirmDelete ? (
         <div className="rj-panel">
           <p style={{ margin: "0 0 10px", fontSize: 14 }}>Delete this reading? It comes off this device and your account, and it can&rsquo;t be brought back.</p>
@@ -482,7 +494,8 @@ function LogReading({ onClose, onSave, usedTags, today }: { onClose: () => void;
   const reversible = other || isClassicDeck(deck) || !!getOracleDeck(deck)?.hasReversals;
 
   const draft = (): JournalReading => {
-    const at = new Date(date + "T12:00");
+    // Clearing the date field gives "", which would crash the page: use today.
+    const at = new Date((date || localDayKey(today)) + "T12:00");
     const now = new Date();
     if (date === localDayKey(now)) at.setHours(now.getHours(), now.getMinutes());
     return {

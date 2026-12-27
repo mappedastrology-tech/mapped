@@ -6,6 +6,8 @@
  * square crop for other platforms.
  */
 
+import { saveOrShareFile } from "@/lib/saveFile";
+
 interface ShareCardData {
   headline: string;
   horoscope: string;
@@ -246,8 +248,12 @@ export async function generateReadingShareCard(data: ReadingShareCardData): Prom
   // Preload the single card's artwork so we can feature it.
   const heroImg = single && data.cards[0].image ? await loadImage(data.cards[0].image) : null;
   // Dynamic height: taller hero layout for a single card, list layout otherwise.
-  const cardBlockHeight = Math.max(data.cards.length * 110, 200);
-  const H = single ? 1500 : Math.min(1920, Math.max(1200, 480 + cardBlockHeight + 200));
+  // Measured the way the list below is drawn. A flat 110 a card was too short
+  // for ten cards with several reversed, and the last ones ran off the bottom.
+  const listHeight = data.cards.slice(0, 12).reduce((sum, c) => (
+    sum + (c.position ? 28 : 0) + 10 + (c.reversed ? 22 : 0) + (c.keywords?.length ? 22 : 0) + 60
+  ), data.cards.length > 12 ? 40 : 0);
+  const H = single ? 1500 : Math.max(1200, 385 + listHeight + 120);
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -522,40 +528,39 @@ export async function generateReadingShareCard(data: ReadingShareCardData): Prom
 /**
  * Share a reading as a graphic image. Falls back to text share if canvas fails.
  */
+/** What came of sharing, so the button can say what really happened. */
+export type ShareOutcome = "shared" | "saved" | "copied" | "cancelled" | "failed";
+export const SHARE_SAID: Record<Exclude<ShareOutcome, "cancelled">, string> = {
+  shared: "Shared!", saved: "Image saved", copied: "Copied as text", failed: "Couldn't share. Try again.",
+};
+
+const wasCancelled = (e: unknown): boolean => e instanceof DOMException && e.name === "AbortError";
+
+/**
+ * Shares the reading's picture. Where a browser can't share a file (most
+ * laptops), the picture is downloaded: it used to open in a new tab, which
+ * Safari and Firefox block, and the button then said "Shared!" either way.
+ * Closing the share sheet ends it: it used to open a second one with the text.
+ */
 export async function shareReadingAsImage(
   data: ReadingShareCardData,
-  fallbackText: string
-): Promise<void> {
-  try {
-    const blob = await generateReadingShareCard(data);
-    const file = new File([blob], "mapped-reading.png", { type: "image/png" });
+  fallbackText: string,
+): Promise<ShareOutcome> {
+  return shareImageOrWords(() => generateReadingShareCard(data), "mapped-reading.png", `${data.spreadName} — Mapped`, fallbackText);
+}
 
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({
-        files: [file],
-        title: `${data.spreadName} — Mapped`,
-      });
-    } else if (navigator.share) {
-      // Device supports share but not file sharing — share text + try to open image
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank");
-      await navigator.share({ text: fallbackText });
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-    } else {
-      // Desktop fallback — open image in new tab
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank");
-      // Also copy text to clipboard
-      await navigator.clipboard.writeText(fallbackText);
-    }
-  } catch (err) {
-    // Final fallback — plain text
-    if (navigator.share) {
-      try { await navigator.share({ text: fallbackText }); } catch {}
-    } else {
-      await navigator.clipboard.writeText(fallbackText);
-    }
+async function shareImageOrWords(draw: () => Promise<Blob>, filename: string, title: string, words: string): Promise<ShareOutcome> {
+  let blob: Blob | null = null;
+  try { blob = await draw(); } catch { /* share the words instead */ }
+  if (blob) {
+    try { return await saveOrShareFile(blob, filename, { title }); }
+    catch { /* share the words instead */ }
   }
+  if (navigator.share) {
+    try { await navigator.share({ text: words }); return "shared"; }
+    catch (e) { if (wasCancelled(e)) return "cancelled"; }
+  }
+  try { await navigator.clipboard.writeText(words); return "copied"; } catch { return "failed"; }
 }
 
 /* ═══════════════════════════════════════════
@@ -682,30 +687,6 @@ export async function generatePalmShareCard(data: PalmShareCardData): Promise<Bl
   });
 }
 
-export async function sharePalmReadingAsImage(
-  data: PalmShareCardData,
-  fallbackText: string,
-): Promise<void> {
-  try {
-    const blob = await generatePalmShareCard(data);
-    const file = new File([blob], "mapped-palm-reading.png", { type: "image/png" });
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: `${data.personName} — Palmistry · Mapped` });
-    } else if (navigator.share) {
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank");
-      await navigator.share({ text: fallbackText });
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-    } else {
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank");
-      await navigator.clipboard.writeText(fallbackText);
-    }
-  } catch {
-    if (navigator.share) {
-      try { await navigator.share({ text: fallbackText }); } catch {}
-    } else {
-      try { await navigator.clipboard.writeText(fallbackText); } catch {}
-    }
-  }
+export async function sharePalmReadingAsImage(data: PalmShareCardData, fallbackText: string): Promise<ShareOutcome> {
+  return shareImageOrWords(() => generatePalmShareCard(data), "mapped-palm-reading.png", `${data.personName} — Palmistry · Mapped`, fallbackText);
 }

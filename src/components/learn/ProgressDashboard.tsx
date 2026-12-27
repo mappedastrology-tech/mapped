@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { loadEngagement, type Engagement } from "@/lib/learn/engagement";
 import { evaluateAchievements } from "@/lib/learn/achievements";
-import { DAILY_GOALS, getGoalId, setDailyGoal } from "@/lib/learn/goals";
+import { storedUserId } from "@/lib/accountIsolation";
+import { DAILY_GOALS, getGoalId, setDailyGoal, syncDailyGoal } from "@/lib/learn/goals";
 import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
 import ActivityCalendar from "@/components/ActivityCalendar";
 import LibraryHeader from "./LibraryHeader";
@@ -36,6 +37,8 @@ export default function ProgressDashboard() {
   useEffect(() => {
     setGoalId(getGoalId());
     let active = true;
+    const userId = storedUserId();
+    if (userId) void syncDailyGoal(userId).then(() => { if (active) setGoalId(getGoalId()); });
     loadEngagement().then((e) => { if (active) setEng(e); });
     return () => { active = false; };
   }, [round]);
@@ -51,6 +54,16 @@ export default function ProgressDashboard() {
     );
   }
 
+  // Not "Level 1" with nothing done: this person's record didn't load.
+  if (eng.failed) {
+    return (
+      <main className="min-h-screen lib-felt">
+        <LibraryHeader title="Your Progress" fallback="/library" />
+        <div className="max-w-lg mx-auto px-5 py-5"><LoadFailed onRetry={() => { setEng(null); setRound((n) => n + 1); }} /></div>
+      </main>
+    );
+  }
+
   const { stats, ctx } = eng;
   const achievements = evaluateAchievements(ctx);
   const maxWeek = Math.max(1, ...stats.weekly.map((w) => w.items));
@@ -61,8 +74,6 @@ export default function ProgressDashboard() {
     <main className="min-h-screen lib-felt">
       <LibraryHeader title="Your Progress" fallback="/library" />
       <div className="max-w-lg mx-auto px-5 py-5 pb-24">
-        {eng.failed && <div className="mb-3"><LoadFailed onRetry={() => setRound((n) => n + 1)} /></div>}
-
         {/* Level + XP */}
         <div className="rounded-2xl p-5 mb-3" style={{ background: "linear-gradient(135deg, var(--plum), var(--plum-deep))", border: "1px solid var(--brass)" }}>
           <div className="flex items-center justify-between mb-2">

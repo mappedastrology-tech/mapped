@@ -101,11 +101,11 @@ export const tarotMeanings: Record<string, CardMeaning> = {
     advice: "Take some quiet time on purpose, and come back when you've heard yourself."
   },
   "major-10": {
-    upright: "The Wheel of Fortune shows a wooden spinning wheel with a spindle and a twist of blue cloth. This card points to cycles, turning points, and the fact that circumstances change. Notice what is shifting and look for the opening it creates.",
+    upright: "The Wheel of Fortune shows a wooden wheel standing over a fold of dark blue cloth, with a sword lying across it. This card points to cycles, turning points, and the fact that circumstances change. Notice what is shifting and look for the opening it creates.",
     reversed: "Reversed, the Wheel points to resisting a change or feeling stuck in a pattern that keeps repeating. Things may feel like they're going against you. Ask what part of the cycle you can influence and what you might need to let go.",
     love: "In love, The Wheel signals cycles, timing, and the turning of seasons in relationship. Reversed suggests feeling unlucky in love or stuck in repetitive relationship patterns.",
     career: "At work, this is opportunity, timing, and the cyclical nature of careers. Something is turning in your favor or moving on. Reversed suggests bad timing, missed opportunities, or feeling stuck.",
-    spiritual: "The spinning wheel keeps turning, and the thread grows a little with every turn. Spiritually, this card asks you to find a still center that doesn't depend on whether things are going up or down.",
+    spiritual: "The wheel keeps turning, and every turn brings a different part of it to the top. Spiritually, this card asks you to find a still center that doesn't depend on whether things are going up or down.",
     advice: "Look at what's changing, and adjust your plan to meet it."
   },
   "major-11": {
@@ -369,7 +369,7 @@ export const tarotMeanings: Record<string, CardMeaning> = {
     advice: "Pick one option, and test it against reality."
   },
   "cups-8": {
-    upright: "The Eight of Cups shows eight cups gathered together and one small cup far off in the distance. This card points to leaving something that no longer fulfills you, even though it took effort to build. Walking away can take real courage.",
+    upright: "The Eight of Cups shows seven cups gathered together and an eighth far off in the distance. This card points to leaving something that no longer fulfills you, even though it took effort to build. Walking away can take real courage.",
     reversed: "Reversed, the Eight of Cups points to staying in something you've outgrown, or going back to it out of fear. You may sense it's time to go but feel unable to leave. Ask what you'd need in order to take the first step.",
     love: "In love, this card signals ending a relationship or walking away from someone who isn't right for you. Reversed suggests returning to an ex or staying in something unhealthy.",
     career: "At work, this is quitting a job that's wrong for you, leaving a career path, or moving away from mediocre success. Reversed suggests staying too long in a bad situation.",

@@ -289,12 +289,20 @@ function LearnProgressBlock() {
     ? target.ready ? "Take the final test" : target.started ? "Resume lesson" : "Start learning"
     : null;
 
+  // Level 1 with nothing done would be wrong for someone whose record didn't load.
+  if (failed) {
+    return (
+      <section aria-label="Your progress" style={{ margin: "0 0 44px" }}>
+        <LoadFailed onRetry={reload} />
+      </section>
+    );
+  }
+
   return (
     <section
       aria-label="Your progress"
       style={{ display: "grid", gridTemplateColumns: "minmax(0, 5fr) minmax(0, 7fr)", gap: 18, margin: "0 0 44px" }}
     >
-      {failed && <div style={{ gridColumn: "1 / -1" }}><LoadFailed onRetry={reload} /></div>}
       {/* Both panels are dark in either theme, so they take the night tokens
           (.mp-night). In the light theme the brass eyebrow read the day brass,
           #7f5e19 on dark plum: 2.6:1. */}

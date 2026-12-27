@@ -52,6 +52,10 @@ interface ChartInsightsPanelProps {
   planets: Planet[];
   /** House cusps (empty without a birth time); used for the Empty houses section. */
   houses?: { number: number; sign: string }[];
+  /** With no birth time, the one or two phases the Moon had that day. Its exact distance from the Sun can't be known. */
+  birthPhases?: { name: string; description: string }[] | null;
+  /** With no birth time, what was left out of these findings because it depends on the time. */
+  leftOut?: string | null;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -243,7 +247,7 @@ function pairDescription(p1: string, p2: string, aspect: string): string {
       square: "You're your own harshest critic. No matter what you accomplish, there's a voice that says it should have been more, sooner, better. That voice is lying.",
       sextile: "Discipline and ambition serve you when you use them consciously, but you have to actively choose rest too. You're not a machine, even if you sometimes try to be.",
     },
-    "Mercury+Mars": {
+    "Mars+Mercury": {
       conjunction: "You're sharp-tongued and quick. You win arguments, finish other people's sentences, and get impatient when someone takes forever to make their point.",
       opposition: "You think one thing and do another. Or you'll have a plan and then act impulsively in the opposite direction. Your brain and your body are on different schedules.",
       trine: "You think fast and act fast. You're good in emergencies, great at debates, and you can make decisions under pressure without freezing.",
@@ -278,7 +282,7 @@ function pairDescription(p1: string, p2: string, aspect: string): string {
       square: "Love may sometimes feel like something you have to earn. Some people with this aspect doubt they are lovable even when the evidence says otherwise, and building that trust takes time.",
       sextile: "Love gets better as you get older. Your relationships improve with time and intention — the steady, reliable kind of love suits you.",
     },
-    "Uranus+Sun": {
+    "Sun+Uranus": {
       conjunction: "You can't do normal. The 9-to-5, the expected path, the way everyone else does it — it physically doesn't work for you. You need your own lane.",
       opposition: "You want freedom AND belonging, which creates whiplash. You commit to something and then feel trapped, or you stay free and feel untethered.",
       trine: "Your weirdness is your strength. The things that made you feel different growing up become your biggest assets as an adult.",
@@ -881,6 +885,9 @@ function personalizePattern(pattern: ChartPattern, planets: Planet[]): string {
   return getPatternInterpretation(type)?.detail || "";
 }
 
+/** The four halves of the chart, as the end of "your only planet …". */
+const HALF: Record<string, string> = { above: "above the horizon", below: "below the horizon", east: "in the eastern half, around the Ascendant", west: "in the western half, around the Descendant" };
+
 const HARD_PATTERNS = new Set(["t-square", "grand-cross", "yod"]);
 const FLOWING_PATTERNS = new Set(["grand-trine", "kite", "mystic-rectangle"]);
 
@@ -1039,7 +1046,7 @@ function CriticalDegreesSection({
       {combustPlanets.map((cp) => {
         const interp = getCriticalDegreeInterpretation(cp.type, cp.planet, "");
         const info = planetInfo(planets, cp.planet);
-        const eyebrow = cp.type === "cazimi" ? "CAZIMI" : "UNDER THE BEAMS";
+        const eyebrow = cp.type === "cazimi" ? "CAZIMI" : cp.type === "combust" ? "COMBUST" : "UNDER THE BEAMS";
         return (
           <InsightCard
             key={`combust-${cp.planet}`}
@@ -1061,8 +1068,19 @@ function CriticalDegreesSection({
 
 // ─── 5. Moon Phase ────────────────────────────────────────────────────────────
 
-function MoonPhaseSection({ moonPhase }: { moonPhase: ChartAnalysis["moonPhase"] }) {
+function MoonPhaseSection({ moonPhase, phases }: { moonPhase: ChartAnalysis["moonPhase"]; phases?: ChartInsightsPanelProps["birthPhases"] }) {
   const interp = getMoonPhaseInterpretation(moonPhase.phase);
+  if (phases) {
+    return (
+      <section>
+        <SectionHeader title="Your birth moon" subtitle={phases.length > 1 ? "The Moon changed phase on the day you were born, so your birth time decides which of these is yours." : ""} />
+        {phases.map((p) => {
+          const text = getMoonPhaseInterpretation(p.name);
+          return <InsightCard key={p.name} tone="neutral" eyebrow="LUNAR PHASE" title={text?.title || p.name}>{text?.summary || p.description}</InsightCard>;
+        })}
+      </section>
+    );
+  }
 
   return (
     <section>
@@ -1091,7 +1109,7 @@ function SectSection({ sect }: { sect: NonNullable<ChartAnalysis["sect"]> }) {
         tone="neutral"
         eyebrow="SECT"
         title={sect.isDayChart ? "A Day Chart" : "A Night Chart"}
-        subtitle={sect.isDayChart ? "Born during the day" : "Born after sunset"}
+        subtitle={sect.isDayChart ? "Born while the Sun was up" : "Born between sunset and sunrise"}
       >
         {interp.summary}
       </InsightCard>
@@ -1141,7 +1159,7 @@ function BalanceSection({
 
   const elInterp = getElementBalanceInterpretation({
     dominant: elementBalance.dominant,
-    lacking: elementBalance.lacking ?? undefined,
+    lacking: elementBalance.lacking,
   });
   const modInterp = getModalityBalanceInterpretation({
     dominant: modalityBalance.dominant,
@@ -1166,7 +1184,7 @@ function BalanceSection({
           <BalanceBar label="Earth" value={elementBalance.earth} max={maxEl} colorClass="bg-sage" />
           <BalanceBar label="Air" value={elementBalance.air} max={maxEl} colorClass="bg-amber" />
           <BalanceBar label="Water" value={elementBalance.water} max={maxEl} colorClass="bg-lavender" />
-          <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--insight-body)" }}>
+          <p className="mt-3 text-xs leading-relaxed whitespace-pre-line" style={{ color: "var(--insight-body)" }}>
             {elInterp.summary}
           </p>
         </div>
@@ -1182,7 +1200,7 @@ function BalanceSection({
           <BalanceBar label="Starters" value={modalityBalance.cardinal} max={maxMod} colorClass="bg-terracotta/70" />
           <BalanceBar label="Sustainers" value={modalityBalance.fixed} max={maxMod} colorClass="bg-sage/70" />
           <BalanceBar label="Adapters" value={modalityBalance.mutable} max={maxMod} colorClass="bg-amber/70" />
-          <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--insight-body)" }}>
+          <p className="mt-3 text-xs leading-relaxed whitespace-pre-line" style={{ color: "var(--insight-body)" }}>
             {modInterp.summary}
           </p>
         </div>
@@ -1410,7 +1428,7 @@ function SpecialFindingsSection({
             tone="neutral"
             eyebrow={`${s.value.toUpperCase()} SINGLETON`}
             title={interp.title}
-            subtitle={`${s.planet} — only ${s.value} ${s.type === "element" ? "sign" : s.type === "hemisphere" ? "placement" : "energy"} in your chart`}
+            subtitle={`${s.planet} is your only planet ${s.type === "hemisphere" ? HALF[s.value] : `in ${/^[aeiou]/.test(s.value) ? "an" : "a"} ${s.value} sign`}`}
           >
             {interp.summary}
           </InsightCard>
@@ -1483,7 +1501,7 @@ function EmptyHousesSection({ readings }: { readings: ReturnType<typeof emptyHou
   );
 }
 
-export default function ChartInsightsPanel({ analysis, planets, houses }: ChartInsightsPanelProps) {
+export default function ChartInsightsPanel({ analysis, planets, houses, birthPhases, leftOut }: ChartInsightsPanelProps) {
   // A section is listed only when it has something in it. Each section already
   // returns null when empty; the same condition decides whether its row exists,
   // so a row on screen is never a dead end.
@@ -1507,6 +1525,7 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
           about me, then how is this chart put together, then what was the sky
           doing. The distinctive findings come first because they are the reason
           to open the tab at all. */}
+      {leftOut && <p className="mt-5 px-1 text-[15px] leading-[1.5]" style={{ color: "var(--foreground)" }}>{leftOut}</p>}
       <GroupLabel>What stands out</GroupLabel>
 
       {detailCount > 0 && (
@@ -1575,8 +1594,8 @@ export default function ChartInsightsPanel({ analysis, planets, houses }: ChartI
 
       <GroupLabel>The sky you were born under</GroupLabel>
 
-      <InsightSection tone="plum" title="Your birth moon" count={analysis.moonPhase?.phase ?? null}>
-        <MoonPhaseSection moonPhase={analysis.moonPhase} />
+      <InsightSection tone="plum" title="Your birth moon" count={birthPhases ? birthPhases.map((p) => p.name).join(" or ") : analysis.moonPhase?.phase ?? null}>
+        <MoonPhaseSection moonPhase={analysis.moonPhase} phases={birthPhases} />
       </InsightSection>
 
       {/* Sect needs the Sun's house, which needs a birth time. With no time

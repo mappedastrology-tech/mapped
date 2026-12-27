@@ -1,4 +1,6 @@
 import { natalPointsLabel } from "@/lib/transitFormat";
+import { chartSystemFromChart, transitParams } from "@/lib/astro/vedic/system";
+import { certainChart, type Untimed } from "@/lib/dollyUntimed";
 
 const SIGN_FULL: Record<string, string> = {
   Ari: "Aries", Tau: "Taurus", Gem: "Gemini", Can: "Cancer",
@@ -9,7 +11,7 @@ const SIGN_ABBR = Object.keys(SIGN_FULL);
 const expandSign = (s: string) => SIGN_FULL[s] || SIGN_FULL[s?.slice(0, 3)] || s;
 const signToIndex = (s: string) => Math.max(0, SIGN_ABBR.indexOf((s || "").slice(0, 3)));
 
-export interface ConnectionChart {
+export interface ConnectionChart extends Untimed {
   name: string;
   planets?: { name: string; sign: string; position: number; house: string | number | null; retrograde: boolean }[] | null;
   houses?: { number: number; sign: string; position: number }[] | null;
@@ -27,11 +29,17 @@ interface TransitAspect {
  * ephemeris that serves the user's transits serves anyone's.
  * Bounded to the first few people with a chart, because each one adds lines.
  */
-export async function buildConnectionTransits(connections: ConnectionChart[], now: Date): Promise<string> {
-  const withCharts = connections.filter(c => c.planets?.length).slice(0, 6);
+export async function buildConnectionTransits(
+  connections: ConnectionChart[],
+  now: Date,
+  /** The user's chart. Everyone on their map is cast in the same zodiac and houses. */
+  owner?: Parameters<typeof chartSystemFromChart>[0],
+): Promise<string> {
+  const withCharts = connections.filter(c => c.planets?.length).slice(0, 6).map(certainChart);
   if (!withCharts.length) return "";
   const { calculateTransits } = await import("@/lib/astro/calculateTransits");
   const { getUpcomingTransitWindows } = await import("@/lib/astro/dollyTiming");
+  const system = chartSystemFromChart(owner);
   const transitDate = now.toISOString().split("T")[0];
   const outer = ["Pluto", "Neptune", "Uranus", "Saturn", "Jupiter"];
   const lines: string[] = ["\n## Transits to the people in the user's life (THEIR charts, not the user's)"];
@@ -46,7 +54,7 @@ export async function buildConnectionTransits(connections: ConnectionChart[], no
         house: p.house == null ? null : Number(p.house),
       }));
       const natalHouses = (c.houses ?? []).map(h => ({ ...h, house: h.number, absPosition: signToIndex(h.sign) * 30 + h.position }));
-      const t = calculateTransits({ natalPlanets, natalHouses, transitDate }) as { transitAspects?: TransitAspect[] };
+      const t = calculateTransits({ natalPlanets, natalHouses, transitDate, ...transitParams(system) }) as { transitAspects?: TransitAspect[] };
       const aspects = t.transitAspects ?? [];
       const major = aspects.filter(a => outer.includes(a.transitPlanet));
       const minor = aspects.filter(a => !outer.includes(a.transitPlanet)).slice(0, 4);
@@ -54,7 +62,7 @@ export async function buildConnectionTransits(connections: ConnectionChart[], no
       for (const a of [...major, ...minor]) {
         lines.push(`- Transit ${a.transitPlanet} in ${expandSign(a.transitSign)} ${a.aspect} their natal ${natalPointsLabel(a)} (${a.orb.toFixed(1)}° orb)`);
       }
-      const upcoming = getUpcomingTransitWindows({ planets: (c.planets ?? []).map(p => ({ ...p, house: p.house == null ? null : String(p.house) })), houses: c.houses ?? [] }, now, 12);
+      const upcoming = getUpcomingTransitWindows({ planets: (c.planets ?? []).map(p => ({ ...p, house: p.house == null ? null : String(p.house) })), houses: c.houses ?? [], ...system }, now, 12);
       if (upcoming) lines.push(upcoming.replace(/^## Upcoming exact transits/, `Upcoming exact transits to ${c.name}'s chart`).replace(/your personal points/g, "their personal points").replace(/your natal/g, "their natal"));
     } catch {
       lines.push("Their transits could not be worked out from the saved chart.");

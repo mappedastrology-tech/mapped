@@ -21,8 +21,9 @@ function hide(email: string): string {
 export async function GET(request: Request) {
   const token = new URL(request.url).searchParams.get("token");
   if (!isToken(token)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const { data } = await serviceDb().from("newsletter_subscribers")
+  const { data, error } = await serviceDb().from("newsletter_subscribers")
     .select("email, sun, moon, rising, first_name, status").eq("token", token).maybeSingle();
+  if (error) return NextResponse.json({ error: "Try again" }, { status: 503 });
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ ...data, email: hide(data.email) });
 }
@@ -42,7 +43,8 @@ export async function POST(request: Request) {
     const { data: row } = await db.from("newsletter_subscribers").select("confirmed_at").eq("token", body.token).maybeSingle();
     if (row?.confirmed_at) Object.assign(update, { status: "active", unsubscribed_at: null });
   }
-  const { data } = await db.from("newsletter_subscribers").update(update).eq("token", body.token).select("status");
+  const { data, error } = await db.from("newsletter_subscribers").update(update).eq("token", body.token).select("status");
+  if (error) return NextResponse.json({ error: "That didn't save. Please try again." }, { status: 503 });
   if (!data?.length) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ ok: true, status: data[0].status });
 }

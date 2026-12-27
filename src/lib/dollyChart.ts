@@ -1,5 +1,6 @@
 import { chartSystemFromRow, type ChartSystemRow } from "@/lib/astro/vedic/system";
 import { moonSignRange, type MoonRange } from "@/lib/astro/moonRange";
+import type { EitherSigns } from "@/lib/dollyUntimed";
 import { calculateChart } from "@/lib/astro/calculateChart";
 import { chartCalcParams } from "@/lib/astro/vedic/system";
 
@@ -29,6 +30,8 @@ export interface DollyChart {
    * worked out.
    */
   moonRange: MoonRange | null;
+  /** The same check for every planet: any that changed sign that day, with both signs. */
+  eitherSign: EitherSigns | null;
   ascendant: unknown;
   midheaven: unknown;
   /**
@@ -91,6 +94,28 @@ export function extraPointsFromRow(row: SavedChartRow): ExtraPoint[] {
   }
 }
 
+type BirthRow = Pick<SavedChartRow, "birth_date" | "latitude" | "longitude" | "timezone">;
+
+/** With no birth time, every planet that changed sign on the birth date. */
+export function eitherSignsFromRow(row: BirthRow & ChartSystemRow, system = chartSystemFromRow(row)): EitherSigns | null {
+  if (!row.birth_date || row.latitude == null || row.longitude == null) return null;
+  try {
+    const c = calculateChart({
+      name: "",
+      birthDate: row.birth_date,
+      birthTime: "12:00",
+      unknownTime: true,
+      latitude: Number(row.latitude),
+      longitude: Number(row.longitude),
+      timezone: row.timezone ?? null,
+      ...chartCalcParams(system),
+    }) as { eitherSign?: EitherSigns };
+    return c.eitherSign && Object.keys(c.eitherSign).length ? c.eitherSign : null;
+  } catch {
+    return null;
+  }
+}
+
 export function dollyChartFromRow(row: SavedChartRow): DollyChart {
   const system = chartSystemFromRow(row);
   const unknownTime = !!row.unknown_time;
@@ -103,6 +128,7 @@ export function dollyChartFromRow(row: SavedChartRow): DollyChart {
         longitude: Number(row.longitude),
         zodiacSystem: system.zodiacSystem,
         ayanamsa: system.ayanamsa,
+        timezone: row.timezone,
       });
     } catch {
       moonRange = null; // Dolly is told the Moon is approximate instead
@@ -117,6 +143,7 @@ export function dollyChartFromRow(row: SavedChartRow): DollyChart {
     birthTime: row.birth_time ?? undefined,
     unknownTime,
     moonRange,
+    eitherSign: unknownTime ? eitherSignsFromRow(row) : null,
     ascendant: row.ascendant || null,
     midheaven: row.midheaven || null,
     extraPoints: extraPointsFromRow(row),

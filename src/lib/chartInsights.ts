@@ -296,6 +296,12 @@ export function getSectInterpretation(isDayChart: boolean): SectInterpretation {
 
 /* ─── 6. Balance Interpretations ─── */
 
+/** Two that are equally strong. Naming only one of them told nearly 3 in 10 people half the story. */
+const tied = (what: string, keys: string[], text: Record<string, string>) =>
+  `Your two strongest ${what} are tied: ${keys.join(" and ")}.\n\n${keys.map((k) => text[k]).join("\n\n")}`;
+/** The words the bars beside this text use. */
+const MODE_NAME: Record<string, string> = { cardinal: "starter", fixed: "sustainer", mutable: "adapter" };
+
 const ELEMENT_DOMINANT: Record<string, string> = {
   fire:
     "You lead with passion, action, and inspiration. You might burn hot and fast — quick to ignite, quick to move on. Your energy is contagious but it needs fuel and direction to sustain.",
@@ -319,22 +325,16 @@ const ELEMENT_LACKING: Record<string, string> = {
 };
 
 export function getElementBalanceInterpretation(balance: {
-  dominant?: string;
-  lacking?: string;
+  /** The strongest element, or every one that ties for it. */
+  dominant: string[];
+  lacking: string[];
 }): BalanceInterpretation {
   const parts: string[] = [];
+  if (balance.dominant.length === 1) parts.push(ELEMENT_DOMINANT[balance.dominant[0]]);
+  if (balance.dominant.length === 2) parts.push(tied("elements", balance.dominant, ELEMENT_DOMINANT));
+  parts.push(...balance.lacking.map((key) => `You have no planets in ${key} signs. ${ELEMENT_LACKING[key]}`));
 
-  if (balance.dominant) {
-    const key = balance.dominant.toLowerCase();
-    if (ELEMENT_DOMINANT[key]) parts.push(ELEMENT_DOMINANT[key]);
-  }
-
-  if (balance.lacking) {
-    const key = balance.lacking.toLowerCase();
-    if (ELEMENT_LACKING[key]) parts.push(ELEMENT_LACKING[key]);
-  }
-
-  return { summary: parts.join(" ") || "Your elemental balance is relatively even — no single element dominates or is noticeably absent." };
+  return { summary: parts.filter(Boolean).join("\n\n") || "Your elemental balance is relatively even — no single element dominates or is noticeably absent." };
 }
 
 const MODALITY_DOMINANT: Record<string, string> = {
@@ -347,12 +347,10 @@ const MODALITY_DOMINANT: Record<string, string> = {
 };
 
 export function getModalityBalanceInterpretation(balance: {
-  dominant?: string;
+  dominant: string[];
 }): BalanceInterpretation {
-  if (balance.dominant) {
-    const key = balance.dominant.toLowerCase();
-    if (MODALITY_DOMINANT[key]) return { summary: MODALITY_DOMINANT[key] };
-  }
+  if (balance.dominant.length === 1) return { summary: MODALITY_DOMINANT[balance.dominant[0]] };
+  if (balance.dominant.length === 2) return { summary: tied("modes", balance.dominant.map((m) => MODE_NAME[m]), Object.fromEntries(balance.dominant.map((m) => [MODE_NAME[m], MODALITY_DOMINANT[m]]))) };
   return { summary: "Your modality balance is relatively even — you can initiate, sustain, and adapt with roughly equal facility." };
 }
 

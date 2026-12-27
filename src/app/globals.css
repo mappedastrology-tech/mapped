@@ -1851,7 +1851,8 @@ input[type="checkbox"], input[type="radio"] {
 .rr * { box-sizing: border-box; }
 .rr button { font-family: inherit; }
 .rr-tabs {
-  position: sticky; top: 0; z-index: 5;
+  /* Below the app's header, which it used to slide under and vanish. */
+  position: sticky; top: var(--rr-top, 0px); z-index: 5;
   display: grid; gap: 6px; padding: 8px;
   background: var(--rr-bar);
   border-bottom: 2px solid var(--rr-line);
@@ -1866,7 +1867,7 @@ input[type="checkbox"], input[type="radio"] {
 }
 .rr-tab small { display: block; font-size: 10.5px; font-weight: 400; margin-top: 2px; color: var(--rr-tab-sub); }
 .rr-body { display: grid; gap: 12px; padding-top: 12px; }
-.rr-pnl { border-radius: 16px; padding: 16px; display: flex; flex-direction: column; scroll-margin-top: 72px; }
+.rr-pnl { border-radius: 16px; padding: 16px; display: flex; flex-direction: column; scroll-margin-top: calc(var(--rr-top, 0px) + 72px); }
 .rr-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 20px; margin-bottom: 10px; }
 .rr-hd-hero { height: 36px; margin-bottom: 4px; }
 .rr-cap { font-family: var(--font-editorial); font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; line-height: 1; }

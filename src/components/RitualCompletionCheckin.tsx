@@ -11,6 +11,7 @@
  * All colors use CSS custom properties for light/dark theme support.
  */
 
+import { offerSupport } from "@/lib/supportCheck";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useToast } from "@/components/Toast";
 import { completionFromCheckin } from "@/lib/checkinSave";
@@ -150,6 +151,8 @@ export default function RitualCompletionCheckin({
       toast.error("Couldn't save — try again");
       return;
     }
+    // Their own word for how they are counts too, not only the note.
+    offerSupport([selectedMood?.word, journal].filter(Boolean).join(". "));
     try {
       setMonthCount(ritualHistory(getAllCompletions()).thisMonth);
     } catch { /* the count is a nicety; the save already happened */ }

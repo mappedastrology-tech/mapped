@@ -9,6 +9,8 @@
  */
 
 import { SIGN_FULL } from "./knowledge";
+import { localDay } from "./localDay";
+import { isDayBirth } from "./astro/sect";
 import { TRADITIONAL_RULER, modernRuler } from "./rulerships";
 
 const ZODIAC_ORDER = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"];
@@ -44,8 +46,10 @@ export interface LordOfTheYearInfo {
  * We use the Sun's house directly: houses 7, 8, 9, 10, 11, 12 = day chart.
  */
 export function getSectLight(
-  planets: Array<{ name: string; sign: string; house: string | null }>,
-  houses: Array<{ number: number; sign: string }>
+  planets: Array<{ name: string; sign: string; house: string | null; absPosition?: number }>,
+  houses: Array<{ number: number; sign: string }>,
+  /** The exact Ascendant. Needed for whole-sign charts, where the Sun's house can't settle it. */
+  ascendant?: number | null
 ): SectLightInfo | null {
   const sun = planets.find(p => p.name === "Sun");
   const moon = planets.find(p => p.name === "Moon");
@@ -71,10 +75,7 @@ export function getSectLight(
    */
   if (sunHouseNum === null) return null;
 
-  // Day chart if Sun is in houses 7-12 (above the horizon)
-  // This is a simplification; technically it's based on the descendant,
-  // but whole-sign houses make this straightforward.
-  const isDayChart = sunHouseNum >= 7;
+  const isDayChart = isDayBirth(sun, sunHouseNum, ascendant);
 
   const sect: "day" | "night" = isDayChart ? "day" : "night";
   const sectLight = isDayChart ? "Sun" : "Moon";
@@ -197,7 +198,8 @@ export function getLordOfTheYear(
     lordPlanet,
     lordSign,
     lordHouse,
-    nextBirthday: nextBirthday.toISOString().split("T")[0],
+    // From the local date: in time zones ahead of UTC, toISOString() is the day before.
+    nextBirthday: localDay(nextBirthday),
     summary,
   };
 }

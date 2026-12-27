@@ -1,3 +1,4 @@
+import { SHARE_IMAGE } from "@/lib/shareImage";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
@@ -7,9 +8,11 @@ import AccountIsolation from "@/components/AccountIsolation";
 import OfflineNotice from "@/components/OfflineNotice";
 import ToastProvider from "@/components/Toast";
 import { TierProvider } from "@/components/TierProvider";
+import PurchaseThanks from "@/components/PurchaseThanks";
 import { TierPreviewBadge } from "@/components/TierPreviewSwitch";
 import ErrorMonitorInit from "@/components/ErrorMonitorInit";
 import ApiBaseInit from "@/components/ApiBaseInit";
+import NativeLinks from "@/components/NativeLinks";
 import NativeAuthBridge from "@/components/NativeAuthBridge";
 import Tracking from "@/components/Tracking";
 import CookieNotice from "@/components/CookieNotice";
@@ -34,14 +37,14 @@ export const metadata: Metadata = {
     title: "Mapped — astrology for your actual life",
     description:
       "Understand your birth chart. Understand your life. Mapped is grounded, all-in-one astrology you can dial from skeptical to mystical — chart, transits, tarot, rituals, and a learning library. A lens, not a prediction.",
-    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Mapped" }],
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "Mapped — astrology for your actual life",
     description:
       "Understand your birth chart. Understand your life. Mapped is grounded, all-in-one astrology you can dial from skeptical to mystical — chart, transits, tarot, rituals, and a learning library. A lens, not a prediction.",
-    images: ["/icon-512.png"],
+    images: [SHARE_IMAGE.url],
   },
 };
 
@@ -135,6 +138,7 @@ export default function RootLayout({
         <CookieNotice />
         <AccountIsolation />
         <NativeAuthBridge />
+        <NativeLinks />
         <ThemeProvider>
           <ToastProvider>
             {/*
@@ -154,6 +158,7 @@ export default function RootLayout({
               null and settles on "free" without a network call.
             */}
             <TierProvider>
+              <PurchaseThanks />
               {/* Renders nothing while online. */}
               <OfflineNotice />
               {/* Test accounts only, and only while previewing a plan. */}

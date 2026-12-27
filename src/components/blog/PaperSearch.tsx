@@ -6,12 +6,13 @@
  * under the box, so a reader can jump straight to one.
  */
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo } from "react";
+import { useTypedText } from "@/lib/useTypedText";
 
 export interface SearchItem { label: string; href: string; hint?: string; text?: string }
 
 export default function PaperSearch({ items, placeholder }: { items: SearchItem[]; placeholder: string }) {
-  const [q, setQ] = useState("");
+  const { text: q, field } = useTypedText();
   const id = useId();
   const hits = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -23,7 +24,7 @@ export default function PaperSearch({ items, placeholder }: { items: SearchItem[
   return (
     <div className="pp-search" role="search">
       <label htmlFor={id} className="sr-only">{placeholder}</label>
-      <input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} autoComplete="off" />
+      <input id={id} type="search" {...field} placeholder={placeholder} autoComplete="off" />
       <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M15 15l5.5 5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
       {q.trim().length >= 2 && (
         <ul className="pp-hits">

@@ -21,6 +21,7 @@ import Interpretations from "@/components/Interpretations";
 import AuthModal from "@/components/AuthModal";
 import { OTHER_CHART_KEY, saveChart, saveChartIfNone } from "@/lib/saveChart";
 import { supabase } from "@/lib/supabase";
+import { clockTime, longDate } from "@/lib/birthWords";
 import { degreeInSign } from "@/lib/astro/degrees";
 import type { MoonRange } from "@/lib/astro/moonRange";
 
@@ -55,6 +56,8 @@ interface ChartData {
   /** No birth time: the sign at each end of that day (api/chart/calculate). */
   previewSun?: MoonRange | null;
   previewMoon?: MoonRange | null;
+  /** The same for every body that changed sign that day. */
+  eitherSign?: Record<string, [string, string]>;
   bigThree: {
     sun: string;
     moon: string;
@@ -199,12 +202,11 @@ export default function ChartResult() {
 
   // With no birth time, a Sun or Moon that changed sign that day could be
   // either one. Name both instead of the one it was in at noon.
-  const either: Record<string, [string, string] | undefined> = unknownTime
-    ? {
+  const either: Record<string, [string, string] | undefined> = !unknownTime ? {} : chartData.eitherSign
+    ?? {
         Sun: chartData.previewSun?.changesSign ? [chartData.previewSun.start, chartData.previewSun.end] : undefined,
         Moon: chartData.previewMoon?.changesSign ? [chartData.previewMoon.start, chartData.previewMoon.end] : undefined,
-      }
-    : {};
+      };
   const signText = (planet: string, sign: string) =>
     (either[planet] ?? [sign]).map((s) => SIGN_NAMES[s] || s).join(" or ");
 
@@ -222,7 +224,7 @@ export default function ChartResult() {
           {name}
         </h1>
         <p className="text-muted text-sm">
-          {chartData.birthDate} &middot; {unknownTime ? "Birth time unknown" : chartData.birthTime}
+          {longDate(chartData.birthDate)} &middot; {unknownTime ? "Birth time unknown" : clockTime(chartData.birthTime)}
         </p>
       </div>
 
@@ -232,6 +234,7 @@ export default function ChartResult() {
           planets={planets}
           houses={unknownTime ? [] : houses}
           aspects={chartData.aspects}
+          either={chartData.eitherSign}
           ascendant={unknownTime ? null : chartData.ascendant?.absPosition}
         />
       </div>

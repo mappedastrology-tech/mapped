@@ -294,8 +294,8 @@ test("a solar return is one moment a year, exact to the minute", () => {
 test("house lookup degrades to something sayable when the chart has no houses", () => {
   // Someone without a birth time still gets transits; the copy must not render
   // "your undefined house".
-  assert.equal(houseOf(undefined, 200), "1st");
-  assert.equal(houseOf({ ...CHART, houses: null }, 200), "1st");
+  assert.equal(houseOf(undefined, 200), null);
+  assert.equal(houseOf({ ...CHART, houses: null }, 200), null);
   assert.equal(houseOf(CHART, 35), "2nd");
   assert.equal(houseOf(CHART, 340), "12th");
 });

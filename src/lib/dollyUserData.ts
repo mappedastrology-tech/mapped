@@ -270,7 +270,7 @@ export async function loadDollyUserData(
     opts.needJournal
       ? safe<unknown[]>(
         () => supabase.from("journal_entries").select("date, prompt_text, content, mood, tags, is_burn, created_at")
-          .eq("user_id", userId).order("created_at", { ascending: false }).limit(200),
+          .eq("user_id", userId).order("created_at", { ascending: false }).limit(1000),
         [],
       )
       : Promise.resolve([] as unknown[]),
@@ -319,17 +319,21 @@ function numLabel(n: { value: number; isMaster?: boolean; karmicDebt?: number | 
 /** Numerology core numbers — the ones that never change. */
 export function buildNumerologySection(n: NumerologyProfile | null, nameUsed: string): string {
   if (!n) return "";
+  const named = !!nameUsed.trim() && n.expression.value > 0;
   const lines = [
-    `### Numerology (Pythagorean, from the name "${clean(nameUsed, 80)}" and their birth date)`,
+    `### Numerology (Pythagorean, from ${named ? `the name "${clean(nameUsed, 80)}" and ` : ""}their birth date)`,
     `- Life Path: ${numLabel(n.lifePath)}`,
-    `- Expression (Destiny): ${numLabel(n.expression)}`,
-    `- Soul Urge (Heart's Desire): ${numLabel(n.soulUrge)}`,
-    `- Personality: ${numLabel(n.personality)}`,
+    ...(named ? [
+      `- Expression (Destiny): ${numLabel(n.expression)}`,
+      `- Soul Urge (Heart's Desire): ${numLabel(n.soulUrge)}`,
+      `- Personality: ${numLabel(n.personality)}`,
+    ] : []),
     `- Birthday: ${numLabel(n.birthday)}`,
-    `- Maturity: ${numLabel(n.maturity)}`,
+    ...(named ? [`- Maturity: ${numLabel(n.maturity)}`] : []),
   ];
-  if (n.karmicLessons?.length) lines.push(`- Karmic Lessons (numbers missing from the name): ${n.karmicLessons.join(", ")}`);
-  if (n.hiddenPassion?.length) lines.push(`- Hidden Passion: ${n.hiddenPassion.join(", ")}`);
+  if (!named) lines.push("- Expression, Soul Urge, Personality and Maturity: not known. They need the full birth name, which they haven't saved. Never work these out from a first name; if they ask, say they can add their full birth name on the Numerology page.");
+  if (named && n.karmicLessons?.length) lines.push(`- Karmic Lessons (numbers missing from the name): ${n.karmicLessons.join(", ")}`);
+  if (named && n.hiddenPassion?.length) lines.push(`- Hidden Passion: ${n.hiddenPassion.join(", ")}`);
   const pin = n.pinnacles?.find((p) => p.active);
   // Challenges run alongside the pinnacle with the same index.
   const chal = pin ? n.challenges?.find((c) => c.index === pin.index) : undefined;
@@ -642,11 +646,12 @@ export async function buildDollyUserData(
   const chart = rows.chart;
   const unknownTime = !!chart?.unknown_time || !chart?.birth_time;
 
-  // The same name the Numerology tab uses: their saved numerology name, else
-  // the name on their chart, else their profile name.
-  const nameUsed = rows.numerologyName || chart?.name || rows.profile?.name || "";
+  // The full birth name they saved on the Numerology page, and only that. The
+  // name on a chart is often a first name, and gave her name numbers the page
+  // itself won't show.
+  const nameUsed = rows.numerologyName?.trim() || "";
   let numerology: NumerologyProfile | null = null;
-  if (chart?.birth_date && nameUsed.trim()) {
+  if (chart?.birth_date) {
     try { numerology = computeNumerology(nameUsed, chart.birth_date, { now }); } catch { numerology = null; }
   }
 

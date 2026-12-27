@@ -225,7 +225,7 @@ export function ReadingFields({ value, onChange, usedTags, nameOpen = true }: {
               onClick={() => set({ tags: on ? value.tags.filter((x) => x !== t) : [...value.tags, t] })}>#{t}</button>;
           })}
           <span className="rj-row" style={{ gap: 4 }}>
-            <input className="rj-input" style={{ width: 130, padding: "6px 10px", fontSize: 13 }} value={newTag} placeholder="New tag" aria-label="New tag"
+            <input className="rj-input" style={{ width: 130, padding: "6px 10px", fontSize: 13 }} value={newTag} placeholder="New tag" aria-label="New tag" onBlur={addTag}
               onChange={(e) => setNewTag(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }} />
             <button type="button" className="rj-chip" onClick={addTag} aria-label="Add tag">＋</button>
           </span>
@@ -264,9 +264,11 @@ function plainText(r: JournalReading): string {
   return lines.join("\n");
 }
 
-export async function exportImage(r: JournalReading): Promise<void> {
-  const { shareReadingAsImage } = await import("@/lib/shareCard");
-  await shareReadingAsImage(shareData(r), plainText(r));
+/** Shares or downloads the reading's picture, and says which. */
+export async function exportImage(r: JournalReading): Promise<string> {
+  const { shareReadingAsImage, SHARE_SAID } = await import("@/lib/shareCard");
+  const how = await shareReadingAsImage(shareData(r), plainText(r));
+  return how === "cancelled" ? "" : SHARE_SAID[how];
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -325,8 +327,6 @@ export async function exportPdf(r: JournalReading): Promise<void> {
   const fileName = safeFileName(displayName(r));
   const blob = doc.output("blob");
   const file = new File([blob], fileName, { type: "application/pdf" });
-  if (typeof navigator !== "undefined" && navigator.share && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: displayName(r) }); return; } catch { /* fall through to a download */ }
-  }
-  doc.save(fileName);
+  const { saveOrShareFile } = await import("@/lib/saveFile");
+  await saveOrShareFile(file, fileName, { title: displayName(r) });
 }

@@ -50,6 +50,7 @@ async function handlePOST(request: NextRequest) {
       longitude: Number(data.longitude),
       zodiacSystem: data.zodiacSystem,
       ayanamsa: data.ayanamsa,
+      timezone: data.timezone,
     };
     return NextResponse.json({ ...result, previewSun: sunSignRange(day), previewMoon: moonSignRange(day) });
   } catch (err) {

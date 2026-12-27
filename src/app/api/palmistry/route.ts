@@ -111,7 +111,7 @@ async function handlePOST(req: NextRequest) {
 
     if (!process.env.ANTHROPIC_API_KEY) {
       return NextResponse.json(
-        { error: "Reading service isn't configured (missing API key)." },
+        { error: "The reading service is temporarily unavailable. Please try again later." },
         { status: 500 },
       );
     }
@@ -122,7 +122,9 @@ async function handlePOST(req: NextRequest) {
 
     const params = {
       thinking: THINKING_OFF,
-      max_tokens: 1200,
+      // Six sections with their notes run close to 1,200; cut short, the answer
+      // can't be read at all and the reading is used up for nothing.
+      max_tokens: 2000,
       system: PALMISTRY_SYSTEM_PROMPT,
       messages: [
         {
@@ -192,9 +194,9 @@ async function handlePOST(req: NextRequest) {
     if (/credit|billing|quota/i.test(detail)) {
       msg = "The reading service is temporarily unavailable. Please try again later.";
     } else if (/401|api key|authentication/i.test(detail)) {
-      msg = "Reading service authentication failed. Check the API key.";
+      msg = "The reading service is temporarily unavailable. Please try again later.";
     }
-    return NextResponse.json({ error: msg, detail }, { status: 500 });
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 

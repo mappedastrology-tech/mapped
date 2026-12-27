@@ -5,6 +5,7 @@
  * DefinedTerm and BreadcrumbList data that matches what is on screen.
  */
 import type { Metadata } from "next";
+import { SHARE_IMAGE } from "@/lib/shareImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BlogShell from "@/components/blog/BlogShell";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${e.title} — Mapped`,
     description: e.dek || e.answer.slice(0, 155),
     alternates: { canonical: `/glossary/${e.slug}` },
-    openGraph: { title: e.title, description: e.dek || e.answer, type: "article" },
+    openGraph: { title: e.title, description: e.dek || e.answer, type: "article", images: [SHARE_IMAGE] },
   };
 }
 

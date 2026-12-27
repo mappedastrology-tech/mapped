@@ -35,6 +35,9 @@ export default function RefreshModal({ onSelect, onClose }: Props) {
   const [location, setLocation] = useState<RefreshLocation | null>(null);
   const [vibe, setVibe] = useState<RefreshVibe | null>(null);
 
+  /** Goes up each time they ask again, so the same answers bring other rituals. */
+  const [round, setRound] = useState(0);
+
   // ─── Matching logic ──────────────────────────────────────────────────
 
   // Stable "day of year" computed once per mount (not during render) so the
@@ -78,12 +81,18 @@ export default function RefreshModal({ onSelect, onClose }: Props) {
       return true;
     });
 
-    const shuffled = matches.sort(
-      (a, b) => ((a.id.charCodeAt(0) + dayOfYear) % 7) - ((b.id.charCodeAt(0) + dayOfYear) % 7)
-    );
+    // A real shuffle: by day, and again each time they ask for others. The old
+    // one sorted on the first letter of the id, and nearly every id starts with
+    // the same few letters, so half the rituals never came up at all.
+    const order = (id: string) => {
+      let h = 2166136261;
+      for (const c of `${dayOfYear}:${round}:${id}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+      return h >>> 0;
+    };
+    const shuffled = [...matches].sort((a, b) => order(a.id) - order(b.id));
 
     return shuffled.slice(0, 3);
-  }, [time, location, vibe, dayOfYear]);
+  }, [time, location, vibe, dayOfYear, round]);
 
   // ─── If no matches, try softening ─────────────────────────────────────
 
@@ -271,7 +280,7 @@ export default function RefreshModal({ onSelect, onClose }: Props) {
                   Try adjusting your time or location.
                 </p>
                 <button
-                  onClick={() => { setStep(1); setTime(null); setLocation(null); setVibe(null); }}
+                  onClick={() => { setRound((n) => n + 1); setStep(1); setTime(null); setLocation(null); setVibe(null); }}
                   className="mt-4 px-4 py-2 rounded-xl text-[12px] font-medium"
                   style={{ backgroundColor: "var(--background-elevated)", color: "var(--foreground-muted)" }}
                 >
@@ -308,7 +317,7 @@ export default function RefreshModal({ onSelect, onClose }: Props) {
 
                 {/* Refresh again */}
                 <button
-                  onClick={() => { setStep(1); setTime(null); setLocation(null); setVibe(null); }}
+                  onClick={() => { setRound((n) => n + 1); setStep(1); setTime(null); setLocation(null); setVibe(null); }}
                   className="w-full py-2 text-[12px] font-medium transition-colors"
                   style={{ color: "var(--foreground-faint)" }}
                 >
