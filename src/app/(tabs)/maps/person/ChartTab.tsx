@@ -73,16 +73,18 @@ export default function ChartTab({ p, planets, houses, points, aspects, wholeSig
       <>
         {name === "Rising"
           ? SELF.Rising[b.sign as SignKey] && <Panel tone="paper" title={`What it means for ${n}`}><Part>{withName(SELF.Rising[b.sign as SignKey], n)}</Part></Panel>
+          : p.either?.[name]
+            ? <Panel tone="paper" title="It could be in either of two signs"><Part>{`${name === "Moon" || name === "Sun" ? `The ${name}` : name} changed signs on the day ${n} was born, so ${n}'s birth time decides between ${p.either[name].map((s) => SIGN_FULL[s] ?? s).join(" and ")}.`}</Part></Panel>
           : <Reading body={b} noTime={p.noTime} n={n} />}
         {own.length > 0 && <div className="pp-hd"><Panel tone="paper" title={`How it gets along with the rest of ${n}'s chart`}><LinkRows items={own} render={link} /></Panel></div>}
       </>
     );
   };
-  const item = (b: Body): ListItem => ({ name: b.name, absPosition: b.absPosition, house: p.noTime ? null : houseToNum(b.house), retrograde: b.retrograde, signs: p.noTime && b.name === "Moon" && p.moonLabel.includes(" or ") ? p.moonLabel : undefined });
+  const item = (b: Body): ListItem => ({ name: b.name, absPosition: b.absPosition, house: p.noTime ? null : houseToNum(b.house), retrograde: b.retrograde, signs: p.either?.[b.name]?.map((s) => SIGN_FULL[s] ?? s).join(" or ") });
 
   return (
     <div className="pp-chart">
-      <ChartSlices ref={chart} pin someoneElse planets={planets} houses={cusps} points={bodies.filter((b) => !PLANET_ART[b.name])}
+      <ChartSlices ref={chart} pin someoneElse either={p.either} planets={planets} houses={cusps} points={bodies.filter((b) => !PLANET_ART[b.name])}
         ascendant={null} reading={reading} showPoints={showPoints}
         tabs={TABS} tab={tab} onTab={(k) => setTab(k as typeof tab)}
         header={(

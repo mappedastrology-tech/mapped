@@ -16,8 +16,13 @@ import { authedFetch } from "@/lib/authedFetch";
 import { useTier } from "@/components/TierProvider";
 import { buildFallbackHoroscope } from "@/lib/fallbackHoroscope";
 import { getMoonPhase, getCurrentZodiacSeason, getCurrentNakshatra, PLANETARY_DAYS } from "@/lib/celestialCalendar";
+import { getLordOfTheYear } from "@/lib/rulers";
 import { chartSystemFromRow, transitParams } from "@/lib/astro/vedic/system";
 import { FORCE_HOROSCOPE_KEY } from "@/lib/chartSystemSync";
+import { chartForAi } from "@/lib/chartForAi";
+import { jdFromDate, toSidereal, type AyanamsaName } from "@/lib/astro/vedic/ayanamsa";
+import { getSunLongitude } from "@/lib/astro/currentSky";
+import { SIGN_NAMES } from "@/lib/astro/constants";
 import { syncWidgets } from "@/lib/widgets/syncWidgets";
 
 export interface DailyHoroscope {
@@ -112,29 +117,40 @@ export function useDailyHoroscope(opts: {
     // Best-effort: read the user's own signs from any cache so even the instant
     // (and offline) reading is personalized to THEIR chart — not identical for
     // everyone on the same day.
-    let cachedBigThree: { sun: string; moon: string; rising: string } | undefined;
+    type OwnChart = { bigThree: { sun: string; moon: string; rising: string }; unknownTime?: boolean; zodiacSystem?: string; ayanamsa?: AyanamsaName };
+    let cached: OwnChart | undefined;
+    // The reading compares the Sun today with the Sun they were born under, so
+    // both have to be in their chart's own zodiac.
+    const localReading = (own?: OwnChart) => {
+      const sky = own?.zodiacSystem === "sidereal"
+        ? { ...celestial, zodiacSeason: SIGN_NAMES[Math.floor(toSidereal(getSunLongitude(today), jdFromDate(today), own.ayanamsa ?? "lahiri") / 30)] }
+        : celestial;
+      return buildFallbackHoroscope(sky, own?.bigThree);
+    };
     try {
       const cr = sessionStorage.getItem("chartResult");
-      if (cr) { const p = JSON.parse(cr); if (p?.bigThree?.sun) cachedBigThree = p.bigThree; }
-      if (!cachedBigThree) {
+      if (cr) { const p = JSON.parse(cr); if (p?.bigThree?.sun) cached = p; }
+      if (!cached) {
         const cd = sessionStorage.getItem("mapped:chartData");
-        if (cd) { const p = JSON.parse(cd); if (p?.bigThree?.sun) cachedBigThree = p.bigThree; }
+        if (cd) { const p = JSON.parse(cd); if (p?.bigThree?.sun) cached = p; }
       }
+      // A chart kept in this tab holds the noon Moon; without a birth time that is a guess.
+      if (cached?.unknownTime) cached = { ...cached, bigThree: { ...cached.bigThree, moon: "" } };
     } catch { /* ignore */ }
 
     // Populate INSTANTLY with a real reading from today's sky + their chart, then
     // upgrade to the fuller AI version in the background (generation can take ~10s).
     // This avoids a long spinner on the first open of the day. Status is "done"
     // so the section renders immediately; the upgrading flag drives a subtle hint.
-    setHoroscope(buildFallbackHoroscope(celestial, cachedBigThree));
+    setHoroscope(localReading(cached));
     setHoroscopeStatus("done");
     setHoroscopeUpgrading(true);
 
     // On any AI failure we keep a chart-personalized fallback (rebuilt with the
     // real big three once it loads), never a one-size-fits-all reading.
-    const showFallback = (bigThree?: { sun: string; moon: string; rising: string }) => {
+    const showFallback = () => {
       console.warn("[horoscope] AI unavailable — using personalized local reading");
-      setHoroscope(buildFallbackHoroscope(celestial, bigThree ?? cachedBigThree));
+      setHoroscope(localReading(cached));
       setHoroscopeUpgrading(false);
     };
 
@@ -182,22 +198,24 @@ export function useDailyHoroscope(opts: {
           }
         } catch { /* transits are a bonus */ }
 
+        const known = await chartForAi(chartData, transits);
+        cached = known.chart;
+
         // Hand the chart and transits to the caller (Home keeps them for Dolly notes).
-        onChartLoadedRef.current?.({
-          bigThree: chartData.big_three,
-          planets: chartData.planets || [],
-          houses: chartData.houses || [],
-          specialPoints: chartData.special_points || [],
-          ascendant: chartData.ascendant || null,
-          ...system,
-        }, transits || null);
+        onChartLoadedRef.current?.(
+          { ...known.chart, ascendant: chartData.unknown_time ? null : chartData.ascendant || null },
+          known.transits || null,
+        );
 
         // Persist chart + transits so journal prompts can use them
         try {
           sessionStorage.setItem("mapped:chartData", JSON.stringify({
-            bigThree: chartData.big_three,
-            planets: chartData.planets || [],
-            lordOfYear: chartData.lord_of_year || undefined,
+            bigThree: known.chart.bigThree,
+            planets: known.chart.planets,
+            // Worked out, not read: the charts table has no such column, so the
+            // journal's "your year belongs to Saturn" prompts could never show.
+            lordOfYear: chartData.unknown_time ? undefined
+              : getLordOfTheYear(chartData.birth_date, chartData.planets || [], chartData.houses || [])?.lordPlanet,
             ...system,
           }));
           if (transits?.transitAspects) {
@@ -214,25 +232,21 @@ export function useDailyHoroscope(opts: {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            chart: {
-              bigThree: chartData.big_three,
-              planets: chartData.planets || [],
-              houses: chartData.houses || [],
-              aspects: chartData.aspects || [],
-              specialPoints: chartData.special_points || [],
-              ...system,
-            },
+            chart: known.chart,
             celestial,
-            transits,
+            transits: known.transits,
             userName: userName || undefined,
             userId: authSession.user.id,
             localDate: todayLocal,
             ...(forceRefresh ? { forceRefresh: true } : {}),
           }),
+          // An answer that never comes leaves "Personalizing your reading" up
+          // for good; the reading already on screen stands instead.
+          signal: AbortSignal.timeout(45000),
         });
 
         if (!res.ok) {
-          showFallback(chartData.big_three as { sun: string; moon: string; rising: string });
+          showFallback();
           return;
         }
 
@@ -257,6 +271,20 @@ export function useDailyHoroscope(opts: {
     // "upgrading" hint that never resolves.
     if (tier === "free") {
       setHoroscopeUpgrading(false);
+      // Their own signs come from the saved chart. Without this the reading
+      // was only personal in the tab where they had just made that chart, and
+      // the same for every free account after that.
+      if (!cached) void (async () => {
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (!session?.user) return;
+          const { data: row } = await supabase.from("charts")
+            .select("big_three, unknown_time, birth_date, birth_time, planets, latitude, longitude, timezone, zodiac_system, ayanamsa")
+            .eq("user_id", session.user.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+          if (!row?.big_three) return;
+          setHoroscope(localReading((await chartForAi(row, undefined)).chart));
+        } catch { /* the day's reading stands without it */ }
+      })();
       return;
     }
 

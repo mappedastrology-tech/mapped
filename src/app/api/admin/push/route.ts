@@ -32,6 +32,7 @@ import {
 
 import { withCors, corsPreflight } from "@/lib/cors";
 import { sendPush } from "@/lib/push/send";
+import { allRows, allRowsFor } from "@/lib/db/allRows";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -75,11 +76,15 @@ async function handlePOST(request: Request) {
   const db = admin();
   const now = new Date();
 
-  let query = db.from("push_subscriptions").select("user_id, endpoint, keys_p256dh, keys_auth");
-  if (push.audience === "me") query = query.eq("user_id", userId);
-  const { data: subData, error: subErr } = await query;
-  if (subErr) return NextResponse.json({ ok: false, error: subErr.message }, { status: 500 });
-  const subs = (subData ?? []) as SubRow[];
+  let subs: SubRow[];
+  try {
+    subs = await allRows<SubRow>((from, to) => {
+      const query = db.from("push_subscriptions").select("user_id, endpoint, keys_p256dh, keys_auth");
+      return (push.audience === "me" ? query.eq("user_id", userId) : query).order("id").range(from, to);
+    });
+  } catch (err) {
+    return NextResponse.json({ ok: false, error: (err as Error).message }, { status: 500 });
+  }
   if (subs.length === 0) {
     return NextResponse.json({
       ok: false,
@@ -98,14 +103,22 @@ async function handlePOST(request: Request) {
 
   if (push.audience === "everyone") {
     const ids = [...byUser.keys()];
-    const [{ data: profiles }, { data: logRows }] = await Promise.all([
-      db.from("profiles").select("id, notification_preferences, timezone").in("id", ids),
-      db.from("notification_log").select("user_id, category, sent_at").in("user_id", ids)
-        .gte("sent_at", new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000).toISOString()),
-    ]);
-    const profileMap = new Map(((profiles ?? []) as ProfileRow[]).map((p) => [p.id, p]));
+    const since = new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000).toISOString();
+    let profiles: ProfileRow[], logRows: (SentNotification & { user_id: string })[];
+    try {
+      [profiles, logRows] = await Promise.all([
+        allRowsFor<ProfileRow>(ids, (some, from, to) => db.from("profiles")
+          .select("id, notification_preferences, timezone").in("id", some).order("id").range(from, to)),
+        allRowsFor<SentNotification & { user_id: string }>(ids, (some, from, to) => db.from("notification_log")
+          .select("user_id, category, sent_at").in("user_id", some).gte("sent_at", since).order("id").range(from, to)),
+      ]);
+    } catch {
+      // Without their settings we can't tell who paused or has quiet hours on.
+      return NextResponse.json({ ok: false, error: "Couldn't check who has notifications paused, so nothing was sent. Try again." }, { status: 503 });
+    }
+    const profileMap = new Map(profiles.map((p) => [p.id, p]));
     const logs = new Map<string, SentNotification[]>();
-    for (const r of (logRows ?? []) as (SentNotification & { user_id: string })[]) {
+    for (const r of logRows) {
       logs.set(r.user_id, [...(logs.get(r.user_id) ?? []), r]);
     }
 
@@ -113,8 +126,8 @@ async function handlePOST(request: Request) {
       const p = profileMap.get(id);
       const prefs = { ...DEFAULT_PREFERENCES, ...(p?.notification_preferences ?? {}) } as NotificationPreferences;
       if (isPaused(prefs, now)) { skipped.paused++; return false; }
-      if (prefs.quiet_hours && isQuietHour(localHour(now, p?.timezone))) { skipped.quiet++; return false; }
-      if (exceedsCaps(logs.get(id) ?? [], now)) { skipped.capped++; return false; }
+      if (prefs.quiet_hours && isQuietHour(localHour(now, p?.timezone), prefs.quiet_start, prefs.quiet_end)) { skipped.quiet++; return false; }
+      if (exceedsCaps(logs.get(id) ?? [], now, prefs.alert_amount, p?.timezone ?? null)) { skipped.capped++; return false; }
       return true;
     });
   }

@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import * as Astronomy from "astronomy-engine";
 import { getMonthData, getGardenTips, getActivityDetail, moonQuartersInMonth } from "../src/lib/almanacData";
 import { getMoonPhase, broadPhaseKey } from "../src/lib/celestialCalendar";
-import { getCelestialData } from "../src/lib/celestialMechanics";
+import { getCelestialData } from "../src/lib/tonightSky";
 import { getCurrentMoonSign } from "../src/lib/astro/currentSky";
 
 const fmt = (d: Date) => `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]} ${d.getDate()}`;

@@ -37,8 +37,12 @@ function clean(list: unknown): PersonalAspect[] {
     .map((a) => ({ transitPlanet: a.transitPlanet, natalPlanet: a.natalPlanet, aspect: a.aspect, orb: a.orb }));
 }
 
-/** Today's aspects to the signed-in user's chart, or [] when there is no chart. */
-export async function loadPersonalAspects(userId: string, day: Date): Promise<PersonalAspect[]> {
+/**
+ * Today's aspects to the signed-in user's chart. Null when they have no chart
+ * (the page then offers to add one); throws when it couldn't be read, so a
+ * dropped connection isn't taken for having no chart.
+ */
+export async function loadPersonalAspects(userId: string, day: Date): Promise<PersonalAspect[] | null> {
   const key = localDateKey(day);
   try {
     const cached = sessionStorage.getItem(CACHE_KEY);
@@ -49,14 +53,15 @@ export async function loadPersonalAspects(userId: string, day: Date): Promise<Pe
   } catch { /* no cache */ }
 
   const { supabase } = await import("@/lib/supabase");
-  const { data: rows } = await supabase
+  const { data: rows, error } = await supabase
     .from("charts")
     .select("*")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(1);
+  if (error) throw error;
   const row = rows?.[0] as Record<string, unknown> | undefined;
-  if (!row || !Array.isArray(row.planets) || !row.planets.length) return [];
+  if (!row || !Array.isArray(row.planets) || !row.planets.length) return null;
 
   const { calculateTransits } = await import("@/lib/astro/calculateTransits");
   const system = chartSystemFromRow(row as unknown as Parameters<typeof chartSystemFromRow>[0]);
@@ -66,7 +71,11 @@ export async function loadPersonalAspects(userId: string, day: Date): Promise<Pe
     transitDate: key,
     ...transitParams(system),
   } as unknown as Parameters<typeof calculateTransits>[0]) as { transitAspects?: unknown };
-  const aspects = clean(result.transitAspects);
+  // With no birth time the Moon's place is a guess and there is no rising sign,
+  // so nothing is said about either.
+  const { chartForAi } = await import("@/lib/chartForAi");
+  const sure = await chartForAi(row, result);
+  const aspects = clean(sure.transits?.transitAspects);
   try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ userId, date: key, aspects })); } catch { /* full */ }
   return aspects;
 }

@@ -43,6 +43,8 @@ function definedTokens(): Set<string> {
         for (const m of src.matchAll(/\[?\s*["'](--[a-z0-9-]+)["'](?:\s+as\s+string)?\s*\]?\s*:/gi)) {
           out.add(m[1]);
         }
+        // A <style> the component carries itself: .rj{--rj-ink:…;--rj-ox:…}
+        for (const m of src.matchAll(/[{;]\s*(--[a-z0-9-]+)\s*:/gi)) out.add(m[1]);
       }
     }
   };

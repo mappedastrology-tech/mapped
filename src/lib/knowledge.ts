@@ -85,7 +85,11 @@ export interface Retrograde {
   growth: string;
 }
 
-/* ─── Core queries ─── */
+/* ─── Core queries ───
+ * Each returns null when there is no such row, and throws when the row could
+ * not be asked for. Both used to come back as null, so a dropped connection
+ * showed a reading with nothing in it and no word about why.
+ */
 
 export async function fetchPlanetInSign(
   planet: string,
@@ -97,9 +101,11 @@ export async function fetchPlanetInSign(
     .select("planet, sign, summary, life_patterns, relationships, challenges, growth, book_references")
     .eq("planet", planet)
     .eq("sign", sign)
-    .single();
+    .limit(1)
+    .maybeSingle();
 
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data) return null;
   return data as PlanetInSign;
 }
 
@@ -112,9 +118,11 @@ export async function fetchPlanetInHouse(
     .select("planet, house_number, summary, life_patterns, strengths, challenges, book_references")
     .eq("planet", planet)
     .eq("house_number", houseNumber)
-    .single();
+    .limit(1)
+    .maybeSingle();
 
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data) return null;
   return data as PlanetInHouse;
 }
 
@@ -128,9 +136,11 @@ export async function fetchSignOnHouse(
     .select("sign, house_number, summary, approach")
     .eq("sign", sign)
     .eq("house_number", houseNumber)
-    .single();
+    .limit(1)
+    .maybeSingle();
 
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data) return null;
   return data as SignOnHouse;
 }
 
@@ -146,9 +156,11 @@ export async function fetchDignity(
     .select("planet, sign, dignity_type, summary, what_it_means")
     .eq("planet", planet)
     .eq("sign", sign)
-    .single();
+    .limit(1)
+    .maybeSingle();
 
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data) return null;
   return data as Dignity;
 }
 
@@ -202,9 +214,11 @@ export async function fetchRetrograde(
     .from("kb_retrogrades")
     .select("planet, summary, life_patterns, growth")
     .eq("planet", planet)
-    .single();
+    .limit(1)
+    .maybeSingle();
 
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data) return null;
   return data as Retrograde;
 }
 

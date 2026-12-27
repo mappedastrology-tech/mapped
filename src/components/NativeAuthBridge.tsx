@@ -16,6 +16,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { isNativeApp } from "@/lib/isNativeApp";
+import { noteOpenedByLink } from "@/lib/appOpenedBy";
+import { safeNext } from "@/lib/returnPath";
 import { completeNativeSignIn, NATIVE_AUTH_SCHEME } from "@/lib/socialSignIn";
 
 export default function NativeAuthBridge() {
@@ -38,10 +40,12 @@ export default function NativeAuthBridge() {
         const parsed = new URL(url);
         if (parsed.hostname === "app") {
           Browser.close().catch(() => { /* not open */ });
-          router.replace(`${parsed.pathname || "/home"}${parsed.search}`);
+          noteOpenedByLink();
+          router.replace(safeNext(`${parsed.pathname}${parsed.search}`));
           return;
         }
 
+        noteOpenedByLink();
         const signedIn = await completeNativeSignIn(url);
         Browser.close().catch(() => { /* already closed */ });
         router.replace(signedIn ? "/auth/verify" : "/welcome?mode=signin");
@@ -51,7 +55,10 @@ export default function NativeAuthBridge() {
       const { PushNotifications } = await import("@capacitor/push-notifications");
       const tap = await PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
         const url = (notification.data as { url?: unknown } | undefined)?.url;
-        if (typeof url === "string" && url.startsWith("/") && !url.startsWith("//")) router.push(url);
+        const page = safeNext(typeof url === "string" ? url : null, "");
+        if (!page) return;
+        noteOpenedByLink();
+        router.push(page);
       });
 
       if (cancelled) { handle.remove(); tap.remove(); }

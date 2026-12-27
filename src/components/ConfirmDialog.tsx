@@ -18,6 +18,7 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
   isLoading,
+  error,
 }: {
   title: string;
   message: string;
@@ -26,6 +27,8 @@ export default function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
   isLoading?: boolean;
+  /** What went wrong, said here beside the button and not at the bottom of the page behind. */
+  error?: string | null;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -73,6 +76,7 @@ export default function ConfirmDialog({
           {title}
         </h3>
         <p className="text-secondary text-sm mb-6 leading-relaxed">{message}</p>
+        {error && <p role="alert" className="text-sm mb-4 leading-relaxed" style={{ color: "var(--danger-text)" }}>{error}</p>}
         <div className="flex gap-3">
           <button
             onClick={onCancel}

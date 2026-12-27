@@ -21,7 +21,7 @@ test("the date picker's latest date is exactly 18 years ago", () => {
 
 test("onboarding refuses under-18 birth dates before building a chart", () => {
   const src = readFileSync("src/app/onboarding/page.tsx", "utf8");
-  const gate = src.indexOf("age < MIN_AGE");
+  const gate = src.indexOf("signupAgeError(birthDate)");
   const calc = src.indexOf('fetch("/api/chart/calculate"');
   assert.ok(gate > 0 && gate < calc);
   assert.match(src, /max=\{latestAdultBirthDate\(\)\}/);

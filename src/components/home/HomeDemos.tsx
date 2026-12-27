@@ -12,6 +12,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { keepStartEmail } from "@/lib/startEmail";
+import { useTypedText } from "@/lib/useTypedText";
 import { useRouter } from "next/navigation";
 import { READINGS, DOLLY_CHAT, EXAMPLE_DAYS, type ExampleChat, type ExampleDay } from "./homeExamples";
 
@@ -50,7 +51,7 @@ const firstSentences = (t: string, n: number) => (t.match(/[^.!?]+[.!?]+/g) || [
 
 export function StartForm({ where }: { where: string }) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const { text: email, field } = useTypedText();
   function go(e: FormEvent) {
     e.preventDefault();
     const v = email.trim();
@@ -60,9 +61,11 @@ export function StartForm({ where }: { where: string }) {
     router.push(v ? `/onboarding?from=${encodeURIComponent(where)}` : "/onboarding");
   }
   return (
-    <form className="mh-field" onSubmit={go}>
-      <input type="email" name="email" autoComplete="email" placeholder="Your email address" aria-label="Your email address"
-        value={email} onChange={(e) => setEmail(e.target.value)} />
+    // Pressed before the page's scripts load, the browser sends the form itself:
+    // `action` takes them to the same page, and with no `name` on the field the
+    // email still stays out of the address.
+    <form className="mh-field" action="/onboarding" onSubmit={go}>
+      <input type="email" autoComplete="email" placeholder="Your email address" aria-label="Your email address" {...field} />
       <button className="btn" type="submit">Make your free chart</button>
     </form>
   );

@@ -8,6 +8,8 @@
  */
 
 import { calculateTransits } from "@/lib/astro/calculateTransits";
+import { apparentLongitude } from "@/lib/astro/skyCalendar";
+import { normalizeAyanamsa, toSidereal } from "@/lib/astro/vedic/ayanamsa";
 import type { NotificationCategory } from "@/lib/notifications/catalogue";
 import { copyFor, renderCopy, shortPoint } from "@/lib/notifications/copy";
 import { ALL_PROMPTS } from "@/lib/journal-prompts";
@@ -55,15 +57,44 @@ export const EXACT_ORB = 1.0;
 const NOTIFIABLE_ASPECTS = new Set(["conjunction", "opposition", "square", "trine"]);
 const NOTIFIABLE_TRANSITERS = new Set(["Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
 
+
+const ASPECT_ANGLES = [0, 90, 120, 180];
+
+/**
+ * The slow planets close to something in the chart today, and what they are
+ * close to, by a quick look at where the six of them are. The full calculation
+ * takes about a third of a second a person, which the half-hourly sender paid
+ * for everyone, every time, mostly to work out planets it never writes about.
+ */
+function closeToday(chart: ChartRow, today: string): { planets: Set<string>; points: NonNullable<ChartRow["planets"]> } {
+  const at = new Date(`${today}T12:00:00Z`);
+  const jd = at.getTime() / 86400000 + 2440587.5;
+  const planets = new Set<string>();
+  const points = new Set<NonNullable<ChartRow["planets"]>[number]>();
+  for (const p of NOTIFIABLE_TRANSITERS) {
+    const tropical = apparentLongitude(p, at);
+    const lon = chart.zodiac_system === "sidereal" ? toSidereal(tropical, jd, normalizeAyanamsa(chart.ayanamsa)) : tropical;
+    for (const n of chart.planets!) {
+      const apart = Math.abs(((lon - n.absPosition + 540) % 360) - 180);
+      // A touch wider than what counts, so rounding never drops one.
+      if (ASPECT_ANGLES.some((a) => Math.abs(apart - a) <= EXACT_ORB + 0.1)) { planets.add(p); points.add(n); }
+    }
+  }
+  return { planets, points: [...points] };
+}
+
 /** The strongest major transit genuinely exact today, or null. */
 export function exactTransitToday(chart: ChartRow, today: string): TransitHit | null {
   const planets = chart.planets;
   if (!Array.isArray(planets) || planets.length === 0) return null;
+  const near = closeToday(chart, today);
+  if (near.points.length === 0) return null;
 
   let aspects: TransitAspectLite[];
   try {
     const result = calculateTransits({
-      natalPlanets: planets,
+      natalPlanets: near.points,
+      only: near.planets,
       natalHouses: Array.isArray(chart.houses) ? chart.houses : [],
       transitDate: today,
       zodiacSystem: chart.zodiac_system === "sidereal" ? "sidereal" : "tropical",

@@ -25,7 +25,7 @@ test("the birth form starts with no time, and asks for one or a tick", () => {
   assert.match(src, /const \[birthTime, setBirthTime\] = useState\(""\)/);
   assert.doesNotMatch(src, /"12:00"/, "noon is being offered as a real time again");
   assert.match(src, /\(birthTime \|\| unknownTime\) && location/);
-  assert.match(src, /setBirthTime\(data\.unknown_time \? "" : data\.birth_time \|\| ""\)/, "editing shows the noon placeholder as theirs");
+  assert.match(src, /setBirthTime\(data\.unknown_time \? "" : String\(data\.birth_time \|\| ""\)/, "editing shows the noon placeholder as theirs");
 });
 
 test("the chart comes with both signs when there is no birth time", () => {

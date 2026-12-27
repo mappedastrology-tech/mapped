@@ -130,9 +130,11 @@ function findSolarReturnJd(
  * Convert a Julian Day to date and time strings.
  */
 function jdToDateTime(jd: number): { dateStr: string; timeStr: string } {
-  const { year, month, day, hour } = revjul(jd);
-  const h = Math.floor(hour);
-  const m = Math.round((hour - h) * 60);
+  // Rounded to the minute first, so 20:59:45 becomes 21:00 and not 20:60.
+  const { year, month, day, hour } = revjul((Math.round(jd * 1440) + 0.01) / 1440);
+  const total = Math.floor(hour * 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   return {
     dateStr: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
     timeStr: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`,

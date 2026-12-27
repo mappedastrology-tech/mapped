@@ -8,6 +8,7 @@
  * then one card per event with who feels it most.
  */
 import type { Metadata } from "next";
+import { SHARE_IMAGE } from "@/lib/shareImage";
 import { notFound } from "next/navigation";
 import BlogShell from "@/components/blog/BlogShell";
 import SignPicker from "@/components/blog/SignPicker";
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${post.title} — Mapped`,
     description: post.dek,
     alternates: { canonical: `/blog/${post.slug}` },
-    openGraph: { title: post.title, description: post.dek, type: "article", images: post.hero_image ? [post.hero_image] : undefined },
+    openGraph: { title: post.title, description: post.dek, type: "article", images: [post.hero_image || SHARE_IMAGE] },
   };
 }
 

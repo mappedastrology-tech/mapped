@@ -12,6 +12,7 @@
  *  6. (removed — was Scattered freestyle mode)
  */
 
+import { offerSupport } from "@/lib/supportCheck";
 import { Fragment, useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -28,7 +29,7 @@ import { layoutSpread } from "@/lib/spreadLayout";
 import { useInPageBack } from "@/lib/useInPageBack";
 import DeckStore from "@/components/tarot/DeckStore";
 import { fetchDeckEntitlements, NO_ENTITLEMENTS } from "@/lib/freeDeck";
-import { shareReadingAsImage } from "@/lib/shareCard";
+import { shareReadingAsImage, SHARE_SAID, type ShareOutcome } from "@/lib/shareCard";
 import Image from "next/image";
 import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
 import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
@@ -39,7 +40,7 @@ import ReadingsHub from "@/components/tarot/ReadingsHub";
 import PullBanner from "@/components/tarot/PullBanner";
 import SavedPanel from "@/components/tarot/SavedPanel";
 import { saveReading as saveToJournal } from "@/components/tarot/journalStore";
-import { type JournalReading, type PullKind } from "@/lib/tarotJournal";
+import { newReadingId, type JournalReading, type PullKind } from "@/lib/tarotJournal";
 import { parseBirthday, isFreeSpecialId, isFreeSpecialKind, pullDone, type Birthday, type SpecialPull } from "@/lib/tarotSpecialDays";
 import { loadReadings } from "@/components/tarot/journalStore";
 
@@ -153,15 +154,11 @@ export default function TarotTab() {
   const [expandedReadingCard, setExpandedReadingCard] = useState<number | null>(null);
 
   /* ─── Share state ─── */
-  const [copiedShare, setCopiedShare] = useState<string | null>(null);
-  const handleShare = useCallback(async (text: string, key: string) => {
-    if (navigator.share) {
-      try { await navigator.share({ text }); } catch {}
-    } else {
-      await navigator.clipboard.writeText(text);
-      setCopiedShare(key);
-      setTimeout(() => setCopiedShare(null), 2000);
-    }
+  const [copiedShare, setCopiedShare] = useState<{ key: string; said: string } | null>(null);
+  const sayShared = useCallback((how: ShareOutcome, key: string) => {
+    if (how === "cancelled") return;
+    setCopiedShare({ key, said: SHARE_SAID[how] });
+    setTimeout(() => setCopiedShare(null), 2500);
   }, []);
 
   /* ─── Fan touch state ─── */
@@ -210,11 +207,11 @@ export default function TarotTab() {
 
   const [savedReadingId, setSavedReadingId] = useState<string | null>(null);
 
-  const saveReading = useCallback((): string | null => {
+  const saveReading = useCallback((savedAs?: string): string | null => {
     const special = !!(specialSpread && selectedSpread?.id === specialSpread.id && specialPull);
     const kind: PullKind = special ? specialPull!.kind : selectedSpread?.id === "single" ? "daily" : "spread";
     const reading: JournalReading = {
-      id: `${Date.now()}`,
+      id: savedAs ?? newReadingId(),
       date: new Date().toISOString(),
       deck: selectedDeck,
       spreadName: selectedSpread?.name || "Freestyle",
@@ -246,6 +243,13 @@ export default function TarotTab() {
     }
 
     if (reading.cards.length === 0) return null;
+    if (savedAs) {
+      // Keep the date, and any name, note and tags already given to it.
+      const kept = loadReadings(currentUserId).find((r) => r.id === savedAs);
+      if (!kept) return null;
+      saveToJournal(currentUserId, { ...reading, ...kept, cards: reading.cards });
+      return savedAs;
+    }
     saveToJournal(currentUserId, reading);
     return reading.id;
   }, [selectedDeck, selectedSpread, isOracleDeck, pickedOracleCards, pickedCards, freestylePicks, currentUserId, question, specialSpread, specialPull]);
@@ -259,6 +263,19 @@ export default function TarotTab() {
     setSavedReadingId(id);
     setReadingSaved(true);
   }, [saveReading, readingSaved]);
+
+  // A fanned reading has no last card, so more can be drawn after it is saved.
+  // Those join the saved reading instead of being left out of it.
+  const fannedCount = isOracleDeck ? pickedOracleCards.length : freestylePicks.length;
+  const fannedSaved = useRef(0);
+  useEffect(() => {
+    if (view !== "freestyle-fan") return;
+    if (!savedReadingId) { fannedSaved.current = 0; return; }
+    if (fannedSaved.current === 0) { fannedSaved.current = fannedCount; return; }
+    if (fannedCount <= fannedSaved.current) return;
+    fannedSaved.current = fannedCount;
+    saveReading(savedReadingId);
+  }, [view, savedReadingId, fannedCount, saveReading]);
 
   // Reset saved flag when starting a new reading
   useEffect(() => {
@@ -320,6 +337,13 @@ export default function TarotTab() {
   /** Scrolls the deck page down to Your readings. */
   const goToReadings = useCallback(() => {
     document.getElementById("your-readings")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+  // Opened from the journal at the saved readings. The page lays itself out in
+  // steps, so the browser's own jump lands before the list is there.
+  useEffect(() => {
+    if (window.location.hash !== "#your-readings") return;
+    const t = window.setTimeout(() => document.getElementById("your-readings")?.scrollIntoView({ block: "start" }), 600);
+    return () => window.clearTimeout(t);
   }, []);
   /** From a finished reading: back to the deck page, at Your readings. */
   const showReadings = useCallback(() => {
@@ -489,14 +513,27 @@ export default function TarotTab() {
     // Not a spread: clear the last one, or a card opened from the fan would
     // "go back" to that old spread.
     setSelectedSpread(null);
+    // A finished spread left open ("See your readings") still held its cards,
+    // and saving the fanned ones saved those instead.
+    setPickedCards([]);
+    setPickedOracleCards([]);
+    setReadingSaved(false);
+    setSavedReadingId(null);
     setFreestylePicks([]);
     setFanRotation(0);
     setView("freestyle-fan");
   }, [isOracleDeck, activeOracleDeck]);
 
   /* ─── Begin the reading (confirm step after selecting a spread) ─── */
+  const supportOffered = useRef("");
   const handleBeginReading = useCallback(async () => {
     if (!pendingSpreadId) return;
+    // Someone in trouble is offered help before any cards are turned, once for
+    // each question. Pressing again goes on to the cards.
+    if (supportOffered.current !== question) {
+      supportOffered.current = question;
+      if (offerSupport(question)) return;
+    }
     if (!unlimitedPulls && pendingSpreadId === "single") {
       if (dailyBusy.current) return;
       dailyBusy.current = true;
@@ -515,7 +552,7 @@ export default function TarotTab() {
     }
     const spread = spreadById(pendingSpreadId);
     if (spread) handleStartSpread(spread);
-  }, [pendingSpreadId, handleStartFreestyle, handleStartSpread, allowDraw, spreadById, unlimitedPulls, beginFreeDaily]);
+  }, [question, pendingSpreadId, handleStartFreestyle, handleStartSpread, allowDraw, spreadById, unlimitedPulls, beginFreeDaily]);
 
   /** Reshuffle on a finished reading: the same daily-card check as starting one. */
   const redraw = useCallback(async (spread: TarotSpread) => {
@@ -856,12 +893,12 @@ export default function TarotTab() {
         <button
           onClick={async () => {
             const fallback = `I pulled the ${oCard.animal} oracle card${oReversed ? " (reversed)" : ""}.\n\n${oCard.keyword}\n\n${oMeaning}\n\n— Mapped Astrology`;
-            setCopiedShare("oracle-detail");
-            await shareReadingAsImage(
+            setCopiedShare(null);
+            const shared = await shareReadingAsImage(
               { spreadName: "Oracle Pull", date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" }), cards: [{ name: oCard.animal, reversed: oReversed, keywords: [oCard.keyword] }] },
               fallback
             );
-            setTimeout(() => setCopiedShare(null), 2000);
+            sayShared(shared, "oracle-detail");
           }}
           className="w-full py-3 rounded-xl text-muted text-sm flex items-center justify-center gap-2 active:opacity-80 transition-opacity mb-4"
           style={PANEL}
@@ -869,7 +906,7 @@ export default function TarotTab() {
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
           </svg>
-          {copiedShare === "oracle-detail" ? "Shared!" : "Share this card"}
+          {copiedShare?.key === "oracle-detail" ? copiedShare.said : "Share this card"}
         </button>
       </main>
     );
@@ -993,12 +1030,12 @@ export default function TarotTab() {
             const keywords = reversed ? card.reversedKeywords : card.uprightKeywords;
             const meaning = reversed ? (deep?.reversed || card.reversedMeaning) : (deep?.upright || card.uprightMeaning);
             const fallback = `I pulled ${card.name} (${orientation}) from the tarot.\n\n${keywords.slice(0, 3).join(" · ")}\n\n${meaning}\n\n— Mapped Astrology`;
-            setCopiedShare("tarot-detail");
-            await shareReadingAsImage(
+            setCopiedShare(null);
+            const shared = await shareReadingAsImage(
               { spreadName: "Tarot Pull", date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" }), cards: [{ name: card.name, reversed, keywords: keywords.slice(0, 4) }] },
               fallback
             );
-            setTimeout(() => setCopiedShare(null), 2000);
+            sayShared(shared, "tarot-detail");
           }}
           className="w-full py-3 rounded-xl text-muted text-sm flex items-center justify-center gap-2 active:opacity-80 transition-opacity mb-4"
           style={PANEL}
@@ -1006,7 +1043,7 @@ export default function TarotTab() {
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
           </svg>
-          {copiedShare === "tarot-detail" ? "Shared!" : "Share this card"}
+          {copiedShare?.key === "tarot-detail" ? copiedShare.said : "Share this card"}
         </button>
       </main>
     );
@@ -1573,16 +1610,16 @@ export default function TarotTab() {
                     });
                     const cardLines = cards.map(c => `${c.position}: ${c.name}${c.reversed ? " (Reversed)" : ""} — ${c.keywords[0]}`).join("\n");
                     const fallback = `My ${selectedSpread.name} oracle reading:\n\n${question.trim() ? `"${question.trim()}"\n\n` : ""}${cardLines}\n\n— Mapped Astrology`;
-                    setCopiedShare("oracle-spread");
-                    await shareReadingAsImage({ spreadName: selectedSpread.name, date: dateStr, cards }, fallback);
-                    setTimeout(() => setCopiedShare(null), 2000);
+                    setCopiedShare(null);
+                    const shared = await shareReadingAsImage({ spreadName: selectedSpread.name, date: dateStr, cards }, fallback);
+                    sayShared(shared, "oracle-spread");
                   }}
                   className="flex-1 py-3 rounded-full border border-foreground/18 text-muted text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.97] transition-all"
                 >
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
                   </svg>
-                  {copiedShare === "oracle-spread" ? "Shared!" : "Share"}
+                  {copiedShare?.key === "oracle-spread" ? copiedShare.said : "Share"}
                 </button>
               </div>
               {/* Dolly */}
@@ -1815,16 +1852,16 @@ export default function TarotTab() {
                   }));
                   const cardLines = cards.map(c => `${c.position}: ${c.name}${c.reversed ? " (Reversed)" : ""}`).join("\n");
                   const fallback = `My ${selectedSpread?.name || "tarot"} reading:\n\n${question.trim() ? `"${question.trim()}"\n\n` : ""}${cardLines}\n\n— Mapped Astrology`;
-                  setCopiedShare("tarot-spread");
-                  await shareReadingAsImage({ spreadName: selectedSpread?.name || "Tarot Reading", date: dateStr, cards }, fallback);
-                  setTimeout(() => setCopiedShare(null), 2000);
+                  setCopiedShare(null);
+                  const shared = await shareReadingAsImage({ spreadName: selectedSpread?.name || "Tarot Reading", date: dateStr, cards }, fallback);
+                  sayShared(shared, "tarot-spread");
                 }}
                 className="flex-1 py-3 rounded-full border border-foreground/18 text-muted text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.97] transition-all"
               >
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
                 </svg>
-                {copiedShare === "tarot-spread" ? "Shared!" : "Share"}
+                {copiedShare?.key === "tarot-spread" ? copiedShare.said : "Share"}
               </button>
             </div>
             {/* Dolly */}

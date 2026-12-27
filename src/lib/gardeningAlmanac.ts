@@ -10,6 +10,8 @@
 // climate proxy even though the "USDA" naming is a US convention.
 // ============================================================================
 
+import { getCurrentMoonSign, getMoonPhaseFraction } from "@/lib/astro/currentSky";
+
 // --------------------------------------------------------------------------
 // Interfaces
 // --------------------------------------------------------------------------
@@ -622,9 +624,8 @@ export function getGardeningData(
 // --------------------------------------------------------------------------
 
 function getDayOfYear(date: Date): number {
-  const start = new Date(date.getFullYear(), 0, 0);
-  const diff = date.getTime() - start.getTime();
-  return Math.floor(diff / 86400000);
+  // Calendar days, so the hour summer time adds doesn't lose one after midnight.
+  return Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) / 86400000);
 }
 
 function computeFrostInfo(
@@ -779,17 +780,11 @@ export interface PlantingCalendarData {
 // Moon sign sequence for day-by-day approximation
 // --------------------------------------------------------------------------
 
-const ZODIAC_ORDER = [
-  "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-  "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
-];
-
-function getSignForDayOffset(currentSign: string, daysFromNow: number): string {
-  const idx = ZODIAC_ORDER.indexOf(currentSign);
-  if (idx === -1) return currentSign;
-  // Moon spends ~2.5 days per sign
-  const signShift = Math.floor(daysFromNow / 2.5);
-  return ZODIAC_ORDER[(idx + signShift) % 12];
+/** The real sky at noon, `d` days on: this used to step the sign every 2.5
+ * days from today's, and keep today's waxing or waning all week. */
+function skyOn(date: Date, d: number): { dayNum: number; sign: string; waxing: boolean; resting: boolean } {
+  const noon = new Date(date.getFullYear(), date.getMonth(), date.getDate() + d, 12);
+  return { dayNum: noon.getDate(), sign: getCurrentMoonSign(noon).full, waxing: getMoonPhaseFraction(noon) < 0.5, resting: getMoonPhaseFraction(noon) >= 0.75 };
 }
 
 // --------------------------------------------------------------------------
@@ -821,8 +816,11 @@ function fertilityToBaseScore(f: FertilityLevel): number {
 function computeCropRating(
   sign: string,
   cropType: "fruiting" | "root" | "leafy" | "harvest",
-  isWaxing: boolean
+  isWaxing: boolean,
+  resting = false,
 ): "best" | "good" | "ok" | "poor" | "skip" {
+  // The last quarter is the rest period on the same page ("No planting").
+  if (resting) return cropType === "harvest" ? "best" : "skip";
   const fertility = getSignFertility(sign);
   const element = getSignElement(sign);
 
@@ -941,13 +939,13 @@ const GARDEN_WISDOM: GardenWisdom[] = [
   { saying: "The best fertilizer is the gardener's shadow.", attribution: "Chinese proverb" },
   { saying: "A society grows great when old men plant trees whose shade they shall never sit in.", attribution: "Greek proverb" },
   { saying: "If you want to be happy for a lifetime, plant a garden.", attribution: "Chinese proverb" },
-  { saying: "Don't judge each day by the harvest you reap but by the seeds that you plant.", attribution: "Robert Louis Stevenson" },
+  { saying: "Don't judge each day by the harvest you reap but by the seeds that you plant.", attribution: "Often credited to Robert Louis Stevenson" },
   { saying: "When the lilac leafs out, plant hardy greens; when it blooms, plant your beans.", attribution: "Phenology folk wisdom" },
   { saying: "Knee-high by Fourth of July.", attribution: "Corn growers' benchmark" },
   { saying: "Plant potatoes when you can turn the soil without it sticking to the shovel.", attribution: "Irish wisdom" },
-  { saying: "The soil is the great connector of our lives.", attribution: "Wendell Berry" },
+  { saying: "The soil is the great connector of lives, the source and destination of all.", attribution: "Wendell Berry" },
   { saying: "First plant four rows of peas: Preparedness, Promptness, Perseverance, Politeness.", attribution: "Garden humor, 19th century" },
-  { saying: "To plant a garden is to believe in tomorrow.", attribution: "Audrey Hepburn" },
+  { saying: "To plant a garden is to believe in tomorrow.", attribution: "Often credited to Audrey Hepburn" },
   { saying: "What is a weed? A plant whose virtues have not yet been discovered.", attribution: "Ralph Waldo Emerson" },
   { saying: "Gardening adds years to your life and life to your years.", attribution: "Anonymous" },
   { saying: "An old moon in a mist is worth gold in a kist.", attribution: "Scottish weather proverb" },
@@ -1002,8 +1000,17 @@ export function getPlantingCalendar(
   // Determine best crop type for today's combination
   let bestCrop = "Maintenance & weeding";
   let bestFor = "Weeding, cultivating, pest control";
-  if (fertility === "fertile") {
-    if (waxing) {
+  if (currentQuarter === 4) {
+    // Same rule as the Four Quarters below it, which used to say "No planting"
+    // under a verdict of "Root crops, 8.8 out of 10".
+    bestCrop = "Rest, weed & prune";
+    bestFor = "Weeding, pruning, turning compost, harvesting for storage";
+    baseScore = Math.min(baseScore, 3.5);
+  } else if (fertility === "fertile") {
+    if (currentQuarter === 1) {
+      bestCrop = "Leafy greens";
+      bestFor = "Lettuce, spinach, cabbage, celery";
+    } else if (waxing) {
       bestCrop = "Fruiting crops";
       bestFor = "Tomatoes, peppers, squash, beans, cucumbers";
     } else {
@@ -1069,8 +1076,8 @@ export function getPlantingCalendar(
   ];
 
   // --- Crop Categories with 7-day ratings ---
-  const isHotSeason = month >= 4 && month <= 7; // May–Aug
-  const dayNum = date.getDate();
+  // Greens bolt in a southern summer; in zones 3 to 7 May to August grows them well.
+  const isHotSeason = month >= 4 && month <= 7 && parseInt(zone, 10) >= 8;
 
   const fruitingDays: DayRating[] = [];
   const rootDays: DayRating[] = [];
@@ -1078,12 +1085,11 @@ export function getPlantingCalendar(
   const harvestDays: DayRating[] = [];
 
   for (let d = 0; d < 7; d++) {
-    const sign = getSignForDayOffset(moonSign, d);
-    const num = dayNum + d;
-    fruitingDays.push({ dayNum: num, rating: computeCropRating(sign, "fruiting", waxing) });
-    rootDays.push({ dayNum: num, rating: computeCropRating(sign, "root", waxing) });
-    leafyDays.push({ dayNum: num, rating: computeCropRating(sign, "leafy", waxing) });
-    harvestDays.push({ dayNum: num, rating: computeCropRating(sign, "harvest", waxing) });
+    const day = skyOn(date, d);
+    fruitingDays.push({ dayNum: day.dayNum, rating: computeCropRating(day.sign, "fruiting", day.waxing, day.resting) });
+    rootDays.push({ dayNum: day.dayNum, rating: computeCropRating(day.sign, "root", day.waxing, day.resting) });
+    leafyDays.push({ dayNum: day.dayNum, rating: computeCropRating(day.sign, "leafy", day.waxing, day.resting) });
+    harvestDays.push({ dayNum: day.dayNum, rating: computeCropRating(day.sign, "harvest", day.waxing, day.resting) });
   }
 
   const cropCategories: CropCategory[] = [

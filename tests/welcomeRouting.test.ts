@@ -65,7 +65,7 @@ test("the app's signed-out routes never send people to the marketing page", () =
   assert.match(root, /if \(process\.env\.APP_BUILD === "1"\) return <AppFrontDoor \/>/);
   const door = readFileSync("src/components/home/AppFrontDoor.tsx", "utf8");
   assert.match(door, /isInstalledApp\(\) \|\| onAPhone\(\)\) \{?\s*(\/\/[^\n]*\n\s*)*/);
-  assert.match(door, /router\.replace\("\/welcome"\)/);
+  assert.match(door, /leave\("\/welcome"\)/);
   const redirect = readFileSync("src/components/home/HomeRedirect.tsx", "utf8");
   assert.match(redirect, /if \(isInstalledApp\(\)\) \{ router\.replace\("\/welcome"\)/);
   // The tabs gate: the app goes to /welcome; the website now goes to /welcome

@@ -31,6 +31,9 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
   const [status, setStatus] = useState<"ok" | "empty" | "error">("ok");
   const wrapperRef = useRef<HTMLDivElement>(null);
   const justSelected = useRef(false);
+  // Only typing starts a search. A saved city put back into the box must not
+  // open a list of suggestions by itself.
+  const typed = useRef(false);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -48,6 +51,8 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
       justSelected.current = false;
       return;
     }
+
+    if (!typed.current) return;
 
     if (value.length < 3) {
       setResults([]);
@@ -69,6 +74,9 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
     }
 
     const controller = new AbortController();
+    // The last answer was for other letters: "No cities matched" must not stay
+    // up while the new ones are being looked for.
+    setStatus("ok");
     const timer = setTimeout(async () => {
       setIsLoading(true);
       try {
@@ -151,7 +159,7 @@ export default function CitySearch({ onSelect, value, onChange }: CitySearchProp
       <input
         type="text"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => { typed.current = true; onChange(e.target.value); }}
         onKeyDown={onKeyDown}
         placeholder="Start typing a city..."
         aria-label="Search cities"

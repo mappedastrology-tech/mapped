@@ -24,6 +24,7 @@ import { chartSystemFromChart } from "@/lib/astro/vedic/system";
 import { HOUSE_SYSTEM_LABELS } from "@/lib/astro/vedic/houses";
 import { rulerLabel } from "@/lib/rulerships";
 import { getMoonLongitude, nextMoonEventInstant } from "@/lib/astro/currentSky";
+import { isCertain, type EitherSigns, type Untimed } from "@/lib/dollyUntimed";
 import { jdFromDate, normalizeAyanamsa, toSidereal } from "@/lib/astro/vedic/ayanamsa";
 import {
   TIERS,
@@ -59,6 +60,8 @@ export interface ChartContext {
    * changesSign is true the Moon is one of two signs and Dolly must say so.
    */
   moonRange?: MoonRangeContext | null;
+  /** For an unknown birth time: every point that changed sign that day, with both signs. */
+  eitherSign?: EitherSigns | null;
   /** Exact Ascendant / MC. Needed because with whole-sign houses the house-1 cusp is 0° of the sign. */
   ascendant?: { sign: string; position: number } | null;
   midheaven?: { sign: string; position: number } | null;
@@ -146,7 +149,7 @@ export function buildChartSummary(chart: ChartContext, userName?: string): strin
 
   const moonSign = moonSignText(chart);
   const rising = !unknownTime && chart.bigThree.rising ? `${expandSign(chart.bigThree.rising)} Rising` : "Rising unknown (needs a birth time)";
-  lines.push(`\nBig Three: ${expandSign(chart.bigThree.sun)} Sun, ${moonSign} Moon, ${rising}`);
+  lines.push(`\nBig Three: ${signOrBoth(chart, "Sun", chart.bigThree.sun)} Sun, ${moonSign} Moon, ${rising}`);
 
   if (unknownTime) {
     lines.push(birthTimeUnknownNote(chart));
@@ -180,6 +183,14 @@ export function buildChartSummary(chart: ChartContext, userName?: string): strin
         lines.push(`- Moon: ${moonSign} (the sign depends on the birth time — see above)`);
         continue;
       }
+      if (unknownTime && chart.eitherSign?.[p.name]) {
+        lines.push(`- ${p.name}: ${signOrBoth(chart, p.name, p.sign)} (it changed sign on their birth date, so the sign depends on the birth time; name both)${retro}`);
+        continue;
+      }
+      if (p.name === "Moon" && unknownTime) {
+        lines.push(`- Moon: ${moonSign} (no degree without a birth time)`);
+        continue;
+      }
       lines.push(`- ${p.name}: ${expandSign(p.sign)} at ${Math.floor(p.position)}°${house}${retro}`);
     }
   }
@@ -210,6 +221,12 @@ export function buildChartSummary(chart: ChartContext, userName?: string): strin
   }
 
   return lines.join("\n");
+}
+
+/** "Aries", or "Aries or Taurus" when it changed sign on a birth date with no time. */
+function signOrBoth(chart: Untimed, point: string, sign: string): string {
+  const two = chart.unknownTime ? chart.eitherSign?.[point] : undefined;
+  return two ? `${expandSign(two[0])} or ${expandSign(two[1])}` : expandSign(sign);
 }
 
 /** "Taurus" — or "Taurus or Gemini" when an untimed Moon could be either. */
@@ -305,7 +322,7 @@ export function buildTransitSummary(transits: TransitContext, now: Date = new Da
   if (major.length) {
     lines.push("\nMajor transits (long-term themes):");
     for (const a of major) {
-      lines.push(`- Transit ${a.transitPlanet} in ${expandSign(a.transitSign)} ${a.aspect} natal ${natalPointsLabel(a)} (${a.orb.toFixed(1)}° orb, house ${a.transitHouse})`);
+      lines.push(`- Transit ${a.transitPlanet} in ${expandSign(a.transitSign)} ${a.aspect} natal ${natalPointsLabel(a)} (${a.orb.toFixed(1)}° orb${a.transitHouse ? `, house ${a.transitHouse}` : ""})`);
     }
   }
 
@@ -348,6 +365,58 @@ export function labelUpcoming(timing: string): string {
 /** Orb for "this lunation falls on one of your planets". */
 export const LUNATION_CONTACT_ORB = 3;
 
+/* ─── People on their map ─── */
+
+export interface ConnectionContext extends Untimed {
+  name: string;
+  relationship: string;
+  category: string;
+  bigThree?: { sun: string; moon: string; rising: string } | null;
+  planets?: { name: string; sign: string; position: number; house: string | null; retrograde: boolean }[] | null;
+  houses?: { number: number; sign: string; position: number }[] | null;
+}
+
+export function buildConnectionsSummary(connections: ConnectionContext[]): string {
+  if (!connections?.length) return "";
+
+  const lines: string[] = [];
+  lines.push("\n## People in the user's life (NOT the user — these are OTHER people's charts)");
+
+  for (const c of connections) {
+    const untimed = !!c.unknownTime;
+    const bt = c.bigThree
+      ? ` — ${signOrBoth(c, "Sun", c.bigThree.sun)} Sun, ${signOrBoth(c, "Moon", c.bigThree.moon)} Moon${c.bigThree.rising && !untimed ? `, ${expandSign(c.bigThree.rising)} Rising` : ""}`
+      : "";
+    lines.push(`\n### ${c.name} (${c.relationship}, ${c.category})${bt}`);
+    if (untimed) {
+      const both = Object.keys(c.eitherSign ?? {});
+      lines.push(
+        "BIRTH TIME UNKNOWN: they have no Rising sign and no houses. Never name one."
+        + (both.length ? ` Their ${both.join(" and ")} changed sign on their birth date, so name BOTH signs and say it depends on the birth time.` : ""),
+      );
+    }
+
+    if (c.planets?.length) {
+      lines.push("Placements:");
+      for (const p of c.planets) {
+        const retro = p.retrograde ? " (retrograde at their birth — natal, not now)" : "";
+        const house = p.house && !untimed ? ` [HOUSE: ${ordinalHouse(p.house)}]` : "";
+        const degree = isCertain(c, p.name) ? ` at ${Math.floor(p.position)}°` : "";
+        lines.push(`  - ${p.name}: ${signOrBoth(c, p.name, p.sign)}${degree}${house}${retro}`);
+      }
+    }
+
+    if (c.houses?.length && !untimed) {
+      lines.push("House cusps:");
+      for (const h of c.houses) {
+        lines.push(`  - House ${h.number}: ${expandSign(h.sign)} at ${Math.floor(h.position)}°`);
+      }
+    }
+  }
+
+  return lines.join("\n");
+}
+
 interface NatalPoint { name: string; lon: number }
 
 function natalPoints(chart: ChartContext): NatalPoint[] {
@@ -355,7 +424,7 @@ function natalPoints(chart: ChartContext): NatalPoint[] {
   for (const p of chart.planets ?? []) {
     // An untimed Moon can be anywhere in a ~13° span; a 3° contact to it
     // would be made up.
-    if (p.name === "Moon" && chart.unknownTime) continue;
+    if (!isCertain(chart, p.name)) continue;
     const i = signIndex(p.sign);
     if (i < 0 || !Number.isFinite(p.position)) continue;
     out.push({ name: `natal ${p.name}`, lon: i * 30 + p.position });

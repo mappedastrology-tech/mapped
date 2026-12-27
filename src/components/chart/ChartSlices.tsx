@@ -15,7 +15,7 @@
  * are the twelve signs instead.
  */
 
-import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
+import { Fragment, useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
 import { SIGN_NAMES, ZODIAC_SVG_FILES } from "@/components/ChartWheel";
 import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import { useIsDesktop } from "@/lib/useIsDesktop";
@@ -134,7 +134,7 @@ export function dignityOf(name: string, absPosition: number): string | null {
   return DIGNITY_NAME[d] ? d : null;
 }
 
-export default function ChartSlices({ ref, planets, houses, ascendant, points, aspects, someoneElse = false, showPoints = false, pin = false, tabs, tab = "chart", onTab, header, footer, lead, reading, children }: {
+export default function ChartSlices({ ref, planets, houses, ascendant, points, aspects, either = {}, someoneElse = false, showPoints = false, pin = false, tabs, tab = "chart", onTab, header, footer, lead, reading, children }: {
   ref?: Ref<ChartHandle>;
   planets: WheelBody[];
   /** Twelve cusps, or empty when the birth time is unknown. */
@@ -144,6 +144,8 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   /** Chiron, the Nodes, the four corners and the other small points. One shows when it is open, or all of them with `showPoints`. */
   points?: WheelBody[];
   aspects?: Aspect[];
+  /** With no birth time, each body that changed sign that day, with both signs. */
+  either?: Record<string, [string, string]>;
   /** A chart in Connections: the words say "their" instead of "your". */
   someoneElse?: boolean;
   showPoints?: boolean;
@@ -188,6 +190,11 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   const minor = finite(points).filter((p) => POINT_GLYPH[p.name]);
   const shown = [...main, ...minor.filter((p) => p.name === picked || (showPoints && !ANGLES.has(p.name)))];
 
+  /** "Leo", or "Leo or Virgo" when only the birth time could say which. */
+  const signOf = (b: WheelBody) => either[b.name]?.map((s) => SIGN_NAMES[s] ?? s).join(" or ") ?? signName(b.absPosition);
+  /** The degree, unless it depends on a birth time nobody knows. The Moon moves 13 degrees a day. */
+  const degree = (b: WheelBody) => (either[b.name] || (!timed && b.name === "Moon") ? "" : degreeOf(b.absPosition));
+
   const slices = slicesOf(cusps);
   const sliceOf = (b: WheelBody) => sliceIndexOf(slices, b.absPosition + (ANGLES.has(b.name) ? 0.01 : 0));
   const inSlice = (i: number, from = shown) => from.filter((b) => sliceOf(b) === i)
@@ -230,7 +237,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
     const what = s.house ? `${ORDINAL[s.house]} house, ${say(HOUSE_TITLE[s.house])}` : SIGN_NAMES[s.key];
     return `${what}. ${names.length ? names.join(", ") : "No planets"}`;
   };
-  const bodyLabel = (b: WheelBody) => `${b.name}, ${degreeOf(b.absPosition)} ${signName(b.absPosition)}${b.retrograde ? ", retrograde" : ""}`;
+  const bodyLabel = (b: WheelBody) => `${b.name}, ${[degree(b), signOf(b)].filter(Boolean).join(" ")}${b.retrograde ? ", retrograde" : ""}`;
 
   const body = picked ? shown.find((b) => b.name === picked) : undefined;
   const web = (aspects || []).flatMap((x) => {
@@ -362,8 +369,9 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
       </button>
     );
   };
-  const dignity = body ? dignityOf(body.name, body.absPosition) : null;
-  const trait = body ? planetTrait(body.name, signKeyOf(body.absPosition)) : null;
+  const twoSigns = body ? either[body.name] : undefined;
+  const dignity = body && !twoSigns ? dignityOf(body.name, body.absPosition) : null;
+  const trait = body && !twoSigns ? planetTrait(body.name, signKeyOf(body.absPosition)) : null;
   const art = body && !!PLANET_ART[body.name];
 
   return (
@@ -403,8 +411,8 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
               <>
                 <section className="cs-hero">
                   <BodyArt name={body.name} size={art ? 92 : 64} />
-                  <p className="cs-kick">{slice.house ? `${ORDINAL[slice.house]} house · ` : ""}{degreeOf(body.absPosition)} {signIcon(body.absPosition)}</p>
-                  <h2 ref={title} tabIndex={-1} className="cs-title">{body.name === "Rising" ? `${signName(body.absPosition)} rising` : `${body.name} in ${signName(body.absPosition)}`}</h2>
+                  <p className="cs-kick">{slice.house ? `${ORDINAL[slice.house]} house · ` : ""}{degree(body)} {twoSigns ? twoSigns.map((s) => <Fragment key={s}>{signIcon(SIGN_ORDER.indexOf(s as (typeof SIGN_ORDER)[number]) * 30)}</Fragment>) : signIcon(body.absPosition)}</p>
+                  <h2 ref={title} tabIndex={-1} className="cs-title">{body.name === "Rising" ? `${signName(body.absPosition)} rising` : `${body.name} in ${signOf(body)}`}</h2>
                   {trait && <p className="cs-trait">{trait}</p>}
                   {(dignity || isBackward(body)) && (
                     <p className="cs-tags">
@@ -412,7 +420,8 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
                       {isBackward(body) && <span>Retrograde</span>}
                     </p>
                   )}
-                  {art && <p className="cs-words">{say(planetReading(body.name, signKeyOf(body.absPosition), signName(body.absPosition), slice.house, !!body.retrograde, !trait))}</p>}
+                  {twoSigns && <p className="cs-words">{say(`${body.name === "Sun" || body.name === "Moon" ? "The " : ""}${body.name} changed signs on the day you were born, so your birth time decides which one is yours.`)}</p>}
+                  {art && !twoSigns && <p className="cs-words">{say(planetReading(body.name, signKeyOf(body.absPosition), signName(body.absPosition), slice.house, !!body.retrograde, !trait))}</p>}
                 </section>
                 {reading?.(body.name)}
                 {links.length > 0 && (
@@ -431,8 +440,8 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
                 </p>
                 {inSlice(open as number).length > 0 && (
                   <ul className="mt-4">{inSlice(open as number).map((b) => {
-                    const d = dignityOf(b.name, b.absPosition);
-                    return row(b, <><b>{b.name}</b> in {signName(b.absPosition)}, {degreeOf(b.absPosition)}{(d || isBackward(b)) && <small>{[d && DIGNITY_NAME[d], isBackward(b) && "Retrograde"].filter(Boolean).join(" · ")}</small>}</>);
+                    const d = either[b.name] ? null : dignityOf(b.name, b.absPosition);
+                    return row(b, <><b>{b.name}</b> in {[signOf(b), degree(b)].filter(Boolean).join(", ")}{(d || isBackward(b)) && <small>{[d && DIGNITY_NAME[d], isBackward(b) && "Retrograde"].filter(Boolean).join(" · ")}</small>}</>);
                   })}</ul>
                 )}
                 <p className="mt-4 text-[14px] leading-snug">{inSlice(open as number).length ? "Tap a planet to read about it, or drag the chart to turn it." : "Drag the chart to turn it."}</p>

@@ -8,7 +8,8 @@
  * Uses astronomy-engine (pure JS) for astronomical calculations.
  */
 
-import { julday, getPlanetLongitude, getHouses } from "./ephemeris";
+import { distanceToLine } from "./lineDistance";
+import { julday, getEquatorial, getPlanetLongitude, greenwichSidereal } from "./ephemeris";
 
 // ---------- Constants ----------
 
@@ -144,11 +145,6 @@ interface AstrocartographyInput {
   radius?: number;
 }
 
-interface LinePoint {
-  0: number; // latitude
-  1: number; // longitude
-}
-
 interface AstroLine {
   planet: string;
   angle: string;
@@ -180,24 +176,21 @@ interface Paran {
   color2: string;
 }
 
-// ---------- Helpers ----------
-
-function calcHousesForLocation(jd: number, lat: number, lng: number): { ascendant: number; mc: number } {
-  const result = getHouses(jd, lat, lng);
-  return {
-    ascendant: result.ascendant,
-    mc: result.mc,
-  };
-}
-
-function angularDiff(a: number, b: number): number {
-  let d = Math.abs(a - b) % 360;
-  if (d > 180) d = 360 - d;
-  return d;
-}
-
 // ---------- Core calculation ----------
 
+/** Lines share these latitudes, so where two cross can be read off step by step. */
+const LAT_STEP = 2;
+const MC_LAT = 66;
+const RISE_LAT = 60;
+const wrap = (deg: number) => ((((deg + 540) % 360) + 360) % 360) - 180;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Where each planet was really on the horizon or the meridian. This used to work
+ * from the zodiac degree alone, as if every planet sat exactly on the Sun's path:
+ * right for the Sun, but Pluto's lines were up to 17 degrees off, Venus's and
+ * the Moon's 5 to 7.
+ */
 function calculateLines(
   birthYear: number,
   birthMonth: number,
@@ -205,112 +198,30 @@ function calculateLines(
   birthHourUtc: number,
 ): { lines: AstroLine[]; planets: Record<string, number> } {
   const jd = julday(birthYear, birthMonth, birthDay, birthHourUtc);
-
-  // Get planetary positions
+  const gst = greenwichSidereal(jd);
   const planetPositions: Record<string, number> = {};
-  for (const name of PLANET_NAMES) {
-    planetPositions[name] = Math.round(getPlanetLongitude(jd, name) * 100) / 100;
-  }
-
   const lines: AstroLine[] = [];
 
-  for (const [planetName, planetLon] of Object.entries(planetPositions)) {
+  for (const planetName of PLANET_NAMES) {
+    planetPositions[planetName] = Math.round(getPlanetLongitude(jd, planetName) * 100) / 100;
+    const { ra, dec } = getEquatorial(jd, planetName);
+
     for (const angleType of ["ASC", "DSC", "MC", "IC"] as const) {
       const points: [number, number][] = [];
-
       if (angleType === "MC" || angleType === "IC") {
-        const targetMc = angleType === "MC" ? planetLon : (planetLon + 180) % 360;
-
-        // MC depends only on longitude, so find the longitude
-        let bestLng: number | null = null;
-        let bestDiff = 999;
-
-        // Coarse scan
-        for (let testLng = -180; testLng <= 180; testLng++) {
-          try {
-            const { mc } = calcHousesForLocation(jd, 0.0, testLng);
-            const diff = angularDiff(mc, targetMc);
-            if (diff < bestDiff) {
-              bestDiff = diff;
-              bestLng = testLng;
-            }
-          } catch {
-            continue;
-          }
-        }
-
-        // Fine scan
-        if (bestLng !== null && bestDiff < 3) {
-          for (let fine = (bestLng - 2) * 10; fine <= (bestLng + 2) * 10; fine++) {
-            const fl = fine / 10.0;
-            try {
-              const { mc } = calcHousesForLocation(jd, 0.0, fl);
-              const diff = angularDiff(mc, targetMc);
-              if (diff < bestDiff) {
-                bestDiff = diff;
-                bestLng = fl;
-              }
-            } catch {
-              continue;
-            }
-          }
-        }
-
-        if (bestLng !== null && bestDiff < 1) {
-          // MC/IC lines are nearly vertical
-          for (let lat = -65; lat <= 65; lat += 3) {
-            points.push([lat, Math.round(bestLng * 10) / 10]);
-          }
-        }
+        const lng = round2(wrap(ra - gst + (angleType === "IC" ? 180 : 0)));
+        for (let lat = -MC_LAT; lat <= MC_LAT; lat += LAT_STEP) points.push([lat, lng]);
       } else {
-        // ASC/DSC lines curve — find longitude for each latitude
-        const targetOffset = angleType === "ASC" ? 0 : 180;
-
-        for (let lat = -60; lat <= 60; lat += 3) {
-          let bestLng: number | null = null;
-          let bestDiff = 999;
-          const target = (planetLon + targetOffset) % 360;
-
-          // Coarse scan
-          for (let testLng = -180; testLng <= 180; testLng += 2) {
-            try {
-              const { ascendant: asc } = calcHousesForLocation(jd, lat, testLng);
-              const diff = angularDiff(asc, target);
-              if (diff < bestDiff) {
-                bestDiff = diff;
-                bestLng = testLng;
-              }
-            } catch {
-              continue;
-            }
-          }
-
-          // Fine scan
-          if (bestLng !== null && bestDiff < 5) {
-            for (let fine = (bestLng - 3) * 10; fine <= (bestLng + 3) * 10; fine++) {
-              const fl = fine / 10.0;
-              if (fl < -180 || fl > 180) continue;
-              try {
-                const { ascendant: asc } = calcHousesForLocation(jd, lat, fl);
-                const diff = angularDiff(asc, target);
-                if (diff < bestDiff) {
-                  bestDiff = diff;
-                  bestLng = fl;
-                }
-              } catch {
-                continue;
-              }
-            }
-
-            if (bestDiff < 1.5) {
-              points.push([lat, Math.round(bestLng! * 10) / 10]);
-            }
-          }
+        for (let lat = -RISE_LAT; lat <= RISE_LAT; lat += LAT_STEP) {
+          // The hour angle at which it crosses the horizon. None where it never sets or never rises.
+          const cosH = -Math.tan((lat * Math.PI) / 180) * Math.tan((dec * Math.PI) / 180);
+          if (Math.abs(cosH) > 1) continue;
+          const h = (Math.acos(cosH) * 180) / Math.PI;
+          points.push([lat, round2(wrap(ra - gst + (angleType === "ASC" ? -h : h)))]);
         }
       }
 
       if (points.length > 2) {
-        const meaning = PLANET_MEANINGS[planetName]?.[angleType] ?? "";
         lines.push({
           planet: planetName,
           angle: angleType,
@@ -318,7 +229,7 @@ function calculateLines(
           color: PLANET_COLORS[planetName] ?? "#888",
           style: ANGLE_STYLES[angleType] ?? "solid",
           keyword: PLANET_MEANINGS[planetName]?.keyword ?? "",
-          meaning,
+          meaning: PLANET_MEANINGS[planetName]?.[angleType] ?? "",
         });
       }
     }
@@ -335,88 +246,49 @@ function findNearbyLines(
   targetLng: number,
   radiusDeg: number = 5,
 ): NearbyLine[] {
-  const nearby: NearbyLine[] = [];
-
-  for (const line of lines) {
-    for (const pt of line.points) {
-      const latDiff = Math.abs(pt[0] - targetLat);
-      let lngDiff = Math.abs(pt[1] - targetLng);
-      if (lngDiff > 180) lngDiff = 360 - lngDiff;
-      const dist = Math.sqrt(latDiff ** 2 + lngDiff ** 2);
-
-      if (dist < radiusDeg) {
-        nearby.push({
-          planet: line.planet,
-          angle: line.angle,
-          distance: Math.round(dist * 10) / 10,
-          keyword: line.keyword,
-          meaning: line.meaning,
-          color: line.color,
-        });
-        break; // one match per line
-      }
-    }
-  }
-
-  nearby.sort((a, b) => a.distance - b.distance);
-  return nearby;
+  return lines
+    .map((line) => ({
+      planet: line.planet,
+      angle: line.angle,
+      distance: Math.round(distanceToLine(targetLat, targetLng, line.points) * 10) / 10,
+      keyword: line.keyword,
+      meaning: line.meaning,
+      color: line.color,
+    }))
+    .filter((l) => l.distance < radiusDeg)
+    .sort((a, b) => a.distance - b.distance);
 }
 
-// ---------- Parans ----------
+// ---------- Crossings ----------
 
-function findParans(lines: AstroLine[], toleranceDeg: number = 2.0): Paran[] {
-  const best: Record<string, Paran> = {};
-
+/** Every place two different planets' lines meet, nearest to `near` first. */
+function findParans(lines: AstroLine[], near: [number, number] | null): Paran[] {
+  const parans: Paran[] = [];
+  const byLat = lines.map((l) => new Map(l.points));
   for (let i = 0; i < lines.length; i++) {
     for (let j = i + 1; j < lines.length; j++) {
-      const lineA = lines[i];
-      const lineB = lines[j];
-
-      if (lineA.planet === lineB.planet) continue; // same planet, skip
-
-      const key = `${lineA.planet}|${lineA.angle}|${lineB.planet}|${lineB.angle}`;
-
-      let bestDist = toleranceDeg + 1;
-      let bestPt: [number, number] | null = null;
-
-      for (const ptA of lineA.points) {
-        for (const ptB of lineB.points) {
-          const latDiff = Math.abs(ptA[0] - ptB[0]);
-          let lngDiff = Math.abs(ptA[1] - ptB[1]);
-          if (lngDiff > 180) lngDiff = 360 - lngDiff;
-          const dist = Math.sqrt(latDiff ** 2 + lngDiff ** 2);
-
-          if (dist < bestDist) {
-            bestDist = dist;
-            bestPt = [
-              Math.round((ptA[0] + ptB[0]) / 2 * 10) / 10,
-              Math.round((ptA[1] + ptB[1]) / 2 * 10) / 10,
-            ];
-          }
-        }
-      }
-
-      if (bestDist <= toleranceDeg && bestPt !== null) {
-        if (!best[key] || bestDist < best[key].distance) {
-          best[key] = {
-            planet1: lineA.planet,
-            angle1: lineA.angle,
-            planet2: lineB.planet,
-            angle2: lineB.angle,
-            lat: bestPt[0],
-            lng: bestPt[1],
-            distance: Math.round(bestDist * 100) / 100,
-            color1: lineA.color,
-            color2: lineB.color,
-          };
-        }
+      const a = lines[i], b = lines[j];
+      if (a.planet === b.planet) continue;
+      for (const [lat, lngA] of a.points) {
+        const lngB = byLat[j].get(lat), nextA = byLat[i].get(lat + LAT_STEP), nextB = byLat[j].get(lat + LAT_STEP);
+        if (lngB === undefined || nextA === undefined || nextB === undefined) continue;
+        const gap = wrap(lngA - lngB), then = wrap(nextA - nextB);
+        // The gap changes side between these two latitudes, near zero and not at the far side of the world.
+        if (gap * then > 0 || Math.abs(gap) > 60 || Math.abs(then) > 60 || gap === then) continue;
+        const t = gap / (gap - then);
+        parans.push({
+          planet1: a.planet, angle1: a.angle, planet2: b.planet, angle2: b.angle,
+          lat: Math.round((lat + t * LAT_STEP) * 10) / 10,
+          lng: Math.round(wrap(lngA + t * wrap(nextA - lngA)) * 10) / 10,
+          distance: 0, color1: a.color, color2: b.color,
+        });
+        break;
       }
     }
   }
-
-  const parans = Object.values(best);
-  parans.sort((a, b) => a.distance - b.distance);
-  return parans;
+  if (!near) return parans;
+  const far = (p: Paran) => distanceToLine(near[0], near[1], [[p.lat, p.lng]]);
+  return parans.sort((x, y) => far(x) - far(y));
 }
 
 // ---------- Main export ----------
@@ -427,7 +299,10 @@ export function calculateAstrocartography(input: AstrocartographyInput) {
   const result = calculateLines(birthYear, birthMonth, birthDay, birthHourUtc);
 
   // Find parans (line crossings)
-  const parans = findParans(result.lines);
+  const parans = findParans(
+    result.lines,
+    input.targetLat !== undefined && input.targetLng !== undefined ? [input.targetLat, input.targetLng] : null,
+  );
 
   const output: Record<string, unknown> = {
     lines: result.lines,

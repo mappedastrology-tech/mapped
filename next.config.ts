@@ -14,6 +14,10 @@ const isAppBuild = process.env.APP_BUILD === "1";
 const nextConfig: NextConfig = isAppBuild
   ? {
       output: "export",
+      // The app build moves src/app/api aside, and several tests import those
+      // routes. Next type-checks every included file, so the app build uses a
+      // config that leaves the tests out.
+      typescript: { tsconfigPath: "tsconfig.app.json" },
       // Separate output dir so an app build never clobbers the web build.
       distDir: ".next-app",
       // No Node server in the app, so no on-demand image optimization.

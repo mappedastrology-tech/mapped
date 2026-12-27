@@ -36,7 +36,9 @@ interface JournalLike {
   tags?: { moonPhase?: string; planetaryDay?: string; timeOfDay?: string };
 }
 
-const dayOf = (e: JournalLike) => (e.created_at || e.date || "").slice(0, 10);
+// `date` is the day on the writer's own calendar. created_at is London time, so
+// an evening in Texas read as the next day.
+const dayOf = (e: JournalLike) => (e.date || e.created_at || "").slice(0, 10);
 
 /** One entry, written out the way a person would read it. */
 function renderEntry(e: JournalLike): string {

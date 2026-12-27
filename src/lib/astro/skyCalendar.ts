@@ -622,5 +622,11 @@ export function hourIn(at: Date, timeZone?: string | null): number {
 /** "2:15 PM" in the zone. */
 export function clockIn(at: Date, timeZone?: string | null): string {
   const tz = validZone(timeZone);
-  return at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", ...(tz ? { timeZone: tz } : {}) });
+  const zone = tz ? { timeZone: tz } : {};
+  // To the nearest minute, as published tables do: 4:32:53 is 4:33. Not past
+  // midnight, where it would belong to a day that is printed beside it.
+  const near = new Date(at.getTime() + 30000);
+  const day = (d: Date) => d.toLocaleDateString("en-US", zone);
+  const shown = day(near) === day(at) ? near : at;
+  return shown.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", ...zone });
 }

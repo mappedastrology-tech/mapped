@@ -51,12 +51,22 @@ interface ExportData {
 
 function escapeCSV(val: string | number | boolean | null | undefined): string {
   if (val === null || val === undefined) return "";
-  const str = String(val);
+  // A spreadsheet runs a cell that opens with one of these as a formula.
+  const str = String(val).replace(/^(?=[=+@])/, "'");
   if (str.includes(",") || str.includes('"') || str.includes("\n")) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
 }
+
+/** "Zo\u00eb \u0141ukasiewicz" as "zoe-lukasiewicz", for a file's name. */
+export const fileWords = (text: string) =>
+  text.replace(/[\u0141\u0142]/g, "l").replace(/[\u00d8\u00f8]/g, "o").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/\s+/g, "-").replace(/[^\p{L}\p{N}-]/gu, "") || "chart";
+
+const SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+/** "Cap" as "Capricorn": a copy is read outside the app, where the short codes mean nothing. */
+const sign = (code?: string) => SIGNS.find((s) => s.slice(0, 3) === code) ?? code ?? "";
 
 export function generateCSV(data: ExportData): string {
   const rows: string[][] = [];
@@ -65,9 +75,9 @@ export function generateCSV(data: ExportData): string {
   rows.push(["Mapped — " + data.type]);
   rows.push(["Name", data.name + (data.name2 ? ` & ${data.name2}` : "")]);
   if (data.bigThree) {
-    rows.push(["Sun", data.bigThree.sun || ""]);
-    rows.push(["Moon", data.bigThree.moon || ""]);
-    rows.push(["Rising", data.bigThree.rising || ""]);
+    rows.push(["Sun", sign(data.bigThree.sun)]);
+    rows.push(["Moon", sign(data.bigThree.moon)]);
+    if (data.bigThree.rising) rows.push(["Rising", sign(data.bigThree.rising)]);
   }
   if (data.meta) {
     for (const [key, val] of Object.entries(data.meta)) {
@@ -82,7 +92,7 @@ export function generateCSV(data: ExportData): string {
     for (const p of data.planets) {
       rows.push([
         p.name,
-        p.sign,
+        sign(p.sign),
         p.position !== undefined ? p.position.toFixed(2) : "",
         p.house ? String(p.house) : "",
         p.retrograde ? "R" : "",
@@ -97,7 +107,7 @@ export function generateCSV(data: ExportData): string {
     for (const sp of data.specialPoints) {
       rows.push([
         sp.name,
-        sp.sign,
+        sign(sp.sign),
         sp.position !== undefined ? sp.position.toFixed(2) : "",
         sp.house ? String(sp.house) : "",
       ]);
@@ -111,7 +121,7 @@ export function generateCSV(data: ExportData): string {
     for (const h of data.houses) {
       rows.push([
         String(h.number),
-        h.sign,
+        sign(h.sign),
         h.position !== undefined ? h.position.toFixed(2) : "",
       ]);
     }
@@ -136,11 +146,9 @@ export function generateCSV(data: ExportData): string {
 
 export async function downloadCSV(data: ExportData): Promise<void> {
   const csv = generateCSV(data);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const safeName = (data.name + (data.name2 ? `-${data.name2}` : ""))
-    .toLowerCase()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9-]/g, "");
+  // The mark at the start tells Excel the letters, so "Zo\u00eb" stays "Zo\u00eb".
+  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+  const safeName = fileWords(data.name + (data.name2 ? ` ${data.name2}` : ""));
   const filename = `mapped-${data.type}-${safeName}.csv`;
 
   await saveOrShareFile(blob, filename, { title: filename });

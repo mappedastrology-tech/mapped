@@ -12,7 +12,8 @@ import LegalShell, { LegalH2 } from "@/components/LegalShell";
 
 export const metadata: Metadata = {
   title: "Terms of Service — Mapped",
-  description: "The terms that govern your use of Mapped.",
+  description: "The terms that govern your use of Mapped: accounts, plans, payments, refunds and what you can expect from us.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

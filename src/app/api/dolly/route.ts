@@ -7,8 +7,9 @@ import { cachedSystem, withCachedHistory } from "@/lib/ai/promptCache";
 import { chartSystemContext } from "@/lib/astro/vedic/system";
 import {
   type ChartContext,
+  type ConnectionContext,
   type TransitContext,
-  expandSign,
+  buildConnectionsSummary,
   buildChartSummary,
   buildTransitSummary,
   buildRetrogradesNow,
@@ -17,6 +18,7 @@ import {
   buildPlanFacts,
   buildUserPlanLine,
 } from "@/lib/dollyContext";
+import { certainChart } from "@/lib/dollyUntimed";
 import { createDollyStreamShaper } from "@/lib/dollyStream";
 import { DOLLY_APP_GUIDE } from "@/lib/dolly/appGuide";
 
@@ -32,15 +34,6 @@ export const runtime = "nodejs";
  * transits, connections) and streams back Dolly's response. Conversation
  * history is passed in from the client so Dolly has multi-turn memory.
  */
-
-interface ConnectionContext {
-  name: string;
-  relationship: string;
-  category: string;
-  bigThree?: { sun: string; moon: string; rising: string } | null;
-  planets?: { name: string; sign: string; position: number; house: string | null; retrograde: boolean }[] | null;
-  houses?: { number: number; sign: string; position: number }[] | null;
-}
 
 interface DollyRequest {
   message: string;
@@ -62,52 +55,6 @@ function safeTimeZone(tz: unknown): string | undefined {
   if (typeof tz !== "string" || !tz || tz.length > 64) return undefined;
   try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return tz; } catch { return undefined; }
 }
-
-function ordinalHouse(h: string | number): string {
-  const n = typeof h === "string" ? parseInt(h, 10) : h;
-  if (isNaN(n)) return `${h}`;
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
-}
-
-// The chart, sky and plan blocks are built in lib/dollyContext (tested in
-// tests/dollyContext.test.ts); each says whether it is NATAL, TRANSITING NOW
-// or UPCOMING.
-
-function buildConnectionsSummary(connections: ConnectionContext[]): string {
-  if (!connections?.length) return "";
-
-  const lines: string[] = [];
-  lines.push("\n## People in the user's life (NOT the user — these are OTHER people's charts)");
-
-  for (const c of connections) {
-    const bt = c.bigThree
-      ? ` — ${expandSign(c.bigThree.sun)} Sun, ${expandSign(c.bigThree.moon)} Moon${c.bigThree.rising ? `, ${expandSign(c.bigThree.rising)} Rising` : ""}`
-      : "";
-    lines.push(`\n### ${c.name} (${c.relationship}, ${c.category})${bt}`);
-
-    // Include full planet placements if available
-    if (c.planets?.length) {
-      lines.push("Placements:");
-      for (const p of c.planets) {
-        const retro = p.retrograde ? " (retrograde at their birth — natal, not now)" : "";
-        const house = p.house ? ` [HOUSE: ${ordinalHouse(p.house)}]` : "";
-        lines.push(`  - ${p.name}: ${expandSign(p.sign)} at ${Math.floor(p.position)}°${house}${retro}`);
-      }
-    }
-
-    if (c.houses?.length) {
-      lines.push("House cusps:");
-      for (const h of c.houses) {
-        lines.push(`  - House ${h.number}: ${expandSign(h.sign)} at ${Math.floor(h.position)}°`);
-      }
-    }
-  }
-
-  return lines.join("\n");
-}
-
 
 const DOLLY_SYSTEM_PROMPT_CORE = `You are Dolly, the AI life coach inside Mapped — an astrology app for people who want to understand their life, not just their personality.
 
@@ -388,14 +335,14 @@ async function handlePOST(request: NextRequest) {
       // Precomputed depth so Dolly never has to do the math herself.
       try {
         const { buildChartDepth } = await import("@/lib/astro/dollyDepth");
-        const depth = buildChartDepth(chart, new Date());
+        const depth = buildChartDepth(certainChart(chart), new Date());
         // NATAL — except the profection, which names their current year.
         if (depth) stableParts.push(`\n## NATAL (birth chart, permanent) — precomputed depth (already calculated — trust and use these; the ANNUAL PROFECTION entry is about their current year)\n${depth}`);
       } catch { /* non-fatal */ }
       // Upcoming exact transit dates (concrete timing windows).
       try {
         const { getUpcomingTransitWindows } = await import("@/lib/astro/dollyTiming");
-        const timing = getUpcomingTransitWindows(chart, new Date());
+        const timing = getUpcomingTransitWindows(certainChart(chart), new Date());
         if (timing) stableParts.push(`\n${labelUpcoming(timing)}\nWhen the user asks about timing, cite these real dates instead of a vague "soon."`);
       } catch { /* non-fatal */ }
     }
@@ -413,7 +360,7 @@ async function handlePOST(request: NextRequest) {
     if (connections?.length) stableParts.push(buildConnectionsSummary(connections.slice(0, PROMPT_LIMITS.connections)));
     if (connections?.length) {
       try {
-        const ct = await buildConnectionTransits(connections.slice(0, PROMPT_LIMITS.connections), new Date());
+        const ct = await buildConnectionTransits(connections.slice(0, PROMPT_LIMITS.connections), new Date(), chart);
         if (ct) volatileParts.push(ct);
       } catch { /* non-fatal: she still has their placements */ }
     }

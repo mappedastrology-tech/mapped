@@ -171,7 +171,27 @@ export interface SubscribeResult {
  * silent lie in the one place a person checks, and it is the likely reason this
  * app has twenty accounts and one subscription.
  */
+/**
+ * "Off" as the person set it in Settings, kept on this device.
+ *
+ * The browser's permission stays "granted" after someone turns notifications
+ * off, so the permission alone can't say whether they want them, and every
+ * visit used to sign this device up again.
+ */
+const PUSH_OFF_KEY = "mapped:notifications-off";
+
+export function pushTurnedOff(): boolean {
+  try { return localStorage.getItem(PUSH_OFF_KEY) === "1"; } catch { return false; }
+}
+
+/** Turn this device's notifications off and keep them off. */
+export async function turnOffPush(): Promise<void> {
+  try { localStorage.setItem(PUSH_OFF_KEY, "1"); } catch { /* the unsubscribe below still counts */ }
+  try { await unsubscribeFromPush(); } catch (err) { console.error("[notifications] Will finish turning off later:", err); }
+}
+
 export async function subscribeToPush(): Promise<SubscribeResult> {
+  try { localStorage.removeItem(PUSH_OFF_KEY); } catch { /* private browsing */ }
   if (isNativeIOS()) return subscribeNative();
 
   let reg = await getRegistration();
@@ -198,13 +218,26 @@ export async function subscribeToPush(): Promise<SubscribeResult> {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return { ok: false, reason: "not-signed-in" };
 
-    const { error } = await supabase.from("push_subscriptions").upsert({
+    const save = (sub: PushSubscriptionJSON) => supabase.from("push_subscriptions").upsert({
       user_id: session.user.id,
-      endpoint: json.endpoint,
-      keys_p256dh: json.keys?.p256dh || "",
-      keys_auth: json.keys?.auth || "",
+      endpoint: sub.endpoint!,
+      keys_p256dh: sub.keys?.p256dh || "",
+      keys_auth: sub.keys?.auth || "",
       created_at: new Date().toISOString(),
     }, { onConflict: "endpoint" });
+    let { error } = await save(json);
+    if (error) {
+      // Most often this browser's address is still written down for someone who
+      // used it before and never signed out. Their alerts would keep arriving
+      // here, and this person could never turn theirs on. A new address fixes
+      // both: the old one goes dead and is cleared at the next send.
+      await subscription.unsubscribe();
+      const fresh = (await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidKey) as BufferSource,
+      })).toJSON();
+      if (fresh.endpoint && fresh.endpoint !== json.endpoint) ({ error } = await save(fresh));
+    }
 
     // A subscription the server never stored is not a subscription.
     if (error) return { ok: false, reason: "save-failed", detail: error.message };
@@ -228,14 +261,12 @@ async function subscribeNative(): Promise<SubscribeResult> {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return { ok: false, reason: "not-signed-in" };
 
-    const { error } = await supabase.from("push_subscriptions").upsert({
-      user_id: session.user.id,
-      endpoint: `${APNS_PREFIX}${token}`,
-      keys_p256dh: "",
-      keys_auth: "",
-      created_at: new Date().toISOString(),
-    }, { onConflict: "endpoint" });
-    if (error) return { ok: false, reason: "save-failed", detail: error.message };
+    const res = await fetch("/api/notifications/device", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ token }),
+    });
+    if (!res.ok) return { ok: false, reason: "save-failed", detail: `HTTP ${res.status}` };
 
     rememberToken(token);
     await saveTimezone();
@@ -271,11 +302,11 @@ export async function unsubscribeFromPush(): Promise<void> {
     // unregistered from APNs: it stays valid for the next person to sign in.
     const token = rememberedToken();
     if (token) {
-      try {
-        await supabase.from("push_subscriptions").delete().eq("endpoint", `${APNS_PREFIX}${token}`);
-      } catch (err) {
-        console.error("[notifications] Unsubscribe failed:", err);
-      }
+      const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", `${APNS_PREFIX}${token}`);
+      // Forgotten only once the account has let go of it. Dropped after a failed
+      // delete, the phone kept getting alerts with the switch showing off and
+      // no way left to stop them. initPushNotifications tries again.
+      if (error) throw new Error(error.message);
       forgetToken();
     }
     return;
@@ -288,7 +319,7 @@ export async function unsubscribeFromPush(): Promise<void> {
     const subscription = await reg.pushManager.getSubscription();
     if (subscription) {
       const endpoint = subscription.endpoint;
-      await subscription.unsubscribe();
+      await subscription.unsubscribe();   // the address is dead from here, whatever happens next
 
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
@@ -326,6 +357,11 @@ export function showLocalNotification(title: string, body: string, url?: string)
  * Call on app load. If permission already granted, register SW and subscribe.
  */
 export async function initPushNotifications(): Promise<SubscribeResult> {
+  if (pushTurnedOff()) {
+    // Off, but the account may not have heard (no internet at the time).
+    if (isNativeIOS() && rememberedToken()) await unsubscribeFromPush().catch(() => {});
+    return { ok: false, reason: "no-service-worker" };
+  }
   if (isNativeIOS()) {
     if ((await readPermissionState()) !== "granted") return { ok: false, reason: "no-service-worker" };
     return subscribeNative();

@@ -15,6 +15,7 @@ import AdTrackingChoice from "@/components/AdTrackingChoice";
 export const metadata: Metadata = {
   title: "Privacy Policy — Mapped",
   description: "How Mapped collects, uses, and protects your data.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

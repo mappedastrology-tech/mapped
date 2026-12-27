@@ -72,7 +72,8 @@ export default function ReferenceList({ domain, placeholder }: { domain?: LearnD
     return [...counts.entries()]
       .filter(([, n]) => n >= 2)
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, 4)
+      // Tarot has five groups: the Major Arcana and all four suits.
+      .slice(0, topic === "tarot" ? 5 : 4)
       .map(([name]) => name)
       .sort();
   }, [topic]);

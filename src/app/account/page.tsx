@@ -8,9 +8,11 @@
  * Reset mode: Set a new password after clicking email reset link
  */
 
+import { accountRitualTools, localRitualTools, storeRitualTools } from "@/lib/ritualTools";
 import { chosenNameOf } from "@/lib/chosenName";
-import { Suspense, useEffect, useState, useCallback } from "react";
+import { Suspense, useEffect, useState, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { isNativeApp } from "@/lib/isNativeApp";
 import { supabase } from "@/lib/supabase";
 import { signInWithProvider } from "@/lib/socialSignIn";
 import { signedOutLanding } from "@/lib/signedOutLanding";
@@ -38,7 +40,8 @@ import {
   type NotificationPreferences, type NotificationGroup, type AlertAmount,
 } from "@/lib/notifications/catalogue";
 import { useOracleAccess } from "@/lib/oracleAccess";
-import { getProfile, invalidateProfile } from "@/lib/profileCache";
+import { useHashTarget } from "@/lib/useHashTarget";
+import { getProfile, invalidateProfile, profileReadFailed } from "@/lib/profileCache";
 import { describeRedemption } from "@/lib/promoCodes";
 import { isNativeIOS } from "@/lib/nativePush";
 import { clearOnSignOut } from "@/lib/accountIsolation";
@@ -61,6 +64,8 @@ import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
 import { CHECKOUT_UNAVAILABLE_MESSAGE } from "@/lib/checkoutPolicy";
 import { restoreStorePurchases, storeBillingAvailable, storeManagementUrl, storePlatform, NotSignedInError } from "@/lib/iap";
 import PasswordInput from "@/components/PasswordInput";
+import { authLinkMessage, readAuthLink, type AuthLinkResult } from "@/lib/authLink";
+import { friendlyAuthError } from "@/lib/authErrors";
 
 export default function AccountPageWrapper() {
   return (
@@ -86,6 +91,9 @@ function AppleIcon() {
 
 /* ─── Inline editable field ─── */
 
+/** Long enough for any real name, short enough to fit on a phone. */
+const NAME_MAX = 80;
+
 function EditableField({
   label,
   value,
@@ -94,6 +102,7 @@ function EditableField({
   autoComplete,
   placeholder,
   helpText,
+  savedText,
 }: {
   label: string;
   value: string;
@@ -103,6 +112,8 @@ function EditableField({
   autoComplete?: string;
   placeholder?: string;
   helpText?: string;
+  /** Shown in place of "Saved" when saving is only the first step. It stays up. */
+  savedText?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -123,7 +134,7 @@ function EditableField({
     } else {
       setEditing(false);
       setSuccess(true);
-      setTimeout(() => setSuccess(false), 2000);
+      if (!savedText) setTimeout(() => setSuccess(false), 2000);
     }
   }
 
@@ -149,6 +160,7 @@ function EditableField({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={placeholder}
+            maxLength={type === "text" ? NAME_MAX : undefined}
             aria-label={label}
             autoFocus
             className="w-full px-3 py-2.5 rounded-xl bg-background border border-foreground/18
@@ -181,11 +193,14 @@ function EditableField({
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <p className="text-foreground text-sm">{value || "—"}</p>
-          {success && (
+          <p className="text-foreground text-sm min-w-0" style={{ overflowWrap: "anywhere" }}>{value || "—"}</p>
+          {success && !savedText && (
             <span className="text-xs animate-in fade-in duration-200" style={{ color: "var(--sage-bright)" }}>Saved</span>
           )}
         </div>
+      )}
+      {!editing && success && savedText && (
+        <p role="status" className="text-xs mt-2" style={{ color: "var(--sage-bright)" }}>{savedText}</p>
       )}
     </div>
   );
@@ -213,10 +228,11 @@ function RitualToolsSection() {
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("mapped:my-tools");
-      if (saved) setMyTools(JSON.parse(saved));
-    } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMyTools(localRitualTools());
+    let alive = true;
+    accountRitualTools().then((t) => { if (alive && t) setMyTools(t); }).catch(() => {});
+    return () => { alive = false; };
   }, []);
 
   /**
@@ -231,7 +247,7 @@ function RitualToolsSection() {
     setMyTools((prev) => {
       const next = { ...prev, [id]: !prev[id] };
       try {
-        localStorage.setItem("mapped:my-tools", JSON.stringify(next));
+        storeRitualTools(next);
         setSaveState("saved");
         window.setTimeout(() => setSaveState("idle"), 1800);
       } catch {
@@ -264,7 +280,7 @@ function RitualToolsSection() {
         {" "}
         {/* Every neighbouring card syncs to the account. These two do not, and
             nothing on screen said so — you would find out after reinstalling. */}
-        <span className="opacity-80">Kept on this device.</span>
+        <span>Kept on this device.</span>
       </p>
       <div className="grid grid-cols-2 gap-2">
         {TOOL_OPTIONS.map((tool) => (
@@ -319,19 +335,12 @@ function RitualToolsSection() {
 
 /* ─── Almanac Preferences section ─── */
 
-const ALMANAC_PREF_KEY = "mapped:almanac-prefs";
-
-const ALMANAC_CONTENT_OPTIONS = [
-  { id: "garden", icon: "🌱", label: "In Your Garden", desc: "Planting tips by moon phase" },
-  { id: "weather-lore", icon: "🌦️", label: "Weather Lore", desc: "Folk weather predictions" },
-  { id: "folk-wisdom", icon: "📜", label: "Folk Wisdom", desc: "Traditional sayings & proverbs" },
-  { id: "star-visibility", icon: "🌟", label: "Star Visibility", desc: "What to look for tonight" },
-];
-
 function BirthTimeSettingsSection() {
   const router = useRouter();
   const [precision, setPrecision] = useState<string>("unknown");
   const [loading, setLoading] = useState(true);
+  /** Couldn't look, which is not the same as "no birth time entered". */
+  const [loadFailed, setLoadFailed] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [savedTime, setSavedTime] = useState<string>("");
 
@@ -348,20 +357,22 @@ function BirthTimeSettingsSection() {
     try {
       // Shared with every other section on this screen; see lib/profileCache.
       const profile = await getProfile();
-      if (!profile) { setLoading(false); return; }
+      if (!profile) { setLoadFailed(profileReadFailed()); setLoading(false); return; }
       const user = { id: profile.id };
       setUserId(user.id);
 
       // The time itself always comes from the chart. profiles carries only the
       // precision — it has no birth_time column, so reading one off the profile
       // silently yielded undefined and left the field blank.
-      const { data: chart } = await supabase
+      const { data: chart, error: chartError } = await supabase
         .from("charts")
         .select("birth_time, unknown_time")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (chartError) { setLoadFailed(true); setLoading(false); return; }
+      setLoadFailed(false);
 
       if (chart?.birth_time) setSavedTime(String(chart.birth_time).slice(0, 5));
 
@@ -445,6 +456,12 @@ function BirthTimeSettingsSection() {
 
   // A skeleton rather than nothing: see CardPlaceholder.
   if (loading) return <CardPlaceholder title="Birth Time" />;
+  if (loadFailed) {
+    return (
+      <CardPlaceholder title="Birth Time" failed
+        onRetry={() => { invalidateProfile(); setLoading(true); setLoadFailed(false); void load(); }} />
+    );
+  }
 
   const precisionLabels: Record<string, string> = {
     exact: "Exact time recorded",
@@ -627,98 +644,6 @@ function LocationSection({ userId }: { userId: string }) {
   );
 }
 
-function AlmanacPrefsSection() {
-  const [prefs, setPrefs] = useState<Record<string, boolean>>({});
-  const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(ALMANAC_PREF_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed === "object" && parsed !== null) setPrefs(parsed);
-      }
-    } catch {}
-  }, []);
-
-  const toggle = (id: string) => {
-    setPrefs((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      // Confirmed, and the failure is not swallowed — see RitualToolsSection.
-      try {
-        localStorage.setItem(ALMANAC_PREF_KEY, JSON.stringify(next));
-        setSaveState("saved");
-        window.setTimeout(() => setSaveState("idle"), 1800);
-      } catch {
-        setSaveState("failed");
-      }
-      return next;
-    });
-  };
-
-  const enabledCount = Object.values(prefs).filter(Boolean).length;
-
-  return (
-    <div id="almanac-prefs" className="rounded-2xl bg-surface border border-foreground/15 p-5">
-      <div className="flex items-center justify-between mb-1">
-        <h2 className="text-xs uppercase tracking-widest text-muted">Almanac</h2>
-        {saveState !== "idle" && (
-          <span
-            role="status"
-            className="text-xs"
-            style={{ color: saveState === "saved" ? "var(--sage-bright)" : "var(--danger-text)" }}
-          >
-            {saveState === "saved" ? "Saved" : "Couldn't save"}
-          </span>
-        )}
-      </div>
-      <p className="text-[11px] text-muted mb-4">
-        Choose what extra sections appear in your daily almanac.{" "}
-        <span className="opacity-80">Kept on this device.</span>
-      </p>
-      <div className="flex flex-col gap-2">
-        {ALMANAC_CONTENT_OPTIONS.map((opt) => (
-          /* Same treatment as the ritual tiles above — see the note there. */
-          <button
-            key={opt.id}
-            onClick={() => toggle(opt.id)}
-            aria-pressed={!!prefs[opt.id]}
-            className="flex items-center gap-3 p-3.5 rounded-xl text-left transition-all"
-            style={{
-              minHeight: 44,
-              backgroundColor: prefs[opt.id] ? "var(--tag-green-bg, rgba(46,59,94,0.12))" : "var(--background, #faf5ef)",
-              border: prefs[opt.id]
-                ? "1.5px solid var(--sage-strong, #34467A)"
-                : "1px solid var(--border, rgba(0,0,0,0.08))",
-            }}
-          >
-            <span className="text-[18px] shrink-0" aria-hidden="true">{opt.icon}</span>
-            <div className="flex-1 min-w-0">
-              <p className={`text-[13px] font-medium ${prefs[opt.id] ? "text-foreground" : "text-muted"}`}>
-                {opt.label}
-              </p>
-              <p className="text-[10px] text-muted">{opt.desc}</p>
-            </div>
-            <span
-              aria-hidden="true"
-              className="w-7 h-4 rounded-full flex items-center px-0.5 shrink-0 transition-all"
-              style={{
-                backgroundColor: prefs[opt.id] ? "var(--sage-strong, #34467A)" : "transparent",
-                border: prefs[opt.id] ? "1px solid transparent" : "1px solid var(--foreground-muted)",
-                justifyContent: prefs[opt.id] ? "flex-end" : "flex-start",
-              }}
-            >
-              <span
-                className="w-3 h-3 rounded-full"
-                style={{ background: prefs[opt.id] ? "#fff" : "var(--foreground-muted)" }}
-              />
-            </span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /**
  * A settings card that is still loading, or couldn't load.
@@ -799,7 +724,6 @@ function ToggleSwitch({ checked, onChange, disabled, label }: {
 function NotificationSettingsSection() {
   const [prefs, setPrefs] = useState<Record<string, boolean | number | string | null>>({});
   const [loaded, setLoaded] = useState(false);
-  const [saving, setSaving] = useState(false);
   /** Shown when a preference write fails — see save() below. */
   const [saveError, setSaveError] = useState<string | null>(null);
   /** The profile read failed, as opposed to still being in flight. */
@@ -807,6 +731,8 @@ function NotificationSettingsSection() {
   const [reloadKey, setReloadKey] = useState(0);
   const [permissionState, setPermissionState] = useState<string>("default");
   const [requesting, setRequesting] = useState(false);
+  // Off by choice on this device. The browser's own permission stays "granted".
+  const [turnedOff, setTurnedOff] = useState(false);
   // Why push can't be switched on, if it can't — iOS in a Safari tab is the
   // common one, and it is invisible to a plain permission check.
   const [blocker, setBlocker] = useState<string>("ok");
@@ -841,7 +767,9 @@ function NotificationSettingsSection() {
     // Permission granted on an earlier build could still mean NO stored
     // subscription — that was the silent failure. Re-register on every visit
     // (subscribing is idempotent) and say so if it still doesn't take.
-    import("@/lib/notifications").then(async ({ initPushNotifications, readPermissionState }) => {
+    import("@/lib/notifications").then(async ({ initPushNotifications, readPermissionState, pushTurnedOff }) => {
+      setTurnedOff(pushTurnedOff());
+      if (pushTurnedOff()) return;
       if ((await readPermissionState()) !== "granted") return;
       const r = await initPushNotifications();
       if (!r.ok && r.reason === "not-configured") {
@@ -853,6 +781,16 @@ function NotificationSettingsSection() {
   }, [reloadKey]);
 
   async function handleToggleNotifications() {
+    if (permissionState === "granted" && !turnedOff) {
+      // The switch is on, so this press means off.
+      setRequesting(true);
+      const { turnOffPush } = await import("@/lib/notifications");
+      await turnOffPush();
+      setTurnedOff(true);
+      setTestState({ kind: "idle" });
+      setRequesting(false);
+      return;
+    }
     if (permissionState === "granted") {
       // Permission is already granted, but that does NOT mean this device is
       // registered — the old code returned here, which left anyone whose
@@ -861,6 +799,7 @@ function NotificationSettingsSection() {
       setRequesting(true);
       const { subscribeToPush } = await import("@/lib/notifications");
       const again = await subscribeToPush();
+      setTurnedOff(false);
       setTestState(
         again.ok
           ? { kind: "sent", msg: "This device is registered." }
@@ -915,55 +854,65 @@ function NotificationSettingsSection() {
     }
   }
 
-  async function save(updated: Record<string, boolean | number | string | null>) {
-    setSaving(true);
+  /**
+   * Save what this press changed, on top of what the account holds now.
+   *
+   * The whole object used to be written from this screen's copy. A page left
+   * open on the laptop put back everything changed since on the phone: a pull
+   * reminder set in Tarot, a pause, even a "no" to marketing email.
+   *
+   * One save at a time, in the order they were pressed. If one fails, the
+   * switch goes back to where it was: it used to stay where they put it, with
+   * a small line saying it hadn't saved.
+   */
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  function savePatch(patch: Record<string, boolean | number | string | null>) {
+    const before = Object.fromEntries(Object.keys(patch).map((k) => [k, prefs[k] ?? null]));
+    setPrefs((p) => ({ ...p, ...patch }));
     setSaveError(null);
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user) {
-      // Write the whole object as it now stands. The old version REBUILT it
-      // from four switches every time, which meant saving any toggle silently
-      // reset the delivery hour to 19 and cleared any pause.
-      //
-      // The error is CHECKED. It used to be discarded, and because the toggle
-      // is optimistic the screen would show a setting as changed when nothing
-      // had been written — you'd turn notifications off, believe it, and keep
-      // getting them. A settings screen that lies about saving is worse than
-      // one that fails loudly.
-      const { error } = await supabase
-        .from("profiles")
-        .update({ notification_preferences: updated })
-        .eq("id", session.user.id);
-      if (error) {
-        setSaveError("Couldn't save that. Check your connection and try again.");
-      } else {
+    queue.current = queue.current.then(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) {
+          setPrefs((p) => ({ ...p, ...before }));
+          setSaveError("Sign in again to change your notification settings.");
+          return;
+        }
+        const { data, error: readError } = await supabase
+          .from("profiles").select("notification_preferences").eq("id", session.user.id).single();
+        if (readError) throw readError;
+        const { error } = await supabase
+          .from("profiles")
+          .update({ notification_preferences: { ...effectivePreferences(data.notification_preferences), ...patch } })
+          .eq("id", session.user.id);
+        if (error) throw error;
         invalidateProfile();
+      } catch {
+        setPrefs((p) => ({ ...p, ...before }));
+        setSaveError("Couldn't save that. Check your connection and try again.");
       }
-    } else {
-      setSaveError("Sign in again to change your notification settings.");
-    }
-    setSaving(false);
+    });
+  }
+
+  /** Only what `next` changes, so nothing else is written over. */
+  function saveChanged(next: Record<string, boolean | number | string | null>) {
+    savePatch(Object.fromEntries(Object.entries(next).filter(([k, v]) => prefs[k] !== v)));
   }
 
   function applyGroup(group: NotificationGroup, on: boolean) {
-    const updated = setGroup(prefs as unknown as NotificationPreferences, group, on) as unknown as Record<string, boolean | number | string | null>;
-    setPrefs(updated);
-    save(updated);
+    saveChanged(setGroup(prefs as unknown as NotificationPreferences, group, on) as unknown as Record<string, boolean | number | string | null>);
   }
 
   function setValue(key: string, value: boolean | number | string | null) {
-    setValues({ [key]: value });
+    savePatch({ [key]: value });
   }
 
   function setValues(patch: Record<string, boolean | number | string | null>) {
-    const updated = { ...prefs, ...patch };
-    setPrefs(updated);
-    save(updated);
+    savePatch(patch);
   }
 
   function applyAmount(amount: AlertAmount) {
-    const updated = applyAlertAmount(prefs as unknown as NotificationPreferences, amount) as unknown as Record<string, boolean | number | string | null>;
-    setPrefs(updated);
-    save(updated);
+    saveChanged(applyAlertAmount(prefs as unknown as NotificationPreferences, amount) as unknown as Record<string, boolean | number | string | null>);
   }
 
   if (!loaded) {
@@ -976,7 +925,7 @@ function NotificationSettingsSection() {
     );
   }
 
-  const isEnabled = permissionState === "granted";
+  const isEnabled = permissionState === "granted" && !turnedOff;
 
   const typed = prefs as unknown as NotificationPreferences;
 
@@ -1024,8 +973,8 @@ function NotificationSettingsSection() {
               On iPhone, add Mapped to your Home Screen first — tap Share, then Add to Home Screen, and open it from there.
             </p>
           )}
-          {blocker !== "ios-needs-install" && permissionState === "denied" && (
-            <p className="text-muted text-[11px] mt-0.5">Blocked in browser settings</p>
+          {(blocker === "ok" || blocker === "denied") && permissionState === "denied" && (
+            <p className="text-muted text-[11px] mt-0.5">{isNativeApp() ? "Turned off in your phone’s Settings, under Mapped" : "Blocked in browser settings"}</p>
           )}
           {blocker === "unsupported" && (
             <p className="text-muted text-[11px] mt-0.5">Notifications aren&rsquo;t available on this device yet</p>
@@ -1312,7 +1261,7 @@ function ChoiceChip({ label, selected, onClick }: { label: string; selected: boo
 /* ─── Subscription / Plan section ─── */
 
 function SubscriptionSection() {
-  const { tier, refreshTier, trialDaysLeft } = useTier();
+  const { tier, refreshTier, trialDaysLeft, loadFailed } = useTier();
   const [showPlans, setShowPlans] = useState(false);
   const [loadingPortal, setLoadingPortal] = useState(false);
   const [loadingCheckout, setLoadingCheckout] = useState(false);
@@ -1552,13 +1501,23 @@ function SubscriptionSection() {
       }
       // Explicitly says nothing was charged: the common worry when a payment
       // button fails is that it half-worked.
-      setBillingError("We couldn't open checkout. Nothing has been charged — please try again.");
+      setBillingError(data.message ?? "We couldn't open checkout. Nothing has been charged. Please try again.");
     } catch (err) {
       console.error("Checkout error:", err);
       setBillingError("We couldn't reach checkout. Nothing has been charged — check your connection and try again.");
     } finally {
       setLoadingCheckout(false);
     }
+  }
+
+  // Without the account there is no telling whether they already pay, so there
+  // is nothing here to buy.
+  if (loadFailed) {
+    return (
+      <div id="your-plan">
+        <CardPlaceholder title="Your plan" failed onRetry={() => { void refreshTier(); }} />
+      </div>
+    );
   }
 
   return (
@@ -2058,7 +2017,7 @@ function ThemeSection() {
           >
             <span className="text-lg">{opt.icon}</span>
             <span>{opt.label}</span>
-            <span className="text-[10px] opacity-60">{opt.desc}</span>
+            <span className="text-[10px] opacity-90">{opt.desc}</span>
           </button>
         ))}
       </div>
@@ -2132,7 +2091,7 @@ function OracleDeckSection() {
                 }`}
               >
                 <span>{deck.name}</span>
-                <span className="text-[10px] opacity-60">{deck.cardCount} cards</span>
+                <span className="text-[10px] opacity-90">{deck.cardCount} cards</span>
               </button>
             ))}
           </div>
@@ -2285,13 +2244,21 @@ function SystemChoice<T extends string>({ label, value, options, onPick, disable
 
 /* ─── Main account page ─── */
 
+/** Email links already handed to Supabase on this page load, by token. */
+const spentLinks: Record<string, ReturnType<typeof supabase.auth.verifyOtp>> = {};
+
 function AccountPage() {
+  useHashTarget();
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialMode = searchParams.get("mode") === "signin" ? "signin" : "signup";
   const isResetMode = searchParams.get("reset") === "true";
   const emailChanged = searchParams.get("emailChanged") === "true";
   const authError = searchParams.get("authError") === "true";
+  // What the email link brought back; "failed" also when its token is refused.
+  const [linkResult, setLinkResult] = useState<AuthLinkResult>(() =>
+    typeof window === "undefined" ? "ok" : readAuthLink(window.location.search, window.location.hash));
+  const linkMessage = authLinkMessage(linkResult, isResetMode ? "reset" : "email");
 
   // User state
   const [userId, setUserId] = useState<string | null>(null);
@@ -2303,10 +2270,14 @@ function AccountPage() {
   // ("Create an account") for a moment before the redirect landed, so signing
   // out flickered a sign-up form (Taylor, Dec 17 2026).
   const [signingOut, setSigningOut] = useState(false);
+  /** Journal entries that could not be sent before signing out; null until checked. */
+  const [unsentCount, setUnsentCount] = useState<number | null>(null);
+  const [unsentWhat, setUnsentWhat] = useState("");
 
   // Chart system preference. Saving it recalculates the user's chart and
   // connections (lib/chartSystemSync.ts), so it is authoritative everywhere.
   const [chartSystem, setChartSystem] = useState<ChartSystem>(() => chartSystemFromRow(null));
+  const [systemFailed, setSystemFailed] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [prefsStatus, setPrefsStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
@@ -2321,19 +2292,19 @@ function AccountPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState(
-    emailChanged ? "Your email has been updated." :
+    emailChanged && linkResult === "ok" ? "Your email has been updated." :
     authError ? "Something went wrong with that link. Try again." : ""
   );
 
   // Forgot password state
-  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(isResetMode && linkResult !== "ok");
   const [resetEmail, setResetEmail] = useState("");
   const [resetSending, setResetSending] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [resetError, setResetError] = useState("");
 
   // Change password state (signed in)
-  const [showChangePassword, setShowChangePassword] = useState(isResetMode);
+  const [showChangePassword, setShowChangePassword] = useState(isResetMode && linkResult === "ok");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
@@ -2346,6 +2317,8 @@ function AccountPage() {
 
   // Delete account state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const closeDelete = useCallback(() => { setShowDeleteConfirm(false); setDeleteError(null); }, []);
   const [deleting, setDeleting] = useState(false);
   /**
    * Whether there is a subscription that deleting the account will NOT stop.
@@ -2377,10 +2350,20 @@ function AccountPage() {
       const tokenHash = searchParams.get("token_hash");
       const type = searchParams.get("type");
       if (tokenHash && type) {
-        await supabase.auth.verifyOtp({
+        // A laptop mounts this page twice while it settles on its layout, and a
+        // link only works once. Both mounts share one answer.
+        spentLinks[tokenHash] ??= supabase.auth.verifyOtp({
           token_hash: tokenHash,
           type: type as "recovery" | "email_change" | "signup" | "email",
         });
+        const { error: linkProblem } = await spentLinks[tokenHash];
+        if (linkProblem) {
+          // Refused links used to pass for good ones: "Your email has been
+          // updated" and "Set your new password" both showed anyway.
+          setLinkResult("expired");
+          setSuccessMessage("");
+          if (type === "recovery") { setShowChangePassword(false); setShowForgotPassword(true); }
+        }
       }
 
       const { data: { session } } = await supabase.auth.getSession();
@@ -2405,6 +2388,7 @@ function AccountPage() {
           setSocialProvider(social && !hasPassword ? social : null);
         }
         try {
+          setSystemFailed(false);
           const profile = await loadChartSystemPreference(session.user.id);
           // The chart row is what the user actually sees. People who picked
           // Vedic during onboarding may have a chart that says sidereal while
@@ -2428,8 +2412,15 @@ function AccountPage() {
             setChartSystem(fromProfile);
           }
         } catch {
-          // Profile fetch failed — use defaults
+          // Couldn't read it. Showing the Western default as if it were their
+          // choice let one tap on "Houses" turn a Vedic chart Western.
+          setSystemFailed(true);
         }
+      } else if (isResetMode) {
+        // A reset link that signed nobody in (used twice, or opened in another
+        // browser) leaves nothing to set a password on. Offer a fresh one.
+        setLinkResult((r) => (r === "ok" ? "failed" : r));
+        setShowForgotPassword(true);
       }
     } catch {
       setConnectionError(true);
@@ -2578,13 +2569,14 @@ function AccountPage() {
       setTimeout(() => {
         setShowChangePassword(false);
         setPasswordSuccess(false);
+        // Drop ?reset=true and its spent token. Left there, "Set your new
+        // password below" came back two seconds after it had been set, and a
+        // refresh said the link had expired.
+        if (isResetMode) router.replace("/account");
       }, 2000);
     } catch (err) {
-      if (err instanceof Error) {
-        setPasswordError(err.message);
-      } else {
-        setPasswordError("Something went wrong.");
-      }
+      const raw = err instanceof Error ? err.message : "";
+      setPasswordError(/different from the old/i.test(raw) ? "That’s your current password. Pick a new one." : friendlyAuthError(err));
     } finally {
       setChangingPassword(false);
     }
@@ -2592,20 +2584,26 @@ function AccountPage() {
 
   async function handleUpdateName(newName: string): Promise<string | null> {
     try {
+      // The name lives in two places. The profile goes first and is put back if
+      // the other half fails, so "Saved" means both and an error means neither.
+      if (userId) {
+        const { error: profileError } = await supabase.from("profiles").update({ name: newName }).eq("id", userId);
+        if (profileError) return "Couldn't save that. Check your connection and try again.";
+        invalidateProfile();
+      }
       const { error } = await supabase.auth.updateUser({
         // preferred_name survives Google/Apple rewriting `name` on sign-in.
         data: { name: newName, preferred_name: newName },
       });
-      if (error) throw error;
-      // Also update the profiles table
-      if (userId) {
-        await supabase.from("profiles").update({ name: newName }).eq("id", userId);
+      if (error) {
+        if (userId) await supabase.from("profiles").update({ name: userName }).eq("id", userId);
         invalidateProfile();
+        throw error;
       }
       setUserName(newName);
       return null;
     } catch (err) {
-      return err instanceof Error ? err.message : "Failed to update name.";
+      return friendlyAuthError(err);
     }
   }
 
@@ -2619,12 +2617,14 @@ function AccountPage() {
       // Supabase sends a confirmation email to the new address
       return null;
     } catch (err) {
-      return err instanceof Error ? err.message : "Failed to update email.";
+      const raw = err instanceof Error ? err.message : "";
+      return /already/i.test(raw) ? "That email already has a Mapped account." : friendlyAuthError(err);
     }
   }
 
   async function handleDeleteAccount() {
     setDeleting(true);
+    setDeleteError(null);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Not signed in");
@@ -2636,8 +2636,8 @@ function AccountPage() {
         },
       });
 
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error || "Failed to delete account");
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(result.error || "Couldn't delete your account. Try again in a minute.");
 
       // Sign out locally and redirect.
       //
@@ -2653,8 +2653,10 @@ function AccountPage() {
       router.replace("/welcome");
     } catch (err) {
       setDeleting(false);
-      setShowDeleteConfirm(false);
-      setError(err instanceof Error ? err.message : "Failed to delete account.");
+      const raw = err instanceof Error ? err.message : "";
+      setDeleteError(/fetch|network|load failed/i.test(raw) || !raw
+        ? "We couldn't reach Mapped just then. Check your connection and try again."
+        : raw);
     }
   }
 
@@ -2681,6 +2683,32 @@ function AccountPage() {
 
   async function handleSignOut() {
     setSigningOut(true);
+    // Signing out clears this device, so anything written while the account
+    // couldn't be reached goes up first. If some still can't, say so and let
+    // them choose: it used to be erased without a word.
+    if (unsentCount === null && userId) {
+      try {
+        const [journal, done, rituals] = await Promise.all([
+          import("@/lib/journal"), import("@/lib/completionSync"), import("@/lib/customRituals"),
+        ]);
+        await Promise.race([
+          Promise.allSettled([journal.pullJournalEntries(userId), done.syncAllData(), rituals.syncCustomRituals()]),
+          new Promise((r) => setTimeout(r, 8000)),
+        ]);
+        const entries = journal.unsentEntryCount();
+        const readings = done.unsentReadingCount(userId);
+        const left = entries + readings;
+        if (left > 0) {
+          setUnsentCount(left);
+          setUnsentWhat([
+            entries > 0 ? (entries === 1 ? "One journal entry" : `${entries} journal entries`) : "",
+            readings > 0 ? (readings === 1 ? "one tarot reading" : `${readings} tarot readings`) : "",
+          ].filter(Boolean).join(" and "));
+          setSigningOut(false);
+          return;
+        }
+      } catch { /* never keep someone signed in because of this */ }
+    }
     // Before the session goes, hand back this device's push subscription.
     // push_subscriptions is unique per endpoint and keyed to a user, so leaving
     // it behind means this phone keeps receiving notifications written for the
@@ -2748,6 +2776,12 @@ function AccountPage() {
         </div>
       )}
 
+      {linkMessage && !isLoading && (
+        <div role="status" className="rounded-2xl border p-4 mb-5" style={{ background: "var(--background-card)", borderColor: "var(--brass)" }}>
+          <p className="text-foreground text-sm leading-relaxed">{linkMessage}</p>
+        </div>
+      )}
+
       {email ? (
         /* ═══════════════════════════════════════════
            ═══  SIGNED IN VIEW  ═══
@@ -2756,7 +2790,7 @@ function AccountPage() {
         <div className="flex flex-col gap-4 lg:block lg:columns-2 lg:gap-6 lg:[&>*]:mb-4 lg:[&>*]:break-inside-avoid">
 
           {/* Password reset banner */}
-          {isResetMode && !passwordSuccess && (
+          {isResetMode && linkResult === "ok" && !passwordSuccess && (
             <div className="rounded-2xl bg-amber/10 border border-amber/25 p-4 mb-1 animate-in fade-in duration-300">
               <p className="text-amber text-sm font-medium">Set your new password below</p>
             </div>
@@ -2785,6 +2819,7 @@ function AccountPage() {
             autoComplete="email"
             placeholder="your@email.com"
             helpText="We'll send a confirmation link to your new email address."
+            savedText="Check your email for a confirmation link. Your address changes once you open it."
           />
 
           {/* ─── Change password ─── */}
@@ -2825,9 +2860,9 @@ function AccountPage() {
                              focus:outline-none focus:border-terracotta/50 focus:ring-1 focus:ring-terracotta/25"
                   onKeyDown={(e) => { if (e.key === "Enter") handleChangePassword(); }}
                 />
-                {passwordError && <p className="text-xs" style={{ color: "var(--danger-text)" }}>{passwordError}</p>}
+                {passwordError && <p role="alert" className="text-xs" style={{ color: "var(--danger-text)" }}>{passwordError}</p>}
                 {passwordSuccess && (
-                  <p className="text-xs animate-in fade-in duration-200" style={{ color: "var(--sage-bright)" }}>
+                  <p role="status" className="text-xs animate-in fade-in duration-200" style={{ color: "var(--sage-bright)" }}>
                     Password updated!
                   </p>
                 )}
@@ -2862,6 +2897,9 @@ function AccountPage() {
           </div>
 
           {/* ─── Zodiac System Preference ─── */}
+          {systemFailed ? (
+            <CardPlaceholder title="Zodiac System" failed onRetry={() => { void loadUser(); }} />
+          ) : (
           <div className="rounded-2xl bg-surface border border-foreground/15 p-5">
             <h2 className="text-xs uppercase tracking-widest text-muted mb-3">Zodiac System</h2>
             <div className="flex flex-col gap-4">
@@ -2929,6 +2967,7 @@ function AccountPage() {
               Changing this recalculates your chart and the people on your map. Your horoscope, transits and Dolly all use it.
             </p>
           </div>
+          )}
 
           {/* ─── Birth Time ─── */}
           <BirthTimeSettingsSection />
@@ -2940,7 +2979,6 @@ function AccountPage() {
           {userId && <LocationSection userId={userId} />}
 
           {/* ─── Almanac Preferences ─── */}
-          <AlmanacPrefsSection />
 
           {/* ─── Oracle Deck ─── */}
           <OracleDeckSection />
@@ -2963,6 +3001,12 @@ function AccountPage() {
           {/* ─── Report a Bug ─── */}
           <ReportBugSection />
 
+          {unsentCount !== null && (
+            <div role="alert" className="rounded-2xl p-4 mb-3" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)", color: "var(--foreground)", fontSize: 14, lineHeight: 1.55 }}>
+              {unsentWhat.charAt(0).toUpperCase() + unsentWhat.slice(1)} {unsentCount === 1 ? "has" : "have"} not reached your account yet. Signing out now erases {unsentCount === 1 ? "it" : "them"}. Check your connection and try again, or press Sign out once more to go ahead.
+              <button onClick={() => { setUnsentCount(null); router.push("/journal"); }} className="block mt-2 min-h-[44px] font-semibold underline underline-offset-2">Open my journal</button>
+            </div>
+          )}
           {/* ─── Sign out ─── */}
           <button
             onClick={handleSignOut}
@@ -3059,8 +3103,9 @@ function AccountPage() {
               confirmLabel="Delete everything"
               confirmDestructive
               onConfirm={handleDeleteAccount}
-              onCancel={() => setShowDeleteConfirm(false)}
+              onCancel={closeDelete}
               isLoading={deleting}
+              error={deleteError}
             />
           )}
         </div>
@@ -3216,6 +3261,7 @@ function AccountPage() {
                     type="text"
                     autoComplete="name"
                     value={formName}
+                    maxLength={NAME_MAX}
                     onChange={(e) => setFormName(e.target.value)}
                     placeholder="Your name"
                     aria-label="Your name"

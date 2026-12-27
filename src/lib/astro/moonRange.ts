@@ -30,6 +30,9 @@ export interface MoonRangeInput {
   longitude: number;
   zodiacSystem?: "tropical" | "sidereal" | string | null;
   ayanamsa?: AyanamsaName | null;
+  /** The birthplace's stored zone. Without it the day's edges are estimated,
+   *  and a sign change near midnight could be missed or invented. */
+  timezone?: string | null;
 }
 
 export interface MoonRange {
@@ -42,7 +45,7 @@ export interface MoonRange {
 }
 
 function signAt(body: PlanetName, year: number, month: number, day: number, localHour: number, input: MoonRangeInput): string {
-  const offset = getUtcOffsetHours(input.latitude, input.longitude, year, month, day, localHour);
+  const offset = getUtcOffsetHours(input.latitude, input.longitude, year, month, day, localHour, input.timezone);
   const jd = julday(year, month, day, localHour - offset);
   let lon = getPlanetLongitude(jd, body);
   if (input.zodiacSystem === "sidereal") {
@@ -87,6 +90,7 @@ export interface MoonPhaseRangeInput {
   birthDate: string; // "YYYY-MM-DD"
   latitude: number;
   longitude: number;
+  timezone?: string | null;
 }
 
 export interface MoonPhaseRange {
@@ -98,7 +102,7 @@ export interface MoonPhaseRange {
 }
 
 function elongationAt(year: number, month: number, day: number, localHour: number, input: MoonPhaseRangeInput): number {
-  const offset = getUtcOffsetHours(input.latitude, input.longitude, year, month, day, localHour);
+  const offset = getUtcOffsetHours(input.latitude, input.longitude, year, month, day, localHour, input.timezone);
   const jd = julday(year, month, day, localHour - offset);
   // Moon minus Sun is the same in tropical and sidereal (the ayanamsa cancels).
   return norm360(getPlanetLongitude(jd, "Moon") - getPlanetLongitude(jd, "Sun"));

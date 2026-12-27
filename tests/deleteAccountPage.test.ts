@@ -42,7 +42,7 @@ test("deleting here uses the same route and confirmation as the Account screen",
 test("what it says about subscriptions matches what the route does", () => {
   // The page promises a website subscription is cancelled by deleting...
   assert.match(page, /deleting your account cancels that subscription for you/);
-  assert.match(route, /stripe\.subscriptions\.cancel\(billing\.stripe_subscription_id\)/);
+  assert.match(route, /for \(const sub of all\)[\s\S]*stripe\.subscriptions\.cancel\(sub\.id\)/);
   // ...and that deletion stops rather than strand one it could not cancel.
   assert.match(route, /left your account alone/);
   // An App Store / Play subscription is not cancelled, and the page says so.

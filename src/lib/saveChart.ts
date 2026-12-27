@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { clearCachedChartCopies, isMissingColumnError, saveChartSystemPreference } from "./chartSystemSync";
+import { clearCachedChartCopies, forgetTodaysReading, isMissingColumnError, saveChartSystemPreference } from "./chartSystemSync";
 import { chartSystemFromChart } from "./astro/vedic/system";
 
 /**
@@ -101,6 +101,9 @@ export async function saveChart(
   // The user's own chart defines their preference: keep the profile in step so
   // Account shows (and re-applies) the system their chart really uses.
   try { await saveChartSystemPreference(userId, sys); } catch { /* non-fatal */ }
+
+  // Corrected birth details mean today's reading was for someone else's chart.
+  forgetTodaysReading(userId);
 
   return data!.id;
 }

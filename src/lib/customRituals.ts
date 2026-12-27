@@ -110,39 +110,68 @@ export async function pushCustomRitualToSupabase(ritual: CustomRitual): Promise<
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return; // Not logged in — skip silently
 
-    await supabase.from(CUSTOM_RITUALS_TABLE).upsert({
+    const { error } = await supabase.from(CUSTOM_RITUALS_TABLE).upsert({
       id: ritual.id,
       user_id: session.user.id,
       data: ritual, // full payload as JSONB
       created_at: ritual.createdAt || new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }, { onConflict: "id" });
+    if (!error) writeIds(syncedKey(session.user.id), readIds(syncedKey(session.user.id)).add(ritual.id));
   } catch {
     // Network error — local copy is fine, will sync later
   }
 }
 
-/** Delete the Supabase row for a ritual (fire-and-forget). */
+/**
+ * Two small lists per account, as saved tarot readings have: the ids the
+ * account is known to have had, and deletes still to reach it. Without them a
+ * ritual deleted with no connection came back on the next visit, and one
+ * deleted on a phone was put back by the laptop.
+ */
+const syncedKey = (userId: string) => `mapped:custom-rituals-synced:${userId}`;
+const deletedKey = (userId: string) => `mapped:custom-rituals-deleted:${userId}`;
+
+function readIds(key: string): Set<string> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(key) || "[]");
+    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+function writeIds(key: string, ids: Iterable<string>): void {
+  try { localStorage.setItem(key, JSON.stringify([...ids])); } catch { /* storage unavailable */ }
+}
+
+/** Delete the account's copy of a ritual; one that can't be reached is finished by the next sync. */
 export async function deleteCustomRitualFromSupabase(id: string): Promise<void> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return;
+    const key = deletedKey(session.user.id);
+    writeIds(key, readIds(key).add(id));
 
-    await supabase
+    const { error } = await supabase
       .from(CUSTOM_RITUALS_TABLE)
       .delete()
       .eq("id", id)
       .eq("user_id", session.user.id);
+    if (!error) {
+      const left = readIds(key);
+      left.delete(id);
+      writeIds(key, left);
+    }
   } catch {
-    // Offline — nothing to do
+    // Offline: it stays on the deleted list.
   }
 }
 
 /**
  * Full sync on login or app startup.
- * 1. Pull remote-only rituals into localStorage (local wins on conflict,
- *    since every local mutation pushes immediately)
- * 2. Push any local-only rituals to Supabase
+ * 1. Finish deletes that didn't reach the account
+ * 2. Drop rituals deleted on another device
+ * 3. Pull remote-only rituals, push local-only ones
  */
 export async function syncCustomRituals(): Promise<{ pushed: number; pulled: number }> {
   try {
@@ -150,8 +179,13 @@ export async function syncCustomRituals(): Promise<{ pushed: number; pulled: num
     if (!session?.user) return { pushed: 0, pulled: 0 };
 
     const userId = session.user.id;
-    const local = getCustomRituals();
-    const localIds = new Set(local.map((r) => r.id));
+    const waiting = readIds(deletedKey(userId));
+    if (waiting.size > 0) {
+      const { error: delError } = await supabase.from(CUSTOM_RITUALS_TABLE)
+        .delete().eq("user_id", userId).in("id", [...waiting]);
+      if (delError) throw delError;
+      writeIds(deletedKey(userId), []);
+    }
 
     const { data: remoteRows, error } = await supabase
       .from(CUSTOM_RITUALS_TABLE)
@@ -159,25 +193,30 @@ export async function syncCustomRituals(): Promise<{ pushed: number; pulled: num
       .eq("user_id", userId);
     if (error) throw error;
 
-    const remoteRecords = (remoteRows || []) as { id: string; data: CustomRitual }[];
+    const deletedNow = readIds(deletedKey(userId));
+    const remoteRecords = ((remoteRows || []) as { id: string; data: CustomRitual }[]).filter((r) => !deletedNow.has(r.id));
     const remoteIds = new Set(remoteRecords.map((r) => r.id));
+    const synced = readIds(syncedKey(userId));
+    const before = getCustomRituals();
+    const local = before.filter((r) => remoteIds.has(r.id) || !synced.has(r.id));
+    const localIds = new Set(local.map((r) => r.id));
 
-    // Pull remote-only rituals into localStorage
     const toPull = remoteRecords
       .filter((r) => !localIds.has(r.id) && r.data)
       .map((r) => ({ ...r.data, id: r.id }));
-    if (toPull.length > 0) {
+    if (toPull.length > 0 || local.length !== before.length) {
       const merged = [...local, ...toPull];
       merged.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
       try {
         localStorage.setItem(CUSTOM_RITUALS_KEY, JSON.stringify(merged));
       } catch {}
     }
+    writeIds(syncedKey(userId), remoteIds);
 
     // Push local-only rituals to Supabase
     const toPush = local.filter((r) => !remoteIds.has(r.id));
     if (toPush.length > 0) {
-      await supabase.from(CUSTOM_RITUALS_TABLE).upsert(
+      const { error: pushError } = await supabase.from(CUSTOM_RITUALS_TABLE).upsert(
         toPush.map((r) => ({
           id: r.id,
           user_id: userId,
@@ -187,6 +226,8 @@ export async function syncCustomRituals(): Promise<{ pushed: number; pulled: num
         })),
         { onConflict: "id" }
       );
+      if (pushError) throw pushError;
+      writeIds(syncedKey(userId), [...remoteIds, ...toPush.map((r) => r.id)]);
     }
 
     return { pushed: toPush.length, pulled: toPull.length };
@@ -223,7 +264,7 @@ export function addToWizardHistory(ritual: CustomRitual, saved: boolean): void {
   });
   // Keep last 10
   const trimmed = filtered.slice(0, 10);
-  localStorage.setItem(WIZARD_HISTORY_KEY, JSON.stringify(trimmed));
+  try { localStorage.setItem(WIZARD_HISTORY_KEY, JSON.stringify(trimmed)); } catch { /* full: the ritual itself still shows */ }
 }
 
 export function markHistoryAsSaved(id: string): void {
@@ -427,6 +468,8 @@ export function parseWizardOutput(
         if (stepMatch) steps.push(stepMatch[1]);
       }
     }
+    // Nothing to do in it (the answer was cut off, or wasn't a ritual).
+    if (steps.length === 0) return null;
 
     return {
       id: `wizard-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

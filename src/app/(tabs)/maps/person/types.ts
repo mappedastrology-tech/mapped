@@ -12,6 +12,8 @@ export interface Person {
   moonLabel: string;
   /** Planets that changed sign that day, when there is no birth time to tell which side. */
   unsure?: string[];
+  /** Every body that changed sign that day, slow planets included, with both sign codes. */
+  either?: Record<string, [string, string]>;
   /** Both Sun signs, when the Sun is one of them. `sun` is null then. */
   sunLabel?: string;
 }

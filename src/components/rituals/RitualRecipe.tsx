@@ -16,7 +16,8 @@
  *   into a row, "You'll need" runs full width with its items side by side,
  *   and the method sits beside the finish.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import Image from "next/image";
 import { ritualArtSrc } from "@/lib/ritualArt";
 import { RITUAL_KINDS, RITUAL_OCCASIONS, ritualKind, type CatalogRitual } from "@/lib/ritualCatalog";
@@ -60,6 +61,13 @@ export default function RitualRecipe({
   onDone?: () => void;
   doneToday?: boolean;
 }) {
+  // In a pop-up the row pins to the pop-up's own top; the header isn't over it.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [inPopup, setInPopup] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setInPopup(!!rootRef.current?.closest('[role="dialog"]')); }, []);
+  const appHeader = useHeaderHeight();
+  const headerHeight = inPopup ? 0 : appHeader;
   const [have, setHave] = useState<Set<number>>(new Set());
   const [done, setDone] = useState<Set<number>>(new Set());
   const [about, setAbout] = useState(false);
@@ -105,7 +113,7 @@ export default function RitualRecipe({
   ];
 
   return (
-    <div className="rr">
+    <div ref={rootRef} className="rr" style={{ "--rr-top": `${headerHeight}px` } as CSSProperties}>
       <nav className="rr-tabs" aria-label="Jump to part of this ritual" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
         {tabs.map((t) => (
           <button key={t.k} type="button" className="rr-tab" onClick={() => jump(t.k)}>

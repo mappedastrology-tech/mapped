@@ -97,7 +97,7 @@ test("each moved screen has a home in the app", () => {
   assert.match(read("src/components/web/WebTarot.tsx"), /<FreeDeckPrompt \/>/);
   assert.match(read("src/app/(tabs)/learn/RitualPageContent.tsx"), /<MoonPracticePrompt \/>/);
   // Same storage as the old screens.
-  assert.match(read("src/components/firstVisit/MoonPracticePrompt.tsx"), /wants_moon_practice: true/);
+  assert.match(read("src/components/firstVisit/MoonPracticePrompt.tsx"), /saveSetting\(userId, MOON_PRACTICE_SETTING, "yes"\)/);
   assert.match(read("src/components/firstVisit/FreeDeckPrompt.tsx"), /claimFreeDeck\(choice\)/);
   // Orientation is the Home card, and onboarding now finishes on Home.
   assert.match(read("src/app/onboarding/page.tsx"), /router\.replace\("\/home"\)/);

@@ -13,6 +13,8 @@
  * All celestial elements expand inline with detailed meaning.
  */
 
+import { offerSupport } from "@/lib/supportCheck";
+import ChartDidNotLoad from "@/components/ChartDidNotLoad";
 import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -35,7 +37,10 @@ import PersonalDayCard from "@/components/home/PersonalDayCard";
 import DeskQuoteBackdrop from "@/components/home/DeskQuoteBackdrop";
 import { getPullUsageToday, incrementPullUsage } from "@/lib/tier";
 import { getLocalEntries } from "@/lib/journal";
-import { getTarotHistoryKey } from "@/lib/completionSync";
+import { dailyPullId } from "@/lib/completionSync";
+import { loadReadings, saveReading } from "@/components/tarot/journalStore";
+import { JOURNAL_CHANGED_EVENT } from "@/lib/tarotJournal";
+import { retrogradeAt } from "@/lib/astro/skyCalendar";
 
 // ─── Almanac tip category preferences ──────────────────────────────────────
 const ALMANAC_PREFS_KEY = "mapped:almanac-prefs";
@@ -154,6 +159,12 @@ function horizonEyebrow(category: string, tradition: string): string {
   return `${k} · ${tradition.charAt(0).toUpperCase()}${tradition.slice(1)}`;
 }
 
+/** Whole calendar days from today to a date: a morning eclipse tomorrow is "tomorrow", not two days off. */
+function calendarDaysUntil(date: Date, today: Date): number {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.max(0, Math.round((day(date) - day(today)) / 86400000));
+}
+
 export default function HomeTab() {
   const router = useRouter();
   const { gate, PaywallModal } = usePaywall();
@@ -165,6 +176,8 @@ export default function HomeTab() {
   const [userName, setUserName] = useState<string | null>(remembered?.userName ?? null);
   const [hasChart, setHasChart] = useState(remembered?.hasChart ?? false);
   const [isLoading, setIsLoading] = useState(!remembered);
+  // Asking for the chart failed, which is not the same as having none.
+  const [chartFailed, setChartFailed] = useState(false);
   const [openFolder, setOpenFolder] = useState<string | null>(null);
   // Laptop only: the calendar day open in the side column, in place of "On the horizon".
   const [deskDay, setDeskDay] = useState<{ date: Date; events: CelestialEvent[] } | null>(null);
@@ -190,6 +203,7 @@ export default function HomeTab() {
    */
   const sheetSwipe = useSheetDismiss(() => setExpandedCard(null));
   const [copiedShare, setCopiedShare] = useState<"tarot" | "oracle" | null>(null);
+  const [shareSaid, setShareSaid] = useState("");
   // Which oracle decks this account owns, and which one it pulls from. The
   // choice itself lives in Settings → Oracle deck; the home screen only reads
   // it. See lib/oracleAccess.
@@ -199,8 +213,23 @@ export default function HomeTab() {
   // Save pull state
   const [savingPull, setSavingPull] = useState<"tarot" | "oracle" | null>(null);
   const [pullNotes, setPullNotes] = useState("");
-  const [pullSaved, setPullSaved] = useState<"tarot" | "oracle" | null>(null);
+  const [savedToday, setSavedToday] = useState({ tarot: false, oracle: false });
   const [generatingNotes, setGeneratingNotes] = useState(false);
+  const [notesProblem, setNotesProblem] = useState(false);
+
+  // A pull saved earlier today, here or on another device, is still saved
+  // after leaving and coming back. The button used to offer it again.
+  useEffect(() => {
+    const check = () => {
+      const d = new Date();
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const ids = new Set(loadReadings(currentUserId).map((r) => r.id));
+      setSavedToday({ tarot: ids.has(dailyPullId("tarot", day, currentUserId)), oracle: ids.has(dailyPullId("oracle", day, currentUserId)) });
+    };
+    check();
+    window.addEventListener(JOURNAL_CHANGED_EVENT, check);
+    return () => window.removeEventListener(JOURNAL_CHANGED_EVENT, check);
+  }, [currentUserId]);
 
   // Journal today check
   const [todayHasEntry, setTodayHasEntry] = useState(false);
@@ -240,37 +269,10 @@ export default function HomeTab() {
       .finally(() => setCardStateHydrated(true));
   }, []);
 
-  // Save a daily pull with optional notes
-  const saveDailyPull = useCallback((type: "tarot" | "oracle", notes: string) => {
-    try {
-      const d = new Date();
-      const dateKey = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-      const histKey = getTarotHistoryKey(currentUserId);
-      const existing = JSON.parse(localStorage.getItem(histKey) || "[]");
-      // Don't duplicate if already saved today for this type
-      const spreadName = type === "tarot" ? "Daily Pull" : "Daily Oracle Pull";
-      const alreadySaved = existing.some((r: { date?: string; spreadName?: string }) =>
-        r.spreadName === spreadName && r.date?.startsWith(dateKey)
-      );
-      if (alreadySaved) return;
-
-      const reading: Record<string, unknown> = {
-        id: `daily-${type}-${dateKey}`,
-        date: d.toISOString(),
-        deck: type === "tarot" ? "rider-waite" : "stitched-animal-oracle",
-        spreadName,
-        notes: notes.trim() || undefined,
-      };
-      // We need card data — access it from the DOM-level vars (dailyTarot / dailyOracle are in scope at call site)
-      // So we pass cards in from the call site instead
-      const updated = [reading, ...existing].slice(0, 50);
-      localStorage.setItem(histKey, JSON.stringify(updated));
-    } catch { /* ignore */ }
-  }, [currentUserId]);
-
   // Generate notes from Dolly via API
   const generateDollyNotes = useCallback(async (cardName: string, keywords: string, meaning: string) => {
     setGeneratingNotes(true);
+    setNotesProblem(false);
     try {
       const res = await authedFetch("/api/dolly/notes", {
         method: "POST",
@@ -298,9 +300,12 @@ export default function HomeTab() {
           full += payload;
         }
       }
-      setPullNotes(full.trim() || "Dolly couldn't generate notes right now. Try writing your own!");
+      if (!full.trim()) throw new Error("empty");
+      // Added under what the person typed, never over it.
+      setPullNotes((typed) => (typed.trim() ? `${typed.trimEnd()}\n\n${full.trim()}` : full.trim()));
     } catch {
-      setPullNotes("Dolly couldn't generate notes right now. Try writing your own!");
+      // Said beside the note: it used to be written into it, and saved with it.
+      setNotesProblem(true);
     }
     setGeneratingNotes(false);
   }, []);
@@ -369,8 +374,13 @@ export default function HomeTab() {
     [activeRetrogrades]
   );
   const retroDismissKey = useMemo(
-    () => `mapped:retro-banner-dismissed-${bannerRetrogrades.map((r) => r.planet).join("-")}`,
-    [bannerRetrogrades]
+    () => `mapped:retro-banner-dismissed-${bannerRetrogrades.map((r) => {
+      // With the month it began: closing one Mercury retrograde used to hide
+      // every Mercury retrograde after it.
+      const began = retrogradeAt(r.planet, today)?.start;
+      return began ? `${r.planet}${began.toISOString().slice(0, 7)}` : r.planet;
+    }).join("-")}`,
+    [bannerRetrogrades, today]
   );
 
   useEffect(() => {
@@ -444,8 +454,7 @@ export default function HomeTab() {
       .slice(0, 6)
       .map((event) => {
         const eventDate = new Date(event.date);
-        const diffTime = eventDate.getTime() - today.getTime();
-        const daysUntil = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+        const daysUntil = calendarDaysUntil(eventDate, today);
         return {
           name: event.name,
           daysUntil,
@@ -475,7 +484,7 @@ export default function HomeTab() {
       .slice(0, 3)
       .map((event) => {
         const eventDate = new Date(event.date);
-        const daysUntil = Math.max(0, Math.ceil((eventDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+        const daysUntil = calendarDaysUntil(eventDate, today);
         return {
           name: event.name,
           daysUntil,
@@ -502,6 +511,14 @@ export default function HomeTab() {
 
   useEffect(() => {
     async function loadUser() {
+      // Whose Home this is, before anything is saved. Straight after sign-up
+      // the shortcut below used to return without it, so a pull saved then
+      // went to a list that belongs to nobody.
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) setCurrentUserId(session.user.id);
+      } catch { /* the lookup below reports it */ }
+
       const stored = sessionStorage.getItem("chartResult");
       if (stored) {
         try {
@@ -530,13 +547,14 @@ export default function HomeTab() {
             return;
           }
 
-          const { data } = await supabase
+          const { data, error: chartErr } = await supabase
             .from("charts")
             .select("name")
             .eq("user_id", session.user.id)
             .order("created_at", { ascending: false })
             .limit(1)
-            .single();
+            .maybeSingle();
+          if (chartErr) setChartFailed(true);
 
           if (data) {
             setUserName(accountName || data.name);
@@ -549,6 +567,7 @@ export default function HomeTab() {
       } catch {
         // Supabase unreachable — show the page with universal content
         console.warn("Could not reach Supabase — showing default home view");
+        setChartFailed(true);
       }
       setIsLoading(false);
     }
@@ -564,6 +583,15 @@ export default function HomeTab() {
         return d && new Date(d).toLocaleDateString("en-CA") === todayStr;
       });
       setTodayHasEntry(hasToday);
+      // Written on another device: only the account knows. Home went on
+      // offering a check-in that was already done.
+      if (!hasToday) void (async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) return;
+        const { data } = await supabase.from("journal_entries").select("client_id")
+          .eq("user_id", session.user.id).eq("date", todayStr).limit(1);
+        if (data?.length) setTodayHasEntry(true);
+      })().catch(() => { /* offline: what's on this device stands */ });
     } catch {}
   }, [router]);
 
@@ -573,8 +601,8 @@ export default function HomeTab() {
   // while rendering a different component". The render path below shows a
   // spinner for the frame or two before the redirect lands.
   useEffect(() => {
-    if (!isLoading && !hasChart) router.replace("/onboarding");
-  }, [isLoading, hasChart, router]);
+    if (!isLoading && !hasChart && !chartFailed) router.replace("/onboarding");
+  }, [isLoading, hasChart, chartFailed, router]);
 
   // Today's horoscope — shared with the desktop Today page (useDailyHoroscope).
   // Today's "good for" and "hold off on" lines, the same ones the Almanac
@@ -621,6 +649,8 @@ export default function HomeTab() {
       </main>
     );
   }
+
+  if (!hasChart && chartFailed) return <ChartDidNotLoad />;
 
   // First name only — greeting feels more personal
   const firstName = userName?.split(" ")[0] ?? null;
@@ -1359,7 +1389,7 @@ export default function HomeTab() {
             </div>
 
             {/* Save pull */}
-            {pullSaved === "tarot" ? (
+            {savedToday.tarot ? (
               <div className="flex items-center justify-center gap-2 py-2 rounded-full" style={{ backgroundColor: "rgba(122,138,184,0.2)", border: "0.5px solid rgba(122,138,184,0.4)" }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
                 <span className="text-[11px] font-medium" style={{ color: "var(--sage)" }}>Saved</span>
@@ -1395,6 +1425,11 @@ export default function HomeTab() {
                     {generatingNotes ? "Generating..." : "Generate notes with Dolly"}
                   </span>
                 </button>
+                {notesProblem && (
+                  <p role="alert" className="text-[12px]" style={{ color: "#f0e6d2" }}>
+                    Dolly couldn&apos;t write notes just now. What you typed is still here.
+                  </p>
+                )}
                 <div className="flex gap-2">
                   <button
                     onClick={() => { setSavingPull(null); setPullNotes(""); }}
@@ -1405,21 +1440,17 @@ export default function HomeTab() {
                   </button>
                   <button
                     onClick={() => {
-                      try {
-                        const histKey = getTarotHistoryKey(currentUserId);
-                        const existing = JSON.parse(localStorage.getItem(histKey) || "[]");
-                        const reading = {
-                          id: `daily-tarot-${todayLocal}`,
-                          date: new Date().toISOString(),
-                          deck: "rider-waite",
-                          spreadName: "Daily Pull",
-                          cards: [{ name: dailyTarot.name, keywords: dailyTarot.uprightKeywords, reversed: false }],
-                          notes: pullNotes.trim() || undefined,
-                        };
-                        const updated = [reading, ...existing].slice(0, 50);
-                        localStorage.setItem(histKey, JSON.stringify(updated));
-                      } catch {}
-                      setPullSaved("tarot");
+                      const note = pullNotes.trim();
+                      saveReading(currentUserId, {
+                        id: dailyPullId("tarot", todayLocal, currentUserId),
+                        date: new Date().toISOString(),
+                        deck: "classic-tarot",
+                        spreadName: "Daily Pull",
+                        cards: [{ name: dailyTarot.name, keywords: dailyTarot.uprightKeywords, reversed: false }],
+                        kind: "daily",
+                        ...(note ? { note, updatedAt: new Date().toISOString() } : {}),
+                      });
+                      offerSupport(pullNotes);
                       setSavingPull(null);
                       setPullNotes("");
                     }}
@@ -1446,19 +1477,21 @@ export default function HomeTab() {
             <button
               onClick={async () => {
                 const shareText = `Today I pulled ${dailyTarot.name} from the tarot.\n\n${dailyTarot.uprightKeywords.slice(0, 3).join(" · ")}\n\n— Mapped Astrology`;
-                const { shareReadingAsImage } = await import("@/lib/shareCard");
-                setCopiedShare("tarot");
-                await shareReadingAsImage(
+                const { shareReadingAsImage, SHARE_SAID } = await import("@/lib/shareCard");
+                const how = await shareReadingAsImage(
                   { spreadName: "Daily Pull", date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" }), cards: [{ name: dailyTarot.name, keywords: dailyTarot.uprightKeywords.slice(0, 4), meaning: dailyTarot.uprightMeaning, image: getCardImagePath(dailyTarot.id) || undefined }] },
                   shareText
                 );
-                setTimeout(() => setCopiedShare(null), 2000);
+                if (how === "cancelled") return;
+                setShareSaid(SHARE_SAID[how]);
+                setCopiedShare("tarot");
+                setTimeout(() => setCopiedShare(null), 2500);
               }}
               className="w-full rounded-full py-2 flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all"
               style={{ border: "0.5px solid #f0e6d2", opacity: 0.4 }}
             >
               <span className="text-[11px] font-medium" style={{ color: "#f0e6d2" }}>
-                {copiedShare === "tarot" ? "Shared!" : "Share this pull"}
+                {copiedShare === "tarot" ? shareSaid : "Share this pull"}
               </span>
             </button>
           </div>
@@ -1509,7 +1542,7 @@ export default function HomeTab() {
               </button>
             </div>
             {/* Save pull */}
-            {pullSaved === "oracle" ? (
+            {savedToday.oracle ? (
               <div className="flex items-center justify-center gap-2 py-2 rounded-full" style={{ backgroundColor: "rgba(122,138,184,0.2)", border: "0.5px solid rgba(122,138,184,0.4)" }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
                 <span className="text-[11px] font-medium" style={{ color: "var(--sage)" }}>Saved</span>
@@ -1545,6 +1578,11 @@ export default function HomeTab() {
                     {generatingNotes ? "Generating..." : "Generate notes with Dolly"}
                   </span>
                 </button>
+                {notesProblem && (
+                  <p role="alert" className="text-[12px]" style={{ color: "#f0e6d2" }}>
+                    Dolly couldn&apos;t write notes just now. What you typed is still here.
+                  </p>
+                )}
                 <div className="flex gap-2">
                   <button
                     onClick={() => { setSavingPull(null); setPullNotes(""); }}
@@ -1555,21 +1593,17 @@ export default function HomeTab() {
                   </button>
                   <button
                     onClick={() => {
-                      try {
-                        const histKey = getTarotHistoryKey(currentUserId);
-                        const existing = JSON.parse(localStorage.getItem(histKey) || "[]");
-                        const reading = {
-                          id: `daily-oracle-${todayLocal}`,
-                          date: new Date().toISOString(),
-                          deck: "animal-oracle",
-                          spreadName: "Daily Oracle Pull",
-                          cards: [{ name: dailyOracle.animal, keywords: [dailyOracle.keyword], reversed: false }],
-                          notes: pullNotes.trim() || undefined,
-                        };
-                        const updated = [reading, ...existing].slice(0, 50);
-                        localStorage.setItem(histKey, JSON.stringify(updated));
-                      } catch {}
-                      setPullSaved("oracle");
+                      const note = pullNotes.trim();
+                      saveReading(currentUserId, {
+                        id: dailyPullId("oracle", todayLocal, currentUserId),
+                        date: new Date().toISOString(),
+                        deck: oracleDeckId ?? "stitched-animal",
+                        spreadName: "Daily Oracle Pull",
+                        cards: [{ name: dailyOracle.animal, keywords: [dailyOracle.keyword], reversed: false }],
+                        kind: "daily",
+                        ...(note ? { note, updatedAt: new Date().toISOString() } : {}),
+                      });
+                      offerSupport(pullNotes);
                       setSavingPull(null);
                       setPullNotes("");
                     }}
@@ -1596,19 +1630,21 @@ export default function HomeTab() {
             <button
               onClick={async () => {
                 const shareText = `Today I pulled the ${dailyOracle.animal} oracle card.\n\n${dailyOracle.keyword}\n\n— Mapped Astrology`;
-                const { shareReadingAsImage } = await import("@/lib/shareCard");
-                setCopiedShare("oracle");
-                await shareReadingAsImage(
+                const { shareReadingAsImage, SHARE_SAID } = await import("@/lib/shareCard");
+                const how = await shareReadingAsImage(
                   { spreadName: "Daily Oracle Pull", date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" }), cards: [{ name: dailyOracle.animal, keywords: [dailyOracle.keyword], meaning: dailyOracle.meaning, image: dailyOracle.image }] },
                   shareText
                 );
-                setTimeout(() => setCopiedShare(null), 2000);
+                if (how === "cancelled") return;
+                setShareSaid(SHARE_SAID[how]);
+                setCopiedShare("oracle");
+                setTimeout(() => setCopiedShare(null), 2500);
               }}
               className="w-full rounded-full py-2 flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all"
               style={{ border: "0.5px solid #f0e6d2", opacity: 0.4 }}
             >
               <span className="text-[11px] font-medium" style={{ color: "#f0e6d2" }}>
-                {copiedShare === "oracle" ? "Shared!" : "Share this pull"}
+                {copiedShare === "oracle" ? shareSaid : "Share this pull"}
               </span>
             </button>
           </div>

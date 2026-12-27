@@ -121,8 +121,8 @@ export function windowRange(w: TimeWindow): { startHour: number; endHour: number
     afternoon: [14, 17],
     early_evening: [17, 20],
     evening: [20, 23],
-    late_night: [23, 26], // 11 PM – 2 AM, expressed past midnight
-    overnight: [2, 5],
+    late_night: [23, 24],
+    overnight: [0, 5],
   };
   const [startHour, endHour] = RANGES[w];
   return { startHour, endHour };

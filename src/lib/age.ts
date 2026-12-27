@@ -1,5 +1,7 @@
 /** Mapped is for adults. The sign-up birth date is checked against this. */
 export const MIN_AGE = 18;
+/** Older than anyone living, so the year was mistyped. */
+const OLDEST = 120;
 
 /**
  * Whole years between a YYYY-MM-DD birth date and `today`, or null when the
@@ -39,5 +41,7 @@ export const UNDER_AGE_MESSAGE =
 export function signupAgeError(birthDate: string, today: Date = new Date()): string | null {
   const age = ageOn(birthDate, today);
   if (age === null) return "Please add your birth date.";
+  // 1890 for 1990: it used to make a chart for someone 136 years old.
+  if (age > OLDEST) return "That birth year looks like a typo. Check it and try again.";
   return age < MIN_AGE ? UNDER_AGE_MESSAGE : null;
 }

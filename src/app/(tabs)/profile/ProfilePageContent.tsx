@@ -15,6 +15,8 @@
  * regenerates or costs credits.
  */
 
+import { canReadName } from "@/lib/numerologyPage";
+import ChartDidNotLoad from "@/components/ChartDidNotLoad";
 import { chosenNameOf } from "@/lib/chosenName";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -88,6 +90,7 @@ function formatBirth(dateStr: string, timeStr: string, unknownTime: boolean): st
 
 export default function ProfilePageContent() {
   const [isLoading, setIsLoading] = useState(true);
+  const [chartFailed, setChartFailed] = useState(false);
   const [row, setRow] = useState<ChartRow | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [fullName, setFullName] = useState("");
@@ -123,13 +126,14 @@ export default function ProfilePageContent() {
         }
         metaName =
           chosenNameOf(session.user) || "";
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("charts")
           .select("name, birth_date, birth_time, latitude, longitude, unknown_time, timezone, zodiac_system, ayanamsa, big_three, planets, special_points")
           .eq("user_id", session.user.id)
           .order("created_at", { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
+        if (error) setChartFailed(true);
         if (data) {
           const timezone = await resolveOwnBirthZone(session.user.id, data);
           setRow({
@@ -145,7 +149,7 @@ export default function ProfilePageContent() {
             placements: toPlacements(data.planets, data.special_points),
           });
           setDisplayName(metaName || data.name || "");
-          setFullName(storedFull || metaName || data.name || "");
+          setFullName(storedFull);
           setIsLoading(false);
           return;
         }
@@ -167,18 +171,22 @@ export default function ProfilePageContent() {
             placements: toPlacements(parsed.planets, parsed.specialPoints, parsed.special_points),
           });
           setDisplayName(metaName || parsed.name || "");
-          setFullName(storedFull || metaName || parsed.name || "");
+          setFullName(storedFull);
         }
       } catch { /* ignore */ }
       setIsLoading(false);
     }
-    load();
+    load().catch(() => { setChartFailed(true); setIsLoading(false); });
   }, []);
 
+  // Expression, Soul Urge and Personality need every letter of the birth name.
+  // The account's name is often only a first name, and gave wrong ones here
+  // while the Numerology page (rightly) asked for the whole name first.
+  const hasFullName = !!fullName.trim() && canReadName(fullName);
   const numerology = useMemo(() => {
-    if (!row || !fullName.trim()) return null;
-    return computeNumerology(fullName, row.birthDate);
-  }, [row, fullName]);
+    if (!row) return null;
+    return computeNumerology(hasFullName ? fullName : "", row.birthDate);
+  }, [row, fullName, hasFullName]);
 
   const hd = useMemo(() => {
     if (!row || row.unknownTime || row.latitude == null || row.longitude == null) return null;
@@ -216,8 +224,8 @@ export default function ProfilePageContent() {
   const resonanceInput = useMemo(() => {
     if (!row?.bigThree) return null;
     const nums = [
-      numerology?.lifePath, numerology?.expression, numerology?.soulUrge,
-      numerology?.personality, numerology?.maturity, numerology?.birthday,
+      numerology?.lifePath, numerology?.birthday,
+      ...(hasFullName ? [numerology?.expression, numerology?.soulUrge, numerology?.personality, numerology?.maturity] : []),
     ];
     const masters: number[] = [];
     const karmics: number[] = [];
@@ -232,8 +240,8 @@ export default function ProfilePageContent() {
       moon,
       rising: row.unknownTime ? null : row.bigThree.rising,
       lifePath: numerology?.lifePath.value ?? null,
-      expression: numerology?.expression.value ?? null,
-      soulUrge: numerology?.soulUrge.value ?? null,
+      expression: numerology?.expression.value || null,
+      soulUrge: numerology?.soulUrge.value || null,
       hdType: hd?.type ?? null,
       hdAuthority: hd?.authority ?? null,
       hdLines: hd?.profileLines ?? null,
@@ -246,7 +254,7 @@ export default function ProfilePageContent() {
         ? row.placements.filter(p => moon || p.name.toLowerCase() !== "moon").map((p) => ({ name: p.name, sign: p.sign, house: null }))
         : row.placements,
     };
-  }, [row, numerology, hd, moon]);
+  }, [row, numerology, hasFullName, hd, moon]);
 
   // Resonance engine — the 96-archetype / 6-facet result. Deterministic and
   // computed from the fixed chart, so it never regenerates or costs credits.
@@ -325,6 +333,8 @@ export default function ProfilePageContent() {
     );
   }
 
+  if (!row && chartFailed) return <ChartDidNotLoad />;
+
   const initials = (displayName || "You")
     .split(/\s+/)
     .map((w) => w[0])
@@ -360,8 +370,10 @@ export default function ProfilePageContent() {
       label: "Numerology",
       glyph: String(numerology.lifePath.value),
       href: "/numerology",
-      value: `Life Path ${masterLabel(numerology.lifePath.value)} · Expression ${masterLabel(numerology.expression.value)} · Personality ${masterLabel(numerology.personality.value)}`,
-      contribution: "The pattern your name and birth date keep repeating.",
+      value: hasFullName
+        ? `Life Path ${masterLabel(numerology.lifePath.value)} · Expression ${masterLabel(numerology.expression.value)} · Personality ${masterLabel(numerology.personality.value)}`
+        : `Life Path ${masterLabel(numerology.lifePath.value)} · Birthday ${masterLabel(numerology.birthday.value)}`,
+      contribution: hasFullName ? "The pattern your name and birth date keep repeating." : "The pattern your birth date keeps repeating. Your full birth name adds the rest.",
     },
     hd && {
       key: "humanDesign",
@@ -821,12 +833,22 @@ export default function ProfilePageContent() {
               {numerology && (
                 <SystemCard title="Numerology">
                   <Row label="Life Path" value={masterLabel(numerology.lifePath.value)} accent />
-                  <Row label="Expression" value={masterLabel(numerology.expression.value)} />
-                  <Row label="Soul Urge" value={masterLabel(numerology.soulUrge.value)} />
-                  <Row label="Personality" value={masterLabel(numerology.personality.value)} />
+                  {hasFullName ? (
+                    <>
+                      <Row label="Expression" value={masterLabel(numerology.expression.value)} />
+                      <Row label="Soul Urge" value={masterLabel(numerology.soulUrge.value)} />
+                      <Row label="Personality" value={masterLabel(numerology.personality.value)} />
+                    </>
+                  ) : (
+                    <Row label="Birthday" value={masterLabel(numerology.birthday.value)} />
+                  )}
                   <p className="text-[11px] leading-relaxed pt-2 mt-1" style={{ color: "var(--foreground-faint)", borderTop: "0.5px solid var(--border-card)" }}>
-                    Name numbers calculated from <span style={{ color: "var(--foreground-secondary)" }}>{fullName.trim()}</span>.{" "}
-                    <Link href="/numerology" className="underline" style={{ color: "var(--brass)" }}>Not your full birth name? Change it</Link>
+                    {hasFullName ? (
+                      <>Name numbers calculated from <span style={{ color: "var(--foreground-secondary)" }}>{fullName.trim()}</span>.{" "}
+                        <Link href="/numerology" className="underline" style={{ color: "var(--brass)" }}>Not your full birth name? Change it</Link></>
+                    ) : (
+                      <Link href="/numerology" className="underline" style={{ color: "var(--brass)" }}>Add your full birth name to see your Expression, Soul Urge and Personality</Link>
+                    )}
                   </p>
                 </SystemCard>
               )}

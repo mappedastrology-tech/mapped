@@ -20,9 +20,6 @@ import { join } from "node:path";
 /** The helper itself is allowed to do this; it is the one place that should. */
 const ALLOWED = new Set(["src/lib/saveFile.ts"]);
 
-/** ShareCard already tries navigator.share first and falls back deliberately. */
-const DELIBERATE_FALLBACK = new Set(["src/components/ShareCard.tsx"]);
-
 function sourceFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const p = join(dir, entry);
@@ -36,7 +33,7 @@ test("no file download bypasses saveOrShareFile", () => {
   const offenders: string[] = [];
 
   for (const file of sourceFiles("src")) {
-    if (ALLOWED.has(file) || DELIBERATE_FALLBACK.has(file)) continue;
+    if (ALLOWED.has(file)) continue;
     const src = readFileSync(file, "utf8");
     // A synthetic anchor carrying a download attribute is the pattern that
     // silently does nothing inside the native shell.

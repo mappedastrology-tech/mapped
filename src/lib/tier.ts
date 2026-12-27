@@ -206,6 +206,7 @@ export function higherTier(a: TierLevel | null | undefined, b: TierLevel | null 
 /* ─── Feature definitions ─── */
 
 import { DAILY_AI_LIMITS, AI_TIER_MULTIPLIER, AI_MULTIPLIER_WORD, dailyLimit } from "@/lib/ai/dailyLimits";
+import { localDay } from "@/lib/localDay";
 
 export type FeatureKey =
   | "wizard"
@@ -442,7 +443,7 @@ export function getDollyUsageToday(): number {
     const raw = localStorage.getItem(DOLLY_USAGE_KEY);
     if (!raw) return 0;
     const data: { date: string; count: number } = JSON.parse(raw);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDay();
     if (data.date !== today) return 0;
     return data.count;
   } catch { return 0; }
@@ -450,7 +451,7 @@ export function getDollyUsageToday(): number {
 
 export function incrementDollyUsage(): void {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDay();
     const raw = localStorage.getItem(DOLLY_USAGE_KEY);
     let data: { date: string; count: number } = raw ? JSON.parse(raw) : { date: today, count: 0 };
     if (data.date !== today) data = { date: today, count: 0 };
@@ -475,7 +476,7 @@ export function getPullUsageToday(key: string = PULL_USAGE_KEY): number {
     const raw = localStorage.getItem(key);
     if (!raw) return 0;
     const data: { date: string; count: number } = JSON.parse(raw);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDay();
     if (data.date !== today) return 0;
     return data.count;
   } catch { return 0; }
@@ -483,7 +484,7 @@ export function getPullUsageToday(key: string = PULL_USAGE_KEY): number {
 
 export function incrementPullUsage(key: string = PULL_USAGE_KEY): void {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDay();
     const raw = localStorage.getItem(key);
     let data: { date: string; count: number } = raw ? JSON.parse(raw) : { date: today, count: 0 };
     if (data.date !== today) data = { date: today, count: 0 };

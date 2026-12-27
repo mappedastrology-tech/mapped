@@ -87,7 +87,7 @@ export default function MarketingHome({ launched }: { launched: boolean }) {
           </div>
         </header>
 
-        <section className="mh-s">
+        <section className="mh-s" id="features">
           <div className="w mh-two">
             <div>
               <p className="mh-eb">In the app: Ask Dolly</p>

@@ -7,14 +7,20 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { readAuthLink } from "@/lib/authLink";
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { search, searchParams, origin } = new URL(request.url);
 
   // Supabase may send either PKCE `code` or implicit `token_hash` + `type`
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type"); // "recovery", "signup", "email_change", etc.
+
+  // An expired link comes back with an error in place of a token. Passing it on
+  // lets the next page say so.
+  const problem = readAuthLink(search, "");
+  const linkError: [string, string][] = problem === "ok" ? [] : [["linkError", problem]];
 
   // For recovery, redirect to account page which will handle the session
   if (type === "recovery") {
@@ -24,6 +30,7 @@ export async function GET(request: NextRequest) {
     if (code) params.set("code", code);
     if (tokenHash) params.set("token_hash", tokenHash);
     params.set("type", "recovery");
+    for (const [k, v] of linkError) params.set(k, v);
     return NextResponse.redirect(`${origin}/account?${params.toString()}`);
   }
 
@@ -33,6 +40,7 @@ export async function GET(request: NextRequest) {
     if (code) params.set("code", code);
     if (tokenHash) params.set("token_hash", tokenHash);
     params.set("type", "email_change");
+    for (const [k, v] of linkError) params.set(k, v);
     return NextResponse.redirect(`${origin}/account?${params.toString()}`);
   }
 
@@ -41,5 +49,6 @@ export async function GET(request: NextRequest) {
   if (code) params.set("code", code);
   if (tokenHash) params.set("token_hash", tokenHash);
   if (type) params.set("type", type);
+  for (const [k, v] of linkError) params.set(k, v);
   return NextResponse.redirect(`${origin}/auth/verify?${params.toString()}`);
 }

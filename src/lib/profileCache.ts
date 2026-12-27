@@ -79,6 +79,7 @@ const TTL_MS = 5_000;
 let inflight: Promise<CachedProfile | null> | null = null;
 let resolvedAt = 0;
 let cachedFor: string | null = null;
+let readFailed = false;
 /** Bumped per fetch, so a superseded read cannot start the TTL for a newer one. */
 let generation = 0;
 
@@ -135,9 +136,11 @@ export function getProfile(): Promise<CachedProfile | null> {
         .eq("id", uid)
         .maybeSingle();
 
+      readFailed = !!error;
       if (error) return null;
       return (data as CachedProfile) ?? null;
     } catch {
+      readFailed = true;
       return null;
     } finally {
       // Start the TTL when the row actually lands, not when it was asked for,
@@ -160,6 +163,12 @@ export function invalidateProfile(): void {
   inflight = null;
   resolvedAt = 0;
   cachedFor = null;
+}
+
+/** Whether the last read failed, so a null profile means "couldn't look" rather
+ *  than "signed out" or "nothing there". */
+export function profileReadFailed(): boolean {
+  return readFailed;
 }
 
 /** Which user the cached row belongs to, for callers that need to notice a switch. */

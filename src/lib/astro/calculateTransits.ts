@@ -108,6 +108,8 @@ interface TransitInput {
   longitude?: number;
   zodiacSystem?: "tropical" | "sidereal";
   ayanamsa?: string;
+  /** Only these transiting planets. The notification sender asks about six, not all of them. */
+  only?: ReadonlySet<string>;
 }
 
 interface TransitPlanet {
@@ -207,22 +209,23 @@ function findTransitWindow(
   // global minimum is the one reported.
   let bestJd = todayJd;
   let bestOrb = orbAt(todayJd);
-  const sweep = Math.max(0.25, Math.min(step, (endJd - startJd) / 200));
-  for (let jd = startJd; jd <= endJd; jd += sweep) {
-    const o = orbAt(jd);
-    if (o < bestOrb) {
-      bestOrb = o;
-      bestJd = jd;
+  // Fast planets can pass twice within a few days around a station.
+  const sweep = Math.max(0.25, Math.min(step / 2, (endJd - startJd) / 200));
+  const samples: { jd: number; o: number }[] = [];
+  for (let jd = startJd; jd <= endJd; jd += sweep) samples.push({ jd, o: orbAt(jd) });
+  samples.push({ jd: endJd, o: orbAt(endJd) });
+  // Look closely around every low point. Around a retrograde there are up to
+  // three, and the coarse sweep alone could pick the wrong one.
+  samples.forEach(({ jd: at, o: here }, i) => {
+    if ((samples[i - 1]?.o ?? Infinity) < here || (samples[i + 1]?.o ?? Infinity) < here) return;
+    for (let jd = Math.max(startJd, at - sweep); jd <= Math.min(endJd, at + sweep); jd += 0.25) {
+      const o = orbAt(jd);
+      if (o < bestOrb) {
+        bestOrb = o;
+        bestJd = jd;
+      }
     }
-  }
-  for (let jd = bestJd - sweep; jd <= bestJd + sweep; jd += 0.25) {
-    if (jd < startJd || jd > endJd) continue;
-    const o = orbAt(jd);
-    if (o < bestOrb) {
-      bestOrb = o;
-      bestJd = jd;
-    }
-  }
+  });
 
   return {
     startDate: jdToDateStr(startJd),
@@ -272,6 +275,7 @@ export function calculateTransits(data: TransitInput) {
   // Calculate transiting planet positions (astronomy-engine, via ephemeris.ts)
   const transitPlanets: TransitPlanet[] = [];
   for (const pname of TRANSITING_BODIES) {
+    if (data.only && !data.only.has(pname)) continue;
     const planetData = getPlanetData(jd, PLANETS[pname]);
     const tropicalAbs = Math.round(planetData.longitude * 100) / 100;
 

@@ -57,10 +57,17 @@ export function systemColumns(sys: ChartSystem) {
 /** Read the saved preference. Missing optional columns just mean "defaults". */
 export async function loadChartSystemPreference(userId: string): Promise<Partial<Record<"zodiac_system" | "ayanamsa" | "house_system" | "node_type", string | null>>> {
   const out: Partial<Record<"zodiac_system" | "ayanamsa" | "house_system" | "node_type", string | null>> = {};
-  const { data } = await supabase.from("profiles").select("zodiac_system, ayanamsa").eq("id", userId).maybeSingle();
+  // A read that fails must not answer "nothing chosen". Everything that asks
+  // here goes on to rebuild a chart or save the answer, and "nothing chosen"
+  // means Western: on a bad connection a Vedic reader's own choices were
+  // written over with the defaults just by opening Account.
+  const { data, error } = await supabase.from("profiles").select("zodiac_system, ayanamsa").eq("id", userId).maybeSingle();
+  if (error) throw new Error(error.message);
   if (data) Object.assign(out, data);
-  const { data: extra, error } = await supabase.from("profiles").select("house_system, node_type").eq("id", userId).maybeSingle();
-  if (extra && !error) Object.assign(out, extra);
+  const { data: extra, error: extraError } = await supabase.from("profiles").select("house_system, node_type").eq("id", userId).maybeSingle();
+  // These two columns are optional: a database without them says so by name.
+  if (extraError && !/house_system|node_type|column/i.test(extraError.message)) throw new Error(extraError.message);
+  if (extra && !extraError) Object.assign(out, extra);
   return out;
 }
 
@@ -126,6 +133,12 @@ export function clearCachedChartCopies(userId: string) {
   try {
     for (const k of ["chartResult", "mapped:chartData", "mapped:transits"]) sessionStorage.removeItem(k);
   } catch { /* storage unavailable */ }
+  forgetTodaysReading(userId);
+}
+
+/** Today's horoscope was written for the old chart: drop this device's copy and skip the server's once. */
+export function forgetTodaysReading(userId: string) {
+  try { for (const k of ["mapped:almanac-transits", "mapped:chart-bigthree"]) sessionStorage.removeItem(k); } catch { /* storage unavailable */ }
   try {
     // Today's horoscope was written for the old system; the home page refetches
     // (with forceRefresh, see FORCE_HOROSCOPE_KEY) when this is gone.

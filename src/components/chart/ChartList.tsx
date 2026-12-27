@@ -13,7 +13,7 @@ import { mod360, signKeyOf } from "@/lib/chartWheel/geometry";
 import { DIGNITY_NAME, ORDINAL } from "@/lib/chartWheel/words";
 import { BodyArt, dignityOf, isBackward } from "./ChartSlices";
 
-export interface ListItem { name: string; title?: string; absPosition: number; /** When the birth time is unknown and the Moon could be in either of two signs. */ signs?: string; house?: number | null; retrograde?: boolean }
+export interface ListItem { name: string; title?: string; absPosition: number; /** With no birth time, a body that could be in either of two signs: both names. */ signs?: string; /** The degree depends on the birth time, so leave it out. */ noDegree?: boolean; house?: number | null; retrograde?: boolean }
 export interface ListGroup { title: string; items: ListItem[] }
 
 
@@ -39,7 +39,7 @@ export default function ChartList({ kicker, title, groups, onOpen, wordOf }: {
                   <button type="button" onClick={() => onOpen(i.name)}>
                     <BodyArt name={i.name} size={34} />
                     <span className="cs-l-name"><b>{i.title ?? i.name}</b>{tags && <small>{tags}</small>}</span>
-                    <span className="cs-l-sign"><i>{i.signs ?? SIGN_NAMES[signKeyOf(i.absPosition)]}</i><small>{i.signs ? "" : `${degreeInSign(mod360(i.absPosition) % 30)}°`}</small></span>
+                    <span className="cs-l-sign"><i>{i.signs ?? SIGN_NAMES[signKeyOf(i.absPosition)]}</i><small>{i.signs || i.noDegree ? "" : `${degreeInSign(mod360(i.absPosition) % 30)}°`}</small></span>
                     {i.house ? <span className="cs-l-house">{wordOf(i.house)}<small>{ORDINAL[i.house]} house</small></span> : <span aria-hidden="true" className="cs-l-house">›</span>}
                   </button>
                 </li>

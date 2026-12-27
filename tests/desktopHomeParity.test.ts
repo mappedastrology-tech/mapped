@@ -14,7 +14,8 @@ const read = (f: string) => readFileSync(f, "utf8");
 
 test("one horoscope source for mobile Home and desktop Today", () => {
   assert.match(read("src/app/(tabs)/home/page.tsx"), /useDailyHoroscope\(/);
-  assert.match(read("src/components/web/WebToday.tsx"), /useDailyHoroscope\(/);
+  // Desktop Today is now the phone's own Home page inside the web shell.
+  assert.match(read("src/components/web/WebToday.tsx"), /import\("@\/app\/\(tabs\)\/home\/page"\)[\s\S]*<HomePage \/>/);
   assert.ok(!/fetch\("\/api\/horoscope"|authedFetch\("\/api\/horoscope"/.test(read("src/app/(tabs)/home/page.tsx")), "Home no longer has its own copy");
   const hook = read("src/lib/useDailyHoroscope.ts");
   assert.match(hook, /horoscope-v4-\$\{currentUserId\}-\$\{todayLocal\}/, "same day cache key as before");
@@ -22,14 +23,15 @@ test("one horoscope source for mobile Home and desktop Today", () => {
 });
 
 test("desktop greets by first name", () => {
-  // The greeting arrived on main with #67 and was restyled in #76.
-  assert.match(read("src/components/web/WebToday.tsx"), /\{greeting\}\{chart\.status !== "loading" && chart\.firstName \?/);
+  // Same page as the phone (above), so the phone's greeting is the desktop's.
+  const home = read("src/app/(tabs)/home/page.tsx");
+  assert.match(home, /const firstName = userName\?\.split\(" "\)\[0\]/);
+  assert.match(home, /\{greeting\}\.[\s\S]{0,120}\{firstName && \(/);
 });
 
 test("desktop sun times read the saved location, falling back like the Almanac", () => {
-  const src = read("src/components/web/useLiveSky.ts");
-  assert.match(src, /useSavedLocation\(\)/);
-  assert.match(src, /getTodaySky\(d, lat != null && lng != null \? \{ lat, lng \} : DEFAULT_COORDS\)/);
+  // The desktop Almanac is the phone's Almanac in the web shell, so it can't differ.
+  assert.match(read("src/components/web/WebAlmanac.tsx"), /AlmanacPageContent/);
   assert.match(read("src/app/(tabs)/almanac/AlmanacPageContent.tsx"), /userLocation \? \{ lat: userLocation\.lat, lng: userLocation\.lng \} : DEFAULT_COORDS/);
 });
 

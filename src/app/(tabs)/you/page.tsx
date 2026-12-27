@@ -12,8 +12,10 @@
  * Contradiction warnings for conflicting placements.
  */
 
+import ChartDidNotLoad from "@/components/ChartDidNotLoad";
 import { chosenNameOf } from "@/lib/chosenName";
-import { useEffect, useState, useMemo, useRef } from "react";
+import { clockTime, longDate } from "@/lib/birthWords";
+import { Fragment, useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { SIGN_NAMES } from "@/components/ChartWheel";
 import ChartSlices, { BodyArt, type ChartHandle } from "@/components/chart/ChartSlices";
@@ -29,6 +31,7 @@ import { getMeanLilithData } from "@/lib/astro/lilithClient";
 import { SIGN_FULL } from "@/lib/knowledge";
 import { RISING_DESCRIPTIONS } from "@/lib/risingDescriptions";
 import { getChartRuler } from "@/lib/chartRuler";
+import { roughTime } from "@/lib/astro/roughTime";
 import { moonSignRange, moonPhaseRange } from "@/lib/astro/moonRange";
 import { birthPhaseForAngle, birthPhaseLabel } from "@/lib/astro/birthMoonPhase";
 import { getSectLight, getLordOfTheYear, type SectLightInfo, type LordOfTheYearInfo } from "@/lib/rulers";
@@ -118,6 +121,8 @@ interface ChartData {
   asteroids?: Array<{ name: string; sign: string; signNum: number; position: number; absPosition: number; house: number | null; retrograde: boolean }>;
   /** Exact Ascendant (with whole-sign houses, house 1 starts at 0° of the sign instead). */
   ascendant?: { sign: string; signNum: number; position: number; absPosition: number } | null;
+  /** No birth time: each body that changed sign that day, with both signs. */
+  eitherSign?: Record<string, [string, string]>;
   /** Zodiac / ayanamsa / houses / nodes the positions are in. */
   system?: ChartSystem;
   /** Nakshatras, navamsa, dasha inputs — sidereal charts only. */
@@ -1192,15 +1197,6 @@ const LILITH_HOUSE: Record<number, string> = {
 };
 
 /** "1990-03-03" as "March 3, 1990"; anything else is left alone. */
-function longDate(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
-  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : iso;
-}
-/** "18:05" as "6:05 PM". */
-function clockTime(time: string): string {
-  const m = /^(\d{1,2}):(\d{2})/.exec(time || "");
-  return m ? `${+m[1] % 12 || 12}:${m[2]} ${+m[1] < 12 ? "AM" : "PM"}` : time;
-}
 
 export default function YouTab() {
   const router = useRouter();
@@ -1208,11 +1204,14 @@ export default function YouTab() {
   const [showPoints, setShowPoints] = useState(false);
   const [chartData, setChartData] = useState<ChartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [chartFailed, setChartFailed] = useState(false);
   const [openAspect, setOpenAspect] = useState<string | null>(null);
   const [aspectTab, setAspectTab] = useState<"strong" | "medium" | "mild">("strong");
   const [pageTab, setPageTab] = useState<"chart" | "list" | "insights" | "vedic" | "details">("chart");
   const [accountName, setAccountName] = useState<string | null>(null);
   const [ownerId, setOwnerId] = useState<string | null>(null);
+  // The part of the day they gave at sign-up, when they only knew it roughly.
+  const [roughWindow, setRoughWindow] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadChart() {
@@ -1222,16 +1221,19 @@ export default function YouTab() {
         const metaName = chosenNameOf(session.user);
         if (metaName) setAccountName(metaName);
 
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("charts")
           .select("*")
           .eq("user_id", session.user.id)
           .order("created_at", { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
+        if (error) setChartFailed(true);
 
         if (data) {
           setOwnerId(session.user.id);
+          supabase.from("profiles").select("birth_time_precision, birth_time_window").eq("id", session.user.id).maybeSingle()
+            .then(({ data: p }) => setRoughWindow(p?.birth_time_precision === "approximate" && !data.unknown_time ? p.birth_time_window ?? null : null));
           // Recalculate client-side — no API call, no serverless dependency.
           // This runs the exact same calculateChart() in the browser.
           const system = chartSystemFromRow(data);
@@ -1293,6 +1295,7 @@ export default function YouTab() {
               vertex: recalc.vertex || null,
               partOfFortune: recalc.partOfFortune || null,
               asteroids: recalc.asteroids || [],
+              eitherSign: recalc.eitherSign,
               system,
               vedic: recalc.vedic || null,
             });
@@ -1332,7 +1335,7 @@ export default function YouTab() {
       setIsLoading(false);
     }
 
-    loadChart();
+    loadChart().catch(() => { setChartFailed(true); setIsLoading(false); });
   }, []);
 
   // Backfill specialPoints (including Lilith) + midheaven for older saved charts
@@ -1410,6 +1413,7 @@ export default function YouTab() {
       vertex: r.vertex || null,
       partOfFortune: r.partOfFortune || null,
       asteroids: r.asteroids || [],
+      eitherSign: r.eitherSign,
       vedic: r.vedic || null,
     };
   }
@@ -1458,33 +1462,42 @@ export default function YouTab() {
 
   const effectiveBigThree = useMemo(() => chartData?.bigThree ?? { sun: "", moon: "", rising: "" }, [chartData]);
 
+  /** A rough birth time: every rising sign it could be, and whether it was day or night. */
+  const rough = useMemo(() => {
+    if (!chartData || chartData.unknownTime || !roughWindow) return null;
+    try {
+      return roughTime(roughWindow, {
+        name: chartData.name, birthDate: chartData.birthDate, cityName: chartData.cityName,
+        latitude: chartData.latitude, longitude: chartData.longitude, timezone: chartData.timezone,
+        ...chartCalcParams(chartData.system ?? chartSystemFromRow(null)),
+      });
+    } catch { return null; }
+  }, [chartData, roughWindow]);
+
   // Compute chart ruler, contradictions, and stelliums
   const chartRuler = useMemo(() => {
-    if (!chartData) return null;
+    // Both of these come from the rising sign, so they wait until it is one sign.
+    if (!chartData || (rough && rough.risings.length > 1)) return null;
     return getChartRuler(chartData.planets, effectiveHouses, effectiveBigThree?.rising);
-  }, [chartData, effectiveHouses, effectiveBigThree]);
+  }, [chartData, effectiveHouses, effectiveBigThree, rough]);
 
   // Compute Sect Light (day/night chart)
   const sectLight = useMemo<SectLightInfo | null>(() => {
-    if (!chartData) return null;
-    return getSectLight(chartData.planets, effectiveHouses);
-  }, [chartData, effectiveHouses]);
+    if (!chartData || (rough && rough.day === null)) return null;
+    return getSectLight(chartData.planets, effectiveHouses, chartData.ascendant?.absPosition);
+  }, [chartData, effectiveHouses, rough]);
 
   // Compute Lord of the Year (annual profection)
   const lordOfTheYear = useMemo<LordOfTheYearInfo | null>(() => {
-    if (!chartData?.birthDate) return null;
+    if (!chartData?.birthDate || (rough && rough.risings.length > 1)) return null;
     return getLordOfTheYear(chartData.birthDate, chartData.planets, effectiveHouses);
-  }, [chartData, effectiveHouses]);
+  }, [chartData, effectiveHouses, rough]);
 
-  const contradictions = useMemo<Contradiction[]>(() => {
-    if (!chartData) return [];
-    return detectContradictions(chartData.planets);
-  }, [chartData]);
-
-  const stelliums = useMemo<Stellium[]>(() => {
-    if (!chartData) return [];
-    return detectStelliums(chartData.planets);
-  }, [chartData]);
+  // With no birth time, a planet that changed sign that day is left out of
+  // everything read from signs: only the birth time could say which one counts.
+  const surePlanets = useMemo(() => (chartData?.planets ?? []).filter((p) => !chartData?.eitherSign?.[p.name]), [chartData]);
+  const contradictions = useMemo<Contradiction[]>(() => detectContradictions(surePlanets), [surePlanets]);
+  const stelliums = useMemo<Stellium[]>(() => detectStelliums(surePlanets), [surePlanets]);
 
   // Ensure Lilith is always present — calculate client-side if missing from saved data
   const lilithFallback = useMemo(() => {
@@ -1512,11 +1525,21 @@ export default function YouTab() {
     // so house-emphasis / angular / sect insights don't surface (consistent with
     // the rest of the chart hiding houses for unknown-time charts).
     const allPoints = noTime ? allPointsRaw.map((p) => ({ ...p, house: null })) : allPointsRaw;
-    const planetsForAnalysis = noTime ? chartData.planets.map((p) => ({ ...p, house: null })) : chartData.planets;
+    const planetsForAnalysis = noTime ? surePlanets.map((p) => ({ ...p, house: null })) : chartData.planets;
     const housesForAnalysis = noTime ? [] : chartData.houses;
     const mhAbsPos = noTime ? undefined : (chartData.midheaven?.absPosition ?? undefined);
-    return analyzeChart(planetsForAnalysis, housesForAnalysis, chartData.aspects, allPoints, mhAbsPos);
-  }, [chartData, lilithFallback]);
+    const all = analyzeChart(planetsForAnalysis, housesForAnalysis, chartData.aspects, allPoints, mhAbsPos, noTime ? null : chartData.ascendant?.absPosition);
+    if (!noTime) return rough && rough.day === null ? { ...all, sect: null } : all;
+    // The Moon's exact degree isn't known either, so nothing that rests on it is said.
+    return {
+      ...all,
+      criticalDegrees: all.criticalDegrees.filter((x) => x.planet !== "Moon"),
+      combustPlanets: all.combustPlanets.filter((x) => x.planet !== "Moon"),
+      unaspectedPlanets: all.unaspectedPlanets.filter((x) => x !== "Moon"),
+      tightAspects: all.tightAspects.filter((x) => x.p1 !== "Moon" && x.p2 !== "Moon"),
+      patterns: all.patterns.filter((x) => x.type !== "yod" || !x.planets.includes("Moon")),
+    };
+  }, [chartData, lilithFallback, surePlanets, rough]);
 
   // Unknown birth time: the Moon can change sign during the day, so check both
   // ends of the birth date rather than trusting the placeholder-time Moon.
@@ -1529,6 +1552,7 @@ export default function YouTab() {
         longitude: chartData.longitude,
         zodiacSystem: chartData.system?.zodiacSystem,
         ayanamsa: chartData.system?.ayanamsa,
+        timezone: chartData.timezone,
       });
     } catch {
       return null;
@@ -1547,6 +1571,7 @@ export default function YouTab() {
           birthDate: chartData.birthDate,
           latitude: chartData.latitude,
           longitude: chartData.longitude,
+          timezone: chartData.timezone,
         });
         if (r) return { phases: r.changesPhase ? [r.start, r.end] : [r.start] };
       } catch {
@@ -1566,6 +1591,8 @@ export default function YouTab() {
       </main>
     );
   }
+
+  if (!chartData && chartFailed) return <ChartDidNotLoad />;
 
   if (!chartData) {
     return (
@@ -1609,9 +1636,24 @@ export default function YouTab() {
     ...(lordOfTheYear ? [{ planet: lordOfTheYear.lordPlanet, label: "Lord of the year", note: `Until your next birthday, ${longDate(lordOfTheYear.nextBirthday)}.` }] : []),
   ];
 
+  /** "Leo", or "Leo or Virgo" when only the birth time could say which. */
+  const either = chartData.eitherSign ?? {};
+  const signLabel = (body: string, sign: string) => (either[body] ?? [sign]).map((s) => SIGN_FULL[s] || s).join(" or ");
+  const changed = Object.keys(either);
+  const orList = (signs: string[]) => signs.map((s) => SIGN_FULL[s] || s).join(", ").replace(/, ([^,]+)$/, " or $1");
+  const risingLabel = orList(rough?.risings ?? [effectiveBigThree.rising]);
+
   /** The full reading for whatever is open on the wheel. */
   const reading = (what: string) => {
     const planet = planets.find((p) => p.name === what);
+    if (planet && either[what]) {
+      return either[what].map((s) => (
+        <Fragment key={s}>
+          <Panel tone="lilac" title={`If it's ${SIGN_FULL[s] || s}`} />
+          <PlanetPanels name={what} sign={s} house={null} retrograde={planet.retrograde} />
+        </Fragment>
+      ));
+    }
     if (planet) {
       return (
         <PlanetPanels name={what} sign={planet.sign} house={unknownTime ? null : planet.house} retrograde={planet.retrograde}>
@@ -1711,7 +1753,7 @@ export default function YouTab() {
   const corner = (name: string, p: { absPosition: number } | null | undefined, house: number | null) => (unknownTime || !p ? [] : item({ name, absPosition: p.absPosition, house }));
   const special = (name: string, title?: string) => item(specialPoints.find((p) => p.name === name), { retrograde: false, title });
   const groups: ListGroup[] = [
-    { title: "The planets", items: planets.flatMap((p) => item(p, p.name === "Moon" && moonRange?.changesSign ? { signs: `${SIGN_FULL[moonRange.start] || moonRange.start} or ${SIGN_FULL[moonRange.end] || moonRange.end}` } : {})) },
+    { title: "The planets", items: planets.flatMap((p) => item(p, { signs: either[p.name] ? signLabel(p.name, p.sign) : undefined, noDegree: !!unknownTime && p.name === "Moon" })) },
     { title: "The four corners", items: [...corner("Rising", chartData.ascendant, 1), ...corner("Midheaven", midheaven, wholeSign ? null : 10), ...corner("Descendant", chartData.descendant, 7), ...corner("IC", chartData.ic, wholeSign ? null : 4)] },
     { title: "Smaller points", items: [
       ...special("Chiron"), ...special("North Node"), ...special("South Node"), ...special("Lilith", "Black Moon Lilith"),
@@ -1747,6 +1789,7 @@ export default function YouTab() {
         pin
         planets={planets}
         points={wheelPoints}
+        either={either}
         showPoints={showPoints}
         houses={unknownTime ? [] : effectiveHouses}
         aspects={chartData.aspects || []}
@@ -1759,7 +1802,7 @@ export default function YouTab() {
         header={(
           <>
             <h1 className="cs-name">{name.split(" ")[0]}</h1>
-            <p>{longDate(chartData.birthDate)} · {unknownTime ? "Time unknown" : clockTime(chartData.birthTime)}{chartData.cityName ? ` · ${chartData.cityName}` : ""}</p>
+            <p>{longDate(chartData.birthDate)} · {unknownTime ? "Time unknown" : `${rough ? "About " : ""}${clockTime(chartData.birthTime)}`}{chartData.cityName ? ` · ${chartData.cityName}` : ""}</p>
             {birthMoon && (
               <p className="flex items-center justify-center gap-2 mt-1" data-testid="birth-moon-phase">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1777,19 +1820,29 @@ export default function YouTab() {
                 type="natal"
                 name={name}
                 subtitle={unknownTime
-                  ? `${SIGN_FULL[effectiveBigThree.sun] || effectiveBigThree.sun} Sun · ${SIGN_FULL[effectiveBigThree.moon] || effectiveBigThree.moon} Moon`
-                  : `${SIGN_FULL[effectiveBigThree.sun] || effectiveBigThree.sun} Sun · ${SIGN_FULL[effectiveBigThree.moon] || effectiveBigThree.moon} Moon · ${SIGN_FULL[effectiveBigThree.rising] || effectiveBigThree.rising} Rising`}
-                highlights={planets?.slice(0, 6).map((p) => ({ label: p.name, value: `${SIGN_FULL[p.sign] || p.sign}` }))}
+                  ? `${signLabel("Sun", effectiveBigThree.sun)} Sun · ${signLabel("Moon", effectiveBigThree.moon)} Moon`
+                  : `${SIGN_FULL[effectiveBigThree.sun] || effectiveBigThree.sun} Sun · ${SIGN_FULL[effectiveBigThree.moon] || effectiveBigThree.moon} Moon · ${risingLabel} Rising`}
+                highlights={planets?.slice(0, 6).map((p) => ({ label: p.name, value: signLabel(p.name, p.sign) }))}
               />
             </div>
           </>
         )}
-        lead={(unknownTime || needsEyes) && (
+        lead={(unknownTime || needsEyes || rough) && (
           <div className="cs-panels">
             {needsEyes && (
               <Panel tone="paper" title="Check your birth time">
                 {zoneIsGuess && zoneLine}
                 {note?.state === "assumed-daylight" && <LocalDaylightNote note={note} onSwitch={changeBirthZone} className="mt-3" />}
+              </Panel>
+            )}
+            {rough && (
+              <Panel tone="paper" title="Your birth time is a rough one">
+                <Part>
+                  {`You gave us ${rough.window}, so this chart is drawn for the middle of it, ${clockTime(chartData.birthTime)}. ${rough.risings.length > 1
+                    ? `Your rising sign could be ${risingLabel}, and the houses move with it.`
+                    : `Your rising sign is ${SIGN_FULL[rough.risings[0]] || rough.risings[0]} for all of it, but the houses still move.`} An exact time settles it.`}
+                </Part>
+                <button type="button" onClick={editChart} className="cs-button">Add the exact time</button>
               </Panel>
             )}
             {unknownTime && (
@@ -1801,7 +1854,9 @@ export default function YouTab() {
                     : moonRange
                       ? <> Your Moon stayed in {SIGN_FULL[moonRange.start] || moonRange.start} all day, so that&apos;s certain.</>
                       : <> The Moon changes sign every two to three days, so on some birth dates its sign depends on the time.</>}
-                  {" "}Your Sun and other planetary signs hold unless one changed sign that day, which is rare.
+                  {changed.some((c) => c !== "Moon")
+                    ? ` ${changed.filter((c) => c !== "Moon").map((c) => `Your ${c} ${moonRange?.changesSign ? "also " : ""}changed signs that day, so it's in ${signLabel(c, "")}.`).join(" ")} Every other sign here is certain.`
+                    : " Every other sign here is certain."}
                 </Part>
                 <button type="button" onClick={editChart} className="cs-button">Add your birth time</button>
               </Panel>
@@ -1834,7 +1889,7 @@ export default function YouTab() {
 
         {pageTab === "list" && (
           <ChartList
-            kicker={unknownTime ? null : `${SIGN_FULL[effectiveBigThree.rising] || ""} rising`}
+            kicker={unknownTime ? null : `${risingLabel} rising`}
             title={`${name.split(" ")[0]}\u2019s planets`}
             groups={groups} onOpen={openOnChart} wordOf={(h) => HOUSE_WORD[h]}
           />
@@ -1877,7 +1932,7 @@ export default function YouTab() {
               const active = tabs.find((t) => t.key === aspectTab) || tabs[0];
               return (
                 <Panel tone="paper" title="Your aspects" tip={CHART_TIPS.aspects}>
-                  <p className="text-[15.5px] leading-[1.5] mt-1">How the planets in your chart talk to each other.</p>
+                  <p className="text-[15.5px] leading-[1.5] mt-1">How the planets in your chart talk to each other.{unknownTime && " Without a birth time, these are the ones that held all day."}</p>
                   <div className="cs-seg mt-4">
                     {tabs.map((tab) => (
                       <button key={tab.key} type="button" aria-pressed={aspectTab === tab.key} onClick={() => { setAspectTab(tab.key); setOpenAspect(null); }}>
@@ -1896,7 +1951,7 @@ export default function YouTab() {
                             <button type="button" aria-expanded={isOpen} onClick={() => setOpenAspect(isOpen ? null : uid)} className="w-full min-h-[54px] py-2 flex items-center gap-3 text-left text-[15.5px]">
                               <span aria-hidden="true" className="hd-label w-6 text-center text-[18px]">{ASPECT_SYMBOLS[a.aspect] || "·"}</span>
                               <span className="flex-1 min-w-0"><b>{a.p1Name}</b> {info.label.toLowerCase()} <b>{a.p2Name}</b></span>
-                              <span className="text-[13px]">{a.orbit}&deg;</span>
+                              {!(unknownTime && (a.p1Name === "Moon" || a.p2Name === "Moon")) && <span className="text-[13px]">{a.orbit}&deg;</span>}
                               <span aria-hidden="true" className={`transition-transform ${isOpen ? "rotate-90" : ""}`}>›</span>
                             </button>
                             {isOpen && (
@@ -1916,7 +1971,9 @@ export default function YouTab() {
             })()}
 
             {chartAnalysis && (
-              <ChartInsightsPanel analysis={chartAnalysis} planets={[...chartData.planets, ...(chartData.specialPoints || []).map(sp => ({ ...sp, house: sp.house != null ? String(sp.house) : null }))]} houses={unknownTime ? [] : effectiveHouses} />
+              <ChartInsightsPanel analysis={chartAnalysis} planets={[...chartData.planets, ...(chartData.specialPoints || []).map(sp => ({ ...sp, house: sp.house != null ? String(sp.house) : null }))]} houses={unknownTime ? [] : effectiveHouses}
+                birthPhases={unknownTime ? birthMoon?.phases : null}
+                leftOut={changed.length ? `Your ${changed.join(" and ")} changed signs on the day you were born, so ${changed.length > 1 ? "they're" : "it's"} left out of anything here that depends on the sign.` : null} />
             )}
           </div>
         )}
@@ -1926,7 +1983,7 @@ export default function YouTab() {
         {pageTab === "details" && (
           <div className="cs-panels">
             <Panel tone="paper" title="Your birth details">
-              <Part label="Born">{`${longDate(chartData.birthDate)}, ${unknownTime ? "time unknown" : clockTime(chartData.birthTime)}`}</Part>
+              <Part label="Born">{`${longDate(chartData.birthDate)}, ${unknownTime ? "time unknown" : `${rough ? "about " : ""}${clockTime(chartData.birthTime)}`}`}</Part>
               <Part label="Birthplace">{chartData.cityName}</Part>
               <Part label="Moon">{moonLine}</Part>
               <div className="cs-zone mt-4">{zoneLine}</div>
