@@ -1,10 +1,9 @@
 /**
  * May this copy of Mapped show a button that sends someone to Stripe?
  *
- * Only asked when the app has no in-app purchase: an app build made with the
- * RevenueCat keys sells through the App Store and Google Play everywhere
- * (lib/iap.ts) and never reaches Stripe. This is the safety net for a build
- * that goes out without them, which would otherwise offer Stripe worldwide.
+ * Where the answer is yes, Stripe is offered first, with the App Store beside
+ * it on the iPhone (lib/payOptions). Where it is no, the apps sell through the
+ * App Store and Google Play only (lib/iap.ts) and never mention Stripe.
  *
  * Pure, with no React and no Capacitor import, so the rule can be tested on
  * its own (tests/checkoutPolicy.test.ts). The plumbing that asks the phone for
@@ -18,7 +17,8 @@
  * not apply on the United States storefront, and no entitlement is needed
  * there. Every other storefront is IAP only, unless the app holds a separate
  * StoreKit External Purchase Link Entitlement for that storefront — Mapped
- * holds none. What matters is the App Store account's storefront, not where
+ * holds none. The same guidelines still ask for the plan to be sold as in-app
+ * purchase too, so the US app never drops the App Store button. What matters is the App Store account's storefront, not where
  * the phone physically is: an American on holiday in Mexico is still on the
  * US storefront, and a Canadian in Texas is not.
  *

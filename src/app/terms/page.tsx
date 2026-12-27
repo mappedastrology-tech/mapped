@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalShell title="Terms of Service" updated="December 9, 2026">
+    <LegalShell title="Terms of Service" updated="December 27, 2026">
       <p>
         These Terms of Service (&ldquo;Terms&rdquo;) govern your use of Mapped (the &ldquo;Service&rdquo;). By
         creating an account or using the Service, you agree to these Terms and to our{" "}
@@ -57,8 +57,9 @@ export default function TermsPage() {
       </p>
       <p>
         On the web, payments are processed by Stripe. In the iPhone and Android apps, they are processed by Apple
-        (App Store) or Google (Google Play) under their terms, and you manage or cancel those subscriptions in your
-        Apple or Google account settings. Subscriptions renew automatically at the end of each billing period until
+        (App Store) or Google (Google Play) under their terms, or by Stripe if the app offers it and you choose it.
+        You manage or cancel a subscription where you paid for it: in your Apple or Google account settings, or for
+        Stripe, in your Mapped account. Subscriptions renew automatically at the end of each billing period until
         you cancel. You can cancel at any time, and your paid access continues until the end of the current period.
         Except where required by law, fees already paid are non-refundable; refunds for purchases made through
         Apple or Google are handled by them under their own policies. We may change prices on a going-forward basis

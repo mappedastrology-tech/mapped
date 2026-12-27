@@ -27,6 +27,7 @@ import { storedUserId } from "@/lib/accountIsolation";
 import { rememberTier, rememberedTier } from "@/lib/lastTier";
 import { API_BASE } from "@/lib/apiBase";
 import { storeBillingAvailable, syncStorePurchases } from "@/lib/iap";
+import { takeLeftForStripe } from "@/lib/openCheckout";
 import {
   applyTierPreview,
   canPreviewTier as canPreviewTierFor,
@@ -313,7 +314,9 @@ export function TierProvider({ children }: { children: ReactNode }) {
       // A ref, not a local: `tier` is in this effect's deps, so the effect
       // re-runs whenever the tier resolves. A local counter would be reset by
       // that re-run and the throttle would not hold across it.
-      if (Date.now() - lastSyncRef.current < 60_000) return;
+      // Someone back from paying in the browser is the reason this exists, so
+      // the limit does not apply to them.
+      if (!takeLeftForStripe() && Date.now() - lastSyncRef.current < 60_000) return;
       lastSyncRef.current = Date.now();
       try {
         const res = await fetch(`${API_BASE}/api/stripe/sync`, {

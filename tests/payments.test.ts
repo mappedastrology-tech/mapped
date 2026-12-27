@@ -77,13 +77,15 @@ test("no call site navigates the app's own WebView to Stripe", () => {
   }
 });
 
-test("the opener sends native to the system browser, web to a redirect", () => {
-  const src = read("src/lib/openCheckout.ts");
+test("the opener leaves the app in a way an iPhone does not block", () => {
+  const src = strip(read("src/lib/openCheckout.ts"));
   assert.match(src, /isNativeApp\(\)/);
-  assert.match(src, /window\.open\(url, "_blank"/, "native should hand off to the system browser");
-  // And must NOT quietly fall back to an in-app navigation when that fails.
-  const afterOpen = src.slice(src.indexOf("const opened"));
-  assert.doesNotMatch(strip(afterOpen), /location\.href/, "falls back to paying inside the app");
+  // A new window opened after a slow answer from Stripe is a blocked pop-up.
+  assert.doesNotMatch(src, /window\.open\(/);
+  assert.match(src, /window\.location\.assign\(url\)/);
+  // What makes that a link out and not a purchase inside the app: Capacitor
+  // hands every outside address to the phone's browser unless it is allowed here.
+  assert.doesNotMatch(strip(read("capacitor.config.ts")), /allowNavigation/);
 });
 
 /* ─── Return URLs have to be reachable from outside the app ─── */
@@ -242,10 +244,10 @@ test("the plans sheet opens on the interval they are actually billed", () => {
   // move from a $100 year to a $22.22 month without the screen mentioning
   // that the interval had changed too.
   const src = read("src/components/Paywall.tsx");
-  assert.match(src, /useState<"month" \| "year">\(currentInterval \?\? "month"\)/);
+  assert.match(src, /useState<"month" \| "year">\(knownInterval \?\? "month"\)/);
   assert.match(src, /switching \? \(\s*`Switch to \$\{title\}`/, "a plan change still says Subscribe");
-  // Inside the apps a plan change is a store plan change; on the web, Stripe's.
-  assert.match(src, /const switching = storeMode \? storeSubscription : hasSubscription/);
+  // A plan is changed where it is billed (lib/payOptions planPayWays).
+  assert.match(src, /const switching = primary === "store" \? storeSubscription : hasSubscription/);
 });
 
 /* ─── Copy that renders as written ─── */
