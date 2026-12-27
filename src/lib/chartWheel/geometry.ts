@@ -74,22 +74,33 @@ export interface Packed { index: number; at: number; r: number; size: number }
 /**
  * Fits circles inside one slice, in zodiac order, rows from the outside in.
  * They get smaller until they all fit, so nothing spills into the next slice.
+ * `points` more circles, a good deal smaller, go in rows of their own closer to
+ * the middle: the small points of the chart never compete with the planets.
  */
-export function packSlice(start: number, end: number, count: number, opts = { outer: 142, inner: 68, max: 36, min: 9 }): Packed[] {
+export function packSlice(start: number, end: number, count: number, opts: { outer: number; inner: number; max: number; min: number } = { outer: 142, inner: 68, max: 36, min: 9 }, points = 0): Packed[] {
   const w = spanDeg(start, end), mid = start + w / 2;
-  if (!count) return [];
+  if (!count && !points) return [];
   for (let size = opts.max; ; size -= 0.5) {
     const out: Packed[] = [];
-    let left = count;
-    for (let r = opts.outer - size / 2; left > 0 && r - size / 2 >= opts.inner; r -= size + 0.5) {
-      // Room across the slice at the row's narrower, inner edge.
-      const room = 2 * (r - size / 2) * Math.tan((Math.min(w, 150) / 2) * (Math.PI / 180)) - 2;
-      const fits = Math.min(left, Math.floor((room + 1.5) / (size + 1.5)));
-      if (fits < 1) break;
-      const step = (((size + 1.5) / r) * 180) / Math.PI;
-      for (let k = 0; k < fits; k++) out.push({ index: count - left + k, at: mid + (k - (fits - 1) / 2) * step, r, size });
-      left -= fits;
-    }
-    if (left === 0 || size <= opts.min) return out;
+    let edge = opts.outer;
+    const lay = (total: number, s: number) => {
+      let left = total;
+      while (left > 0 && edge - s >= opts.inner) {
+        const r = edge - s / 2;
+        // Room across the slice at the row's narrower, inner edge.
+        const room = 2 * (r - s / 2) * Math.tan((Math.min(w, 150) / 2) * (Math.PI / 180)) - 2;
+        const fits = Math.min(left, Math.floor((room + 1.5) / (s + 1.5)));
+        if (fits < 1) break;
+        const step = (((s + 1.5) / r) * 180) / Math.PI;
+        for (let k = 0; k < fits; k++) out.push({ index: out.length, at: mid + (k - (fits - 1) / 2) * step, r, size: s });
+        left -= fits;
+        edge -= s + 0.5;
+      }
+      return left === 0;
+    };
+    const fits = lay(count, size) && lay(points, Math.max(Math.min(size, opts.min), size * SMALL));
+    if (fits || size <= opts.min) return out;
   }
 }
+/** How big a small point is beside a planet. */
+const SMALL = 0.58;

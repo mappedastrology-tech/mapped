@@ -50,6 +50,23 @@ test("planets fit inside their slice without touching", () => {
   }
 });
 
+test("the small points fit in the same slice, and stay a good deal smaller than the planets", () => {
+  const xy = polar(180, 186, 0);
+  for (const c of charts) {
+    const slices = slicesOf(c.houses), small = [...c.specialPoints, ...c.asteroids, c.partOfFortune, c.vertex].filter(Boolean);
+    slices.forEach((s, i) => {
+      const count = (l: { absPosition: number }[]) => l.filter((p) => sliceIndexOf(slices, p.absPosition) === i).length;
+      const n = count(c.planets), m = count(small), packed = packSlice(s.start, s.end, n, { outer: 141, inner: 60, max: 36, min: 9 }, m);
+      assert.equal(packed.length, n + m, `${c.birthDate} house ${s.house}: ${n} planets and ${m} points in ${spanDeg(s.start, s.end).toFixed(1)} degrees`);
+      if (n && m && packed[0].size > 16) assert.ok(packed[n].size < packed[0].size * 0.6, `${c.birthDate} house ${s.house}`);
+      packed.forEach((a, k) => packed.slice(k + 1).forEach((b) => {
+        const [x1, y1] = xy(a.at, a.r), [x2, y2] = xy(b.at, b.r);
+        assert.ok(Math.hypot(x1 - x2, y1 - y2) >= (a.size + b.size) / 2 - 0.6, `${c.birthDate} house ${s.house} overlap`);
+      }));
+    });
+  }
+});
+
 test("rising is on the left, the Midheaven is above, and signs run counterclockwise", () => {
   for (const c of charts) {
     const asc = c.ascendant.absPosition, xy = polar(195, 196, asc);

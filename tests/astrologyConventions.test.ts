@@ -9,6 +9,7 @@
  *  named in every zodiac, and the unknown-time Moon range.
  */
 import { test } from "node:test";
+import { skyFindings } from "../src/components/ChartInsightsPanel";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -157,8 +158,9 @@ test("no sect is stated when the birth time is unknown", () => {
   assert.equal(getSectLight([{ name: "Sun", sign: "Can", house: null }, { name: "Moon", sign: "Lib", house: null }], []), null);
   const known = analyzeChart([P("Sun", 100, "Tenth_House"), P("Moon", 200, "Second_House")], [], []);
   assert.equal(known.sect?.isDayChart, true);
-  const panel = read("src/components/ChartInsightsPanel.tsx");
-  assert.match(panel, /\{analysis\.sect && \(/, "insights panel must hide sect when it is null");
+  const says = (a: typeof known) => skyFindings(a).rows.some((r) => r.key === "sect");
+  assert.equal(says(unknown), false, "the Insights tab must hide sect when it is null");
+  assert.equal(says(known), true);
 });
 
 /* ─── critical degrees & combustion ─── */

@@ -19,7 +19,7 @@ import {
   solarName,
 } from "@/lib/celestialCalendar";
 import { getSunriseSunset } from "@/lib/celestialMechanics";
-import { MOON_SIGN_CLAUSE, moonDirectionSentence, brightDaySentence, gentleStretchSentence } from "@/lib/almanacVoice";
+import { moonDirectionSentence, brightDaySentence, gentleStretchSentence, midweekSentence } from "@/lib/almanacVoice";
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 
@@ -1418,6 +1418,7 @@ export interface WeekReading {
 export interface WeekHighlight {
   label: string;            // "Saturday" / "Wed – Thu"
   note: string;             // "Full Moon · harvest & release"
+  date: Date;               // the day it names (the first, for a stretch)
 }
 
 export interface WeekHeadline {
@@ -1596,7 +1597,7 @@ function majorEventsForYear(year: number): PlanetaryEvent[] {
     out.push({
       date: calendarDayIn(e.at), planet: e.kind === "solar" ? "Sun" : "Moon", type: "eclipse",
       headline: `${e.label} in ${e.sign}`,
-      body: `${e.label} in ${e.sign}. ${e.kind === "solar" ? "Traditionally read as a reset — a new moon turned up." : "Traditionally read as illumination — a full moon turned up."}`,
+      body: `${e.label} in ${e.sign}. ${e.kind === "solar" ? "Traditionally read as a reset: a new moon turned up." : "Traditionally read as illumination: a full moon turned up."}`,
       eventTag: "ECLIPSE", advice: e.kind === "solar" ? "What do you want to begin?" : "What is asking to be seen?",
     });
   }
@@ -1604,6 +1605,14 @@ function majorEventsForYear(year: number): PlanetaryEvent[] {
   majorEventCache.set(year, out);
   return out;
 }
+
+/** What an event means, in a sentence. Its text opens by repeating the headline, so that part is left out. */
+const eventMeaning = (evt: PlanetaryEvent): string => {
+  const [first, second] = evt.body.split(/(?<=\.)\s+/);
+  return second ?? first;
+};
+/** The headline with the sign it happens in: "Saturn stations direct in Aries". */
+const eventTitle = (evt: PlanetaryEvent): string => (evt.type === "station" ? evt.body.split(".")[0] : evt.headline);
 
 /** Major events from the year before to the year after `d` — enough for any week or month grid. */
 function majorEventsNear(d: Date): PlanetaryEvent[] {
@@ -1743,7 +1752,8 @@ export function getWeekData(anchorDate: Date): WeekData {
 
     // Build verdict — blend planetary ruler and moon sign
     const planetRuler = PLANETARY_DAYS[d.getDay()].planet;
-    const moonSign = sky.moonSign;
+    // The sign it spends the day in, at noon. At midnight it can be the one it is about to leave.
+    const moonSign = moonSignOnDay(d).sign;
     // Pick the verdict: if event day use event headline, otherwise blend planet + moon
     let verdict: string;
     if (isEventDay && weekEvent) {
@@ -1845,6 +1855,9 @@ export function getWeekData(anchorDate: Date): WeekData {
     ? `${monthNames[first.getMonth()]} ${first.getDate()} – ${last.getDate()}`
     : `${monthNames[first.getMonth()]} ${first.getDate()} – ${monthNames[last.getMonth()]} ${last.getDate()}`;
 
+  const wednesday = moonSignOnDay(days[3].date);
+  const midweek = midweekSentence(wednesday.sign, wednesday.change?.sign);
+
   // Headline
   let headline: WeekHeadline;
   if (weekEvent) {
@@ -1858,9 +1871,7 @@ export function getWeekData(anchorDate: Date): WeekData {
     const phaseName = midWeekSky.moonPhase.phase.replace(/-/g, " ");
     headline = {
       title: "THIS WEEK'S ENERGY",
-      body: MOON_SIGN_CLAUSE[midWeekSky.moonSign]
-        ? `A ${phaseName} Moon this week. By midweek it's in ${midWeekSky.moonSign}, when ${MOON_SIGN_CLAUSE[midWeekSky.moonSign]}.`
-        : `A ${phaseName} Moon this week.`,
+      body: `A ${phaseName} Moon this week. ${midweek}`.trim(),
     };
   }
 
@@ -1874,7 +1885,6 @@ export function getWeekData(anchorDate: Date): WeekData {
   const crossesFull = days.some(d => d.phaseName === "Full Moon");
   const crossesNew = days.some(d => d.phaseName === "New Moon");
   const netWaxing = endIllum >= startIllum;
-  const midSky = getTodaySky(days[3].date);
   let readingEyebrow: string;
   let readingTitle: string;
   if (crossesFull) { readingEyebrow = "Around the Full Moon"; readingTitle = "A SLOW BUILD TOWARD ONE BRIGHT NIGHT"; }
@@ -1885,35 +1895,67 @@ export function getWeekData(anchorDate: Date): WeekData {
   else { readingEyebrow = "Waning from full"; readingTitle = "RELEASING WHAT THE FULL MOON REVEALED"; }
   // What the week means, not only where the Moon goes. The strip above
   // already shows the phases; this says what they are good for.
-  const midClause = MOON_SIGN_CLAUSE[midSky.moonSign];
   const reading: WeekReading = {
     eyebrow: readingEyebrow,
     title: readingTitle,
-    body: `${moonDirectionSentence(netWaxing)}${crossesFull ? " The Full Moon this week is a good night to finish something and see how it turned out." : crossesNew ? " The New Moon this week is a good night to decide what you want to start." : ""}${midClause ? ` By midweek the Moon is in ${midSky.moonSign}, when ${midClause}.` : ""}`,
+    // In a week with a Full or New Moon the light turns round, so "each night" would be wrong for half of it.
+    body: `${crossesFull
+      ? "The Moon grows to full this week, then starts to thin. The night it's full is a good one to finish something and see how it turned out."
+      : crossesNew
+      ? "The Moon thins to dark this week, then starts to grow. The night it's new is a good one to decide what you want to start."
+      : moonDirectionSentence(netWaxing)}${midweek ? ` ${midweek}` : ""}`,
   };
 
   // ── Brightest day + gentle stretch ──
   const bright = bestDay || days[0];
   const brightest: WeekHighlight = {
     label: capitalize(fullDow(bright.date.getDay())),
-    note: brightDaySentence(getTodaySky(bright.date).moonSignElement, bright.phaseName === "Full Moon"),
+    note: brightDaySentence(SIGN_ELEMENTS[moonSignOnDay(bright.date).sign], bright.phaseName === "Full Moon"),
+    date: bright.date,
   };
   // Gentle stretch: the lowest-scoring day and the one after it
   const gentleStart = worstDay || days[0];
   const gi = days.indexOf(gentleStart);
   const gentleEnd = days[Math.min(gi + 1, 6)];
-  const gentleSky = getTodaySky(gentleStart.date);
   const gentle: WeekHighlight = {
     label: gi < 6 && gentleEnd !== gentleStart
       ? `${abbrevDow(gentleStart.date.getDay())} – ${abbrevDow(gentleEnd.date.getDay())}`
       : capitalize(fullDow(gentleStart.date.getDay())),
-    note: gentleStretchSentence(gentleSky.moonSign),
+    note: gentleStretchSentence(moonSignOnDay(gentleStart.date).sign, moonSignOnDay(gentleEnd.date).sign),
+    date: gentleStart.date,
   };
 
   // ── "Mark your week" moments ──
   const moments: AlmanacMoment[] = buildWeekMoments(days, sunday);
 
   return { rangeLabel, headline, days, reading, brightest, gentle, moments };
+}
+
+/** The Moon's sign on one day, and the change if it moves sign while the day lasts.
+ *  `at` is the moment being asked about: noon for a day ahead, now for today. */
+export function moonSignOnDay(date: Date, now?: Date): { sign: string; change: { sign: string; at: Date } | null } {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
+  const at = now ? now.getTime() : new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).getTime();
+  const sign = signAtTime(at);
+  // The Moon spends about 2.3 days in a sign, so a day holds one change at most.
+  const change = moonSignChanges(start, end)[0] ?? null;
+  return { sign, change };
+}
+
+const signAtTime = (t: number) => getCurrentMoonSign(new Date(t)).full;
+/** Every time the Moon changes sign between two moments, to the half minute. */
+function moonSignChanges(from: number, to: number): { sign: string; at: Date }[] {
+  const out: { sign: string; at: Date }[] = [];
+  const step = 6 * 3600000;
+  for (let t = from; t < to; t += step) {
+    let lo = t, hi = Math.min(t + step, to);
+    const before = signAtTime(lo);
+    if (before === signAtTime(hi)) continue;
+    while (hi - lo > 30000) { const mid = (lo + hi) / 2; if (signAtTime(mid) === before) lo = mid; else hi = mid; }
+    out.push({ sign: signAtTime(hi), at: new Date(hi) });
+  }
+  return out;
 }
 
 /** Full weekday name from getDay() index. */
@@ -1925,11 +1967,13 @@ function abbrevDow(i: number): string {
   return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][i];
 }
 function capitalize(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
-/** Derive up to five notable moments across a 7-day window (sign ingresses, phases, VOC, major events). */
+/** The notable moments across a 7-day window (sign ingresses, phases, VOC, major events). */
 function buildWeekMoments(days: WeekDaySummary[], sunday: Date): AlmanacMoment[] {
-  const out: AlmanacMoment[] = [];
+  const out: (AlmanacMoment & { at: number })[] = [];
   const monthShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const fmt = (d: Date) => `${monthShort[d.getMonth()]} ${d.getDate()}`;
+  const on = (d: Date) => ({ at: d.getTime(), day: abbrevDow(d.getDay()), date: fmt(d) });
+  const end = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + 7);
 
   // Major events in the week
   for (const evt of majorEventsNear(sunday)) {
@@ -1937,52 +1981,59 @@ function buildWeekMoments(days: WeekDaySummary[], sunday: Date): AlmanacMoment[]
     const diff = Math.round((evtDate.getTime() - sunday.getTime()) / 86400000);
     if (diff >= 0 && diff < 7) {
       out.push({
-        day: abbrevDow(evtDate.getDay()), date: fmt(evtDate),
-        title: evt.headline, desc: evt.body.split(".")[0] + ".",
+        ...on(evtDate),
+        title: eventTitle(evt), desc: eventMeaning(evt),
         tone: evt.type === "station" ? "muted" : "go",
         icon: evt.headline.toLowerCase().includes("venus") ? "heart" : "enter",
       });
     }
   }
 
-  // Moon sign ingresses + principal phases across the week
-  let prevSign: string | null = null;
-  for (const day of days) {
-    const sky = getTodaySky(day.date);
-    if (prevSign !== null && sky.moonSign !== prevSign) {
-      out.push({
-        day: abbrevDow(day.date.getDay()), date: fmt(day.date),
-        title: `Moon enters ${sky.moonSign}`,
-        desc: `The mood shifts toward ${(SIGN_VERDICTS[sky.moonSign] || "a new register").toLowerCase()}.`,
-        tone: "brass", icon: "enter",
-      });
-    }
-    prevSign = sky.moonSign;
-    if (day.phaseName === "Full Moon" || day.phaseName === "New Moon") {
-      const isFull = day.phaseName === "Full Moon";
-      out.push({
-        day: abbrevDow(day.date.getDay()), date: fmt(day.date),
-        title: `${day.phaseName} in ${sky.moonSign}`,
-        desc: isFull ? "A culmination — something you've built comes to light." : "A fresh reset — plant a quiet intention.",
-        tone: "brass", icon: isFull ? "full" : "new",
-      });
-    }
-    // Void-of-course
-    if (sky.voidOfCourseMoon && !out.some(m => m.date === fmt(day.date) && m.icon === "pause")) {
-      out.push({
-        day: abbrevDow(day.date.getDay()), date: fmt(day.date),
-        title: `Void of course · ${sky.voidOfCourseMoon.start}–${sky.voidOfCourseMoon.end}`,
-        desc: "Let the hours coast; start nothing new.",
-        tone: "muted", icon: "pause",
-      });
-    }
+  // The Moon changing sign, on the day it really does. (Comparing one day's sign
+  // with the next put most of these a day late.)
+  for (const c of moonSignChanges(sunday.getTime(), end.getTime())) {
+    out.push({
+      ...on(c.at),
+      title: `Moon enters ${c.sign}`,
+      desc: `The mood shifts toward ${(SIGN_VERDICTS[c.sign] || "a new register").toLowerCase()}.`,
+      tone: "brass", icon: "enter",
+    });
   }
 
-  // De-dup by title+date, keep chronological, cap at 5
+  // New and Full Moons, with the sign the Moon is in at that minute, as in the month.
+  const quarters = [sunday, end].flatMap((d) => moonQuartersInMonth(d.getFullYear(), d.getMonth()));
+  for (const q of quarters) {
+    if (q.quarter % 2 || q.at < sunday || q.at >= end || out.some((m) => m.at === q.at.getTime())) continue;
+    const isFull = q.quarter === 2;
+    out.push({
+      ...on(q.at),
+      title: `${isFull ? "Full" : "New"} Moon in ${q.sign}`,
+      desc: isFull ? "A culmination: something you've built comes to light." : "A fresh reset. Plant a quiet intention.",
+      tone: "brass", icon: isFull ? "full" : "new",
+    });
+  }
+
+  // Void of course
+  for (const day of days) {
+    const voc = getTodaySky(day.date).voidOfCourseMoon;
+    // One that began the evening before is already on that day.
+    if (!voc || (day !== days[0] && /^yesterday/.test(voc.start))) continue;
+    out.push({
+      ...on(day.date),
+      // Read days later or earlier, so "yesterday" and "tomorrow" would point at the wrong day.
+      title: /^yesterday/.test(voc.start) ? `Void of course until ${voc.end}` : `Void of course, ${voc.start} to ${voc.end.replace("tomorrow", "the next day")}`,
+      desc: "The Moon is between signs. Let the hours coast and start nothing new.",
+      tone: "muted", icon: "pause",
+    });
+  }
+
+  // De-dup by title+date, in the order they happen
   const seen = new Set<string>();
   return out
     .filter(m => { const k = m.title + m.date; if (seen.has(k)) return false; seen.add(k); return true; })
-    .slice(0, 5);
+    // Two on one day: the pause comes first, because it ends when the Moon changes sign.
+    .sort((a, b) => new Date(a.at).setHours(0, 0, 0, 0) - new Date(b.at).setHours(0, 0, 0, 0) || Number(b.icon === "pause") - Number(a.icon === "pause") || a.at - b.at)
+    .map(({ at: _at, ...m }) => (void _at, m));
 }
 
 // ─── MONTH VIEW DATA ──────────────────────────────────────────────────────────
@@ -2123,8 +2174,8 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
       events.push({
         date: evt.date,
         dateLabel: `${MONTH_NAMES_SHORT[month].toUpperCase()} ${evt.date.getDate()}`,
-        name: evt.headline,
-        detail: evt.body.split(".")[0] + ".",
+        name: eventTitle(evt),
+        detail: eventMeaning(evt),
         isMajor: evt.type === "station",
       });
     }
@@ -2139,7 +2190,7 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
       date: q.day,
       dateLabel: `${MONTH_NAMES_SHORT[month].toUpperCase()} ${q.day.getDate()}`,
       name: isFull ? "Full Moon" : "New Moon",
-      detail: isFull ? `Full Moon in ${q.sign}. Culmination and release energy.` : `New Moon in ${q.sign}. Fresh intentions and new beginnings.`,
+      detail: isFull ? `Full Moon in ${q.sign}. A good night to finish something and see how it turned out.` : `New Moon in ${q.sign}. A good night to decide what you want to start.`,
       isMajor: true,
     });
   }
@@ -2189,15 +2240,15 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
     eyebrow: `${MONTH_NAMES[month]} at a glance`,
     title: overviewTitle,
     body: newMoonCell
-      ? `${MONTH_NAMES[month]} carries the Moon toward ${firstWaning || firstIllum > 80 ? "the dark" : "fullness"} — a season for ${firstWaning || firstIllum > 80 ? "finishing, clearing, and making room" : "building and reaching"} before ${daysStillAhead(newMoonCell.date) ? `the new cycle begins on the ${newMoonCell.date.getDate()}${ordinal(newMoonCell.date.getDate())}` : "the next New Moon"}.`
-      : `${MONTH_NAMES[month]} unfolds through the Moon's signs — follow the daily rhythm for its quieter turns.`,
+      ? `${MONTH_NAMES[month]} carries the Moon toward ${firstWaning || firstIllum > 80 ? "the dark" : "fullness"}: a season for ${firstWaning || firstIllum > 80 ? "finishing, clearing, and making room" : "building and reaching"} before ${daysStillAhead(newMoonCell.date) ? `the new cycle begins on the ${newMoonCell.date.getDate()}${ordinal(newMoonCell.date.getDate())}` : "the next New Moon"}.`
+      : `${MONTH_NAMES[month]} unfolds through the Moon's signs. Follow the daily rhythm for its quieter turns.`,
     fullMoon: fullMoonStr,
     newMoon: newMoonStr,
     bestWindow: bestWindowStr,
   };
 
   // ── "Month's moments" list (from the gathered events) ──
-  const moments: AlmanacMoment[] = events.slice(0, 6).map(e => {
+  const moments: AlmanacMoment[] = events.map(e => {
     const lower = e.name.toLowerCase();
     let icon: AlmanacMoment["icon"] = "enter";
     let tone: AlmanacMoment["tone"] = "muted";
@@ -2206,11 +2257,13 @@ export function getMonthData(year: number, month: number, categoryFilter?: strin
     else if (lower.includes("last quarter")) { icon = "lq"; tone = "muted"; }
     else if (lower.includes("first quarter")) { icon = "fq"; tone = "muted"; }
     else if (lower.includes("enters") || lower.includes("season")) { icon = "enter"; tone = "go"; }
+    // A Moon's sign is in its first sentence; it reads better in the title.
+    const [named, ...rest] = icon === "full" || icon === "new" ? e.detail.split(/(?<=\.)\s+/) : [];
     return {
       day: abbrevDow(e.date.getDay()),
       date: fmtMd(e.date),
-      title: e.name,
-      desc: e.detail,
+      title: rest.length ? named.replace(/\.$/, "") : e.name,
+      desc: rest.length ? rest.join(" ") : e.detail,
       tone, icon,
     };
   });
