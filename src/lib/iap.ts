@@ -3,8 +3,10 @@
  *
  * Why this exists: Apple (Guideline 3.1.1) and Google Play (Payments policy)
  * require their own billing for digital subscriptions and digital goods sold
- * inside an app in every storefront outside the United States. The web keeps
- * selling through Stripe; the apps sell through StoreKit and Play Billing.
+ * inside an app in every storefront outside the United States, and Apple wants
+ * it offered beside our own checkout inside the US too. The web sells through
+ * Stripe; the apps sell through StoreKit and Play Billing, with Stripe first
+ * where the store allows it (lib/payOptions).
  * RevenueCat sits in front of both stores so there is one SDK here and one
  * server-side record per Mapped account (see lib/storeEntitlements.ts).
  *
@@ -72,7 +74,13 @@ async function currentUserId(): Promise<string | null> {
  * is the RevenueCat app user id, so a purchase is tied to the account rather
  * than the device, and the server can look it up by the same id.
  */
-async function ready(): Promise<PurchasesModule["Purchases"]> {
+/*
+ * It hands the plugin back inside an object, never bare. A Capacitor plugin
+ * answers to any method name, `then` included, so a promise that resolves to
+ * the plugin itself takes it for another promise, calls `Purchases.then()`, and
+ * fails: no price loaded and nothing could be bought in either app.
+ */
+async function ready(): Promise<{ Purchases: PurchasesModule["Purchases"] }> {
   const platform = storePlatform();
   const apiKey = platform ? apiKeyFor(platform) : undefined;
   if (!platform || !apiKey) throw new Error("Store billing is not available here");
@@ -90,7 +98,7 @@ async function ready(): Promise<PurchasesModule["Purchases"]> {
     await Purchases.logIn({ appUserID: userId });
   }
   configuredFor = userId;
-  return Purchases;
+  return { Purchases };
 }
 
 export class NotSignedInError extends Error {
@@ -115,7 +123,7 @@ function planProductId(platform: StorePlatform, tier: PaidTier, interval: Billin
  * matched on the full id.
  */
 async function fetchProducts(ids: string[], kind: "subscription" | "deck"): Promise<Map<string, StoreProduct>> {
-  const Purchases = await ready();
+  const { Purchases } = await ready();
   const { PRODUCT_CATEGORY } = await (modPromise as Promise<PurchasesModule>);
   const query = Array.from(new Set(ids.map((id) => id.split(":")[0])));
   const { products } = await Purchases.getProducts({
@@ -197,10 +205,29 @@ export async function syncStorePurchases(): Promise<StoreSyncResult | null> {
   }
 }
 
+/**
+ * Whether this account has a live plan paid through Stripe right now. Asks
+ * Stripe through the server, so a plan bought a moment ago in the browser
+ * counts. Throws when it cannot tell: being asked to try again is better than
+ * being billed twice.
+ */
+export async function hasStripePlan(): Promise<boolean> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new NotSignedInError();
+  const res = await fetch(`${API_BASE}/api/stripe/sync`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(`Stripe check failed: ${res.status}`);
+  const body = await res.json();
+  return ["active", "trialing", "past_due"].includes(body?.status);
+}
+
 export type StorePurchaseOutcome = "purchased" | "cancelled";
 
 async function purchase(productId: string, kind: "subscription" | "deck"): Promise<StorePurchaseOutcome> {
-  const Purchases = await ready();
+  const { Purchases } = await ready();
   const products = await fetchProducts([productId], kind);
   const product = products.get(productId);
   if (!product) throw new Error(`The store did not return ${productId}`);
@@ -220,6 +247,19 @@ async function purchase(productId: string, kind: "subscription" | "deck"): Promi
   }
   await syncStorePurchases();
   return "purchased";
+}
+
+/** Whether the plan held through this phone's store is monthly or yearly, or null when there is none. */
+export async function storePlanInterval(): Promise<BillingInterval | null> {
+  try {
+    const { Purchases } = await ready();
+    const { customerInfo } = await Purchases.getCustomerInfo();
+    const held = customerInfo.activeSubscriptions.filter((id) => /^mapped_/.test(id));
+    if (!held.length) return null;
+    return held.some((id) => /annual/.test(id)) ? "year" : "month";
+  } catch {
+    return null;
+  }
 }
 
 /** Buy a plan through the App Store or Google Play. */
@@ -242,7 +282,7 @@ export async function buyDeckInStore(deckId: string): Promise<StorePurchaseOutco
  * or Google account to the signed-in Mapped account, then syncs.
  */
 export async function restoreStorePurchases(): Promise<StoreSyncResult | null> {
-  const Purchases = await ready();
+  const { Purchases } = await ready();
   await Purchases.restorePurchases();
   return syncStorePurchases();
 }
@@ -254,7 +294,7 @@ export async function restoreStorePurchases(): Promise<StoreSyncResult | null> {
  */
 export async function storeManagementUrl(): Promise<string | null> {
   try {
-    const Purchases = await ready();
+    const { Purchases } = await ready();
     const { customerInfo } = await Purchases.getCustomerInfo();
     return customerInfo.managementURL ?? null;
   } catch {

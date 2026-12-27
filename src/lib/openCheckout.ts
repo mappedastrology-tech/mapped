@@ -16,25 +16,16 @@
  * entitlement and (currently) no commission. Everywhere else, IAP or nothing.
  *
  * The distinction that matters here is between linking out and taking the
- * payment yourself. Every call site used to do:
- *
- *     window.location.href = data.url;
- *
- * In a browser that is a normal redirect. Inside the Capacitor shell it
- * navigates the app's OWN WebView to Stripe, so the purchase happens within
- * the app — which is not a link-out under any reading, and is the single most
- * common reason a subscription app is rejected under 3.1.1.
- *
- * On native this now hands the URL to the system browser instead. The person
- * leaves the app, pays in Safari or Chrome, and comes back; the tier refreshes
- * when the app resumes (see TierProvider). On the web it stays a plain
+ * payment inside the app, which is the most common reason a subscription app
+ * is rejected under 3.1.1. In the apps the address goes to the phone's own
+ * browser: the person pays in Safari or Chrome and comes back, and the plan
+ * refreshes when the app resumes (see TierProvider). On the web it is a plain
  * redirect, which is what a browser should do.
  *
- * This does NOT make the app compliant outside the United States, so an app
- * build with RevenueCat keys sells through the App Store and Google Play
- * instead (lib/iap.ts, STORE-PURCHASES.md) and never reaches a Stripe
- * checkout. This path remains for the web, and for an app build without those
- * keys. It is also how a store's own subscriptions page is opened.
+ * This does NOT make the app compliant outside the United States. There the
+ * apps sell through the App Store and Google Play only (lib/iap.ts,
+ * STORE-PURCHASES.md), and lib/payOptions never offers Stripe. It is also how
+ * a store's own subscriptions page is opened.
  */
 
 import { isNativeApp } from "@/lib/isNativeApp";
@@ -50,11 +41,21 @@ function isStripeUrl(url: string): boolean {
   }
 }
 
+/** Set when the app hands someone to Stripe, so the next return is checked at once. */
+let leftForStripe = false;
+
+/** True once after a trip to Stripe: TierProvider then skips its once-a-minute limit. */
+export function takeLeftForStripe(): boolean {
+  const was = leftForStripe;
+  leftForStripe = false;
+  return was;
+}
+
 /**
  * Open a Stripe Checkout or Billing Portal URL.
  *
- * Returns false when the browser refused to open it, so the caller can show
- * the link rather than leaving someone looking at a button that did nothing.
+ * Returns false when there was nowhere to go, or when this phone may not be
+ * sent to Stripe.
  */
 export function openCheckout(url: string): boolean {
   if (!url) return false;
@@ -70,19 +71,14 @@ export function openCheckout(url: string): boolean {
   // store's own subscriptions page is not Stripe and is never blocked.
   if (isStripeUrl(url) && checkoutAvailabilityNow() !== "allowed") return false;
 
-  // Capacitor routes a _blank window for an off-origin https URL to the
-  // system browser, because Stripe's host is not in server.allowNavigation
-  // (nothing is — the config deliberately leaves it unset).
-  const opened = window.open(url, "_blank", "noopener,noreferrer");
-  if (opened) return true;
+  if (isStripeUrl(url)) leftForStripe = true;
 
-  // Some WebView configurations return null even though the URL did open, and
-  // some genuinely refuse. Not falling back to location.href on purpose: that
-  // is the behaviour this whole module exists to avoid, and a checkout that
-  // silently happens in-app is worse than one that visibly failed.
-  return false;
+  // Going to another site's address never loads it inside the app: Capacitor
+  // cancels the move and hands the address to the phone's browser, because
+  // no outside host is in server.allowNavigation (tests/payments.test.ts holds
+  // the config to that). A new window did the same, except that an iPhone
+  // blocks one opened more than about a second after the tap, and Stripe often
+  // takes longer than that to answer: the button did nothing.
+  window.location.assign(url);
+  return true;
 }
-
-/** What to tell someone when the browser would not open. */
-export const CHECKOUT_BLOCKED_MESSAGE =
-  "Couldn't open the payment page. Check that your browser isn't blocking pop-ups, then try again.";

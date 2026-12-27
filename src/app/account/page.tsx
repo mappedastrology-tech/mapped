@@ -1331,19 +1331,17 @@ function SubscriptionSection() {
   /** Billed by a store, and not also by Stripe. */
   const storeBilled = !!storeSub && !hasSubscription;
   const storeLabel = storeSub?.platform === "play_store" ? "Google Play" : "the App Store";
-  /**
-   * A web plan seen from inside an app that sells through the stores. The
-   * stores do not allow a link out to change it, so it is said, not linked.
-   */
-  const webPlanInApp = storeMode && hasSubscription === true;
-  /**
-   * The safety net for an app build without the store keys. Such a build has
-   * no in-app purchase, so its only way to sell is a link out to Stripe — and
-   * that is only allowed on the US App Store storefront, and nowhere on
-   * Android (lib/checkoutPolicy). Everywhere else this card shows the plan with no price and no Stripe buttons.
-   * With the keys set (storeMode) this never applies; the web is unaffected.
-   */
   const checkout = useCheckoutAvailability();
+  /**
+   * A plan paid through Stripe, seen where the app may not link to Stripe
+   * (lib/payOptions). So it is said, not linked. On an iPhone in the US the
+   * billing portal opens in the browser, the same as on the website.
+   */
+  const webPlanInApp = storeMode && hasSubscription === true && checkout !== "allowed";
+  /**
+   * An app build without the store keys, where Stripe is not allowed either:
+   * this card shows the plan with no price and no buttons.
+   */
   const stripeBlocked = !storeMode && checkout !== "allowed";
 
   // Any paid tier, not just Mapped+. Testing for "mid" alone showed a Mapped
@@ -1474,8 +1472,8 @@ function SubscriptionSection() {
   async function handleUpgrade() {
     // Previewing a plan on a test account: no checkout (lib/tierPreview.ts).
     if (activeTierPreview()) { setBillingError(TIER_PREVIEW_CHECKOUT_MESSAGE); return; }
-    // Inside the apps, the plans screen sells through the store at the
-    // store's price; it is the one place that price is shown.
+    // Inside the apps, the plans screen is the one place that shows every way
+    // to pay and the store's own price.
     if (storeMode) { setShowPlans(true); return; }
     setLoadingCheckout(true);
     setBillingError(null);

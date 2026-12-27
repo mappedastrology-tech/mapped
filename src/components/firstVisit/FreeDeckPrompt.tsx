@@ -14,6 +14,7 @@
  * pick for as long as it is unspent.
  */
 
+import { isNativeApp } from "@/lib/isNativeApp";
 import { useEffect, useState } from "react";
 import { STORE_DECKS, formatPrice } from "@/lib/deckStore";
 import { fetchDeckEntitlements, claimFreeDeck } from "@/lib/freeDeck";
@@ -84,8 +85,9 @@ export default function FreeDeckPrompt() {
         Pick your free deck
       </h2>
       <p className="text-[12.5px] leading-relaxed mb-4" style={{ color: "var(--foreground-secondary)" }}>
-        One oracle deck is on us, and it&rsquo;s yours to keep. You can buy the others any time for{" "}
-        {formatPrice(STORE_DECKS[0]?.priceCents ?? 555)} each.
+        One oracle deck is on us, and it&rsquo;s yours to keep. You can buy the others any time
+        {/* In the apps each store sets its own price, in the reader's currency. */}
+        {isNativeApp() ? "" : ` for ${formatPrice(STORE_DECKS[0]?.priceCents ?? 555)} each`}.
       </p>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-4">
