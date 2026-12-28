@@ -6,7 +6,9 @@ import { ORDINAL } from "@/lib/chartWheel/words";
 import { SIGN_FULL } from "@/lib/knowledge";
 import { HOUSE_SHOWS, SKY_MEANS } from "@/lib/astro/person/fuller";
 import { withName } from "@/lib/astro/person/chartLinks";
-import { SLOW, transitAstrology, transitReading, type TransitReading } from "@/lib/astro/person/transits";
+import { getTransitIntensity } from "@/lib/transitIntensity";
+import { strengthWord, waysItShows } from "@/lib/astro/person/transitSigns";
+import { SLOW, transitAstrology, transitMeans, transitReading, type TransitReading } from "@/lib/astro/person/transits";
 import { linkAngle, VERDICT } from "@/lib/astro/person/areas";
 import { OrbitArt } from "./art";
 import { Arrow, Behind, Fact, JumpRow, Panel, type Tone } from "./ui";
@@ -18,11 +20,11 @@ const long = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("e
 
 type Read = { t: Transit; r: TransitReading };
 const PERSONAL: Record<string, number> = { Sun: 5, Moon: 5, Venus: 4, Mercury: 3, Mars: 3, Saturn: 1.5, Jupiter: 1.5 };
-const weight = (t: Transit) => (PERSONAL[t.natalPlanet] ?? 0.5) * Math.max(0.1, 1 - t.orb / 8);
+const strength = (t: Transit) => getTransitIntensity(t).score;
 /** Strongest first, and advice for one planet of theirs is given once per list. */
 function read(all: Transit[], n: string, slow: boolean): Read[] {
   const said = new Set<string>();
-  return all.filter((t) => SLOW.has(t.transitPlanet) === slow).sort((a, b) => weight(b) - weight(a)).flatMap((t) => {
+  return all.filter((t) => SLOW.has(t.transitPlanet) === slow).sort((a, b) => strength(b) - strength(a) || a.orb - b.orb).flatMap((t) => {
     const r = transitReading(t, n);
     if (!r) return [];
     const idea = said.has(r.idea) ? "" : r.idea;
@@ -62,19 +64,26 @@ function houseAt(at: number, cusps: Cusp[]): number | null {
 
 export default function TransitsTab({ p, all, sky, houses, date }: { p: Person; all: Transit[]; sky: Body[]; houses: Cusp[]; date: string }) {
   const n = p.first, now = Math.abs(Date.parse(date) - Date.parse(localToday())) < 4 * 86_400_000;
-  const said = new Set<string>();
+  const said = new Set<string>(), shown = new Set<string>();
   const fact = ({ t, r }: Read) => {
     // Where a planet is passing through is said once, by its strongest line.
-    const shows = !p.noTime && !said.has(t.transitPlanet) && HOUSE_SHOWS[t.transitHouse];
+    const house = p.noTime ? 0 : t.transitHouse, shows = !said.has(t.transitPlanet) && HOUSE_SHOWS[house];
     said.add(t.transitPlanet);
+    const ways = waysItShows({ ...t, transitHouse: house }, r.easy, n, shown), score = strength(t);
     return (
-      <Fact key={`${t.transitPlanet}|${t.natalPlanet}|${t.aspect}`} name={r.title} right={VERDICT[r.easy ? 0 : 2]} small={`${t.transitPlanet} and ${n}'s ${natalPointsLabel(t)}${until(t.endDate, date)}`}>
+      <Fact key={`${t.transitPlanet}|${t.natalPlanet}|${t.aspect}`} name={r.title} right={VERDICT[r.easy ? 0 : 2]} small={`${t.transitPlanet} and ${n}'s ${natalPointsLabel(t)}`}>
+        <p className="pp-meta">
+          {t.startDate && t.endDate && <span>{span(t.startDate, t.endDate, date, t)}</span>}
+          <span>{strengthWord(score)}, {score} out of 100</span>
+          {ORDINAL[house] && <span>{ORDINAL[house]} house</span>}
+          {t.transitRetrograde && <span>Retrograde</span>}
+        </p>
         <p>{[r.text, r.idea].filter(Boolean).join(" ")}</p>
         {(shows || strongest(t, date)) && <p>{[shows && `It's likely to show in ${withName(shows, n)}.`, strongest(t, date)].filter(Boolean).join(" ")}</p>}
+        {ways.length > 0 && <><h4>Ways it might show up</h4><ul className="pp-ways">{ways.map((w) => <li key={w}>{w}</li>)}</ul></>}
         <Behind name={linkAngle(t)}>
           <p>
-            {transitAstrology(t, n)}
-            {t.startDate && ` It began around ${when(t.startDate, date, t)}.`}
+            {[transitAstrology(t, n), transitMeans(t, n)].filter(Boolean).join(" ")}
             {t.transitRetrograde && ` ${t.transitPlanet} looks like it's moving backward right now, which is called retrograde, so this can take longer or come around twice.`}
           </p>
         </Behind>
@@ -89,10 +98,10 @@ export default function TransitsTab({ p, all, sky, houses, date }: { p: Person; 
   return (
     <>
       <JumpRow items={[{ id: "pp-week", label: now ? "This week" : "Around that day" }, { id: "pp-year", label: now ? "This year" : "Around that year" }, ...(planets.length ? [{ id: "pp-sky", label: "The planets" }] : [])]} />
-      {list("pp-week", "s2", now ? "This week" : "Around that day", "The fast planets set the mood for a few days at a time.", read(all, n, false), "The fast planets are quiet for now.")}
-      {list("pp-year", "s1", now ? "This year" : "Around that year", "The slow planets work over months, so these matter more.", read(all, n, true), "The slow planets are leaving this chart alone for now.")}
+      {list("pp-week", "s2", now ? "This week" : "Around that day", "The fast planets set the mood for days or weeks. Each number is how strong a transit is out of 100, and these score lower because they pass quickly.", read(all, n, false), "The fast planets are quiet for now.")}
+      {list("pp-year", "s1", now ? "This year" : "Around that year", "The slow planets work over months or years, so these matter more. The strongest ones come first.", read(all, n, true), "The slow planets are leaving this chart alone for now.")}
       {planets.length > 0 && (
-        <Panel id="pp-sky" tone="s0" title={now ? "Where the planets are now" : "Where the planets were"} intro={p.noTime ? `A birth time would show which part of ${n}'s life each one is passing through.` : `This is the sky for ${long(date)}, and the part of ${n}'s chart each planet is passing through.`}>
+        <Panel id="pp-sky" tone="s0" title={now ? "Where the planets are now" : "Where the planets were"} intro={p.noTime ? `A birth time would show which part of ${n}'s life each one is passing through, and what the sky is doing to ${n}'s Moon.` : `This is the sky for ${long(date)}, and the part of ${n}'s chart each planet is passing through.`}>
           <div className="pp-facts">
             {planets.map((b) => {
               const h = p.noTime ? null : houseAt(b.absPosition, houses);
@@ -122,12 +131,8 @@ function strongest(t: Transit, date: string): string {
   const at = when(t.exactDate, date, t);
   return at === date.slice(0, 4) ? "This is one of its strongest years." : `It${days > 0 ? "'s" : " was"} strongest around ${at}.`;
 }
-/** ", until Jan 1", or only the month or the year when the end is far off. */
-function until(end: string | undefined, from: string): string {
-  if (!end) return "";
-  const days = (Date.parse(end) - Date.parse(from)) / 86_400_000;
-  if (!(days >= 0)) return "";
-  if (days < 1) return ", ending today";
-  if (days > 1000) return `, until ${end.slice(0, 4)}`;
-  return `, until ${new Date(`${end}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", ...(days > 120 ? { year: "numeric" } : { day: "numeric" }) })}`;
+/** "December 26 to January 1", or only months or years for a long visit. */
+function span(start: string, end: string, date: string, t: Transit): string {
+  const [a, b] = [when(start, date, t), when(end, date, t)];
+  return a === b ? a : `${a} to ${b}`;
 }

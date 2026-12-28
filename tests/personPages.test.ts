@@ -6,6 +6,7 @@ import { ALL_OVERVIEW_COPY, designText, inOneLine, numberText } from "../src/lib
 import { ALL_CHART_COPY, chartLinkAstrology, chartLinkMeaning, distinctChartLinks, groupChartLinks } from "../src/lib/astro/person/chartLinks";
 import * as together from "../src/lib/astro/person/together";
 import * as year from "../src/lib/astro/person/year";
+import { ALL_TRANSIT_SIGNS, strengthWord, waysItShows } from "../src/lib/astro/person/transitSigns";
 import { ALL_TRANSIT_COPY, transitAstrology, transitReading } from "../src/lib/astro/person/transits";
 import { ALL_AREA_COPY, buildAreas, inTwoLines, linkAngle, linkCounts, linkSky, linkText, splitLead, themeText } from "../src/lib/astro/person/areas";
 import { ALL_FULLER_COPY } from "../src/lib/astro/person/fuller";
@@ -18,7 +19,7 @@ const PLANETS = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",
 const POINTS = ["North Node", "Chiron", "Lilith", "Vertex"];
 const ASPECTS = ["conjunction", "sextile", "square", "trine", "opposition", "quincunx"];
 const strings = (x: unknown): string[] => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(strings) : []);
-const copy = strings([SELF, TRAIT, ALL_OVERVIEW_COPY, ALL_CHART_COPY, { ...together }, { ...year }, ALL_TRANSIT_COPY, ALL_AREA_COPY, ALL_FULLER_COPY]);
+const copy = strings([SELF, TRAIT, ALL_OVERVIEW_COPY, ALL_CHART_COPY, { ...together }, { ...year }, ALL_TRANSIT_COPY, ALL_TRANSIT_SIGNS, ALL_AREA_COPY, ALL_FULLER_COPY]);
 
 test("no line has a dash, a phrase the app avoids, or a pronoun nobody gave", () => {
   assert.ok(copy.length > 900, `${copy.length} lines`);
@@ -29,7 +30,7 @@ test("no line has a dash, a phrase the app avoids, or a pronoun nobody gave", ()
 });
 
 test("nothing predicts an illness, a pregnancy, a loss or a breakup", () => {
-  for (const s of strings([ALL_TRANSIT_COPY, { ...year }, ALL_OVERVIEW_COPY, ALL_FULLER_COPY])) {
+  for (const s of strings([ALL_TRANSIT_COPY, ALL_TRANSIT_SIGNS, { ...year }, ALL_OVERVIEW_COPY, ALL_FULLER_COPY])) {
     assert.doesNotMatch(s, /pregnan|depress|illness|\bsick|death|\bdie[sd]?\b|divorce|break ?up|affair|cheat|accident|lawsuit|fired|weight gain|insomnia|anxiety|will (?:leave|lose|end)/i, s);
   }
 });
@@ -46,6 +47,22 @@ test("every planet in the sky has something to say about every planet in a chart
   }
   assert.equal(transitReading({ transitPlanet: "Ceres", natalPlanet: "Sun", aspect: "trine" }, "June"), null);
   for (const aspect of ASPECTS) assert.match(transitAstrology({ transitPlanet: "Saturn", natalPlanet: "Moon", aspect, transitSign: "Ari", natalSign: "Can" }, "June"), /^Saturn in Aries makes an? \w+ with June's Moon in Cancer, .+\.$/);
+});
+
+test("every transit gets everyday examples, and none is given twice on a page", () => {
+  const lines = strings(ALL_TRANSIT_SIGNS);
+  assert.equal(new Set(lines).size, lines.length);
+  for (const easy of [true, false]) {
+    const said = new Set<string>();
+    for (const a of PLANETS.filter((p) => p !== "Moon")) for (let i = 0; i < 2; i++) {
+      const ways = waysItShows({ transitPlanet: a, natalPlanet: PLANETS[i], transitHouse: 1 + i }, easy, "June", said);
+      assert.ok(ways.length >= 1, `${a} ${PLANETS[i]}`);
+      for (const w of ways) assert.match(w, /^[A-Z"][^{}]*[.!?]$/);
+    }
+    for (const a of PLANETS.filter((p) => p !== "Moon")) for (const b of PLANETS) for (let h = 0; h <= 12; h++)
+      assert.equal(waysItShows({ transitPlanet: a, natalPlanet: b, transitHouse: h }, easy, "June", new Set()).length, h ? 3 : 2);
+  }
+  assert.deepEqual([80, 60, 40, 25, 12, 3].map(strengthWord), ["At its peak", "Very strong", "Strong", "Moderate", "Subtle", "Faint"]);
 });
 
 test("every link inside one chart opens to a meaning, for a person, a pair and a year", () => {

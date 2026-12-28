@@ -79,7 +79,7 @@
 .pp-row[aria-expanded="true"] .pp-chev { transform: rotate(180deg); }
 .pp-open { padding: 2px 0 20px; }
 .pp-open p + p { margin-top: 10px; }
-.pp-open h4 { margin: 14px 0 2px; font: italic 400 18px/1.3 var(--font-display); color: var(--h); }
+.pp-open h4, .pp-fact h4 { margin: 14px 0 2px; font: italic 400 18px/1.3 var(--font-display); color: var(--h); }
 .pp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 16px; padding: 0 18px; border-radius: 99px; border: 1px solid var(--h); color: inherit; font-size: 15px; font-weight: 600; }
 .pp-link { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -92,6 +92,12 @@
 .pp-fact h3 small { display: block; margin-top: 3px; font: 500 14px/1.35 var(--font-body); color: var(--mut); }
 .pp-fact h3 i { flex: none; max-width: 50%; text-align: right; font-size: 18px; line-height: 1.2; color: var(--h); }
 .pp-fact p + p { margin-top: 8px; }
+.pp-meta span:first-child:not(:only-child) { flex-basis: 100%; }
+.pp .pp-meta { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 8px; font-size: 14.5px; line-height: 1.45; color: var(--h); }
+
+.pp-ways { margin: 6px 0 2px; padding-left: 18px; list-style: disc; font-size: 16px; line-height: 1.5; }
+.pp-ways li { padding: 2px 0; }
+.pp-ways li::marker { color: var(--h); }
 .pp-behind button { margin-top: 4px; line-height: 1.35; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14.5px; font-weight: 500; color: var(--mut); text-align: left; }
 .pp-behind [aria-expanded="true"] .pp-chev { transform: rotate(180deg); }
 .pp-behind p { padding-bottom: 10px; font-size: 15.5px; }

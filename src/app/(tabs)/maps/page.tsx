@@ -3977,7 +3977,7 @@ export default function MapsTab() {
                           </h2>
                           <p className="text-muted text-xs mb-3">Faster-moving planets — these set the day-to-day tone</p>
                           <div className="flex flex-col gap-2">
-                            {minor.slice(0, 15).map((ta, i) => {
+                            {minor.map((ta, i) => {
                               const uid = `self-min-${i}`;
                               const isOpen = openAspect === uid;
                               const nature = ASPECT_NATURE[ta.aspect];
