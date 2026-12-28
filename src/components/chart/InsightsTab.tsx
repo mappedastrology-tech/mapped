@@ -15,7 +15,7 @@ import type { ChartAnalysis, Planet } from "@/lib/chartAnalysis";
 import type { Contradiction, Stellium } from "@/lib/contradictions";
 import PaintedMoon from "@/components/almanac/PaintedMoon";
 import { BodyArt } from "./ChartSlices";
-import { Art, FoldText, HouseRing } from "./ReadingTiles";
+import { Art, HouseRing } from "./ReadingTiles";
 import type { Tone } from "./PlacementPanels";
 import "./insights.css";
 
@@ -72,6 +72,8 @@ const Rows = ({ list, children }: { list: Finding[]; children?: ReactNode }) => 
   </ul>
 );
 
+/** What a section leads with, in full. */
+const Lead = ({ text }: { text: string }) => <div className="ci-lead">{toParagraphs(text).map((t, i) => <p key={i}>{t}</p>)}</div>;
 /** Two planets, large, with a line between them. */
 const Pair = ({ names }: { names: string[] }) => (
   <div className="ci-pair" aria-hidden="true"><BodyArt name={names[0]} size={84} /><span /><BodyArt name={names[1]} size={84} /></div>
@@ -147,7 +149,7 @@ export default function InsightsTab({ analysis, planets, houses, tensions, stell
     <>
       <Pair names={pulls[0].bodies as string[]} />
       <Head kicker={pulls.length > 1 ? "Your tensions" : "Your tension"} title={pulls[0].title} tip={tips.tensions} />
-      <FoldText text={pulls[0].parts[0].text} about={pulls[0].title} min={110} max={240} />
+      <Lead text={pulls[0].parts[0].text} />
       {pulls.length > 1 && <Rows list={pulls.slice(1)} />}
     </>
   ) });
@@ -155,7 +157,7 @@ export default function InsightsTab({ analysis, planets, houses, tensions, stell
     <>
       {strongest && <Pair names={strongest.bodies as string[]} />}
       <Head kicker={strongest ? "Your strongest link" : "Your links"} title={strongest ? strongest.together : "How your planets get along"} tip={tips.aspects} />
-      {strongest && <FoldText text={strongest.parts[0].text} about={strongest.together} max={240} />}
+      {strongest && <Lead text={strongest.parts[0].text} />}
       <Rows list={[...links.slice(1), ...more]}>
         {aspects.length > 0 && (
           <Row title={`All ${aspects.length} links`} line={`${count("strong")} strong, ${count("medium")} medium, ${count("mild")} mild${noTime ? ". These held all day" : ""}`}>
@@ -201,7 +203,7 @@ export default function InsightsTab({ analysis, planets, houses, tensions, stell
         <Head kicker="Your birth moon" title={sky.moon.title} />
       </div>
       {sky.moon.unsure && <p className="ci-note">The Moon changed phase on the day you were born, so your birth time decides which of these is yours.</p>}
-      {sky.moon.parts.map((p) => <div key={p.label ?? "moon"} className="ci-moon">{p.label && <h4 className="hd-label">{p.label}</h4>}<FoldText text={p.text} about={p.label ?? "Your birth moon"} /></div>)}
+      {sky.moon.parts.map((p) => <div key={p.label ?? "moon"} className="ci-moon">{p.label && <h4 className="hd-label">{p.label}</h4>}<Lead text={p.text} /></div>)}
       <Rows list={sky.rows} />
     </>
   ) });

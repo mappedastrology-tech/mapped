@@ -8,7 +8,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { calculateChart } from "../src/lib/astro/calculateChart";
 import { analyzeChart, type Planet } from "../src/lib/chartAnalysis";
 import { detectContradictions, detectStelliums } from "../src/lib/contradictions";
-import { splitGist } from "../src/lib/gist";
+import { Tiles } from "../src/components/chart/ReadingTiles";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { TENSION_LINE, balanceFindings, chartFindings, houseFindings, linkFindings, skyFindings, strengthFindings, tensionFindings } from "../src/components/ChartInsightsPanel";
 
 const charts = Array.from({ length: 160 }, (_, i) => {
@@ -72,12 +74,11 @@ test("the moon turns from waxing to waning at the full moon", () => {
   assert.equal(moon(270).waning, true);
 });
 
-test("a long reading leads with whole sentences and keeps every word", () => {
-  const text = "You feel things before you can name them. Your moods move quickly. You need a home that lets you be quiet, and people who do not ask you to explain. Rest is not a reward for you.";
-  const { gist, more } = splitGist(text);
-  assert.match(gist, /[.!?]$/);
-  assert.equal(`${gist} ${more}`, text);
-  assert.deepEqual(splitGist("Short enough to show."), { gist: "Short enough to show.", more: "" });
+test("a tile shows its whole text at once, with nothing to tap", () => {
+  const long = "You feel things before you can name them. ".repeat(12).trim();
+  const html = renderToStaticMarkup(createElement(Tiles, { items: [{ tone: "clay", art: null, title: "The hard part", text: long }, { tone: "lilac", art: null, title: "Empty", text: null }] }));
+  assert.ok(html.includes(long));
+  assert.doesNotMatch(html, /<button|aria-expanded|hidden|Empty/);
 });
 
 test("the pictures the tab asks for exist", () => {

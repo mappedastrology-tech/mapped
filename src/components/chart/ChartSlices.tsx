@@ -47,7 +47,9 @@ export const isBackward = (b: { name: string; retrograde?: boolean }) => !!b.ret
 
 const CX = 180;
 /** The whole wheel, and the close-up you get by tapping a slice: radius, center and the height of the picture. */
-const FAR = { r: 173, cy: 181, h: 362 }, NEAR = { r: 250, cy: 280, h: 212 };
+const FAR = { cx: CX, r: 173, cy: 181, h: 362 }, NEAR = { r: 250, cy: 280, h: 212 };
+/** The whole wheel with a birth time: a little smaller, with room on the left to name the rising sign outside it, where nothing else is drawn. */
+const TIMED = { cx: 190, r: 163, cy: 171, h: 342 };
 /** Where planets may sit, for a wheel of radius 190. Clear of the slice's word and of the middle. */
 const PACK = { outer: 141, inner: 60, max: 36, min: 9 };
 /** The reading covers the lowest part of the close-up, so everything stays above it unless that would make a crowded slice too small. */
@@ -62,6 +64,10 @@ const finite = <T extends { absPosition: number }>(l?: T[] | null) => (l || []).
 const degreeOf = (d: number) => `${Math.floor(mod360(d) % 30)}°`;
 const signName = (d: number) => SIGN_NAMES[signKeyOf(d)];
 
+/** The middle of the sign that holds this degree. */
+const middleOf = (deg: number) => Math.floor(mod360(deg) / 30) * 30 + 15;
+/** The filled tab behind the rising sign's name: an arc reaching `half` degrees each way from `mid`. Its round ends add the padding. */
+const tabArc = (xy: ReturnType<typeof polar>, mid: number, r: number, half: number) => `M${xy(mid - half, r)}A${r} ${r} 0 0 0 ${xy(mid + half, r)}`;
 /** Whole-sign cusps sit at 0° of each sign, so house 1's cusp isn't the exact rising degree. */
 const isWholeSign = (houses: WheelCusp[]) => houses.length === 12 && houses.every((h) => mod360(h.absPosition) % 30 < 0.005);
 
@@ -140,7 +146,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   points?: WheelBody[];
   aspects?: Aspect[];
   /** With no birth time, each body that changed sign that day, with both signs. */
-  either?: Record<string, [string, string]>;
+  either?: Record<string, string[]>;
   /** A chart in Connections: the words say "their" instead of "your". */
   someoneElse?: boolean;
   showPoints?: boolean;
@@ -184,10 +190,18 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
 
   const main = finite(planets);
   const minor = finite(points).filter((p) => isPoint(p.name));
-  const shown = [...main, ...minor.filter((p) => p.name === picked || (showPoints && !ANGLES.has(p.name)))];
+  // The rising sign has its own tab at its line, so it never takes a place among the planets.
+  const shown = [...main, ...minor.filter((p) => p.name !== "Rising" && (p.name === picked || (showPoints && !ANGLES.has(p.name))))];
 
   /** "Leo", or "Leo or Virgo" when only the birth time could say which. */
   const signOf = (b: WheelBody) => either[b.name]?.map((s) => SIGN_NAMES[s] ?? s).join(" or ") ?? signName(b.absPosition);
+  /** What is written at the rising line. With whole-sign houses and no exact degree only the sign is known, so it goes in the middle of that sign. */
+  const risingBody = minor.find((p) => p.name === "Rising");
+  const risingAt = !timed ? null : rising ?? (risingBody ? middleOf(cusps[0].absPosition) : null);
+  const risingName = risingAt == null ? "" : `${risingBody ? signOf(risingBody) : signName(risingAt)} rising`;
+  const far = risingAt == null ? FAR : TIMED;
+  /** What can be read about: everything drawn, and the rising sign. */
+  const listed = risingBody ? [...shown, risingBody] : shown;
   /** The degree, unless it depends on a birth time nobody knows. The Moon moves 13 degrees a day. */
   const degree = (b: WheelBody) => (either[b.name] || (!timed && b.name === "Moon") ? "" : degreeOf(b.absPosition));
 
@@ -240,22 +254,45 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   };
   const bodyLabel = (b: WheelBody) => `${b.name}, ${[degree(b), signOf(b)].filter(Boolean).join(" ")}${b.retrograde ? ", retrograde" : ""}`;
 
-  const body = picked ? shown.find((b) => b.name === picked) : undefined;
+  const body = picked ? listed.find((b) => b.name === picked) : undefined;
   const web = (aspects || []).flatMap((x) => {
     const how = getsAlong(x.aspect), a = main.find((m) => m.name === x.p1Name), b = main.find((m) => m.name === x.p2Name);
     // Planets side by side would be a line with no length.
     return how && how.easy !== null && a && b && a !== b ? [{ a, b, easy: how.easy }] : [];
   });
 
+  /** A long sign name can't always make room for the rising line. Then the line stops at the edge, so it never runs through the letters. */
+  const crossesName = (R: number, size: number) => {
+    if (rising == null) return false;
+    const start = Math.floor(mod360(rising) / 30) * 30, half = ((signName(rising).length * size * 0.82) / (R * 0.944)) * (90 / Math.PI);
+    return Math.abs(turnDeg(openMiddle(start, start + 30, rising), rising)) < half + 1.5;
+  };
+  /** The rising sign, named on a tab outside the wheel at its line. Zoomed in, it shows while its line is in view, and slides along the edge to stay clear of the button in the corner. */
+  const risingTab = (xy: ReturnType<typeof polar>, R: number, cy: number) => {
+    const { z, at } = view, mix = (a: number, b: number) => a + (b - a) * z;
+    const left = risingAt == null ? 0 : turnDeg(at - 90, risingAt);
+    if (risingAt == null || (z >= 0.5 && Math.abs(left) > 22)) return null;
+    const r = R + mix(14, 17), size = mix(15.5, 19), length = risingName.length * size * 0.395, half = ((length / r) * 90) / Math.PI;
+    const mid = risingAt + mix(0, Math.min(0, 22 - half - left)), tab = tabArc(xy, mid, r, half);
+    return (
+      <g {...tap(`${risingName}. Read about it`, () => { if (dragged.current) return; if (risingBody) openBody("Rising"); else goTo(0); })} data-rising-name>
+        <defs><path id={`${uid}r`} d={wordArc(xy, cy, mid, r, size)} /></defs>
+        <path d={tab} className="cs-reach" />
+        <path d={tab} className="cs-tab" strokeWidth={mix(21, 26)} />
+        <text className="cs-rising-name" fontSize={size}><textPath href={`#${uid}r`} startOffset="50%">{risingName}</textPath></text>
+      </g>
+    );
+  };
+
   const wheel = () => {
     const { z } = view, mix = (a: number, b: number) => a + (b - a) * z;
-    const R = mix(FAR.r, NEAR.r), cy = mix(FAR.cy, NEAR.cy), k = R / 190;
-    const xy = polar(CX, cy, view.at);
+    const R = mix(far.r, NEAR.r), cy = mix(far.cy, NEAR.cy), cx = mix(far.cx, CX), k = R / 190;
+    const xy = polar(cx, cy, view.at);
     const closeUp = open != null;
     // Zoomed in, only what you can see takes part.
     const near = (deg: number) => !closeUp || tall || Math.abs(turnDeg(view.at - 90, deg)) < 75;
     return (
-      <svg viewBox={`0 0 360 ${mix(FAR.h, tall ? 430 : NEAR.h).toFixed(1)}`} role="group" className="cs-wheel"
+      <svg viewBox={`0 0 360 ${mix(far.h, tall ? 430 : NEAR.h).toFixed(1)}`} role="group" className="cs-wheel"
         aria-label={closeUp ? `Close-up of ${sliceWord(open)}` : "Birth chart wheel, twelve slices"}>
         {SIGN_ORDER.map((s, i) => (
           <g key={s} aria-hidden="true">
@@ -282,7 +319,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
           );
         })}
         {/* The lines between planets: solid where they get along, dashed where they pull. */}
-        <circle className="cs-line cs-hub" cx={CX} cy={cy} r={R * HUB} strokeWidth="1" pointerEvents="none" />
+        <circle className="cs-line cs-hub" cx={cx} cy={cy} r={R * HUB} strokeWidth="1" pointerEvents="none" />
         <g aria-hidden="true" pointerEvents="none">
           {web.map(({ a, b, easy }) => {
             const mine = picked === a.name || picked === b.name;
@@ -291,7 +328,8 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
         </g>
         {/* The exact degree of everything drawn, on the edge of the signs. */}
         {shown.map((b) => { const [x, y] = xy(b.absPosition, R * 0.888); return <circle key={b.name} data-dot={b.name} cx={x} cy={y} r={b.name === picked ? 4 : 2.3} className="cs-dot" pointerEvents="none" />; })}
-        {rising != null && <path className="cs-rising" d={`M${xy(rising, R + 6)}L${xy(rising, R - 1)}`} strokeWidth="5" pointerEvents="none" data-rising />}
+        {rising != null && <path className="cs-rising" d={`M${xy(rising, R + 6)}L${xy(rising, crossesName(R, mix(9.8, 13)) ? R - 1 : R * 0.876)}`} strokeWidth="4" pointerEvents="none" data-rising />}
+        {risingTab(xy, R, cy)}
         {slices.map((s, i) => {
           const all = inSlice(i), planets = all.filter((b) => PLANET_ART[b.name]), list = [...planets, ...all.filter((b) => !PLANET_ART[b.name])];
           return pack(s.start, s.end, planets.length, list.length - planets.length).map((p) => {
@@ -344,7 +382,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
     swipe.current = {
       pull: (by) => {
         drag.current = null;
-        const room = ((FAR.h - (tall ? 430 : NEAR.h)) * (root.current?.querySelector(".cs-wheel")?.clientWidth ?? 360)) / 360;
+        const room = ((far.h - (tall ? 430 : NEAR.h)) * (root.current?.querySelector(".cs-wheel")?.clientWidth ?? 360)) / 360;
         const z = 1 - Math.min(1, Math.max(0, by) / Math.max(120, room)), from = middle(open ?? 0) + 90;
         put({ z, at: from + turnDeg(from, zero) * (1 - z) });
       },
@@ -412,7 +450,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   );
 
   // The next and previous planet, in the order of the list; or the next slice, with none open.
-  const order = [...main, ...minor];
+  const order = [...main.slice(0, 2), ...minor.filter((p) => p.name === "Rising"), ...main.slice(2), ...minor.filter((p) => p.name !== "Rising")];
   const step = (by: number) => {
     if (body) { const b = order[(order.findIndex((o) => o.name === body.name) + by + order.length) % order.length]; return { label: b.name, art: b.name, go: () => openBody(b.name) }; }
     const i = ((open ?? 0) + by + 12) % 12;
@@ -427,10 +465,12 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
     );
   };
   /** The first lines about a planet: how it comes out in its sign, how well it does there, and what it is. */
-  const titleOf = (b: WheelBody) => (b.name === "Rising" ? `${signName(b.absPosition)} rising` : `${b.name === "Lilith" ? "Black Moon Lilith" : b.name} in ${signOf(b)}`);
+  /** More than one sign it could be in. A single one only means that its degree isn't known. */
+  const twoOf = (name: string) => ((either[name]?.length ?? 0) > 1 ? either[name] : undefined);
+  const titleOf = (b: WheelBody) => (b.name === "Rising" ? `${signOf(b)} rising` : `${b.name === "Lilith" ? "Black Moon Lilith" : b.name} in ${signOf(b)}`);
   const traitOf = (b: WheelBody) => planetTrait(b.name, signKeyOf(b.absPosition));
   const opening = (b: WheelBody, showTrait = true) => {
-    const two = either[b.name], sign = signKeyOf(b.absPosition), house = slices[sliceOf(b)].house;
+    const two = twoOf(b.name), sign = signKeyOf(b.absPosition), house = slices[sliceOf(b)].house;
     const dignity = two ? null : dignityOf(b.name, b.absPosition), trait = two ? null : traitOf(b);
     return (
       <>
@@ -441,7 +481,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
             {isBackward(b) && <span>Retrograde</span>}
           </p>
         )}
-        {two && <p className="cs-words">{say(`${b.name === "Sun" || b.name === "Moon" ? "The " : ""}${b.name} changed signs on the day you were born, so your birth time decides which one is yours.`)}</p>}
+        {two && <p className="cs-words">{say(b.name === "Rising" ? "The rising sign changes about every two hours, so an exact birth time decides which one is yours." : `${b.name === "Sun" || b.name === "Moon" ? "The " : ""}${b.name} changed signs on the day you were born, so your birth time decides which one is yours.`)}</p>}
         {!!PLANET_ART[b.name] && !two && <p className="cs-words">{say(planetReading(b.name, sign, signName(b.absPosition), house, !!b.retrograde, !trait))}</p>}
       </>
     );
@@ -464,7 +504,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   const inPlace = (name: string, go: (name: string) => void) => {
     const b = order.find((o) => o.name === name);
     if (!b) return null;
-    const two = either[b.name];
+    const two = twoOf(b.name);
     return (
       <>
         <section className="hd-plum hd-panel cs-lead">
@@ -478,7 +518,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
       </>
     );
   };
-  const twoSigns = body ? either[body.name] : undefined;
+  const twoSigns = body ? twoOf(body.name) : undefined;
   const art = body && !!PLANET_ART[body.name];
 
   return (
@@ -532,13 +572,13 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
                 <p className="cs-words">
                   {say(slice.house ? houseReading(slice.house, inSlice(open as number, main).length) : signReading(SIGN_NAMES[slice.key], slice.key, inSlice(open as number, main).length))}
                 </p>
-                {inSlice(open as number).length > 0 && (
-                  <ul className="mt-4">{inSlice(open as number).map((b) => {
+                {inSlice(open as number, listed).length > 0 && (
+                  <ul className="mt-4">{inSlice(open as number, listed).map((b) => {
                     const d = either[b.name] ? null : dignityOf(b.name, b.absPosition);
                     return row(b, <><b>{b.name}</b> in {[signOf(b), degree(b)].filter(Boolean).join(", ")}{(d || isBackward(b)) && <small>{[d && DIGNITY_NAME[d], isBackward(b) && "Retrograde"].filter(Boolean).join(" · ")}</small>}</>);
                   })}</ul>
                 )}
-                <p className="mt-4 text-[14px] leading-snug">{inSlice(open as number).length ? "Tap a planet to read about it, or drag the chart to turn it." : "Drag the chart to turn it."}</p>
+                <p className="mt-4 text-[14px] leading-snug">{inSlice(open as number, listed).length ? "Tap a planet to read about it, or drag the chart to turn it." : "Drag the chart to turn it."}</p>
               </section>
             )}
           </div>
