@@ -83,6 +83,28 @@
 .pp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 16px; padding: 0 18px; border-radius: 99px; border: 1px solid var(--h); color: inherit; font-size: 15px; font-weight: 600; }
 .pp-link { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 
+/* A part of the reading that is written out, not opened. */
+.pp-facts { margin-top: 18px; }
+.pp-sub + .pp-facts { margin-top: 0; }
+.pp-fact { padding: 16px 0 18px; border-top: 1px solid var(--hl); }
+.pp .pp-fact h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin-bottom: 6px; font-size: 25px; line-height: 1.12; }
+.pp-fact h3 > span { min-width: 0; }
+.pp-fact h3 small { display: block; margin-top: 3px; font: 500 14px/1.35 var(--font-body); color: var(--mut); }
+.pp-fact h3 i { flex: none; max-width: 50%; text-align: right; font-size: 18px; line-height: 1.2; color: var(--h); }
+.pp-fact p + p { margin-top: 8px; }
+.pp-behind button { margin-top: 4px; line-height: 1.35; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14.5px; font-weight: 500; color: var(--mut); text-align: left; }
+.pp-behind [aria-expanded="true"] .pp-chev { transform: rotate(180deg); }
+.pp-behind p { padding-bottom: 10px; font-size: 15.5px; }
+.pp-places { margin-top: 12px; border-bottom: 1px solid var(--hl); }
+.pp-places li { display: grid; grid-template-columns: 1.05fr 1.3fr 80px; align-items: baseline; gap: 10px; padding: 9px 0; border-top: 1px solid var(--hl); font-size: 15px; line-height: 1.35; }
+.pp-places b { font-weight: 600; }
+.pp-places small { display: block; font-size: 13px; color: var(--mut); }
+.pp-places em { white-space: nowrap; font-style: normal; text-align: right; color: var(--mut); }
+.pp-cusps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14px; margin-top: 12px; font-size: 14.5px; }
+.pp-cusps li { padding: 9px 0; border-top: 1px solid var(--hl); }
+.pp-cusps small { display: block; font-size: 13px; color: var(--mut); }
+.pp-tag { display: inline-block; margin-left: 8px; }
+
 .pp-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; padding: 18px 16px; background: #ebdfce; color: #4d4359; }
 [data-theme="dark"] .pp-foot { background: #211a2c; color: #cfc2dc; }
 .pp-foot button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: inherit; font-size: 15px; font-weight: 500; letter-spacing: 0; }

@@ -7,8 +7,9 @@ import { ALL_CHART_COPY, chartLinkAstrology, chartLinkMeaning, distinctChartLink
 import * as together from "../src/lib/astro/person/together";
 import * as year from "../src/lib/astro/person/year";
 import { ALL_TRANSIT_COPY, transitAstrology, transitReading } from "../src/lib/astro/person/transits";
-import { ALL_AREA_COPY, buildAreas, inTwoLines, linkSky, linkText, splitLead } from "../src/lib/astro/person/areas";
-import { aboutPerson } from "../src/lib/astro/person/aboutPerson";
+import { ALL_AREA_COPY, buildAreas, inTwoLines, linkAngle, linkCounts, linkSky, linkText, splitLead, themeText } from "../src/lib/astro/person/areas";
+import { ALL_FULLER_COPY } from "../src/lib/astro/person/fuller";
+import { aboutPerson, helpsThem } from "../src/lib/astro/person/aboutPerson";
 import { fillNames, hasCopy } from "../src/lib/astro/connectionCopy";
 import { distinctLinks, type ReadingLink } from "../src/lib/astro/connectionReading";
 import { constellation, CONSTELLATIONS } from "../src/app/(tabs)/maps/person/art";
@@ -17,7 +18,7 @@ const PLANETS = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",
 const POINTS = ["North Node", "Chiron", "Lilith", "Vertex"];
 const ASPECTS = ["conjunction", "sextile", "square", "trine", "opposition", "quincunx"];
 const strings = (x: unknown): string[] => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(strings) : []);
-const copy = strings([SELF, TRAIT, ALL_OVERVIEW_COPY, ALL_CHART_COPY, { ...together }, { ...year }, ALL_TRANSIT_COPY, ALL_AREA_COPY]);
+const copy = strings([SELF, TRAIT, ALL_OVERVIEW_COPY, ALL_CHART_COPY, { ...together }, { ...year }, ALL_TRANSIT_COPY, ALL_AREA_COPY, ALL_FULLER_COPY]);
 
 test("no line has a dash, a phrase the app avoids, or a pronoun nobody gave", () => {
   assert.ok(copy.length > 900, `${copy.length} lines`);
@@ -28,7 +29,7 @@ test("no line has a dash, a phrase the app avoids, or a pronoun nobody gave", ()
 });
 
 test("nothing predicts an illness, a pregnancy, a loss or a breakup", () => {
-  for (const s of strings([ALL_TRANSIT_COPY, { ...year }, ALL_OVERVIEW_COPY])) {
+  for (const s of strings([ALL_TRANSIT_COPY, { ...year }, ALL_OVERVIEW_COPY, ALL_FULLER_COPY])) {
     assert.doesNotMatch(s, /pregnan|depress|illness|\bsick|death|\bdie[sd]?\b|divorce|break ?up|affair|cheat|accident|lawsuit|fired|weight gain|insomnia|anxiety|will (?:leave|lose|end)/i, s);
   }
 });
@@ -119,6 +120,8 @@ test("text written to the reader turns to be about the other person", () => {
   assert.equal(aboutPerson("You're loyal, and what you need is time for yourself."), "They're loyal, and what they need is time for themselves.");
   assert.equal(aboutPerson("This helps you understand what you want."), "This helps them understand what they want.");
   assert.equal(aboutPerson("Relationships with you are warm."), "Relationships with them are warm.");
+  assert.equal(aboutPerson("You think before you act."), "They think before they act.");
+  assert.equal(helpsThem("Trust your own pace. Your mind is thorough."), "It helps them to trust their own pace. Their mind is thorough.");
 });
 
 test("every constellation fits inside its circle", () => {
@@ -129,4 +132,37 @@ test("every constellation fits inside its circle", () => {
     for (const p of Object.values(c.at)) assert.ok(Math.hypot(p.x, p.y) <= 70.01);
   }
   assert.equal(constellation(null, 0, 0, 70), null);
+});
+
+test("the longer readings cover every sign and every house, in whole sentences", () => {
+  for (const [name, by] of Object.entries(ALL_FULLER_COPY)) {
+    const n = Object.keys(by).length;
+    if (/HOUSE|VENUS|MARS|JUPITER|YEAR_SUN/.test(name)) assert.equal(n, 12, name);
+    else if (/_MORE$/.test(name)) assert.deepEqual(Object.keys(by).sort(), [...SIGN_KEYS].sort(), name);
+    if (name !== "HOUSE_SHOWS") for (const s of Object.values(by)) assert.match(s, /^[A-Z{].+\.$/, s);
+  }
+});
+
+test("a fuller line never repeats the line it follows", () => {
+  const seen = new Set<string>();
+  for (const s of strings([ALL_FULLER_COPY, { ...together }, { ...year }])) for (const one of s.split(/(?<=\.)\s+/)) if (one.length > 24) {
+    assert.ok(!seen.has(one), one);
+    seen.add(one);
+  }
+});
+
+test("every theme a saved reading can hold has its own words and a part of life", () => {
+  const pairs = ["Natural Understanding", "Push and Pull Dynamic", "Physical Chemistry", "Frustrated Desire", "Shared Values", "Shared Love Language", "Different Love Languages", "Emotional Safety", "Emotional Awareness", "Emotional Resonance", "Emotional Friction", "Emotional Tension", "Mirror Energy", "Easy Communication", "Communication Style", "Communication Gaps", "Authority Dynamic"];
+  for (const t of pairs) assert.ok(themeText(t)?.under, t);
+  for (const e of ["Fire", "Earth", "Air", "Water"]) assert.equal(themeText(`Shared ${e} Energy`)?.under, null);
+  assert.equal(themeText("Complex Connection"), null);
+});
+
+test("the count of links reads as a sentence, and a missing birth time rounds the angle", () => {
+  const link = (aspect: string): ReadingLink => ({ p1Name: "Mercury", p2Name: "Saturn", aspect, orb: 1.2 });
+  assert.equal(linkCounts([link("trine")]), "You have 1 easy link between you.");
+  assert.equal(linkCounts([link("trine"), link("sextile"), link("square")]), "You have 2 easy links between you and 1 that takes care.");
+  assert.equal(linkCounts([link("square"), link("opposition")]), "You have 2 links between you that take care.");
+  assert.equal(linkAngle(link("trine")), "Trine, 1.2° from exact");
+  assert.equal(linkAngle(link("trine"), true), "Trine, within about 2°");
 });

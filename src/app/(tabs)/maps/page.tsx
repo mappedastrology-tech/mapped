@@ -4557,7 +4557,7 @@ export default function MapsTab() {
         compare={selected.planets ? { run: () => recalcSynastry(selected), busy: synastryLoading } : undefined}
         composite={{ data: compositePersonId === selected.id ? compositeData : null, busy: compositeLoading, retry: () => fetchComposite(selected) }}
         transits={{
-          data: transitPersonId === selected.id ? transitData?.transitAspects ?? null : null, busy: transitLoading, date: transitDate,
+          data: transitPersonId === selected.id ? transitData?.transitAspects ?? null : null, sky: transitPersonId === selected.id ? (transitData?.transitPlanets ?? []).map((b) => ({ ...b, house: null })) : [], busy: transitLoading, date: transitDate,
           setDate: (d) => { setTransitDate(d); fetchTransits(selected, d); }, retry: () => fetchTransits(selected),
         }}
         solar={{
