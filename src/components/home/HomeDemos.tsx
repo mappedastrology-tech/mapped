@@ -397,7 +397,7 @@ export function TarotTile() {
     <div className="mh-tile">
       <span className="k">Tarot</span><h3>Pull a card</h3>
       <div className="art">
-        <div className={`mh-cardwrap${used ? " used" : ""}`} role="button" tabIndex={0} aria-label="Pull a tarot card"
+        <div className={`mh-cardwrap card-touch${used ? " used" : ""}`} role="button" tabIndex={0} aria-label="Pull a tarot card"
           onClick={draw} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); draw(); } }}>
           <div className={`mh-flip${flipped ? " on" : ""}`}>
             <img src="/tarot/classic/backside.webp" alt="" />

@@ -501,7 +501,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
                       draggable
                       onDragStart={(e) => { try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "deck"); } catch { /* */ } setDragging(true); }}
                       onDragEnd={() => { setDragging(false); setOver(null); }}
-                      className={`mp-deck${dragging ? " drag" : ""}`}
+                      className={`mp-deck card-touch${dragging ? " drag" : ""}`}
                       style={{ position: "absolute", inset: 0, borderRadius: 12, background: `url('${deck.back}') center/cover`, cursor: "grab", boxShadow: "0 12px 30px rgba(0,0,0,0.5)", border: "1px solid rgba(201,169,97,0.25)", animation: "mp-deckfloat 5s ease-in-out infinite" }}
                     />
                   </>
@@ -527,7 +527,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
                       onDragOver={(e) => { e.preventDefault(); try { e.dataTransfer.dropEffect = "move"; } catch { /* */ } if (over !== idx) setOver(idx); }}
                       onDragLeave={() => { if (over === idx) setOver(null); }}
                       onDrop={(e) => { e.preventDefault(); drawInto(idx); }}
-                      className={`mp-slot${over === idx ? " over" : ""}`}
+                      className={`mp-slot card-touch${over === idx ? " over" : ""}`}
                       style={{ cursor: filled ? "default" : "pointer", display: "block", padding: 0, position: "relative", width: "100%", aspectRatio: "0.57", borderRadius: 12, transition: "box-shadow .18s ease", ...(filled ? { background: "transparent" } : { background: "rgba(0,0,0,0.25)", border: "1px dashed var(--hair)" }) }}
                     >
                       {filled ? (

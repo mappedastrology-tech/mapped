@@ -48,7 +48,7 @@ export default function TarotPullPage() {
           </p>
         )}
 
-        <div className="mt-8 flex justify-center items-center gap-3 sm:gap-6">
+        <div className="card-touch mt-8 flex justify-center items-center gap-3 sm:gap-6">
           {deal.map((c, i) => {
             const open = picked === i;
             const faded = picked !== null && !open;
