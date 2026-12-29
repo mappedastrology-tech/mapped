@@ -261,6 +261,8 @@ export default function ConnectionsTree({
     });
     ro.observe(box);
     ro.observe(top);
+    // On a laptop the words sit beside your circle, so when they get wider the circle moves.
+    if (circleRef.current?.nextElementSibling) ro.observe(circleRef.current.nextElementSibling);
     return () => ro.disconnect();
   }, []);
 
