@@ -84,7 +84,7 @@ test("a Vedic reader's people get transits measured in the same zodiac as their 
 });
 
 test("asking again replaces the turn that failed, in the thread and in what is sent", () => {
-  assert.match(page, /handleSend\(messages\[at\]\.content, messages\.slice\(0, at\)\)/);
+  assert.match(page, /handleSend\(messages\[at\]\.content, messages\.slice\(0, at\)[,)]/);
   assert.match(page, /history: thread\s/);
   assert.match(page, /\[\.\.\.thread, userMsg\]/);
 });
