@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { FALLBACK_MODEL, THINKING_OFF } from "@/lib/aiModel";
 import { getAuthedContext } from "@/lib/apiAuth";
 import { dollyBody } from "@/lib/dollyReply";
+import { readTitleReply } from "@/lib/dollyTopics";
 
 import { withCors, corsPreflight } from "@/lib/cors";
 export const runtime = "nodejs";
@@ -12,6 +13,9 @@ export const runtime = "nodejs";
  * Returns a short (3–6 word) title summarizing what a Dolly chat is about, so
  * the history list is scannable. Uses the cheap/fast model; the client caches
  * the result so this is called at most once per conversation.
+ *
+ * The same reply names the folder the chat belongs in, so sorting the chats
+ * costs a few words on a call that was being made anyway.
  */
 interface Turn { role: "user" | "assistant"; content: string }
 
@@ -54,25 +58,36 @@ async function handlePOST(request: NextRequest) {
   const verdict = await checkAiBudget(ctx.userId);
   if (!verdict.allowed) return new Response(JSON.stringify({ summary: "" }), { status: 200 });
 
-  const prompt = `Summarize what this astrology chat is about in a short 3–6 word title (the person's topic or question). Natural capitalization, no surrounding quotes, no trailing punctuation.\n\n${text}\n\nReturn ONLY the short title.`;
+  const prompt = `File this chat from an astrology app. Reply with ONE line in exactly this form:
+folder | title
+
+folder is one word:
+- tarot: tarot or oracle cards they pulled or asked about
+- connections: another person in their life, or a relationship
+- chart: themselves, their birth chart, numerology, human design or their own patterns
+- sky: today, the moon, transits, retrogrades or what is coming up
+- other: anything else
+Choose by what they came to talk about, not by what the answer mentions in passing.
+
+title is 3 to 6 words on their topic or question. Natural capitalization, no quotes, no punctuation at the end.
+
+${text}
+
+Return ONLY that one line.`;
 
   try {
     const client = new Anthropic({ apiKey });
     const resp = await client.messages.create({
       thinking: THINKING_OFF,
       model: FALLBACK_MODEL,
-      max_tokens: 24,
+      max_tokens: 32,
       messages: [{ role: "user", content: prompt }],
     });
     await recordAiUsage({ userId: ctx.userId, route: "dolly-summarize", model: resp.model || FALLBACK_MODEL, usage: resp.usage });
-    const summary = resp.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join(" ")
-      .trim()
-      .replace(/^["'\s]+|["'\s.]+$/g, "")
-      .slice(0, 64);
-    return new Response(JSON.stringify({ summary }), { status: 200 });
+    const { summary, topic } = readTitleReply(
+      resp.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join(" "),
+    );
+    return new Response(JSON.stringify({ summary, topic }), { status: 200 });
   } catch {
     return new Response(JSON.stringify({ summary: "" }), { status: 200 });
   }
