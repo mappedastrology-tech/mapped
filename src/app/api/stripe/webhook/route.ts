@@ -5,6 +5,7 @@
  *   - checkout.session.completed → set tier = "mid", save Stripe IDs
  *   - customer.subscription.updated → sync tier based on subscription status
  *   - customer.subscription.deleted → set tier = "free"
+ *   - charge.refunded → lock a deck again once its payment is fully returned
  *
  * IMPORTANT: This route reads the raw request body for signature verification.
  */
@@ -14,6 +15,7 @@ import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { ENTITLED_STATUSES, tierOfSubscription } from "@/lib/stripeCustomer";
+import { deckPaymentRefunded, lockRefundedDeck } from "@/lib/deckRefund";
 import { readStoreTier, stripeTierWithStore } from "@/lib/storeEntitlements";
 
 /**
@@ -138,16 +140,19 @@ export async function POST(request: Request) {
         // would wrongly set tier="mid" for a $4.99 deck).
         const deckId = session.metadata?.deck_id;
         if (session.mode === "payment" && deckId) {
+          const paymentIntent =
+            typeof session.payment_intent === "string"
+              ? session.payment_intent
+              : session.payment_intent?.id ?? null;
+          // A repeat of this message can come after the refund.
+          if (paymentIntent && (await deckPaymentRefunded(paymentIntent))) break;
           if (userId) {
             await saved(supabaseAdmin.from("purchased_decks").upsert(
               {
                 user_id: userId,
                 deck_id: deckId,
                 stripe_session_id: session.id,
-                stripe_payment_intent:
-                  typeof session.payment_intent === "string"
-                    ? session.payment_intent
-                    : session.payment_intent?.id ?? null,
+                stripe_payment_intent: paymentIntent,
                 amount_cents: session.amount_total ?? null,
                 currency: session.currency ?? "usd",
               },
@@ -324,6 +329,10 @@ export async function POST(request: Request) {
           .eq("id", holder.id));
         break;
       }
+
+      case "charge.refunded":
+        await lockRefundedDeck(supabaseAdmin, event.data.object as Stripe.Charge);
+        break;
 
       default:
         // Unhandled event type — acknowledge receipt
