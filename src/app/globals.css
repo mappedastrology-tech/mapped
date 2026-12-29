@@ -904,7 +904,8 @@ body {
  * said userSelect: "none" in its style, which iPhones skip, so holding or
  * swiping a card selected it and washed it in the selection color. These rules
  * stop that, the "save image" pop-up and the gray tap flash. The keyboard's
- * focus outline above is untouched. Use it on cards, never on a reading.
+ * focus outline above is untouched. Use it on cards and the menu, never on a
+ * reading.
  */
 .card-touch,
 .card-touch * {
@@ -914,6 +915,24 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 .card-touch img { -webkit-user-drag: none; }
+
+/*
+ * The whole page while someone is drawing. An iPhone that can't select the
+ * card under your finger selects the nearest words instead, menu included
+ * (lib/holdStill). The menu carries .card-touch for the same reason.
+ */
+html.hold-still,
+html.hold-still * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html.hold-still input,
+html.hold-still textarea,
+html.hold-still [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
 
 /* Dolly user chat bubble — the lavender bubble is light in dark mode and deep
    purple in light mode, so the text color must flip to stay readable. */
