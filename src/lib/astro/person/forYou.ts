@@ -64,7 +64,13 @@ const TRY: Record<string, [easy: string, hard: string]> = {
 /** Everyday examples that spoke to the reader about someone else. */
 const YOUR_SIGNS: Record<string, string> = {
   "{n} may tell you how {n} feels without being asked.": "You may say how you feel without being asked.",
-  "{n} may be easier to hug.": "You may want more hugs than usual.",
+  "{n} may test whether someone can be trusted.": "You may wonder whether you can trust someone.",
+  "{n} may keep something private and hint that it's there.": "You may keep something private, even when you'd like to be asked about it.",
+  "{n} may slam a door or a drawer and be fine an hour later.": "You may be cross for an hour and then feel fine.",
+  "{n} may exaggerate a little.": "You may make a story bigger as you tell it.",
+  "{n} may be funnier than usual.": "You may make people laugh more than usual.",
+  "{n} may look for a little praise.": "You may want to hear that you did well.",
+  "{n} may disappear for a while to rest.": "You may want to turn your phone off for a while and rest.",
   "{n} may surprise people with a new direction.": "You may surprise people with a new direction.",
 };
 

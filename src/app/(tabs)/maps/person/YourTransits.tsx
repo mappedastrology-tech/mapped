@@ -14,7 +14,7 @@ import { strengthWord } from "@/lib/astro/person/transitSigns";
 import { SLOW, type TransitReading } from "@/lib/astro/person/transits";
 import { VISITS, yourAstrology, yourHouse, yourTransit, yourWays } from "@/lib/astro/person/forYou";
 import { linkAngle, VERDICT } from "@/lib/astro/person/areas";
-import { houseAt, localToday, long, span, strongest } from "./TransitsTab";
+import { backward, houseAt, localToday, long, span, strongest } from "./TransitsTab";
 import { Behind, Fact, JumpRow, Panel } from "./ui";
 import type { Body, Cusp, Transit } from "./types";
 
@@ -88,13 +88,13 @@ function Timeline({ reads, date }: { reads: YourRead[]; date: string }) {
       {slow.length > 0 && <><h3 className="pp-sub">These last for months or years</h3><ul>{slow.map(row)}</ul></>}
       {fast.length > 0 && <><h3 className="pp-sub">These last for days or weeks</h3><ul>{fast.map(row)}</ul></>}
       <p className="pp-key" aria-hidden="true"><span><i />Takes care</span><span><i className="pp-easy" />Easy</span><span><u />Strongest</span></p>
-      <p className="pp-intro">Tap any line to read about it.</p>
+      <p className="pp-intro">Easy ones tend to help you along, and the ones that take care ask for some patience. Each reading also says how strong it is out of 100. Tap any line to read about it.</p>
     </section>
   );
 }
 
 /** Everything one planet is doing, on a panel of its own color. */
-function PlanetPanel({ planet, reads, date, noTime, lead, shown }: { planet: string; reads: YourRead[]; date: string; noTime: boolean; lead: YearLead | null; shown: Set<string> }) {
+function PlanetPanel({ planet, reads, date, noTime, lead, firstLed, shown }: { firstLed?: string; planet: string; reads: YourRead[]; date: string; noTime: boolean; lead: YearLead | null; shown: Set<string> }) {
   return (
     <section id={`pp-${planet}`} className={`pp-z pp-z-${planet.toLowerCase()}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -110,12 +110,11 @@ function PlanetPanel({ planet, reads, date, noTime, lead, shown }: { planet: str
             <p className="pp-zs">{strengthWord(score)}, {score} out of 100<br />{[VERDICT[r.easy ? 0 : 2], t.transitRetrograde && "Retrograde", lead && isLordOfYearTransit(t, lead.planet) && `Part of your ${lead.planet} year`].filter(Boolean).join(" · ")}</p>
             <p>{[r.text, r.idea].filter(Boolean).join(" ")}</p>
             <p>{[i === 0 && ORDINAL[house] && `It's likely to show in ${yourHouse(house)}, which is your ${ORDINAL[house]} house.`, strongest(t, date)].filter(Boolean).join(" ")}</p>
+            {i === 0 && t.transitRetrograde && <p>{backward(planet)}</p>}
+            {id === firstLed && lead && <p>{`${lead.planet === "Sun" || lead.planet === "Moon" ? "The " : ""}${lead.planet} leads your year until your next birthday, so anything it takes part in counts for a little more.`}</p>}
             {ways.length > 0 && <><h4>Ways it might show up</h4><ul className="pp-ways">{ways.map((w) => <li key={w}>{w}</li>)}</ul></>}
             <Behind name={`${planet} and your ${natalPointsLabel(t)}. ${linkAngle(t)}`}>
-              <p>
-                {yourAstrology(t)}
-                {t.transitRetrograde && ` ${planet} looks like it's moving backward right now, which is called retrograde, so this can take longer or come around twice.`}
-              </p>
+              <p>{yourAstrology(t)}</p>
             </Behind>
           </article>
         );
@@ -129,14 +128,17 @@ export default function YourTransits({ reads, sky, houses, date, noTime, lead }:
   const planets = [...new Set(reads.map((x) => x.t.transitPlanet))];
   // The Moon changes signs every two or three days, and its time of day isn't known here.
   const bodies = sky.filter((b) => b.name !== "Moon");
+  // The first reading down the page that carries the tag says what it means.
+  const firstLed = lead ? planets.flatMap((x) => reads.filter((r) => r.t.transitPlanet === x)).find((x) => isLordOfYearTransit(x.t, lead.planet))?.id : undefined;
+  const the = lead && (lead.planet === "Sun" || lead.planet === "Moon") ? "The " : "";
   const led = lead ? reads.filter((x) => isLordOfYearTransit(x.t, lead.planet)) : [];
   return (
     <>
       {reads.length > 0 && <Timeline reads={reads} date={date} />}
       <JumpRow items={[...planets.map((x) => ({ id: `pp-${x}`, label: x })), ...(lead ? [{ id: "pp-lead", label: "Your year" }] : []), ...(bodies.length ? [{ id: "pp-sky", label: "The planets" }] : [])]} />
-      {planets.map((x) => <PlanetPanel key={x} planet={x} reads={reads.filter((r) => r.t.transitPlanet === x)} date={date} noTime={noTime} lead={lead} shown={shown} />)}
+      {planets.map((x) => <PlanetPanel key={x} planet={x} reads={reads.filter((r) => r.t.transitPlanet === x)} date={date} noTime={noTime} lead={lead} firstLed={firstLed} shown={shown} />)}
       {lead && (
-        <Panel id="pp-lead" tone="s2" title={`${lead.planet} leads your year`} intro={`From one birthday to the next, astrologers let one planet lead. Yours is ${lead.planet} until ${long(lead.until).replace(/^\w+, /, "")}, so the readings it takes part in count for a little more.`}>
+        <Panel id="pp-lead" tone="s2" title={`${the}${lead.planet} leads your year`} intro={`From one birthday to the next, astrologers let one planet lead. Yours is ${the.toLowerCase()}${lead.planet} until ${long(lead.until).replace(/^\w+, /, "")}, so the readings it takes part in count for a little more.`}>
           <p className="pp-more">{`This is a ${ORDINAL[lead.house]} house year, which puts extra attention on ${yourHouse(lead.house)}.`}</p>
           {led.length > 0 && <div className="pp-rows">{led.map((x) => <button key={x.id} type="button" className="pp-row pp-small" onClick={() => show(x.id)}><span className="pp-name"><b>{x.r.title}</b><small>{x.t.transitPlanet} and your {natalPointsLabel(x.t)}</small></span></button>)}</div>}
         </Panel>

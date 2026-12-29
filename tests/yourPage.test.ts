@@ -85,3 +85,11 @@ test("each planet has its picture and its color", () => {
     assert.equal(css.split(`.pp-z-${x.toLowerCase()} {`).length, 3, `${x} needs a light and a dark color`);
   }
 });
+
+test("the words on a reading are explained on the page, where they show", () => {
+  const src = readFileSync(join(process.cwd(), "src/app/(tabs)/maps/person/YourTransits.tsx"), "utf8");
+  assert.match(src, /i === 0 && t\.transitRetrograde && <p>\{backward\(planet\)\}<\/p>/);
+  assert.match(src, /id === firstLed && lead && <p>/);
+  assert.match(readFileSync(join(process.cwd(), "src/app/(tabs)/maps/person/TransitsTab.tsx"), "utf8"), /is retrograde, which means it looks like it's moving backward/);
+  for (const l of lines) assert.doesNotMatch(l, /older than you|slam a door|exaggerate/, l);
+});

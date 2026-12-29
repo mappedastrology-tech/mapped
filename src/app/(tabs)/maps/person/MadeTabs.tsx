@@ -62,7 +62,7 @@ function Parts({ kind, title, parts, rest, n, note, chart, noTime, say = (t) => 
         </Panel>
       )}
       {bodies.length > 0 && (
-        <Panel id="pp-places" tone="s1" title="The chart itself" intro="These are the exact placements, for anyone who reads charts.">
+        <Panel id="pp-places" tone="s1" title="The chart itself" intro={`These are the exact placements, for anyone who reads charts.${bodies.some((b) => b.retrograde && !NEVER_BACK.has(b.name)) ? " Retrograde means a planet looked like it was moving backward that day." : ""}`}>
           <Places rows={bodies.map((b) => ({ name: b.name, sign: degree(b), house: noTime ? undefined : at(b), back: b.retrograde && !NEVER_BACK.has(b.name) }))} />
           {cusps.length === 12 && (
             <><Sub>Where each house begins</Sub><ul className="pp-cusps">{cusps.map((h) => <li key={h.number}><small>{ORDINAL[h.number]} house</small>{SIGN_FULL[h.sign] ?? h.sign} {Math.floor(((h.absPosition % 30) + 30) % 30)}°</li>)}</ul></>

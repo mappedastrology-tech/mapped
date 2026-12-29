@@ -63,6 +63,9 @@ export function transitsTop(p: Person, all: Transit[] | null, date: string, setD
   };
 }
 
+/** What the word on a reading means, said where the word is. */
+export const backward = (planet: string) => `${planet} is retrograde, which means it looks like it's moving backward from here, so this can take longer or come around twice.`;
+
 /** Which house of a chart a spot in the sky falls in. */
 export function houseAt(at: number, cusps: Cusp[]): number | null {
   if (cusps.length !== 12) return null;
@@ -75,7 +78,7 @@ export default function TransitsTab({ p, all, sky, houses, date }: { p: Person; 
   const said = new Set<string>(), shown = new Set<string>();
   const fact = ({ t, r }: Read) => {
     // Where a planet is passing through is said once, by its strongest line.
-    const house = p.noTime ? 0 : t.transitHouse, shows = !said.has(t.transitPlanet) && HOUSE_SHOWS[house];
+    const house = p.noTime ? 0 : t.transitHouse, first = !said.has(t.transitPlanet), shows = first && HOUSE_SHOWS[house];
     said.add(t.transitPlanet);
     const ways = waysItShows({ ...t, transitHouse: house }, r.easy, n, shown), score = strength(t);
     return (
@@ -88,11 +91,11 @@ export default function TransitsTab({ p, all, sky, houses, date }: { p: Person; 
         </p>
         <p>{[r.text, r.idea].filter(Boolean).join(" ")}</p>
         {(shows || strongest(t, date)) && <p>{[shows && `It's likely to show in ${withName(shows, n)}.`, strongest(t, date)].filter(Boolean).join(" ")}</p>}
+        {first && t.transitRetrograde && <p>{backward(t.transitPlanet)}</p>}
         {ways.length > 0 && <><h4>Ways it might show up</h4><ul className="pp-ways">{ways.map((w) => <li key={w}>{w}</li>)}</ul></>}
         <Behind name={linkAngle(t)}>
           <p>
             {[transitAstrology(t, n), transitMeans(t, n)].filter(Boolean).join(" ")}
-            {t.transitRetrograde && ` ${t.transitPlanet} looks like it's moving backward right now, which is called retrograde, so this can take longer or come around twice.`}
           </p>
         </Behind>
       </Fact>

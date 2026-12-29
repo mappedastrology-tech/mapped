@@ -69,7 +69,7 @@ const TOUCHED: Record<string, Signs> = {
     hard: ["{n} may lose the thread of a long talk.", "{n} may go over the same decision many times.", "{n} may correct small mistakes out loud.", "{n} may read bad news into a short reply."],
   },
   Venus: {
-    easy: ["{n} may send a kind message out of nowhere.", "{n} may enjoy making something look nice.", "{n} may be easier to hug.", "{n} may want to see friends."],
+    easy: ["{n} may send a kind message out of nowhere.", "{n} may enjoy making something look nice.", "{n} may be more affectionate than usual.", "{n} may want to see friends."],
     hard: ["{n} may wonder who would show up for {n}.", "{n} may compare gifts, favors or attention.", "{n} may not like anything in the closet or on the menu.", "{n} may agree out loud and disagree in private."],
   },
   Mars: {
@@ -82,7 +82,7 @@ const TOUCHED: Record<string, Signs> = {
   },
   Saturn: {
     easy: ["{n} may be the one who remembers the details.", "{n} may finish a long job and be proud of it.", "{n} may set a limit and keep to it.", "{n} may take on a duty without complaint."],
-    hard: ["{n} may count what's left to do and skip what's done.", "{n} may act older than {n} is.", "{n} may find it hard to ask for help.", "{n} may be strict about time or money."],
+    hard: ["{n} may count what's left to do and skip what's done.", "{n} may feel responsible for something that isn't {n}'s job.", "{n} may find it hard to ask for help.", "{n} may be strict about time or money."],
   },
   Uranus: {
     easy: ["{n} may try something that surprises people.", "{n} may enjoy being the odd one out.", "{n} may find a faster way to do an old job.", "{n} may make an unusual choice and be happy with it."],
