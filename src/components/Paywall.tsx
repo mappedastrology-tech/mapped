@@ -22,6 +22,7 @@ import { isNativeApp } from "@/lib/isNativeApp";
 import { CHECKOUT_UNAVAILABLE_MESSAGE } from "@/lib/checkoutPolicy";
 import { useTier } from "@/components/TierProvider";
 import { supabase } from "@/lib/supabase";
+import { trackEvent } from "@/lib/tracking";
 import {
   buyPlanInStore,
   getPlanPrices,
@@ -361,6 +362,7 @@ export function PlansPage({ currentTier, onClose, currentInterval: knownInterval
         return;
       }
 
+      trackEvent("begin_checkout", { item_category: "plan", item_id: `${plan}-${billing}` });
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {

@@ -69,6 +69,70 @@ export function trackingAllowedHere(pathname: string): boolean {
  */
 export interface FirstTouch { source?: string; medium?: string; campaign?: string; content?: string; referrer?: string; landing?: string }
 
+/**
+ * TikTok, Instagram and Facebook open links in their own browser, which
+ * usually sends no referrer, so Google would file those visits as "direct".
+ * The app's name is in the browser's user agent; reading it is how a visit
+ * from the TikTok bio still counts as TikTok.
+ */
+export function inAppBrowser(): "tiktok" | "instagram" | "facebook" | undefined {
+  if (typeof navigator === "undefined") return undefined;
+  const ua = navigator.userAgent || "";
+  if (/musical_ly|BytedanceWebview|TikTok/i.test(ua)) return "tiktok";
+  if (/Instagram/.test(ua)) return "instagram";
+  if (/FBAN|FBAV|FB_IAB/.test(ua)) return "facebook";
+  return undefined;
+}
+
+/** The address parts Google may see: where the visit came from, nothing typed in or chosen on the page. */
+const KEEP_PARAMS = /^(utm_(source|medium|campaign|content|term)|gclid|fbclid|ttclid)$/;
+
+/** Pages anyone can read. Anywhere else, Google gets the path only and the title "Mapped app". */
+const PUBLIC_PATHS = /^\/($|blog|glossary|holidays|astrology|newsletter|tarot-pull|privacy|terms|delete-account|humandesign|lifepath|zodiac)/;
+
+export function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.test(pathname);
+}
+
+/**
+ * The page address sent to Google: the path plus campaign tags only. Search
+ * words, a city picked on a map, an email in a sign-in link and every other
+ * query part are dropped. On the first page of a visit from an in-app browser
+ * with no referrer and no tags, the app's name is added as the source so the
+ * visit isn't counted as direct.
+ */
+export function addressForAnalytics(href: string, firstPage = false): string {
+  try {
+    const u = new URL(href);
+    const out = new URL(u.origin + u.pathname);
+    for (const [k, v] of u.searchParams) if (KEEP_PARAMS.test(k) && !v.includes("@")) out.searchParams.set(k, v.slice(0, 80));
+    const app = inAppBrowser();
+    if (firstPage && app && !out.searchParams.has("utm_source") && !document.referrer) {
+      out.searchParams.set("utm_source", app);
+      out.searchParams.set("utm_medium", "social");
+    }
+    return out.toString();
+  } catch { return typeof location !== "undefined" ? location.origin : ""; }
+}
+
+/** A word or short id that can be sent to Google: letters, digits and a few marks, never an email. */
+const SAFE_VALUE = /^[A-Za-z0-9 _:./-]{1,80}$/;
+
+/**
+ * One Google Analytics event. Only short plain values and numbers go through,
+ * so nobody's name, email, birth details, chart, journal or Dolly text can
+ * slip into an event by accident.
+ */
+export function trackEvent(name: string, params: Record<string, string | number | undefined> = {}) {
+  if (typeof window === "undefined" || !IDS.ga4) return;
+  const clean: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (typeof v === "number" && Number.isFinite(v)) clean[k] = v;
+    else if (typeof v === "string" && SAFE_VALUE.test(v) && !v.includes("@")) clean[k] = v;
+  }
+  try { (window as W).gtag?.("event", name, clean); } catch { /* tracking must never break the page */ }
+}
+
 export function rememberFirstTouch() {
   if (typeof window === "undefined") return;
   try {
@@ -77,7 +141,7 @@ export function rememberFirstTouch() {
     const clip = (s: string | null) => (s ? s.slice(0, 80) : undefined);
     const ref = document.referrer && !document.referrer.startsWith(location.origin) ? new URL(document.referrer).hostname : undefined;
     const t: FirstTouch = {
-      source: clip(q.get("utm_source")) ?? (q.get("fbclid") ? "facebook" : q.get("ttclid") ? "tiktok" : q.get("gclid") ? "google" : ref),
+      source: clip(q.get("utm_source")) ?? (q.get("fbclid") ? "facebook" : q.get("ttclid") ? "tiktok" : q.get("gclid") ? "google" : ref ?? inAppBrowser()),
       medium: clip(q.get("utm_medium")) ?? (q.get("fbclid") || q.get("ttclid") || q.get("gclid") ? "paid" : ref ? "referral" : undefined),
       campaign: clip(q.get("utm_campaign")),
       content: clip(q.get("utm_content")),
@@ -101,6 +165,7 @@ export function trackLead(where: string, method: "newsletter" | "signup" = "news
   const w = window as W;
   try {
     w.gtag?.("event", "generate_lead", { method, form_location: where });
+    if (method === "signup") w.gtag?.("event", "sign_up", { method: "email", form_location: where });
     if (IDS.googleAds && IDS.googleAdsLead && !adsOptedOut()) w.gtag?.("event", "conversion", { send_to: `${IDS.googleAds}/${IDS.googleAdsLead}` });
     if (!adsOptedOut()) {
       const content_name = method === "signup" ? "free-chart-account" : "week-ahead-email";
