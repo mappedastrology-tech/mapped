@@ -119,6 +119,20 @@ export const ELEMENT_THEMES: Record<string, string> = {
   fire: "energy, confidence, and acting on a feeling", earth: "work, money, your body, and practical things",
   air: "ideas, talking, and seeing other people's side", water: "feelings, closeness and instinct",
 };
+/** Every group of signs, and half of the chart, that Insights names: which signs are in it, and what it stands for. */
+export const GROUP_MEANS: Record<string, string> = {
+  fire: `The fire signs are Aries, Leo and Sagittarius. They're about ${ELEMENT_THEMES.fire}.`,
+  earth: `The earth signs are Taurus, Virgo and Capricorn. They're about ${ELEMENT_THEMES.earth}.`,
+  air: `The air signs are Gemini, Libra and Aquarius. They're about ${ELEMENT_THEMES.air}.`,
+  water: `The water signs are Cancer, Scorpio and Pisces. They're about ${ELEMENT_THEMES.water}.`,
+  starter: "The starter signs are Aries, Cancer, Libra and Capricorn. They like to begin things.",
+  sustainer: "The sustainer signs are Taurus, Leo, Scorpio and Aquarius. They keep going until it's done.",
+  adapter: "The adapter signs are Gemini, Virgo, Sagittarius and Pisces. They change the plan when life changes.",
+  above: "The top half of a chart is about the part of life other people see, like work, love and friends.",
+  below: "The bottom half of a chart is about your own life, like home, money and daily routines.",
+  east: "The left half of a chart is about doing things your own way and in your own time.",
+  west: "The right half of a chart is about other people, and what you do together.",
+};
 /** What it's like to have no planets in an element. */
 export const ELEMENT_MISSING: Record<string, string> = {
   fire: "You have no fire planets, so speaking up for yourself or starting something may take a push.",

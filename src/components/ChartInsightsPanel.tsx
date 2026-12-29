@@ -3,7 +3,7 @@
  * answer and the longer text behind it. components/chart/InsightsTab draws them.
  */
 
-import { ELEMENT_MISSING, ELEMENT_THEMES, HOUSE_THEMES, PLANET_THEMES, SIGN_THEMES, calledAs, planetThemes, planetsInShort } from "@/lib/chartWheel/themes";
+import { ELEMENT_MISSING, ELEMENT_THEMES, GROUP_MEANS, HOUSE_THEMES, PLANET_THEMES, SIGN_THEMES, calledAs, planetThemes, planetsInShort } from "@/lib/chartWheel/themes";
 import {
   type ChartAnalysis,
   type ChartPattern,
@@ -725,7 +725,7 @@ function personalizePattern(pattern: ChartPattern, planets: Planet[]): string {
 }
 
 /** The four halves of the chart, as the end of "your only planet …". */
-const HALF: Record<string, string> = { above: "above the horizon", below: "below the horizon", east: "in the eastern half, around the Ascendant", west: "in the western half, around the Descendant" };
+const HALF: Record<string, string> = { above: "in the top half of your chart", below: "in the bottom half of your chart", east: "in the left half of your chart", west: "in the right half of your chart" };
 
 /** Which angular house is this planet in? Returns readable label. */
 const ANGULAR_HOUSE_ROLE: Record<number, string> = {
@@ -852,7 +852,7 @@ export function chartFindings(analysis: ChartAnalysis, planets: Planet[], stelli
     const apex = p.details.apex, element = p.details.element?.toLowerCase();
     const about = p.type === "stellium" ? (house && HOUSE_THEMES[house] ? `This house is about ${HOUSE_THEMES[house].is}. It shows up ${HOUSE_THEMES[house].day}.` : signThemes(p.details.location))
       : apex ? `${themes(apex)}\nThe other two are what push on it. ${planetsInShort(p.planets.filter((x) => x !== apex))}`
-      : element && ELEMENT_THEMES[element] ? `${capitalize(element)} signs are about ${ELEMENT_THEMES[element]}, so those come easily to you.\n${planetsInShort(p.planets)}`
+      : element && ELEMENT_THEMES[element] ? `${GROUP_MEANS[element]} Those things tend to come easily to you.\n${planetsInShort(p.planets)}`
       : planetsInShort(p.planets);
     out.push({
       key: `pattern-${i}`, about, bodies: (p.details.apex ? [p.details.apex, ...p.planets.filter((x) => x !== p.details.apex)] : p.planets).slice(0, 3), title,
@@ -867,7 +867,7 @@ export function chartFindings(analysis: ChartAnalysis, planets: Planet[], stelli
   analysis.singletons.forEach((s, i) => {
     const t = getSingletonInterpretation(s.planet, s.type);
     const kind = ({ cardinal: "starter", fixed: "sustainer", mutable: "adapter" } as Record<string, string>)[s.value.toLowerCase()] ?? s.value;
-    out.push({ key: `single-${i}`, bodies: [s.planet], title: t.title, line: `${s.planet} is your only planet ${s.type === "hemisphere" ? HALF[s.value] : `in ${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind} sign`}`, about: `${aloneThemes(s.planet)}\n${analysis.singletons.findIndex((x) => x.planet === s.planet) === i ? `As the only one there, it counts for more in your chart. ${PLANET_THEMES[s.planet]?.extra ?? ""}` : "It counts for more here too."}`.trim(), parts: [{ label: "Singleton", text: t.summary }] });
+    out.push({ key: `single-${i}`, bodies: [s.planet], title: t.title, line: `${s.planet} is your only planet ${s.type === "hemisphere" ? HALF[s.value] : `in ${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind} sign`}`, about: `${aloneThemes(s.planet)}\n${analysis.singletons.findIndex((x) => x.planet === s.planet) === i ? `${GROUP_MEANS[kind.toLowerCase()] ?? ""} ${calledAs(s.planet)} is the only one you have there, so it counts for more.\n${PLANET_THEMES[s.planet]?.extra ?? ""}` : `${GROUP_MEANS[kind.toLowerCase()] ?? ""} It counts for more here too.`}`.trim(), parts: [{ label: "Singleton", text: t.summary }] });
   });
   for (const p of analysis.unaspectedPlanets) {
     const t = getUnaspectedInterpretation(p);
@@ -930,7 +930,7 @@ export function balanceFindings({ elementBalance: el, modalityBalance: mo }: Cha
     elementIs: ELEMENT_THEMES,
     lead: lead[0] ?? null,
     modes: [["Starters", mo.cardinal], ["Sustainers", mo.fixed], ["Adapters", mo.mutable]] as [string, number][],
-    mode: { key: "mode", title: "Starters, sustainers, adapters", line: `${mode}: ${mo.cardinal}, ${mo.fixed} and ${mo.mutable}`, about: "Starters like to begin things. Sustainers keep going until it's done. Adapters change the plan when life changes.", parts: [{ text: getModalityBalanceInterpretation(mo).summary }] } as Finding,
+    mode: { key: "mode", title: "Starters, sustainers, adapters", line: `${mode}: ${mo.cardinal}, ${mo.fixed} and ${mo.mutable}`, about: [GROUP_MEANS.starter, GROUP_MEANS.sustainer, GROUP_MEANS.adapter].join("\n"), parts: [{ text: getModalityBalanceInterpretation(mo).summary }] } as Finding,
   };
 }
 

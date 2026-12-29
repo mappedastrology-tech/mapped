@@ -11,7 +11,7 @@ import { detectContradictions, detectStelliums } from "../src/lib/contradictions
 import { Tiles } from "../src/components/chart/ReadingTiles";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PLANET_THEMES } from "../src/lib/chartWheel/themes";
+import { GROUP_MEANS, PLANET_THEMES } from "../src/lib/chartWheel/themes";
 import { TENSION_LINE, balanceFindings, chartFindings, houseFindings, linkFindings, skyFindings, strengthFindings, tensionFindings } from "../src/components/ChartInsightsPanel";
 
 const charts = Array.from({ length: 160 }, (_, i) => {
@@ -105,5 +105,13 @@ test("a planet that stands alone names its themes, where they show up, and what 
   for (const { planets, a } of charts) {
     const found = chartFindings(a, planets, detectStelliums(planets as never));
     for (const p of [...a.singletons.map((s) => s.planet), ...a.unaspectedPlanets]) assert.ok(found.some((f) => /^(single|alone)-/.test(f.key) && f.bodies?.includes(p) && f.about.includes(PLANET_THEMES[p].is) && f.about.includes(PLANET_THEMES[p].day)), p);
+  }
+});
+
+test("a kind of sign, or half of the chart, named on a card is explained on that card", () => {
+  for (const { planets, a } of charts) for (const f of chartFindings(a, planets, detectStelliums(planets as never))) {
+    const kind = f.line.match(/\b(fire|earth|air|water|starter|sustainer|adapter) signs?\b/)?.[1] ?? ({ top: "above", bottom: "below", left: "east", right: "west" } as Record<string, string>)[f.line.match(/\b(top|bottom|left|right) half\b/)?.[1] ?? ""];
+    if (kind) assert.ok(f.about.includes(GROUP_MEANS[kind]), `${f.key}: ${f.line} / ${f.about}`);
+    if (/^single-/.test(f.key)) assert.ok(kind, f.line);
   }
 });
