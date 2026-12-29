@@ -11,6 +11,7 @@ import { detectContradictions, detectStelliums } from "../src/lib/contradictions
 import { Tiles } from "../src/components/chart/ReadingTiles";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { PLANET_THEMES } from "../src/lib/chartWheel/themes";
 import { TENSION_LINE, balanceFindings, chartFindings, houseFindings, linkFindings, skyFindings, strengthFindings, tensionFindings } from "../src/components/ChartInsightsPanel";
 
 const charts = Array.from({ length: 160 }, (_, i) => {
@@ -83,4 +84,26 @@ test("a tile shows its whole text at once, with nothing to tap", () => {
 
 test("the pictures the tab asks for exist", () => {
   for (const n of ["fire", "air", "earth", "water", "spirit", "growth"]) assert.ok(existsSync(`public/ritual icons/${n}.webp`), n);
+});
+
+/* Dec 29 2026: a lone Saturn said its "themes" counted for more, and never said which. */
+const NAMED = /themes?\b/i, SAID = /themes? (?:are|\([a-z])/;
+test("every finding says in view what the planets, signs or houses it names stand for", () => {
+  for (const { planets, houses, a } of charts) {
+    const mix = balanceFindings(a);
+    const all = [...tensionFindings(detectContradictions(planets as never)), ...linkFindings(a), ...chartFindings(a, planets, detectStelliums(planets as never)), ...strengthFindings(a, planets).rows, ...houseFindings(a, planets, houses).rows, ...skyFindings(a).rows, mix.mix, mix.mode];
+    for (const f of all) {
+      assert.ok(f.about.length >= 30, `${f.key}: ${f.about}`);
+      assert.doesNotMatch(f.about, /—|undefined|\s{2}|\s$|(?:^|[.]\s)[a-z]/, `${f.key}: ${f.about}`);
+      // Wherever the word turns up, open or closed, the meaning follows it.
+      for (const text of [f.line, f.about, ...f.parts.map((p) => p.text)]) for (const s of text.split(/(?<=[.!?]) /)) if (NAMED.test(s)) assert.match(s, SAID, `${f.key}: ${s}`);
+    }
+  }
+});
+
+test("a planet that stands alone names its themes, where they show up, and what alone means", () => {
+  for (const { planets, a } of charts) {
+    const found = chartFindings(a, planets, detectStelliums(planets as never));
+    for (const p of [...a.singletons.map((s) => s.planet), ...a.unaspectedPlanets]) assert.ok(found.some((f) => /^(single|alone)-/.test(f.key) && f.bodies?.includes(p) && f.about.includes(PLANET_THEMES[p].is) && f.about.includes(PLANET_THEMES[p].day)), p);
+  }
 });
