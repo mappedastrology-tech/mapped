@@ -295,6 +295,9 @@ export function withName(text: string, name: string): string {
   return text.replace(/\{n:self\}/g, "themselves").replace(/\{n\}/g, name);
 }
 
+/** The part of someone a planet stands for: "what helps June feel safe". */
+export const partOf = (body: string, name: string): string => withName(PART[body]?.self ?? "", name);
+
 /** What the link means. Empty when neither body has anything to say. */
 export function chartLinkMeaning(l: ChartLink, kind: ChartKind, name: string): string {
   const easy = isEasyChartLink(l);
