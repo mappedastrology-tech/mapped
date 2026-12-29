@@ -65,15 +65,6 @@ export interface JournalReflection {
   created_at: string;
 }
 
-export interface JournalPattern {
-  id: string;
-  type: "frequency" | "length" | "cyclical" | "event" | "topical" | "word_frequency";
-  text: string;
-  supportingEntryIds: string[];
-  surfacedAt: string;
-  dismissed: boolean;
-}
-
 export type FilterKey = "all" | "new_moon" | "full_moon" | "quarter_moon" | "by_planet_day" | "by_transit" | "by_lord" | "date_range";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -83,7 +74,6 @@ const JOURNAL_ENTRIES_KEY = "mapped:journal-entries";
 const JOURNAL_DELETED_KEY = "mapped:journal-deleted";
 /** Plenty for a decade of daily writing; the device runs out of room first. */
 const LOCAL_ENTRY_LIMIT = 5000;
-const JOURNAL_DISMISSED_KEY = "mapped:journal_dismissed_patterns";
 
 export const FREE_MONTHLY_CAP = 8;
 
@@ -653,106 +643,6 @@ export function filterEntries(entries: JournalEntry[], filter: FilterKey, filter
       return entries;
     default: return entries;
   }
-}
-
-// ─── Metadata Pattern Surfacing (mid+) ───────────────────────────────────────
-
-export function surfaceMetadataPatterns(entries: JournalEntry[]): JournalPattern[] {
-  if (entries.length < 5) return [];
-  const patterns: JournalPattern[] = [];
-  const now = new Date();
-  const validEntries = entries.filter((e) => e.tags);
-
-  // Full moon frequency
-  const fullMoonEntries = validEntries.filter((e) => e.tags.moonPhase === "full");
-  if (fullMoonEntries.length >= 3) {
-    patterns.push({
-      id: "pat_full_moon_freq", type: "frequency",
-      text: `You've written ${fullMoonEntries.length} entries on full moons — ${Math.round(fullMoonEntries.length / validEntries.length * 100)}% of your journal.`,
-      supportingEntryIds: fullMoonEntries.map((e) => e.id),
-      surfacedAt: now.toISOString(), dismissed: false,
-    });
-  }
-
-  // Length by moon phase
-  const avgLength = validEntries.reduce((s, e) => s + (e.tags.wordCount || 0), 0) / validEntries.length;
-  const fullMoonAvg = fullMoonEntries.length > 0
-    ? fullMoonEntries.reduce((s, e) => s + (e.tags.wordCount || 0), 0) / fullMoonEntries.length : 0;
-  if (fullMoonAvg > avgLength * 1.4 && fullMoonEntries.length >= 3) {
-    patterns.push({
-      id: "pat_full_moon_length", type: "length",
-      text: `Your full moon entries are ${(fullMoonAvg / avgLength).toFixed(1)}x longer than average.`,
-      supportingEntryIds: fullMoonEntries.map((e) => e.id),
-      surfacedAt: now.toISOString(), dismissed: false,
-    });
-  }
-
-  // On this day last year
-  const oneYearAgo = new Date(now);
-  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-  const nearbyEntry = validEntries.find((e) => {
-    const d = new Date(e.created_at);
-    return Math.abs(d.getTime() - oneYearAgo.getTime()) < 3 * 24 * 60 * 60 * 1000;
-  });
-  if (nearbyEntry) {
-    const text = nearbyEntry.text || nearbyEntry.content || "";
-    const preview = text.slice(0, 60);
-    patterns.push({
-      id: "pat_this_day_last_year", type: "cyclical",
-      text: `On this day last year, you wrote: "${preview}${text.length > 60 ? "..." : ""}"`,
-      supportingEntryIds: [nearbyEntry.id],
-      surfacedAt: now.toISOString(), dismissed: false,
-    });
-  }
-
-  // Time of day pattern
-  const timeGroups = validEntries.reduce((acc, e) => {
-    const t = e.tags.timeOfDay || "night";
-    acc[t] = (acc[t] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-  const topTime = Object.entries(timeGroups).sort((a, b) => b[1] - a[1])[0];
-  if (topTime && topTime[1] > validEntries.length * 0.45) {
-    patterns.push({
-      id: "pat_time_of_day", type: "frequency",
-      text: `You write most entries in the ${topTime[0]}. ${topTime[1]} out of ${validEntries.length} total.`,
-      supportingEntryIds: validEntries.filter((e) => e.tags.timeOfDay === topTime[0]).map((e) => e.id),
-      surfacedAt: now.toISOString(), dismissed: false,
-    });
-  }
-
-  // Planet day clustering
-  const dayGroups = validEntries.reduce((acc, e) => {
-    const d = e.tags.planetaryDay || "Sun";
-    acc[d] = (acc[d] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-  const topDay = Object.entries(dayGroups).sort((a, b) => b[1] - a[1])[0];
-  if (topDay && topDay[1] >= 4 && topDay[1] > validEntries.length / 7 * 1.5) {
-    patterns.push({
-      id: `pat_day_${topDay[0].toLowerCase()}`, type: "frequency",
-      text: `You write most on ${topDay[0]} days — ${topDay[1]} entries, more than any other day of the week.`,
-      supportingEntryIds: validEntries.filter((e) => e.tags.planetaryDay === topDay[0]).map((e) => e.id),
-      surfacedAt: now.toISOString(), dismissed: false,
-    });
-  }
-
-  // Load dismissed patterns
-  const dismissed = getDismissedPatterns();
-  return patterns.filter((p) => !dismissed.has(p.id)).slice(0, 10);
-}
-
-function getDismissedPatterns(): Set<string> {
-  try {
-    const raw = localStorage.getItem(JOURNAL_DISMISSED_KEY);
-    return new Set(raw ? JSON.parse(raw) : []);
-  } catch { return new Set(); }
-}
-
-export function dismissPattern(patternId: string) {
-  const dismissed = getDismissedPatterns();
-  dismissed.add(patternId);
-  localStorage.setItem(JOURNAL_DISMISSED_KEY, JSON.stringify([...dismissed]));
 }
 
 // ─── Privacy & Copy ──────────────────────────────────────────────────────────

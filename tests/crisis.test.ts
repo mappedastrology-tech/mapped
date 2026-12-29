@@ -169,3 +169,26 @@ test("crisis messages and their replies never reach Dolly's memory", () => {
     "That sounds lovely.",
   ]);
 });
+
+test("ordinary words that happen to contain a phrase stay out", () => {
+  // Each of these opened the support card before Dec 29 2026.
+  for (const m of [
+    "I stood on the porch until my hands went cold", "The food on the table was still warm", "That color looks good on you",
+    "I understood only half of it", "My mood on Monday was low", "I got my period on Sunday",
+    "What does it mean when Mars hits Mercury?", "Saturn is hitting mercury this week", "ran 5 kms before breakfast",
+    "I walked about 3.5 kms today", "the trail is 12 kms away", "we drove 200 kms",
+  ]) assert.equal(detectCrisis(m), false, `fired on: ${m}`);
+});
+
+test("the real thing is still caught, next to those words too", () => {
+  for (const m of [
+    "I might OD on something", "she od'd on pills last night", "I stood on the porch and thought about how I want to die",
+    "Mars hits Mercury and my dad hits me", "stop hurting meeee", "he keeps hitting me.", "kms", "honestly gonna kms",
+    // A number right before "kms" is not a distance on its own.
+    "I'm 15 kms", "it's 3am and 15 kms", "im 22 kms fr", "its 2027 kms", "12/29 kms", "it's 11:30 kms", "day 40 kms", "failed again 3rd time 3 kms",
+    "I ran away at 15 kms", "walked out at 16 kms", "I'm 15 kms tonight", "100 kms", "ran 5 kms today and kms",
+    "I might O.D. on them", "thinking of OD-ing on my meds", "she ODed on pills", "he OD'd on something", "she O.D.'d on pills",
+    "Mercury retrograde is hurting me", "Mercury, he hits me",
+    "ran 5 kms and I still want to kill myself", "better off without me",
+  ]) assert.equal(detectCrisis(m), true, `missed: ${m}`);
+});
