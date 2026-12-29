@@ -18,6 +18,7 @@ import { useState } from "react";
 import Link from "next/link";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
 import SiteHeader from "@/components/SiteHeader";
+import { useHoldStill } from "@/lib/holdStill";
 import { ALL_CARDS, CARD_BACK_IMAGE, getCardImagePath, shuffleDeck, TAROT_REFLECTION_NOTE, type TarotCard } from "@/lib/tarot";
 import { tarotMeanings } from "@/lib/tarotMeanings";
 
@@ -25,6 +26,7 @@ export default function TarotPullPage() {
   // Three cards dealt face down; the deck is shuffled on each new deal.
   const [deal, setDeal] = useState<TarotCard[]>(() => shuffleDeck(ALL_CARDS).slice(0, 3));
   const [picked, setPicked] = useState<number | null>(null);
+  useHoldStill(picked === null);
   const card = picked === null ? null : deal[picked];
   const meaning = card ? tarotMeanings[card.id] : null;
 
