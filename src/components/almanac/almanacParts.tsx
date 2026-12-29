@@ -9,7 +9,7 @@ import "./almanacViews.css";
 export type PanelTone = "hero" | "foryou" | "good" | "hold" | "yourday" | "week";
 
 const SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
-const PLANETS: Record<string, string> = {
+export const PLANETS: Record<string, string> = {
   Sun: "/images/learn/almanac-sunday-sun.webp", Mercury: "/planets/mercury.webp", Venus: "/planets/venus.webp", Mars: "/planets/mars.webp", Jupiter: "/planets/jupiter.webp",
   Saturn: "/planets/saturn.webp", Uranus: "/planets/uranus.webp", Neptune: "/planets/neptune.webp", Pluto: "/planets/pluto.webp",
 };
@@ -32,7 +32,7 @@ export function Stars() {
   );
 }
 
-function Picture({ src, size }: { src: string; size: number }) {
+export function Picture({ src, size }: { src: string; size: number }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" width={size} height={size} className="av-pic" style={{ width: size, height: size }} />;
 }

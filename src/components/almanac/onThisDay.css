@@ -1,0 +1,25 @@
+/* ━━━ On this day ━━━ A timeline: down the page on a phone, across it on a laptop. Colors come from almanacPanels.css. */
+.av-panel.od { padding: 18px 18px 20px; border-radius: 18px; font-family: var(--font-body); }
+.od-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 84px; }
+.od-head .av-soft { margin-top: 8px; }
+.od-wait { min-height: 640px; }
+.od-line { list-style: none; margin: 14px 0 0; padding: 0; }
+.od-line li { position: relative; display: flex; gap: 16px; padding-bottom: 22px; }
+.od-line li:last-child { padding-bottom: 0; }
+.od-line li > div { min-width: 0; }
+.od-line li:not(:last-child)::before { content: ""; position: absolute; left: 19.25px; top: 46px; bottom: 6px; width: 1.5px; background: color-mix(in srgb, var(--foreground) 30%, transparent); }
+.od-bead { flex: none; display: block; width: 40px; height: 40px; }
+/* Saturn's rings make the planet itself small in its picture. */
+.od-bead[data-planet="Saturn"] img { transform: scale(1.28); }
+.od-year { display: block; font-size: 29px; line-height: 40px; }
+.od-line .av-soft { margin-top: 3px; }
+
+/* On a laptop the line runs across. */
+@media (min-width: 1024px) {
+  .av-panel.od { padding: 22px 24px 26px; }
+  .od-wait { min-height: 230px; }
+  .od-line { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+  .od-line li { display: block; padding: 0; }
+  .od-line li:not(:last-child)::before { left: 48px; right: -12px; top: 19.25px; bottom: auto; width: auto; height: 1.5px; }
+  .od-year { margin-top: 8px; }
+}

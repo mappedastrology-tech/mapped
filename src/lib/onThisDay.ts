@@ -71,7 +71,7 @@ const EVENTS: Record<string, OnThisDayEvent[]> = {
     { year: 1790, event: "George Washington delivers the first State of the Union address", astroNote: "Sun in Capricorn, Venus in Pisces", category: "politics" },
     { year: 1889, event: "Herman Hollerith receives a patent for his electric tabulating machine", astroNote: "Sun in Capricorn, Jupiter in Sagittarius", category: "science" },
     { year: 1918, event: "President Woodrow Wilson outlines his Fourteen Points for peace", astroNote: "Sun in Capricorn, Saturn in Leo", category: "politics" },
-    { year: 2011, event: "A shooting at a political event in Tucson, Arizona injures Congresswoman Gabrielle Giffords", astroNote: "Sun in Capricorn, Mars in Capricorn", category: "politics" },
+    { year: 1942, event: "Physicist Stephen Hawking is born in Oxford, England", astroNote: "Sun in Capricorn, Saturn in Taurus", category: "science" },
   ],
   "01-09": [
     { year: 2007, event: "Steve Jobs introduces the first iPhone at Macworld", astroNote: "Sun in Capricorn, Mercury in Capricorn", category: "science" },
@@ -764,7 +764,7 @@ const EVENTS: Record<string, OnThisDayEvent[]> = {
     { year: 1862, event: "Slavery is abolished in Washington, D.C.", astroNote: "Sun in Aries, Mercury in Aries", category: "politics" },
     { year: 1889, event: "Charlie Chaplin is born in London, England", astroNote: "Sun in Aries, Mars in Taurus", category: "culture" },
     { year: 1943, event: "Albert Hofmann accidentally discovers the psychedelic effects of LSD", astroNote: "Sun in Aries, Venus in Gemini", category: "science" },
-    { year: 2007, event: "A mass shooting at Virginia Tech kills 32 people", astroNote: "Sun in Aries, Jupiter in Sagittarius", category: "politics" },
+    { year: 1972, event: "Apollo 16 launches, carrying three astronauts toward the Moon", astroNote: "Sun in Aries, Venus in Gemini", category: "science" },
   ],
   "04-17": [
     { year: 1492, event: "Spain and Christopher Columbus sign the Capitulations of Santa Fe", astroNote: "Sun in Taurus, Saturn in Aquarius", category: "politics" },
@@ -791,7 +791,7 @@ const EVENTS: Record<string, OnThisDayEvent[]> = {
     { year: 1770, event: "Captain James Cook first sights the coast of Australia", astroNote: "Sun in Taurus, Mars in Pisces", category: "achievement" },
     { year: 1841, event: "Edgar Allan Poe's The Murders in the Rue Morgue is published as the first detective story", astroNote: "Sun in Taurus, Venus in Gemini", category: "culture" },
     { year: 1889, event: "Adolf Hitler is born in Braunau am Inn, Austria", astroNote: "Sun in Taurus, Jupiter in Capricorn", category: "politics" },
-    { year: 1999, event: "The Columbine High School massacre takes place in Littleton, Colorado", astroNote: "Sun in Aries, Saturn in Taurus", category: "politics" },
+    { year: 1893, event: "Joan Miro, painter of the Constellations series, is born in Barcelona, Spain", astroNote: "Sun in Taurus, Jupiter in Taurus", category: "culture" },
     { year: 2010, event: "The Deepwater Horizon oil rig explodes in the Gulf of Mexico", astroNote: "Sun in Taurus, Moon in Cancer", category: "nature" },
   ],
   "04-21": [
@@ -884,6 +884,7 @@ const EVENTS: Record<string, OnThisDayEvent[]> = {
     { year: 1937, event: "Margaret Mitchell wins the Pulitzer Prize for Gone with the Wind", astroNote: "Sun in Taurus, Uranus in Taurus", category: "culture" },
     { year: 1947, event: "Japan's post-war constitution takes effect, renouncing war", astroNote: "Sun in Taurus, Neptune in Libra", category: "politics" },
     { year: 1979, event: "Margaret Thatcher becomes the first female Prime Minister of the United Kingdom", astroNote: "Sun in Taurus, Pluto in Libra", category: "politics" },
+    { year: 2016, event: "A fire in northern Alberta, Canada forces 88,000 people to evacuate Fort McMurray", astroNote: "Sun in Taurus, Mars in Sagittarius", category: "nature" },
   ],
   "05-04": [
     { year: 1626, event: "Peter Minuit arrives in New Amsterdam to govern the Dutch colony", astroNote: "Sun in Taurus, Jupiter in Libra", category: "politics" },
@@ -1023,14 +1024,14 @@ const EVENTS: Record<string, OnThisDayEvent[]> = {
     { year: 1618, event: "The Second Defenestration of Prague triggers the Thirty Years War", astroNote: "Sun in Gemini, Mars in Taurus", category: "politics" },
     { year: 1788, event: "South Carolina ratifies the U.S. Constitution", astroNote: "Sun in Gemini, Jupiter in Cancer", category: "politics" },
     { year: 1934, event: "Bonnie and Clyde are shot and killed by law enforcement in Louisiana", astroNote: "Sun in Gemini, Saturn in Aquarius", category: "politics" },
-    { year: 2016, event: "A fire in northern Alberta, Canada forces 88,000 people to evacuate Fort McMurray", astroNote: "Sun in Gemini, Moon in Sagittarius", category: "nature" },
+    { year: 1934, event: "Synthesizer inventor Robert Moog is born in New York City", astroNote: "Sun in Gemini, Venus in Aries", category: "culture" },
   ],
   "05-24": [
     { year: 1543, event: "Nicolaus Copernicus dies, having just published his heliocentric theory", astroNote: "Sun in Gemini, Jupiter in Libra", category: "science" },
     { year: 1626, event: "Dutch settler Peter Minuit completes the purchase of Manhattan Island", astroNote: "Sun in Gemini, Jupiter in Libra", category: "politics" },
     { year: 1844, event: "Samuel Morse sends the first telegraph message, What Hath God Wrought", astroNote: "Sun in Gemini, Mars in Gemini", category: "science" },
     { year: 1883, event: "The Brooklyn Bridge opens to traffic in New York City", astroNote: "Sun in Gemini, Venus in Taurus", category: "achievement" },
-    { year: 2014, event: "A gunman kills six people near the University of California, Santa Barbara", astroNote: "Sun in Gemini, Moon in Aries", category: "politics" },
+    { year: 1911, event: "The New York Public Library's main building opens its doors to the public", astroNote: "Sun in Gemini, Venus in Cancer", category: "culture" },
   ],
   "05-25": [
     { year: 1787, event: "The Constitutional Convention opens in Philadelphia with George Washington presiding", astroNote: "Sun in Gemini, Saturn in Aquarius", category: "politics" },
@@ -1427,9 +1428,9 @@ const EVENTS: Record<string, OnThisDayEvent[]> = {
   "07-20": [
     { year: 1871, event: "British Columbia joins Canada as its sixth province", astroNote: "Sun in Cancer, Saturn in Capricorn", category: "politics" },
     { year: 1944, event: "A failed assassination attempt is made against Adolf Hitler at his Wolf's Lair", astroNote: "Sun in Cancer, Uranus in Gemini", category: "politics" },
+    { year: 1968, event: "The first International Special Olympics Games open at Soldier Field in Chicago", astroNote: "Sun in Cancer, Mars in Cancer", category: "achievement" },
     { year: 1969, event: "Apollo 11 astronauts Neil Armstrong and Buzz Aldrin land on the Moon", astroNote: "Sun in Cancer, Neptune in Scorpio", category: "science" },
     { year: 1976, event: "NASA's Viking 1 lander touches down on Mars, returning the first surface images", astroNote: "Sun in Cancer, Mars in Virgo", category: "science" },
-    { year: 2012, event: "A mass shooting in a movie theater in Aurora, Colorado kills 12 people", astroNote: "Sun in Cancer, Venus in Gemini", category: "politics" },
   ],
   "07-21": [
     { year: -356, event: "A fire destroys the Temple of Artemis at Ephesus, one of the Seven Wonders", astroNote: "Sun in Cancer, Jupiter in Virgo", category: "nature" },
@@ -2085,9 +2086,9 @@ const EVENTS: Record<string, OnThisDayEvent[]> = {
   "10-22": [
     { year: 1707, event: "Four Royal Navy ships are wrecked in the Scilly naval disaster, killing nearly 2,000", astroNote: "Sun in Libra, Jupiter in Virgo", category: "nature" },
     { year: 1797, event: "Andre-Jacques Garnerin makes the first parachute jump from a balloon over Paris", astroNote: "Sun in Libra, Venus in Sagittarius", category: "achievement" },
+    { year: 1883, event: "The Metropolitan Opera House opens in New York with a performance of Faust", astroNote: "Sun in Libra, Venus in Scorpio", category: "culture" },
     { year: 1962, event: "President Kennedy addresses the nation about Soviet missiles in Cuba", astroNote: "Sun in Libra, Jupiter in Pisces", category: "politics" },
     { year: 1964, event: "Jean-Paul Sartre declines the Nobel Prize in Literature", astroNote: "Sun in Libra, Saturn in Aquarius", category: "culture" },
-    { year: 2014, event: "A gunman attacks the Canadian Parliament building in Ottawa", astroNote: "Sun in Libra, Moon in Libra", category: "politics" },
   ],
   "10-23": [
     { year: -42, event: "Brutus is defeated at the second Battle of Philippi", astroNote: "Sun in Libra, Jupiter in Aries", category: "politics" },
@@ -2456,9 +2457,9 @@ const EVENTS: Record<string, OnThisDayEvent[]> = {
   "12-14": [
     { year: 1287, event: "A massive storm surge in the Netherlands kills over 50,000 in the St. Lucia flood", astroNote: "Sun in Capricorn, Jupiter in Aries", category: "nature" },
     { year: 1799, event: "George Washington dies at Mount Vernon at the age of 67", astroNote: "Sun in Sagittarius, Venus in Scorpio", category: "politics" },
+    { year: 1900, event: "Max Planck presents the idea that begins quantum physics, in Berlin", astroNote: "Sun in Sagittarius, Mars in Virgo", category: "science" },
     { year: 1911, event: "Roald Amundsen's expedition reaches the South Pole for the first time", astroNote: "Sun in Sagittarius, Jupiter in Sagittarius", category: "achievement" },
     { year: 1962, event: "Mariner 2 makes the first successful flyby of Venus", astroNote: "Sun in Sagittarius, Saturn in Aquarius", category: "science" },
-    { year: 2012, event: "A mass shooting at Sandy Hook Elementary School in Newtown, Connecticut kills 26", astroNote: "Sun in Sagittarius, Moon in Capricorn", category: "politics" },
   ],
   "12-15": [
     { year: 1791, event: "The U.S. Bill of Rights is ratified as the first ten amendments to the Constitution", astroNote: "Sun in Sagittarius, Mars in Virgo", category: "politics" },
