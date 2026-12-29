@@ -191,7 +191,7 @@ export interface Stellium {
 const STELLIUM_DESCRIPTIONS: Record<string, { meaning: string; lived: string }> = {
   Ari: {
     meaning: "This much fire in one place makes you a force of nature. You lead with instinct, move fast, and have an almost compulsive need to be first. People either get swept up in your energy or get out of the way.",
-    lived: "You thrive in environments that reward initiative and independent action. When life feels slow, you get destructive — always have a challenge in front of you. Physical movement is non-negotiable for your mental health.",
+    lived: "You thrive in environments that reward initiative and independent action. When life feels slow, you get restless, so it helps to have a challenge in front of you and to move your body every day.",
   },
   Tau: {
     meaning: "This much earth energy makes you immovable once you've decided. Your relationship with comfort, beauty, and security isn't casual — it's foundational. You build slowly but what you build lasts.",
@@ -207,7 +207,7 @@ const STELLIUM_DESCRIPTIONS: Record<string, { meaning: string; lived: string }> 
   },
   Leo: {
     meaning: "This much fire makes you impossible to ignore. Creativity, warmth, and self-expression aren't hobbies — they're survival mechanisms. You were born to be seen and celebrated, and there's nothing wrong with that.",
-    lived: "Find a stage — literally or metaphorically. You need an audience for your gifts to reach full power. Relationships where you're dimming yourself will make you physically ill. Generosity is your love language; let it flow.",
+    lived: "Find a stage — literally or metaphorically. You need an audience for your gifts to reach full power. Being around people who want you to be smaller wears you down. Generosity is your love language; let it flow.",
   },
   Vir: {
     meaning: "This much earth energy makes you extraordinarily competent, observant, and service-oriented. You notice what everyone else misses and you can't rest until things are right.",
