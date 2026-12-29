@@ -14,7 +14,7 @@ import OverviewTab, { overviewTop } from "./OverviewTab";
 import CompatTab, { compatTop } from "./CompatTab";
 import ChartTab from "./ChartTab";
 import { CompositeTab, SolarTab, togetherTop, yearTop } from "./MadeTabs";
-import TransitsTab, { transitsTop } from "./TransitsTab";
+import TransitsTab, { transitsTop, withoutMoon } from "./TransitsTab";
 import { Arrow, Wait, big } from "./ui";
 import type { Asp, Body, Cusp, MadeChart, Person, Transit } from "./types";
 import "./person.css";
@@ -57,13 +57,7 @@ export default function PersonPage(props: PersonPageProps) {
     // The wheel moves the page to whatever was tapped, so leave focus on the tab.
   }, [tab, header]);
 
-  // Without a birth time their Moon could be several degrees away, so the sky can't be said to touch it.
-  const skies = useMemo(() => (transits.data && p.noTime
-    ? transits.data.flatMap((t) => {
-        const met = [t.natalPlanet, ...(t.alsoNatal ?? [])].filter((x) => x !== "Moon");
-        return met.length ? [{ ...t, natalPlanet: met[0], alsoNatal: met.slice(1) }] : [];
-      })
-    : transits.data), [transits.data, p.noTime]);
+  const skies = useMemo(() => (transits.data && p.noTime ? withoutMoon(transits.data) : transits.data), [transits.data, p.noTime]);
 
   const signs = (list: Body[] | null, moon: string | null, unsure: string[] = []) => Object.fromEntries((list ?? []).map((b) => [b.name, b.name === "Moon" ? moon : unsure.includes(b.name) ? null : b.sign])) as Record<string, string | null>;
   const yours = useMemo(() => signs(props.you.planets, props.you.noTime ? null : props.you.planets?.find((b) => b.name === "Moon")?.sign ?? null, props.you.unsure), [props.you.planets, props.you.noTime, props.you.unsure]);

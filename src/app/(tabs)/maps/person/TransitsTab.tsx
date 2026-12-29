@@ -16,7 +16,7 @@ import type { Body, Cusp, Person, Transit } from "./types";
 
 const day = (iso: string, add = 0) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + add); return d.toISOString().slice(0, 10); };
 export const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const long = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC", ...(iso.slice(0, 4) !== localToday().slice(0, 4) ? { year: "numeric" } : {}) });
+export const long = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC", ...(iso.slice(0, 4) !== localToday().slice(0, 4) ? { year: "numeric" } : {}) });
 
 type Read = { t: Transit; r: TransitReading };
 const PERSONAL: Record<string, number> = { Sun: 5, Moon: 5, Venus: 4, Mercury: 3, Mars: 3, Saturn: 1.5, Jupiter: 1.5 };
@@ -33,30 +33,38 @@ function read(all: Transit[], n: string, slow: boolean): Read[] {
   });
 }
 
+/** A day back, a day on, or any date. */
+export const DateStep = ({ date, setDate }: { date: string; setDate: (d: string) => void }) => (
+  <>
+    <div className="pp-step">
+      <button type="button" aria-label="The day before" onClick={() => setDate(day(date, -1))}><Arrow back /></button>
+      <label className="pp-pick">{long(date)}
+        <input type="date" value={date} aria-label="Pick a date" onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the browser opens its own */ } }} onChange={(e) => e.target.value && setDate(e.target.value)} />
+      </label>
+      <button type="button" aria-label="The day after" onClick={() => setDate(day(date, 1))}><Arrow /></button>
+    </div>
+    {date !== localToday() && <button type="button" className="pp-today" onClick={() => setDate(localToday())}>Back to today</button>}
+  </>
+);
+/** Without a birth time the Moon could be several degrees away, so the sky can't be said to touch it. */
+export const withoutMoon = (all: Transit[]): Transit[] => all.flatMap((t) => {
+  const met = [t.natalPlanet, ...(t.alsoNatal ?? [])].filter((x) => x !== "Moon");
+  return met.length ? [{ ...t, natalPlanet: met[0], alsoNatal: met.slice(1) }] : [];
+});
+
 export function transitsTop(p: Person, all: Transit[] | null, date: string, setDate: (d: string) => void) {
   const slow = all ? read(all, p.first, true) : [], fast = all ? read(all, p.first, false) : [];
   const top = slow.find((x) => PERSONAL[x.t.natalPlanet] >= 3) ?? fast[0] ?? slow[0];
   return {
     art: <OrbitArt sign={p.sun} />,
-    step: (
-      <>
-        <div className="pp-step">
-          <button type="button" aria-label="The day before" onClick={() => setDate(day(date, -1))}><Arrow back /></button>
-          <label className="pp-pick">{long(date)}
-            <input type="date" value={date} aria-label="Pick a date" onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the browser opens its own */ } }} onChange={(e) => e.target.value && setDate(e.target.value)} />
-          </label>
-          <button type="button" aria-label="The day after" onClick={() => setDate(day(date, 1))}><Arrow /></button>
-        </div>
-        {date !== localToday() && <button type="button" className="pp-today" onClick={() => setDate(localToday())}>Back to today</button>}
-      </>
-    ),
+    step: <DateStep date={date} setDate={setDate} />,
     title: !all ? `${p.first}'s sky` : top ? top.r.title : `A quiet stretch for ${p.first}`,
     line: `This page shows how ${date === localToday() ? "today's" : "that day's"} sky lines up with ${p.first}'s chart.`,
   };
 }
 
 /** Which house of a chart a spot in the sky falls in. */
-function houseAt(at: number, cusps: Cusp[]): number | null {
+export function houseAt(at: number, cusps: Cusp[]): number | null {
   if (cusps.length !== 12) return null;
   const by = [...cusps].sort((a, b) => a.number - b.number), mod = (x: number) => ((x % 360) + 360) % 360;
   return by.find((c, i) => mod(at - c.absPosition) < mod(by[(i + 1) % 12].absPosition - c.absPosition))?.number ?? null;
@@ -124,7 +132,7 @@ function when(iso: string, from: string, t: Transit): string {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", ...(wide > 120 ? { year: "numeric" } : { day: "numeric", ...(iso.slice(0, 4) !== from.slice(0, 4) ? { year: "numeric" } : {}) }) });
 }
 /** "It's strongest around January 3." */
-function strongest(t: Transit, date: string): string {
+export function strongest(t: Transit, date: string): string {
   if (!t.exactDate) return "";
   const days = (Date.parse(t.exactDate) - Date.parse(date)) / 86_400_000;
   if (Math.abs(days) < 1) return "It's at its strongest today.";
@@ -132,7 +140,7 @@ function strongest(t: Transit, date: string): string {
   return at === date.slice(0, 4) ? "This is one of its strongest years." : `It${days > 0 ? "'s" : " was"} strongest around ${at}.`;
 }
 /** "December 26 to January 1", or only months or years for a long visit. */
-function span(start: string, end: string, date: string, t: Transit): string {
+export function span(start: string, end: string, date: string, t: Transit): string {
   const [a, b] = [when(start, date, t), when(end, date, t)];
   return a === b ? a : `${a} to ${b}`;
 }

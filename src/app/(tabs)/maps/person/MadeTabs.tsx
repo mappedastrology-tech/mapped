@@ -6,6 +6,7 @@ import { SIGN_FULL, parseHouseNumber } from "@/lib/knowledge";
 import { chartLinkAstrology, chartLinkMeaning, chartLinkName, groupChartLinks, isEasyChartLink, withName, type ChartKind } from "@/lib/astro/person/chartLinks";
 import { TOGETHER_MOON, TOGETHER_RISING, TOGETHER_SATURN, TOGETHER_SUN, TOGETHER_TITLE } from "@/lib/astro/person/together";
 import { YEAR_JUPITER, YEAR_MOON, YEAR_RISING, YEAR_SATURN, YEAR_SUN, YEAR_TITLE } from "@/lib/astro/person/year";
+import { yourAdvice, yourYear } from "@/lib/astro/person/forYou";
 import { SIGN_KEYS, type SignKey } from "@/lib/astro/person/signs";
 import { linkAngle, VERDICT } from "@/lib/astro/person/areas";
 import {
@@ -28,10 +29,10 @@ interface Part { id: string; label: string; ask: string; body: string; answer: s
 const TIMED = new Set(["Vertex", "Part of Fortune", "Ascendant", "Midheaven", "Descendant", "IC"]);
 const degree = (b: Body) => `${SIGN_FULL[b.sign] ?? b.sign} ${Math.floor(((b.absPosition % 30) + 30) % 30)}°`;
 
-function Parts({ kind, title, parts, rest, n, note, chart, noTime }: { kind: ChartKind; title: string; parts: Part[]; rest: Asp[]; n: string; note?: ReactNode; chart: MadeChart; noTime: boolean }) {
+function Parts({ kind, title, parts, rest, n, note, chart, noTime, say = (t) => t }: { say?: (t: string) => string; kind: ChartKind; title: string; parts: Part[]; rest: Asp[]; n: string; note?: ReactNode; chart: MadeChart; noTime: boolean }) {
   const row = (l: Asp) => (
     <Row key={`${l.p1Name}|${l.p2Name}`} plain name={chartLinkName(l)} small={linkAngle(l, noTime)} right={VERDICT[isEasyChartLink(l) ? 0 : 2]}>
-      <p>{chartLinkMeaning(l, kind, n)}</p>
+      <p>{say(chartLinkMeaning(l, kind, n))}</p>
       <h4>For the curious</h4>
       <p>{chartLinkAstrology(noTime ? { aspect: l.aspect } : l)}</p>
     </Row>
@@ -107,7 +108,7 @@ export function CompositeTab({ p, c }: { p: Person; c: MadeChart }) {
   );
 }
 
-export function yearTop(p: Person, c: MadeChart | null, year: number, when: string | null, step: (y: number) => void) {
+export function yearTop(p: Pick<Person, "sun" | "first"> & { self?: boolean }, c: MadeChart | null, year: number, when: string | null, step: (y: number) => void) {
   const rise = c && !c.unknownTime ? key(c.bigThree?.rising) : null;
   const from = c?.returnUtc ? Date.parse(c.returnUtc) : c?.returnDate ? Date.parse(`${c.returnDate}T12:00:00Z`) : NaN;
   return {
@@ -119,13 +120,16 @@ export function yearTop(p: Person, c: MadeChart | null, year: number, when: stri
         <button type="button" aria-label="The year after" onClick={() => step(year + 1)}><Arrow /></button>
       </div>
     ),
-    title: rise ? YEAR_TITLE[rise] : `${p.first}'s birthday year`,
-    line: `This chart is drawn for ${p.first}'s birthday, and it describes the year that follows.`,
+    title: rise ? YEAR_TITLE[rise] : p.self ? "Your birthday year" : `${p.first}'s birthday year`,
+    line: `This chart is drawn for ${p.self ? "your" : `${p.first}'s`} birthday, and it describes the year that follows.`,
     when: when ? `It starts ${when}.` : undefined,
   };
 }
-export function SolarTab({ p, c, onEdit }: { p: Person; c: MadeChart; onEdit: () => void }) {
-  const n = p.first, timed = !c.unknownTime, say = (s: string) => withName(s, n);
+/** A person's year, or with `self` the reader's own: the same reading, said to them, with advice of its own. */
+export function SolarTab({ p, c, onEdit, self = false }: { p: Pick<Person, "first">; c: MadeChart; onEdit: () => void; self?: boolean }) {
+  const n = self ? "{n}" : p.first, whose = self ? "your" : `${n}'s`, they = self ? "you" : n, timed = !c.unknownTime;
+  const say = (s: string) => (self ? yourYear(s) : withName(s, n));
+  const tip = (body: "Rising" | "Moon" | "Sun" | "Jupiter" | "Saturn", at: string | number, theirs: string) => (self ? yourAdvice(body, at) : say(theirs));
   const rise = timed ? key(c.bigThree?.rising) : null;
   const moonAt = c.planets?.find((x) => x.name === "Moon");
   // Without a birth time the start is known only to within a day, and the Moon moves up to eight degrees either way.
@@ -134,16 +138,16 @@ export function SolarTab({ p, c, onEdit }: { p: Person; c: MadeChart; onEdit: ()
   const usable = (c.aspects ?? []).filter((a) => timed || (a.p1Name !== "Moon" && a.p2Name !== "Moon"));
   const { groups, rest } = groupChartLinks(usable, [["feel", ["Moon"]], ["focus", ["Sun"]], ["grow", ["Jupiter"]], ["work", ["Saturn"]], ["daily", ["Venus", "Mars"]]]);
   const parts: Part[] = [];
-  if (rise) parts.push({ id: "pp-mood", label: "Mood", ask: "The mood of the year", body: "Rising", answer: SIGN_FULL[rise], intro: "The Rising sign sets the tone.", lead: say(YEAR_RISING[rise][0]), rest: [say(YEAR_RISING_MORE[rise]), say(YEAR_RISING[rise][1])] });
-  if (sun && YEAR_SUN[sun]) parts.push({ id: "pp-focus", label: "Focus", ask: "Where the focus goes", body: "Sun", answer: YEAR_SUN[sun][0], intro: "The Sun shows what the year is about.", lead: say(YEAR_SUN[sun][1]), rest: [say(YEAR_SUN_MORE[sun]), say(YEAR_SUN[sun][2])], links: groups.focus });
-  if (jup && YEAR_JUPITER[jup]) parts.push({ id: "pp-grow", label: "Growth", ask: "Where things grow", body: "Jupiter", answer: YEAR_JUPITER[jup][0], intro: "Jupiter shows where doors open.", lead: say(YEAR_JUPITER[jup][1]), rest: [say(YEAR_JUPITER[jup][2])], links: groups.grow });
-  if (sat && YEAR_SATURN[sat]) parts.push({ id: "pp-work", label: "Lesson", ask: "What takes work", body: "Saturn", answer: YEAR_SATURN[sat][0], intro: "Saturn shows where patience pays off.", lead: say(YEAR_SATURN[sat][1]), rest: [say(YEAR_SATURN[sat][2])], links: groups.work });
-  if (moon) parts.push({ id: "pp-feel", label: "Feelings", ask: `How ${n} may feel`, body: "Moon", answer: SIGN_FULL[moon], intro: "The Moon shows the feelings underneath the year.", lead: say(YEAR_MOON[moon][0]), rest: [say(YEAR_MOON_MORE[moon]), say(YEAR_MOON[moon][1])], more: timed ? inHouse(c, "Moon", "Where it shows", YEAR_MOON_HOUSE, say) : [], links: groups.feel });
-  const daily = timed ? [...inHouse(c, "Venus", `What ${n} may enjoy`, YEAR_VENUS, say), ...inHouse(c, "Mars", `Where ${n}'s energy goes`, YEAR_MARS, say)] : [];
+  if (rise) parts.push({ id: "pp-mood", label: "Mood", ask: "The mood of the year", body: "Rising", answer: SIGN_FULL[rise], intro: "The Rising sign sets the tone.", lead: say(YEAR_RISING[rise][0]), rest: [say(YEAR_RISING_MORE[rise]), tip("Rising", rise, YEAR_RISING[rise][1])] });
+  if (sun && YEAR_SUN[sun]) parts.push({ id: "pp-focus", label: "Focus", ask: "Where the focus goes", body: "Sun", answer: YEAR_SUN[sun][0], intro: "The Sun shows what the year is about.", lead: say(YEAR_SUN[sun][1]), rest: [say(YEAR_SUN_MORE[sun]), tip("Sun", sun, YEAR_SUN[sun][2])], links: groups.focus });
+  if (jup && YEAR_JUPITER[jup]) parts.push({ id: "pp-grow", label: "Growth", ask: "Where things grow", body: "Jupiter", answer: YEAR_JUPITER[jup][0], intro: "Jupiter shows where doors open.", lead: say(YEAR_JUPITER[jup][1]), rest: [tip("Jupiter", jup, YEAR_JUPITER[jup][2])], links: groups.grow });
+  if (sat && YEAR_SATURN[sat]) parts.push({ id: "pp-work", label: "Lesson", ask: "What takes work", body: "Saturn", answer: YEAR_SATURN[sat][0], intro: "Saturn shows where patience pays off.", lead: say(YEAR_SATURN[sat][1]), rest: [tip("Saturn", sat, YEAR_SATURN[sat][2])], links: groups.work });
+  if (moon) parts.push({ id: "pp-feel", label: "Feelings", ask: `How ${they} may feel`, body: "Moon", answer: SIGN_FULL[moon], intro: "The Moon shows the feelings underneath the year.", lead: say(YEAR_MOON[moon][0]), rest: [say(YEAR_MOON_MORE[moon]), tip("Moon", moon, YEAR_MOON[moon][1])], more: timed ? inHouse(c, "Moon", "Where it shows", YEAR_MOON_HOUSE, say) : [], links: groups.feel });
+  const daily = timed ? [...inHouse(c, "Venus", `What ${they} may enjoy`, YEAR_VENUS, say), ...inHouse(c, "Mars", `Where ${whose} energy goes`, YEAR_MARS, say)] : [];
   if (daily.length) parts.push({ id: "pp-daily", label: "Enjoyment", ask: "Enjoyment and energy", body: "Venus and Mars", answer: "", intro: "Venus shows what may bring pleasure this year, and Mars shows what gets the effort.", lead: daily[0].text, rest: [], more: daily.slice(1), links: groups.daily });
   const left = [...(sun ? [] : groups.focus), ...(daily.length ? [] : groups.daily), ...(jup ? [] : groups.grow), ...(sat ? [] : groups.work), ...(moon ? [] : groups.feel), ...rest];
   return (
-    <Parts kind="year" title={`${n}'s year`} parts={parts} rest={left} n={n}
-      chart={c} noTime={!timed} note={timed ? undefined : <>{`The mood, the focus and the lesson of the year need ${n}'s birth time. `}<button type="button" className="pp-link" onClick={onEdit}>Add the time</button></>} />
+    <Parts kind="year" title={self ? "Your year" : `${n}'s year`} say={self ? yourYear : undefined} parts={parts} rest={left} n={n}
+      chart={c} noTime={!timed} note={timed ? undefined : <>{`The mood, the focus and the lesson of the year need ${whose} birth time. `}<button type="button" className="pp-link" onClick={onEdit}>Add the time</button></>} />
   );
 }
