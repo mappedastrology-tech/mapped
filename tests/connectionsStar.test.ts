@@ -14,17 +14,19 @@ const page = () => strip(read("src/app/(tabs)/maps/page.tsx"));
 
 test("one tap on a person's star opens their page, by id", () => {
   const src = tree();
-  assert.match(src, /onClick=\{\(\) => tap\(n\)\}/);
-  assert.match(src, /if \(n\.kind === "person"\) onSelectPerson\(n\.id\);/);
+  assert.match(src, /onClick=\{\(\) => onSelectPerson\(n\.id\)\}/);
   assert.doesNotMatch(src, /More about this connection/, "a person's star needs a second tap again");
   assert.match(page(), /onSelectPerson=\{openPerson\}/);
   assert.match(page(), /const openPerson = \(id: string\) => \{ setSelectedId\(id\)/);
 });
 
-test("You and Your places keep their card, with a button each", () => {
+test("You lead the tree, one tap from your transits, your year and your places", () => {
   const src = tree();
-  assert.match(src, /"Open map" : "Your transits"/);
-  assert.match(src, /isPlaces \? onOpenPlaces : onSelectSelf/);
+  assert.match(src, /onClick=\{you\.hasChart \? onSelectSelf : onEditChart\}/);
+  assert.match(src, /onClick=\{onSelectSelf\}[^\n]*>Your transits</);
+  assert.match(src, /onClick=\{onOpenYear\}[^\n]*>Year</);
+  assert.match(src, /onClick=\{onOpenPlaces\}[^\n]*>Places</);
+  assert.ok(src.indexOf("ref={headRef}") < src.indexOf("{layout && ("), "a keyboard should reach You before anyone else");
 });
 
 test("the star's name and meaning moved to the person's page", () => {
@@ -35,5 +37,5 @@ test("the star's name and meaning moved to the person's page", () => {
 });
 
 test("a touch never lights a star up on the way past", () => {
-  assert.match(tree(), /if \(e\.pointerType === "mouse"\) setHover\(n\.id\)/);
+  assert.match(tree(), /if \(e\.pointerType === "mouse"\) setLit\(n\.id\)/);
 });

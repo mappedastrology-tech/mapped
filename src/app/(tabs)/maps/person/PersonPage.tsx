@@ -14,7 +14,7 @@ import OverviewTab, { overviewTop } from "./OverviewTab";
 import CompatTab, { compatTop } from "./CompatTab";
 import ChartTab from "./ChartTab";
 import { CompositeTab, SolarTab, togetherTop, yearTop } from "./MadeTabs";
-import TransitsTab, { transitsTop } from "./TransitsTab";
+import TransitsTab, { transitsTop, withoutMoon } from "./TransitsTab";
 import { Arrow, Wait, big } from "./ui";
 import type { Asp, Body, Cusp, MadeChart, Person, Transit } from "./types";
 import "./person.css";
@@ -38,7 +38,7 @@ export interface PersonPageProps {
   planets: Body[] | null; houses: Cusp[]; points: Body[]; aspects: Asp[];
   reading: ConnectionReading<ReadingLink> | null; compare?: { run: () => void; busy: boolean };
   composite: { data: MadeChart | null; busy: boolean; retry: () => void };
-  transits: { data: Transit[] | null; busy: boolean; date: string; setDate: (d: string) => void; retry: () => void };
+  transits: { data: Transit[] | null; sky: Body[]; busy: boolean; date: string; setDate: (d: string) => void; retry: () => void };
   solar: { data: MadeChart | null; busy: boolean; year: number; when: string | null; setYear: (y: number) => void; retry: () => void };
   /** Share and save buttons for a tab. */
   tools: (tab: PersonTab, title: string) => ReactNode;
@@ -57,13 +57,7 @@ export default function PersonPage(props: PersonPageProps) {
     // The wheel moves the page to whatever was tapped, so leave focus on the tab.
   }, [tab, header]);
 
-  // Without a birth time their Moon could be several degrees away, so the sky can't be said to touch it.
-  const skies = useMemo(() => (transits.data && p.noTime
-    ? transits.data.flatMap((t) => {
-        const met = [t.natalPlanet, ...(t.alsoNatal ?? [])].filter((x) => x !== "Moon");
-        return met.length ? [{ ...t, natalPlanet: met[0], alsoNatal: met.slice(1) }] : [];
-      })
-    : transits.data), [transits.data, p.noTime]);
+  const skies = useMemo(() => (transits.data && p.noTime ? withoutMoon(transits.data) : transits.data), [transits.data, p.noTime]);
 
   const signs = (list: Body[] | null, moon: string | null, unsure: string[] = []) => Object.fromEntries((list ?? []).map((b) => [b.name, b.name === "Moon" ? moon : unsure.includes(b.name) ? null : b.sign])) as Record<string, string | null>;
   const yours = useMemo(() => signs(props.you.planets, props.you.noTime ? null : props.you.planets?.find((b) => b.name === "Moon")?.sign ?? null, props.you.unsure), [props.you.planets, props.you.noTime, props.you.unsure]);
@@ -86,7 +80,7 @@ export default function PersonPage(props: PersonPageProps) {
   else if (tab === "synastry") {
     if (reading && built) {
       top = compatTop(p, yours.Sun ?? null, reading, built);
-      body = reading.all.length ? <CompatTab p={p} built={built} yours={yours} theirs={theirs} onEdit={props.onEdit} youNoTime={props.you.noTime} /> : noChart();
+      body = reading.all.length ? <CompatTab p={p} reading={reading} built={built} yours={yours} theirs={theirs} onEdit={props.onEdit} youNoTime={props.you.noTime} /> : noChart();
     } else {
       top = { art: top.art, title: `You and ${n}` };
       body = props.compare ? (props.compare.busy ? <Wait>Comparing your charts</Wait> : empty(`Your chart and ${n}'s haven't been compared yet.`, { label: "Compare them", run: props.compare.run })) : noChart();
@@ -97,7 +91,7 @@ export default function PersonPage(props: PersonPageProps) {
     body = composite.busy ? <Wait>Blending your charts</Wait> : !planets || !props.you.planets ? empty("Both of your charts need a birth date and a birthplace first.") : c ? <CompositeTab p={p} c={c} /> : again(composite.retry);
   } else if (tab === "transits") {
     top = transitsTop(p, transits.busy ? null : skies, transits.date, transits.setDate);
-    body = transits.busy ? <Wait>Reading the sky</Wait> : !planets ? noChart() : skies ? <TransitsTab p={p} all={skies} date={transits.date} /> : again(transits.retry);
+    body = transits.busy ? <Wait>Reading the sky</Wait> : !planets ? noChart() : skies ? <TransitsTab p={p} all={skies} sky={transits.sky} houses={props.houses} date={transits.date} /> : again(transits.retry);
   } else if (tab === "solar") {
     top = yearTop(p, solar.busy ? null : solar.data, solar.year, solar.busy ? null : solar.when, solar.setYear);
     body = solar.busy ? <Wait>{`Drawing ${n}'s year`}</Wait> : !planets ? noChart() : solar.data ? <SolarTab p={p} c={solar.data} onEdit={props.onEdit} /> : again(solar.retry);

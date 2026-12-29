@@ -11,9 +11,9 @@
 
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { localDay } from "@/lib/localDay";
+import { useRouter } from "next/navigation";
 import { useTheme } from "@/components/ThemeProvider";
 import { useIsDesktop } from "@/lib/useIsDesktop";
-import { fmtDateRange, fmtExactDate, natalPointsLabel } from "@/lib/transitFormat";
 import { supabase } from "@/lib/supabase";
 import { distanceToLine } from "@/lib/astro/lineDistance";
 import { calculateChart } from "@/lib/astro/calculateChart";
@@ -24,7 +24,10 @@ import { buildConnectionReading, type ConnectionReading, type Relationship } fro
 import { balanceOf, toneOf } from "@/lib/astro/linkRules";
 import { moonSignRange, signRange } from "@/lib/astro/moonRange";
 import PersonPage, { type PersonTab } from "./person/PersonPage";
-import type { Asp, Body, Person } from "./person/types";
+import YouPage, { type YouTab } from "./person/YouPage";
+import { leading, yourReads } from "./person/YourTransits";
+import { withoutMoon } from "./person/TransitsTab";
+import type { Asp, Body, Cusp, Person, Transit } from "./person/types";
 import { usePaywall } from "@/hooks/usePaywall";
 import { useTier } from "@/components/TierProvider";
 import { useBirthTime } from "@/components/BirthTimeProvider";
@@ -32,11 +35,8 @@ import { TierBPlaceholder } from "@/components/BirthTimeCue";
 import { SIGN_FULL } from "@/lib/knowledge";
 import InfoTip from "@/components/InfoTip";
 import CitySearch, { type LocationResult } from "@/components/CitySearch";
-import { SIGN_NAMES } from "@/components/ChartWheel";
-import DateWheel from "@/components/DateWheel";
 import { generateYearSummary } from "@/lib/solar-return-interpretations";
-import { getLordOfTheYear, isLordOfYearTransit } from "@/lib/rulers";
-import { getTransitIntensity } from "@/lib/transitIntensity";
+import { getLordOfTheYear } from "@/lib/rulers";
 import ShareCard from "@/components/ShareCard";
 import ExportButton from "@/components/ExportButton";
 import { WORLD_COUNTRY_PATHS } from "@/lib/worldPaths";
@@ -44,7 +44,6 @@ import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
 import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
 import ConnectionsLanding from "./ConnectionsLanding";
 import { chartCalcParams, chartSystemFromChart, chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
-import { degreeInSign } from "@/lib/astro/degrees";
 
 /* ═══════════════════════════════════════════
    Error Boundary — catches rendering crashes
@@ -251,607 +250,6 @@ interface TransitData {
 }
 
 /* ═══════════════════════════════════════════
-   Aspect Interpretations
-   ═══════════════════════════════════════════ */
-
-const ASPECT_NATURE: Record<string, { nature: "harmonious" | "challenging" | "powerful"; keyword: string }> = {
-  conjunction: { nature: "powerful", keyword: "merges" },
-  trine: { nature: "harmonious", keyword: "flows with" },
-  sextile: { nature: "harmonious", keyword: "supports" },
-  square: { nature: "challenging", keyword: "clashes with" },
-  opposition: { nature: "challenging", keyword: "opposes" },
-  quincunx: { nature: "challenging", keyword: "misaligns with" },
-};
-
-const PLANET_THEMES: Record<string, string> = {
-  Sun: "core identity and life purpose",
-  Moon: "emotional needs and instincts",
-  Venus: "love language and values",
-  Mars: "desire, drive, and passion",
-  Mercury: "communication and thinking style",
-  Jupiter: "growth, luck, and expansion",
-  Saturn: "commitment, boundaries, and lessons",
-  Neptune: "dreams, intuition, and idealism",
-  Pluto: "power, transformation, and intensity",
-  Uranus: "freedom, surprise, and individuality",
-  "North Node": "soul's growth direction",
-  "South Node": "past-life comfort zone",
-  Chiron: "deepest wound and healing gift",
-};
-
-/* ═══════════════════════════════════════════
-   Transit Interpretations
-   ═══════════════════════════════════════════ */
-
-const HOUSE_THEMES: Record<number, { area: string; vibe: string }> = {
-  1: { area: "Identity & Self-image", vibe: "How they present themselves and feel about who they are" },
-  2: { area: "Money & Values", vibe: "Finances, possessions, self-worth, and what they value" },
-  3: { area: "Communication & Mind", vibe: "Daily conversations, learning, siblings, short trips" },
-  4: { area: "Home & Family", vibe: "Living situation, family dynamics, emotional foundations" },
-  5: { area: "Creativity & Romance", vibe: "Fun, self-expression, dating, children, hobbies" },
-  6: { area: "Health & Routine", vibe: "Daily habits, work environment, wellness, self-care" },
-  7: { area: "Partnerships", vibe: "Close relationships, contracts, one-on-one dynamics" },
-  8: { area: "Transformation & Intimacy", vibe: "Shared resources, deep bonds, endings and rebirths" },
-  9: { area: "Adventure & Beliefs", vibe: "Travel, higher learning, philosophy, spiritual growth" },
-  10: { area: "Career & Public Image", vibe: "Professional life, reputation, ambition, legacy" },
-  11: { area: "Community & Dreams", vibe: "Friendships, groups, future goals, social causes" },
-  12: { area: "Subconscious & Solitude", vibe: "Rest, dreams, hidden patterns, spiritual retreat" },
-};
-
-const TRANSIT_PLANET_ENERGY: Record<string, { speed: string; keyword: string; energy: string }> = {
-  Sun: { speed: "month-long", keyword: "Spotlight", energy: "illuminates and energizes" },
-  Moon: { speed: "2-3 day", keyword: "Emotional tone", energy: "stirs emotions and instincts" },
-  Mercury: { speed: "2-3 week", keyword: "Mental shift", energy: "changes how they think and communicate" },
-  Venus: { speed: "3-4 week", keyword: "Heart pull", energy: "shifts what feels good and who they're drawn to" },
-  Mars: { speed: "6-7 week", keyword: "Drive", energy: "fuels ambition, desire, and potential friction" },
-  Jupiter: { speed: "year-long", keyword: "Expansion", energy: "brings growth, luck, and opportunity" },
-  Saturn: { speed: "2-3 year", keyword: "Lesson", energy: "demands structure, discipline, and maturity" },
-  Uranus: { speed: "7-year", keyword: "Disruption", energy: "breaks patterns and sparks sudden change" },
-  Neptune: { speed: "14-year", keyword: "Dissolving", energy: "blurs boundaries and heightens intuition" },
-  Pluto: { speed: "15-25 year", keyword: "Transformation", energy: "forces deep, irreversible change" },
-};
-
-const TIER_EXPLANATIONS = [
-  { label: "Defining", range: "80-100", color: "var(--brass)", desc: "Core theme — tight aspects, strong planets" },
-  { label: "Strong", range: "65-79", color: "var(--brass-light)", desc: "Major influence on the dynamic" },
-  { label: "Present", range: "50-64", color: "var(--brass-dark)", desc: "Noticeable in certain situations" },
-  { label: "Subtle", range: "35-49", color: "var(--sage)", desc: "Faint thread — wider orbs, softer aspects" },
-  { label: "Background", range: "10-34", color: "var(--foreground-muted)", desc: "Undertone — very loose connection" },
-];
-
-/* Transit intensity scoring imported from @/lib/transitIntensity */
-
-/* ── Specific transit-to-natal descriptions ──
-   Keyed by "TransitPlanet-NatalPlanet" for unique descriptions.
-   Falls back to generic per-planet descriptions. */
-const TRANSIT_PAIR_DESC: Record<string, Record<string, string>> = {
-  "Pluto-Sun": {
-    conjunction: "Pluto is fusing with their core identity. Who they thought they were is being dismantled and rebuilt from the inside. This is a once-in-a-lifetime ego death and rebirth — the person who comes out the other side won't be the same one who went in.",
-    square: "Pluto is forcing a confrontation between who they are and who they're becoming. Power struggles with authority figures, control issues surfacing, or an intense drive to prove themselves. Something about their self-image is being challenged at the root.",
-    opposition: "Pluto is working through other people — someone in their life is acting as a mirror for their own buried power dynamics. Intense relationships, projection, or a feeling that other people hold all the cards right now.",
-    trine: "Pluto is quietly empowering their sense of self. They feel more magnetic, authoritative, and in control without even trying. Good time for leadership moves, deep personal work, or stepping into a version of themselves they've been afraid of.",
-    sextile: "Pluto is offering a doorway to personal transformation — but they have to walk through it. Opportunities to deepen their self-understanding, shed old identities, or step into a more authentic version of themselves.",
-  },
-  "Pluto-Moon": {
-    conjunction: "Pluto is excavating their emotional basement. Childhood wounds, unconscious patterns, and deeply buried feelings are being dredged up — not to torture them, but to be processed and released. Emotional catharsis is likely.",
-    square: "Their emotional life is under intense pressure. Feelings they've suppressed are forcing their way to the surface. Relationships with women or mother figures may be a battleground. Sleep disruptions, emotional volatility, or compulsive behaviors are common.",
-    opposition: "Deep emotional dynamics are playing out through close relationships. Someone may be triggering their deepest insecurities — or they're projecting their fears onto others. Trust issues and emotional power plays are the theme.",
-    trine: "Emotional depth comes naturally right now. They can access buried feelings without being overwhelmed by them. Powerful intuition, therapeutic breakthroughs, and emotional resilience. A good period for deep healing work.",
-    sextile: "An invitation to do emotional processing they've been putting off. Therapy, journaling, or honest conversations can unlock major breakthroughs. The universe is making it easier to face what usually feels too heavy.",
-  },
-  "Pluto-Venus": {
-    conjunction: "Pluto is overhauling their entire relationship to love, money, and self-worth. Obsessive attractions, financial power shifts, or a complete reevaluation of what and who they value. Existing relationships transform or end.",
-    square: "Love and money are battlegrounds right now. Jealousy, possessiveness, or financial control issues are surfacing. They may be drawn to intense, complicated people — or discovering their own shadow side in relationships.",
-    opposition: "Someone else is playing the Pluto role — a partner or close person is triggering deep issues around control, jealousy, or financial dependence. The lesson is taking back their own power without destroying the relationship.",
-    trine: "Their magnetism is off the charts. Deep, meaningful connections form naturally. Financial intuition is sharp. They can transform their relationship to beauty, pleasure, and money without the usual Pluto pain.",
-    sextile: "An opportunity to deepen a relationship or redefine what they value. Could attract a transformative person or financial opportunity if they're willing to be vulnerable.",
-  },
-  "Pluto-Mars": {
-    conjunction: "Their willpower is nuclear right now. Incredible drive, ambition, and raw power — but also the potential for destructive anger, obsession, or reckless intensity. They need a productive outlet or this energy becomes volatile.",
-    square: "Rage, frustration, or an overwhelming need to fight something. Power struggles at work or in relationships. They feel like they're hitting a wall and the only option is to bulldoze through it. Channel this or it becomes destructive.",
-    opposition: "Other people are provoking their aggression or competitive side. Someone may be trying to dominate them, or they're unconsciously provoking conflict. Physical danger if they're not careful with this energy.",
-    trine: "Unstoppable determination without the destructive edge. They can move mountains right now — physical stamina, focused ambition, and the ability to push through obstacles that would normally stop them cold.",
-    sextile: "An opportunity to channel intense drive into something productive. Good for physical challenges, career pushes, or confronting fears they've been avoiding.",
-  },
-  "Pluto-Mercury": {
-    conjunction: "Their mind is being rewired. Obsessive thinking, detective-level insight, or a compulsion to uncover hidden truths. They may discover a secret or become fixated on understanding something at the deepest possible level.",
-    square: "Mental intensity borders on paranoia. Overthinking, suspicion, or communication breakdowns around sensitive topics. They may say things they can't take back — or discover something they wish they didn't know.",
-    trine: "Penetrating mental clarity. They can see through lies, read between lines, and understand complex psychological dynamics effortlessly. Good for research, investigation, writing, or therapy.",
-    sextile: "An opportunity to transform how they think and communicate. Deep conversations, psychological insights, or a research rabbit hole that changes their perspective permanently.",
-  },
-  "Pluto-Jupiter": {
-    conjunction: "Massive ambition and the power to back it up. This can manifest as a major success, a spiritual transformation, or an obsessive quest for more — more power, more money, more meaning.",
-    square: "Overreach and power inflation. They believe they can do anything, which could lead to spectacular success or spectacular failure. Ethical shortcuts tempt them. The lesson is power with integrity.",
-    trine: "Profound growth that feels effortless. Major opportunities for wealth, influence, or spiritual expansion. They're being given the keys to a bigger life if they're willing to transform to fit it.",
-  },
-  "Pluto-Saturn": {
-    conjunction: "The structures of their life are being demolished and rebuilt. Career, authority, long-term plans — everything solid is being tested. What survives this transit is genuinely unshakeable.",
-    square: "An immovable object meets an unstoppable force. Institutional power, authority figures, or their own rigid structures are being challenged by forces of deep change. Extremely stressful but ultimately liberating.",
-    trine: "They can restructure their life from the ground up with unusual discipline and depth. Institutional power works in their favor. Good for building something that will last decades.",
-  },
-  "Saturn-Sun": {
-    conjunction: "A major maturation point. Life is demanding they grow up in some fundamental way. Heavy responsibility, self-doubt, or a reckoning with their life direction. Difficult but defines the next 29 years.",
-    square: "Obstacles and frustrations block their self-expression. Authority figures push back, plans stall, energy feels low. They're being forced to earn what used to come easily. Discipline is the only way through.",
-    opposition: "Other people — bosses, partners, institutions — are the source of restriction. They feel limited by commitments or judged by the world. The challenge is owning their authority rather than resenting others'.",
-    trine: "Steady, earned progress. Discipline pays off, authority figures support them, and their hard work is recognized. Not exciting, but deeply satisfying. A builder's transit.",
-    sextile: "Opportunities through discipline and maturity. A mentor appears, a structure solidifies, or a long-term plan clicks into place. They have to do the work, but the door is open.",
-  },
-  "Saturn-Moon": {
-    conjunction: "Emotional austerity. Loneliness, depression, or a sense that they're carrying the world. Relationships with mother figures may be strained. The lesson is learning to meet their own emotional needs.",
-    square: "Emotional needs clash with duties and reality. They want comfort but life demands discipline. Guilt around prioritizing themselves. Family obligations feel crushing.",
-    opposition: "Other people's demands leave no room for their emotional needs. They feel unsupported, lonely in relationships, or forced to be the strong one when they're falling apart inside.",
-    trine: "Emotional maturity comes naturally. They can handle heavy feelings without being destroyed by them. Good time for therapy, setting boundaries, or building emotional resilience. Quiet inner strength.",
-    sextile: "An opportunity to build better emotional foundations. Setting boundaries, addressing family patterns, or finding a therapist who actually helps.",
-  },
-  "Saturn-Venus": {
-    conjunction: "Love and money get real. A relationship tested by time, distance, or circumstance. Financial belt-tightening. They're learning what (and who) is actually worth committing to versus what just felt good.",
-    square: "What they want clashes with what's realistic. Romantic disappointment, financial strain, or feeling unappreciated. Self-worth takes a hit. The lesson is finding value that doesn't depend on external validation.",
-    opposition: "A partner or financial situation demands sacrifice. They may feel trapped in a loveless dynamic or financially dependent. The challenge is renegotiating terms without resentment.",
-    trine: "Commitment deepens naturally. A relationship matures into something lasting, or financial plans pay off through patience. Love isn't flashy but it's real.",
-  },
-  "Saturn-Mars": {
-    conjunction: "Their drive and ambition meet a brick wall. Frustration, blocked energy, or forced patience. Physical issues possible (especially teeth, bones, joints). The lesson is channeling anger into disciplined effort.",
-    square: "Stop-and-go energy. They push forward and get slapped back. Rage at limitations, authority conflicts, or physical frustration. This breaks unless they learn strategic patience.",
-    trine: "Disciplined, focused energy. They can work tirelessly toward a goal without burning out. Military-level efficiency. Best transit for building something through sustained effort.",
-  },
-  "Saturn-Mercury": {
-    conjunction: "Thinking gets serious and possibly dark. Pessimistic mindset, communication feels labored, or they take on intellectual responsibilities. Good for focused study but terrible for lighthearted conversation.",
-    square: "Communication breakdowns, negative thinking loops, or feeling intellectually inadequate. Paperwork problems, contract issues, or difficulty expressing themselves clearly.",
-    trine: "Clear, structured thinking. Good for serious writing, studying, planning, or any task requiring mental discipline. Their words carry weight and authority.",
-  },
-  "Jupiter-Sun": {
-    conjunction: "A year of expansion and confidence. Doors open, luck increases, and they feel larger than life. The risk is overcommitting or gaining weight. This is their annual 'level up' moment.",
-    square: "Growth through overextension. They've taken on too much or been too optimistic. Reality checks around ego and ambition. Still a positive period — just a messy one.",
-    opposition: "Other people bring opportunities — partnerships, collaborations, or benefactors. The risk is giving away too much of themselves. Balance generosity with self-interest.",
-    trine: "Effortless good fortune. They're in the right place at the right time. Confidence, opportunities, and a general sense that life is working in their favor. Don't waste this by playing small.",
-    sextile: "Lucky breaks if they take initiative. An opportunity for growth that requires action — it won't just fall in their lap, but the path is clearly lit.",
-  },
-  "Jupiter-Moon": {
-    conjunction: "Emotional abundance. They feel nurtured by the universe, generous with their feelings, and deeply optimistic. Home improvements, family blessings, or a pregnancy/birth. Overeating is common.",
-    square: "Emotional excess — mood swings between euphoria and melodrama. They overcommit emotionally, smother others with care, or indulge feelings that should be moderated.",
-    trine: "Deep emotional contentment. Relationships feel warm, home feels like a sanctuary, and their intuition is working in their favor. A genuinely happy period.",
-  },
-  "Jupiter-Venus": {
-    conjunction: "Love and money expand. New romance, windfalls, artistic inspiration, or just feeling beautiful and generous. The risk is overspending and indulgence. A genuinely delightful transit.",
-    trine: "Ease in love and finances. Relationships flow, money comes without stress, and they naturally attract good things. The best time to ask for what they want.",
-    square: "Too much of a good thing — overspending, overindulging, or idealizing a person who isn't what they seem. Fun but potentially costly.",
-  },
-  "Uranus-Sun": {
-    conjunction: "Identity earthquake. They can't keep living as the same person and the universe is making sure of it. Sudden career changes, relationship exits, or a radical reinvention that shocks everyone who knows them.",
-    square: "Restless disruption. They rebel against everything that feels limiting — jobs, relationships, routines. Impulsive decisions that may be brilliant or reckless. The challenge is channeling revolution productively.",
-    opposition: "Other people upend their world. A partner leaves suddenly, a boss fires them, or someone enters their life who changes everything. They didn't choose this disruption but they need it.",
-    trine: "Freedom comes naturally. They evolve and reinvent without the usual upheaval. Tech opportunities, unique creative expression, or a lifestyle upgrade that actually sticks.",
-  },
-  "Uranus-Moon": {
-    conjunction: "Emotional earthquakes. Their feelings are unpredictable, their living situation may change abruptly, or a family shock disrupts their foundation. The old version of 'home' and 'safety' is being rebuilt.",
-    square: "Emotional volatility and restlessness. They crave freedom from domestic routines, react unpredictably, or experience sudden anxious episodes. Relationships with women/mother figures may be turbulent.",
-    trine: "Emotional liberation without the drama. They naturally let go of old emotional patterns, try new living situations, or develop an unconventional approach to emotional needs that actually works.",
-  },
-  "Uranus-Venus": {
-    conjunction: "Love life gets electrified. Sudden attractions to unusual people, unexpected breakups, or a complete overhaul of their aesthetic and values. Whatever they thought they wanted in love — it's changing.",
-    square: "Relationship instability. Boredom drives them toward excitement, even if it's destructive. Financial volatility. They want freedom and commitment simultaneously, which creates chaos.",
-    trine: "Refreshing changes in love and creativity. New types of people enter their life, creative inspiration strikes from unexpected places, or they discover a new style/aesthetic that feels liberating.",
-  },
-  "Neptune-Sun": {
-    conjunction: "Their identity dissolves and reforms. Who they are becomes unclear — spiritual awakening, creative explosion, or existential confusion. They may sacrifice themselves for a cause or lose themselves in fantasy.",
-    square: "Confusion about who they are and what they want. Others deceive them, or they deceive themselves. Energy is low, motivation foggy. The spiritual lesson is surrender without losing themselves entirely.",
-    opposition: "Other people confuse them. A relationship involves deception, codependency, or unrealistic expectations. They project savior/victim dynamics onto others. Boundaries are the medicine.",
-    trine: "Spiritual and creative flow. Their imagination, compassion, and artistic abilities are heightened. They connect to something bigger than themselves without losing their footing.",
-  },
-  "Neptune-Moon": {
-    conjunction: "Their emotional reality becomes dreamlike. Heightened psychic sensitivity, vivid dreams, and deep compassion — but also vulnerability to emotional manipulation, substance issues, or codependency. Boundaries dissolve.",
-    square: "Emotional confusion and vulnerability. They absorb others' feelings, struggle to distinguish their needs from others', or escape into fantasy/substances. A family secret may surface.",
-    trine: "Beautiful emotional sensitivity. Artistic inspiration, spiritual connection, and deep empathy flow naturally. Dreams may be prophetic. Their intuition is a reliable guide right now.",
-  },
-  "Neptune-Venus": {
-    conjunction: "Love becomes spiritual or delusional — sometimes both. Soul-mate feelings, artistic transcendence, or devastating romantic disillusionment. The most creatively inspired transit but the worst for clear-eyed relationship choices.",
-    square: "Rose-colored glasses in love and money. They idealize partners who don't deserve it, overspend on beautiful things, or invest in schemes that sound too good to be true. The art is gorgeous; the judgment is terrible.",
-    trine: "Creative and romantic flow. They attract beauty, feel inspired, and experience love in its most idealized form. Good for art, music, and deepening spiritual connections in relationships.",
-  },
-  "Mars-Sun": {
-    conjunction: "A surge of vitality and assertiveness. They feel ready to conquer — new projects, physical challenges, confrontations they've been avoiding. The risk is aggression or burnout.",
-    square: "Frustration and conflict. They're picking fights or running into obstacles that provoke their anger. Accidents possible if they're reckless. Channel this into exercise or competitive pursuits.",
-    trine: "Clean, confident energy. They take initiative easily, physical vitality is high, and they can assert themselves without alienating people. Start things now.",
-  },
-  "Mars-Moon": {
-    conjunction: "Emotions run hot. They react before thinking, get defensive easily, or feel an urgent need to protect what's theirs. Arguments at home or with family. High emotional and physical energy.",
-    square: "Emotional friction. Irritability, impatience with loved ones, or domestic conflicts. They know they're overreacting but can't stop. Physical activity is the pressure valve.",
-    trine: "Motivated by their feelings. Emotional energy fuels productive action. They defend loved ones fiercely and channel passion into nurturing projects.",
-  },
-  "Mars-Venus": {
-    conjunction: "Desire is amplified. Strong sexual/romantic energy, creative passion, or an urge to pursue what they find beautiful. Good for dates, art, and going after what they want.",
-    square: "Tension between what they want and what they desire. Romantic frustration, mixed signals, or creative blocks that feel personal. The attraction is there but the timing is off.",
-    trine: "Effortless charm and creative energy. Social life flows, romantic connections feel easy, and their aesthetic sense is sharp. Great for anything involving beauty, pleasure, or people.",
-  },
-};
-
-/* ── Composed fallback descriptions ──
-   For transit pairs without a hand-written TRANSIT_PAIR_DESC entry, build a
-   distinct line from three parts: what the transiting planet brings, which
-   natal life area it touches, and how the aspect delivers it. */
-
-const TRANSIT_FORCE: Record<string, { brings: string; direct: string; flowing: string; friction: string }> = {
-  Sun: {
-    brings: "a spotlight",
-    direct: "For the next few weeks, visibility and vitality concentrate here whether they invite it or not.",
-    flowing: "What they put forward in this area gets seen in its best light — worth showing up deliberately.",
-    friction: "The light falls on exactly what they'd rather keep offstage — uncomfortable, but clarifying.",
-  },
-  Moon: {
-    brings: "a tide of feeling",
-    direct: "It only lasts a day or two, but while it does, this part of life carries a real emotional charge.",
-    flowing: "Instinct and circumstance line up for a day or two — a good window to act on a hunch here.",
-    friction: "For a day or two, passing moods color this area more than facts do — feel it fully, decide later.",
-  },
-  Mercury: {
-    brings: "a rewiring of the conversation",
-    direct: "For a couple of weeks, the thinking and talking around this area speeds up and sharpens.",
-    flowing: "Words come easier here right now — the conversation, message, or pitch they've been postponing will land better than usual.",
-    friction: "Crossed wires are likely here — details slip, tones get misread. Saying it twice, plainly, is the workaround.",
-  },
-  Venus: {
-    brings: "a softening",
-    direct: "For a few weeks, this area warms up — more pull toward pleasure, connection, and what feels good.",
-    flowing: "Ease finds this area on its own right now — appreciation, attraction, and small luck arrive without being chased.",
-    friction: "The urge here is to smooth things over rather than deal with them — comfort now, cost later.",
-  },
-  Mars: {
-    brings: "a charge of ignition",
-    direct: "For the next several weeks this area runs hot — more energy, more urgency, a shorter fuse.",
-    flowing: "There's clean fuel for this area right now — initiative gets rewarded, so start rather than deliberate.",
-    friction: "Heat builds fast here — impatience, friction, forced moves. Physical effort burns it off better than arguing does.",
-  },
-  Jupiter: {
-    brings: "a wave of expansion",
-    direct: "Over the better part of a year, this area simply gets bigger — more opportunity, more appetite, more of everything.",
-    flowing: "This is growth that doesn't need forcing — saying yes a little more often than usual will pay off here.",
-    friction: "The hazard is too much of a good thing — promising past capacity, mistaking appetite for ability.",
-  },
-  Saturn: {
-    brings: "a slow pressure test",
-    direct: "This runs for a year or more, and it works like an audit — what's solid gets certified, what's flimsy gets rebuilt.",
-    flowing: "Slow, structural effort compounds here right now — what they build under this transit tends to last.",
-    friction: "Progress feels heavier than it should here — that's the test working. Whatever survives it is genuinely theirs.",
-  },
-  Uranus: {
-    brings: "a current of disruption",
-    direct: "This is a long transit with one job — to make this area unrecognizable, starting with whatever's gone stale.",
-    flowing: "Change shows up here as a refresh instead of a rupture — experiments are cheap right now, so run a few.",
-    friction: "Stability isn't on offer here for a while — but neither is staying stuck, and that's the trade.",
-  },
-  Neptune: {
-    brings: "a fine fog",
-    direct: "This unfolds over years, not weeks — the hard edges of this area slowly soften until something more imaginative can take shape.",
-    flowing: "Intuition is a reliable instrument in this area right now — inspiration will outperform analysis.",
-    friction: "Clarity is the first casualty here — facts blur and wishful thinking creeps in, so double-check anything that sounds perfect.",
-  },
-  Pluto: {
-    brings: "an excavation",
-    direct: "This is once-in-a-lifetime weather — whatever was buried in this area is surfacing, and what gets rebuilt will be permanent.",
-    flowing: "Depth is available without the wreckage — this area can be transformed deliberately instead of by force.",
-    friction: "Watch where the grip tightens — whatever they're trying hardest to control in this area is exactly what's being pried open.",
-  },
-};
-
-const NATAL_AREA: Record<string, string> = {
-  Sun: "their natal Sun — the core of who they are and where their life is pointed",
-  Moon: "their natal Moon — moods, home, and what makes them feel safe",
-  Mercury: "their natal Mercury — how they think, speak, and take in the world",
-  Venus: "their natal Venus — love, money, and what they find worth wanting",
-  Mars: "their natal Mars — drive, temper, and how they go after things",
-  Jupiter: "their natal Jupiter — beliefs, optimism, and the appetite for more",
-  Saturn: "their natal Saturn — the structures, duties, and limits their life is built on",
-  Uranus: "their natal Uranus — the wiring for freedom and rebellion",
-  Neptune: "their natal Neptune — ideals, imagination, and escape hatches",
-  Pluto: "their natal Pluto — the deep machinery of power and control",
-  "North Node": "their North Node — the direction their growth is being pulled",
-  "South Node": "their South Node — the comfort zone they keep defaulting back to",
-  Chiron: "their Chiron — the old wound they've learned to work around",
-};
-
-function composeTransitDescription(ta: TransitAspect): string {
-  const tp = ta.transitPlanet;
-  const f = TRANSIT_FORCE[tp];
-  const theme = PLANET_THEMES[ta.natalPlanet];
-  const area =
-    NATAL_AREA[ta.natalPlanet] ||
-    (theme ? `their natal ${ta.natalPlanet} — ${theme}` : `their natal ${ta.natalPlanet}`);
-  if (!f) return `${tp} is activating ${area}.`;
-
-  // Deterministic variant pick so the same transit always reads the same way,
-  // but neighboring pairs don't share sentence skeletons.
-  const hash = (tp + ta.natalPlanet).split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-  const alt = hash % 2 === 1;
-
-  switch (ta.aspect) {
-    case "conjunction":
-      return alt
-        ? `Direct contact: ${tp} has landed squarely on ${area}. No buffer, no angle — the two are fused for the duration. ${f.direct}`
-        : `${tp} is sitting directly on ${area}. A conjunction doesn't negotiate — it merges, and for now ${f.brings} runs through everything this point touches. ${f.direct}`;
-    case "trine":
-      return alt
-        ? `An easy channel is open from ${tp} into ${area}. Nothing needs forcing here — effort travels further than usual. ${f.flowing}`
-        : `Right now the path is greased between ${tp} and ${area}. Trines don't announce themselves — the ease is quiet, real, and easy to waste. ${f.flowing}`;
-    case "sextile":
-      return alt
-        ? `A quiet offer is on the table between ${tp} and ${area}. Sextiles stay theoretical until acted on — the door is unlocked, not open. ${f.flowing}`
-        : `${tp} is cracking a door open for ${area}. Sextiles are invitations rather than events — nothing moves unless they do. ${f.flowing}`;
-    case "square":
-      return alt
-        ? `Something has to give: ${tp} is working at cross-purposes with ${area}. The tension won't resolve on its own. ${f.friction}`
-        : `${tp} is grinding against ${area}. The friction is the point — squares force the fix that comfort kept postponing. ${f.friction}`;
-    case "opposition":
-      return alt
-        ? `${tp} has moved directly opposite ${area}. Expect the tug-of-war to play out through other people before it feels like their own. ${f.friction}`
-        : `From the far side of the chart, ${tp} is pulling against ${area}. Oppositions tend to wear someone else's face — notice who's holding the other end of the rope. ${f.friction}`;
-    case "quincunx":
-      return alt
-        ? `A low-grade itch: ${tp} keeps brushing against ${area}. Close enough to feel, too off-kilter to blend — small adjustments are the only fix. ${f.friction}`
-        : `${tp} sits at an awkward angle to ${area}. No open conflict — these two just don't speak the same language right now, and recalibration beats force. ${f.friction}`;
-    default:
-      return `${tp} is activating ${area}. ${f.direct}`;
-  }
-}
-
-function getTransitDescription(ta: TransitAspect): string {
-  const tp = TRANSIT_PLANET_ENERGY[ta.transitPlanet];
-  const house = HOUSE_THEMES[ta.transitHouse];
-  const aspectNature = ASPECT_NATURE[ta.aspect];
-
-  if (!tp || !aspectNature) return `${ta.transitPlanet} is activating their ${ta.natalPlanet}.`;
-
-  // Check for specific transit pair description
-  const pairKey = `${ta.transitPlanet}-${ta.natalPlanet}`;
-  const pairDescs = TRANSIT_PAIR_DESC[pairKey];
-  let description = pairDescs?.[ta.aspect] || "";
-
-  // Fallback: compose a distinct description for pairs without hand-written copy
-  if (!description) {
-    description = composeTransitDescription(ta);
-  }
-
-  if (house) {
-    description += ` Playing out in their ${ordinal(ta.transitHouse)} house: ${house.vibe.toLowerCase()}.`;
-  }
-
-  if (ta.transitRetrograde) {
-    description += ` ${ta.transitPlanet} is retrograde — this energy turns inward. More reflection, revisiting, and internal processing than outward events.`;
-  }
-
-  return description;
-}
-
-/* ── Specific manifestations per transit pair + house ── */
-const TRANSIT_PAIR_MANIFESTS: Record<string, Record<string, string[]>> = {
-  "Pluto-Sun": {
-    challenging: ["Power struggles with bosses, parents, or authority figures", "An identity they've outgrown is being forcibly stripped away", "Compulsive need to control situations or be seen as powerful"],
-    harmonious: ["Quiet confidence and magnetic presence", "Opportunities to step into a leadership role", "Deep self-understanding that shifts their life direction"],
-    neutral: ["Complete identity transformation — they won't recognize their old self", "Encounters with powerful people who change their trajectory", "Obsessive focus on becoming someone new"],
-  },
-  "Pluto-Moon": {
-    challenging: ["Childhood wounds resurfacing through current relationships", "Emotional manipulation — either giving or receiving", "Insomnia, anxiety, or compulsive emotional processing"],
-    harmonious: ["Therapeutic breakthroughs that release years of stored emotion", "Deepening trust and intimacy in close relationships", "Psychic impressions or unusually vivid, meaningful dreams"],
-    neutral: ["The relationship with their mother or a mother figure transforms", "Moving or completely renovating their living space", "A secret from the past comes to light"],
-  },
-  "Pluto-Venus": {
-    challenging: ["Jealousy or possessiveness — theirs or someone else's", "A relationship that becomes all-consuming or toxic", "Financial loss tied to someone else's decisions or debts"],
-    harmonious: ["A love connection that changes them at the cellular level", "Financial empowerment — gaining control over their resources", "Artistic work that channels raw, vulnerable emotion"],
-    neutral: ["An existing relationship transforms beyond recognition", "Complete reassessment of what they find attractive", "A financial or creative rebirth"],
-  },
-  "Pluto-Mars": {
-    challenging: ["Rage that feels disproportionate to the situation", "Dangerous risk-taking or attracting aggressive people", "Power struggles that could turn physical or legal"],
-    harmonious: ["Superhuman focus and determination toward a goal", "Physical transformation through intense training or healing", "Strategic power moves that reshape their position"],
-    neutral: ["An unstoppable drive that demands an outlet", "Sexual energy at extreme levels", "Confrontation with a powerful adversary or situation"],
-  },
-  "Pluto-Mercury": {
-    challenging: ["Paranoid or obsessive thought patterns", "Discovering uncomfortable truths or being lied to", "Communication breakdowns around taboo or sensitive subjects"],
-    harmonious: ["Detective-level insight into people's hidden motives", "Writing or speaking about subjects that transform others", "Psychological clarity that permanently changes their worldview"],
-    neutral: ["Uncovering a secret that changes everything", "An intellectual obsession that won't let go", "Profound conversations that alter their mental framework"],
-  },
-  "Saturn-Sun": {
-    challenging: ["Career setbacks or increased professional pressure", "A crisis of confidence — questioning their life path", "Physical fatigue or health issues related to stress and overwork"],
-    harmonious: ["Professional recognition for years of hard work", "A promotion, award, or public acknowledgment", "Feeling mature and competent in a way that's deeply satisfying"],
-    neutral: ["Taking on a role of serious responsibility", "Becoming an authority figure in some area of life", "A reality check that's painful but ultimately clarifying"],
-  },
-  "Saturn-Moon": {
-    challenging: ["Loneliness or emotional isolation, even in relationships", "Depression or emotional flatness that won't lift", "Strain in relationship with mother or primary caregiver"],
-    harmonious: ["Building emotional boundaries that actually work", "Finding comfort in solitude and self-reliance", "A quiet period of emotional maturity and inner peace"],
-    neutral: ["Learning to parent themselves emotionally", "Setting boundaries with family members", "A period of emotional austerity that builds resilience"],
-  },
-  "Saturn-Venus": {
-    challenging: ["Romantic rejection or feeling unworthy of love", "Financial restrictions or unexpected expenses", "Questioning whether a long-term relationship is worth the effort"],
-    harmonious: ["Committing to a relationship that proves its worth over time", "Financial discipline that pays off significantly", "Appreciating simple, enduring pleasures over flashy ones"],
-    neutral: ["Deciding what (and who) is truly worth their time", "A love interest who's older, more serious, or established", "Financial restructuring or long-term money planning"],
-  },
-  "Saturn-Mars": {
-    challenging: ["Feeling blocked, frustrated, or physically exhausted", "Conflict with authority figures over how things should be done", "Injuries from overexertion — especially bones, teeth, and joints"],
-    harmonious: ["Incredible stamina and focused determination", "Building something that requires sustained physical or mental effort", "Military-level discipline applied to a personal goal"],
-    neutral: ["A test of patience and strategic thinking", "Having to earn something they thought would come easier", "Physical training or health regimen that demands consistency"],
-  },
-  "Jupiter-Sun": {
-    challenging: ["Overcommitting or taking on more than they can handle", "Weight gain from overindulgence", "Arrogance or unrealistic expectations about what's possible"],
-    harmonious: ["A major opportunity that aligns with their life purpose", "Travel, education, or a new chapter that expands their world", "Genuine luck — being in the right place at the right time"],
-    neutral: ["Feeling larger than life and ready for the next chapter", "A big decision about their direction and purpose", "Meeting a mentor or benefactor who opens doors"],
-  },
-  "Jupiter-Moon": {
-    challenging: ["Emotional excess — crying at commercials, mood swings", "Overeating or overindulging for emotional comfort", "Smothering loved ones with too much care or generosity"],
-    harmonious: ["Deep emotional contentment and gratitude", "Positive developments at home — renovation, family growth, or relocation", "Feeling emotionally safe and supported by the universe"],
-    neutral: ["Emotional expansion — feelings are bigger than usual", "Possible pregnancy, birth, or family addition", "A home improvement that genuinely changes their quality of life"],
-  },
-  "Uranus-Sun": {
-    challenging: ["Impulsive decisions that shock everyone — including themselves", "Sudden job loss, breakup, or lifestyle disruption", "Feeling like an alien in their own life"],
-    harmonious: ["Reinventing themselves in an exciting, authentic way", "Technology or innovation creating unexpected opportunities", "Freedom from a limitation they thought was permanent"],
-    neutral: ["An identity earthquake — who they were is not who they'll be", "Sudden change in direction they didn't see coming", "Attracting unusual people and unconventional situations"],
-  },
-  "Uranus-Moon": {
-    challenging: ["Anxiety spikes and emotional unpredictability", "Sudden changes to living situation or family structure", "Feeling emotionally ungrounded and unable to find stability"],
-    harmonious: ["Liberating emotional breakthroughs", "Exciting changes to home or family life", "Developing unconventional emotional coping strategies that actually work"],
-    neutral: ["Their concept of home and security is being redefined", "A sudden move, renovation, or family shake-up", "Emotional freedom from patterns that felt permanent"],
-  },
-  "Uranus-Venus": {
-    challenging: ["Sudden breakup or attraction to someone wildly inappropriate", "Financial volatility — unexpected expenses or windfalls", "Boredom-driven decisions in love or money that backfire"],
-    harmonious: ["An exciting new relationship or creative direction", "Financial innovation or an unexpected source of income", "Discovering a style, art form, or person that feels like a revelation"],
-    neutral: ["Their taste in everything — people, aesthetics, values — is shifting", "A relationship either electrifies or ends", "Sudden creative inspiration from an unexpected source"],
-  },
-  "Neptune-Sun": {
-    challenging: ["Identity confusion — feeling lost without a clear sense of self", "Being deceived or deceiving themselves about who they are", "Fatigue, low motivation, or mysterious health complaints"],
-    harmonious: ["Spiritual awakening or deepening creative practice", "Compassion and empathy at an all-time high", "A creative project that channels something transcendent"],
-    neutral: ["Their sense of self is dissolving and reforming", "A period of spiritual seeking or existential questioning", "Boundaries between self and others become very thin"],
-  },
-  "Neptune-Moon": {
-    challenging: ["Emotional confusion — can't tell their feelings from others'", "Vulnerability to emotional manipulation or codependency", "Escapism through substances, fantasy, or avoidance"],
-    harmonious: ["Profound psychic sensitivity and accurate intuition", "Artistic or musical inspiration that feels channeled", "Deep compassion that heals others just by being present"],
-    neutral: ["Dreams become vivid, prophetic, or deeply symbolic", "The line between imagination and reality thins", "A family secret or hidden truth gradually surfaces"],
-  },
-  "Neptune-Venus": {
-    challenging: ["Falling for someone who isn't who they seem", "Financial decisions based on wishful thinking", "Aesthetic perfectionism that leads to constant dissatisfaction"],
-    harmonious: ["Romantic experiences that feel transcendent", "Artistic inspiration at its most beautiful and flowing", "Attracting beauty, grace, and harmony effortlessly"],
-    neutral: ["Their ideal of love is being redefined from the ground up", "A creative or romantic experience that feels like a dream", "The line between love and illusion is very thin right now"],
-  },
-  "Jupiter-Saturn": {
-    challenging: ["Ambition clashing with practical limitations", "Feeling stuck between wanting more and being realistic", "Business or legal complications that test patience"],
-    harmonious: ["The perfect balance of vision and discipline to build something lasting", "A breakthrough where hard work finally meets opportunity", "Long-term investments beginning to pay off"],
-    neutral: ["Restructuring goals — what's worth building for the long haul", "A crossroads between expansion and consolidation", "Balancing optimism with reality in a productive way"],
-  },
-  "Jupiter-Mercury": {
-    challenging: ["Mental overload — too many ideas, not enough focus", "Promises or plans that are bigger than what's deliverable", "Miscommunication from assuming everyone's on the same page"],
-    harmonious: ["Brilliant ideas that actually have legs", "Learning something that genuinely changes how they see the world", "Negotiations, publishing, or teaching opportunities landing"],
-    neutral: ["Their mind is buzzing with possibilities and big-picture thinking", "A pivotal conversation or piece of information arrives", "Expanding their intellectual horizons through travel, study, or people"],
-  },
-  "Jupiter-Venus": {
-    challenging: ["Overspending, overindulging, or loving too hard too fast", "Taking generosity for granted — theirs or others'", "Relationship expectations becoming unrealistic"],
-    harmonious: ["Genuine abundance in love, money, or creative fulfillment", "Meeting someone who expands their idea of what's possible in love", "Financial or social luck that opens new doors"],
-    neutral: ["Their appetites are larger than usual — for pleasure, beauty, and connection", "A generous opportunity appears in love or finances", "Celebrating and appreciating what they already have"],
-  },
-  "Jupiter-Mars": {
-    challenging: ["Reckless confidence leading to overextension", "Anger or competitiveness that's hard to rein in", "Physical excess — going too hard at the gym, taking on too much"],
-    harmonious: ["Unstoppable momentum toward a goal", "Athletic performance or physical energy at a peak", "Bold moves that actually land — courage pays off"],
-    neutral: ["An adrenaline-fueled period where action feels essential", "A competitive situation that reveals what they're made of", "Physical adventure, travel, or risk-taking calling to them"],
-  },
-  "Jupiter-Pluto": {
-    challenging: ["Obsession with power, status, or control over outcomes", "Financial schemes or power plays that escalate dangerously", "Ego inflation that alienates people who matter"],
-    harmonious: ["Massive transformation backed by genuine opportunity", "Financial empowerment or a powerful new position", "Deep confidence that comes from confronting their shadows"],
-    neutral: ["An encounter with real power — institutional, personal, or financial", "Ambition merging with intensity to create something formidable", "Transformation on a scale they can actually see and feel"],
-  },
-  "Jupiter-Uranus": {
-    challenging: ["Restlessness so extreme they blow up something good", "Gambling on long shots that don't pay off", "Sudden changes that feel exciting but lack a plan"],
-    harmonious: ["A lucky break that comes from nowhere and changes everything", "Innovation, technology, or unconventional paths opening up", "Freedom arriving suddenly and feeling exactly right"],
-    neutral: ["A sudden expansion of what seems possible", "Breaking free from a limitation through an unexpected opportunity", "An exciting, unpredictable chapter beginning"],
-  },
-  "Jupiter-Neptune": {
-    challenging: ["Beautiful delusions — spiritual bypassing or unrealistic idealism", "Being taken advantage of through misplaced trust or generosity", "Creative or financial ventures built on wishful thinking"],
-    harmonious: ["Spiritual experiences that feel genuinely transcendent", "Creativity, compassion, and imagination flowing effortlessly", "A retreat, pilgrimage, or healing experience that shifts perspective"],
-    neutral: ["The boundary between faith and fantasy is paper-thin", "A vision or dream that feels too meaningful to ignore", "Expanded intuition and sensitivity to the invisible world"],
-  },
-  "Uranus-Saturn": {
-    challenging: ["Structures they depend on cracking under pressure to change", "Rebellion against rules, systems, or their own discipline", "The old way isn't working but the new way isn't clear yet"],
-    harmonious: ["Successfully redesigning an outdated structure in their life", "Finding innovative solutions to chronic, stubborn problems", "Authority and freedom finding an unexpected balance"],
-    neutral: ["A tug-of-war between stability and radical change", "Systems, habits, or structures getting a forced upgrade", "The question isn't if things will change — it's how"],
-  },
-  "Uranus-Mars": {
-    challenging: ["Impulsive actions they can't take back", "Accident-prone energy — especially with technology, vehicles, or electricity", "Explosive anger or sudden confrontation out of nowhere"],
-    harmonious: ["A surge of originality and courage to try something bold", "Athletic or physical breakthroughs from unconventional methods", "Acting decisively on an opportunity no one else sees"],
-    neutral: ["Adrenaline is running high — they need an outlet", "A sudden, unexpected fight-or-flight moment", "Revolutionary energy that demands immediate physical expression"],
-  },
-  "Uranus-Mercury": {
-    challenging: ["Scattered thinking and inability to focus on one thing", "Technology failures, communication chaos, or digital overwhelm", "Saying something shocking they didn't know they were thinking"],
-    harmonious: ["Genius-level insight or a eureka moment that changes their direction", "Technology, coding, or communication skills leveling up fast", "Meeting someone who thinks in a way that cracks their mind open"],
-    neutral: ["Their mind is moving at a speed their life hasn't caught up to", "An unexpected piece of information rewrites their assumptions", "Communication patterns and thinking habits being disrupted and upgraded"],
-  },
-  "Uranus-Pluto": {
-    challenging: ["Power structures collapsing in ways that feel threatening", "Obsessive need for freedom clashing with deep psychological patterns", "Generational trauma being triggered by current events"],
-    harmonious: ["Deep, permanent transformation that actually feels liberating", "Breaking free from a pattern that's haunted them for years", "A revolutionary personal change that aligns power with freedom"],
-    neutral: ["A slow earthquake reshaping the deepest foundations of their psyche", "The intersection of personal power and radical freedom", "Something they thought was permanently fixed about themselves is changing"],
-  },
-  "Neptune-Mars": {
-    challenging: ["Motivation evaporating without explanation", "Being deceived into action — fighting someone else's battle", "Passive-aggression, avoidance, or difficulty asserting themselves"],
-    harmonious: ["Physical energy channeled into creative or spiritual practice", "Acting on compassion and intuition rather than ego", "Athletic grace — movement becomes almost meditative"],
-    neutral: ["The line between asserting themselves and sacrificing for others blurs", "Desire takes on a dreamy, spiritual, or artistic quality", "Physical energy fluctuating in mysterious ways"],
-  },
-  "Neptune-Mercury": {
-    challenging: ["Brain fog, confusion, or an inability to think clearly", "Being lied to — or lying to themselves — about important facts", "Creative thinking that can't land in practical reality"],
-    harmonious: ["Writing, speaking, or thinking with unusual poetic depth", "Intuitive knowing that bypasses logic and turns out to be right", "Learning through music, art, or meditation rather than textbooks"],
-    neutral: ["Logic and intuition are trading places", "A message, dream, or sign that feels too specific to ignore", "Their communication style softening and becoming more nuanced"],
-  },
-  "Neptune-Saturn": {
-    challenging: ["Structures dissolving — career instability, lost direction, eroding foundations", "Fear of an uncertain future that can't be controlled", "Disillusionment with institutions, authority, or their own ambitions"],
-    harmonious: ["Giving concrete form to a creative or spiritual vision", "Building something meaningful that serves the collective", "Finding strength in surrender and discipline in faith"],
-    neutral: ["The collision of pragmatism and idealism — both feel necessary", "A slow dissolving of rigid structures to make room for something more fluid", "Learning that not everything worth building has a blueprint"],
-  },
-};
-
-// House-specific manifestation overlays
-const HOUSE_MANIFESTS: Record<number, string[]> = {
-  1: ["Changes to their physical appearance, style, or how others perceive them", "A new personal initiative or identity shift"],
-  2: ["Financial changes — income shifts, spending habits, or money mindset", "Reevaluating what gives them a sense of security and self-worth"],
-  3: ["Important conversations, emails, or messages that shift things", "Changes in daily commute, sibling relationships, or learning path"],
-  4: ["Home or family life is the stage — moves, renovations, or family dynamics shifting", "Emotional processing tied to childhood or parents"],
-  5: ["Romantic encounters, creative projects, or reconnecting with what's fun", "Changes in relationship to children, hobbies, or self-expression"],
-  6: ["Health wake-up calls, new routines, or changes at their day job", "A coworker or daily habit becomes surprisingly important"],
-  7: ["One specific relationship is the focal point — partner, close friend, or rival", "Contract negotiations, legal matters, or commitment decisions"],
-  8: ["Shared finances, debts, inheritance, or someone else's resources become central", "Psychological depths — therapy, crisis, or intimate breakthroughs"],
-  9: ["Travel plans, educational pursuits, or a philosophical shift", "Legal matters, publishing, or cross-cultural experiences"],
-  10: ["Career is the arena — promotions, public visibility, or professional pressure", "Their reputation or public image is being reshaped"],
-  11: ["Friend groups shift, community involvement changes, or a dream crystallizes", "Technology, social media, or group dynamics are in flux"],
-  12: ["Hidden or unconscious patterns emerge — dreams, isolation, or spiritual retreats", "Something behind the scenes is shifting before it becomes visible"],
-};
-
-function getTransitManifestations(ta: TransitAspect): string[] {
-  const manifests: string[] = [];
-  const planet = ta.transitPlanet;
-  const natal = ta.natalPlanet;
-  const houseNum = ta.transitHouse;
-  const aspectNature = ASPECT_NATURE[ta.aspect];
-  const nature = aspectNature?.nature || "neutral";
-
-  // 1. Get specific pair manifestations
-  const pairKey = `${planet}-${natal}`;
-  const pairManifests = TRANSIT_PAIR_MANIFESTS[pairKey];
-  if (pairManifests) {
-    const specific = pairManifests[nature] || pairManifests["neutral"] || [];
-    manifests.push(...specific);
-  }
-
-  // 2. Add house-specific manifestation if we have room
-  if (manifests.length < 3 && houseNum > 0) {
-    const houseM = HOUSE_MANIFESTS[houseNum];
-    if (houseM) {
-      // Pick the one that doesn't overlap with what we already have
-      for (const m of houseM) {
-        if (manifests.length >= 3) break;
-        if (!manifests.some(existing => existing.toLowerCase().includes(m.split(" ")[0].toLowerCase()))) {
-          manifests.push(m);
-        }
-      }
-    }
-  }
-
-  // 3. Fallback for planet combos without specific entries
-  if (manifests.length === 0) {
-    const natalTheme = PLANET_THEMES[natal] || natal;
-    const tpInfo = TRANSIT_PLANET_ENERGY[planet];
-    if (tpInfo) {
-      manifests.push(`${tpInfo.energy.charAt(0).toUpperCase() + tpInfo.energy.slice(1)} around their ${natalTheme}`);
-    }
-    if (houseNum > 0) {
-      const house = HOUSE_THEMES[houseNum];
-      if (house) manifests.push(`Activity and shifts in their ${house.area.toLowerCase()}`);
-    }
-    if (ta.transitRetrograde) {
-      manifests.push("Revisiting old patterns or unfinished business in this area");
-    }
-  }
-
-  return manifests.slice(0, 3);
-}
-
-function ordinal(n: number): string {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
-}
-
-/* ═══════════════════════════════════════════
    Compatibility Algorithm
    ═══════════════════════════════════════════ */
 
@@ -1026,14 +424,6 @@ const CIRCLE_RELATIONSHIPS = ["partner", "child", "godchild"];
 // Everything else in family category is "Origin Family" (where you come from)
 const ORIGIN_RELATIONSHIPS = ["mother", "father", "sister", "brother", "grandmother", "grandfather", "aunt", "uncle", "niece", "nephew"];
 
-const PLANET_SYMBOLS: Record<string, string> = {
-  Sun: "\u2609\uFE0E", Moon: "\u263D\uFE0E", Mercury: "\u263F\uFE0E", Venus: "\u2640\uFE0E",
-  Mars: "\u2642\uFE0E", Jupiter: "\u2643\uFE0E", Saturn: "\u2644\uFE0E",
-  Uranus: "\u2645\uFE0E", Neptune: "\u2646\uFE0E", Pluto: "\u2647\uFE0E",
-  "North Node": "\u260A\uFE0E", "South Node": "\u260B\uFE0E", Chiron: "\u26B7\uFE0E",
-  Lilith: "\u26B8\uFE0E", Vertex: "Vx",
-};
-
 /** No birth time was given for this person, so the chart was cast for noon. */
 function timeMissing(conn: { unknown_time?: boolean | null; birth_time?: string | null }): boolean {
   return !!conn.unknown_time || !conn.birth_time;
@@ -1114,13 +504,6 @@ function userVertex(chart: UserChart): { sign: string; absPosition: number } | n
   );
 }
 
-function elementColor(sign: string): string {
-  if (["Ari", "Leo", "Sag"].includes(sign)) return "text-terracotta";
-  if (["Tau", "Vir", "Cap"].includes(sign)) return "text-sage";
-  if (["Gem", "Lib", "Aqu"].includes(sign)) return "text-amber";
-  return "text-ink";
-}
-
 function elementBg(sign: string): string {
   if (["Ari", "Leo", "Sag"].includes(sign)) return "bg-terracotta/8 border-terracotta/25";
   if (["Tau", "Vir", "Cap"].includes(sign)) return "bg-sage/8 border-sage/25";
@@ -1149,6 +532,9 @@ function solarReturnWhen(sr: Record<string, unknown>): string {
   const time = local ? `${local.time} ${local.abbreviation ?? local.zone.replace(/_/g, " ")}` : `${String(sr.returnTime)} UT`;
   return `${date} at ${time}`;
 }
+
+/** The same, on a 12-hour clock. */
+const returnWords = (sr: Record<string, unknown>) => solarReturnWhen(sr).replace(/ at (\d{1,2}):(\d{2})/, (_, h, m) => ` at ${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? "AM" : "PM"}`);
 
 /* ═══════════════════════════════════════════
    Timeline — planet line synopsis per location
@@ -2040,6 +1426,7 @@ function getElement(sign: string): string {
    ═══════════════════════════════════════════ */
 
 export default function MapsTab() {
+  const router = useRouter();
   const { gate, PaywallModal } = usePaywall();
   const { tier, limits } = useTier();
   const { precision: birthTimePrecision, shouldRender: shouldRenderTimeFeature } = useBirthTime();
@@ -2258,7 +1645,7 @@ export default function MapsTab() {
 
   // Self view (transit overlap)
   const [showSelfView, setShowSelfView] = useState(false);
-  const [selfTab, setSelfTab] = useState<"transits" | "synastry" | "solar">("transits");
+  const [selfTab, setSelfTab] = useState<YouTab>("transits");
   // Opening a person (or your own chart) swaps the whole page, but the window
   // kept the landing's scroll, so on a laptop the card opened below the fold.
   // The tab layout scrolls an inner box, not the window, so reset whichever
@@ -2289,10 +1676,10 @@ export default function MapsTab() {
   const resolvedThemeRef = useRef(resolvedTheme);
   resolvedThemeRef.current = resolvedTheme;
 
-  // Someone's page follows the reader's own light or dark setting. The laptop
+  // Someone's page, or your own, follows the reader's own light or dark setting. The laptop
   // shell around it is always the night one, so there it stays dark.
   const onDesktop = useIsDesktop();
-  const lightAllowed = !!selectedId && !onDesktop;
+  const lightAllowed = (!!selectedId || showSelfView) && !onDesktop;
   useEffect(() => {
     const html = document.documentElement;
     if (lightAllowed) { html.setAttribute("data-theme", resolvedTheme); return; }
@@ -2311,28 +1698,23 @@ export default function MapsTab() {
    * belongs to.
    *
    * Two different functions write selfTransitData — fetchBothTransits always
-   * for today, fetchSelfTransits for whatever the date wheel says — and neither
-   * recorded which. Set the wheel to 15 Nov, open "Between Us", come back, and
-   * the wheel still read 15 Nov over today's sky, because the tab only refetches
+   * for today, fetchSelfTransits for whatever day your page shows — and neither
+   * recorded which. Set the page to 15 Nov, open "Between Us", come back, and
+   * the page still read 15 Nov over today's sky, because the tab only refetches
    * when the data is absent. Likewise, switching the overlap dropdown mid-flight
    * let the slower response land last, so the header named one person while the
    * cards described another. The detail tab already solved this with
    * transitPersonId; these are the same idea.
    */
   const [selfTransitDateLoaded, setSelfTransitDateLoaded] = useState<string | null>(null);
+  /** Today's transits, kept for the line under You on the tree when the page moves to another day. */
+  const [selfToday, setSelfToday] = useState<Transit[] | null>(null);
   const [overlapTransitPersonId, setOverlapTransitPersonId] = useState<string | null>(null);
   const [selfTransitLoading, setSelfTransitLoading] = useState(false);
-  const [transitFilterLoY, setTransitFilterLoY] = useState(false);
 
-  // Compute Lord of the Year for transit re-ranking
-  const mapsLoY = useMemo(() => {
-    if (!userChart?.birthDate || !userChart?.houses?.length) return null;
-    return getLordOfTheYear(userChart.birthDate, userChart.planets, userChart.houses);
-  }, [userChart]);
   const [overlapPersonId, setOverlapPersonId] = useState<string | null>(null);
   const [overlapTransitData, setOverlapTransitData] = useState<TransitData | null>(null);
   const [overlapTransitLoading, setOverlapTransitLoading] = useState(false);
-  const [overlapError, setOverlapError] = useState<string | null>(null);
 
   // ─── Load data ───
   useEffect(() => {
@@ -3079,7 +2461,6 @@ export default function MapsTab() {
   // ─── Fetch both transit sets for the overlap view (parallel) ───
   async function fetchBothTransits(conn: Connection) {
     const errors: string[] = [];
-    setOverlapError(null);
 
     // Set BOTH loading states upfront before any awaits to prevent race conditions
     setSelfTransitLoading(true);
@@ -3189,7 +2570,7 @@ export default function MapsTab() {
 
     setSelfTransitLoading(false);
     setOverlapTransitLoading(false);
-    if (errors.length > 0) setOverlapError(errors.join(" · "));
+    if (errors.length > 0) console.warn("Between us:", errors.join(" · "));
   }
 
   // Standalone fetcher for the "You" circle tap (no overlap needed)
@@ -3217,21 +2598,22 @@ export default function MapsTab() {
       if (turn !== selfTransitTurn.current) return;
       setSelfTransitData(data);
       setSelfTransitDateLoaded(data ? useDate : null);
+      if (data && useDate === localDay()) setSelfToday(data.transitAspects ?? null);
     } catch (err) {
       console.warn("Self transit error:", err);
       if (turn === selfTransitTurn.current) { setSelfTransitData(null); setSelfTransitDateLoaded(null); }
     } finally { if (turn === selfTransitTurn.current) setSelfTransitLoading(false); }
   }
 
-  // Your own page opened straight from its address, before anything had asked for its sky.
+  // The tree and your own page both start with today's sky, so it's asked for once your chart is here.
   const selfAsked = useRef(false);
   useEffect(() => {
-    if (!showSelfView) { selfAsked.current = false; return; }
-    if (selfAsked.current || !userChart?.planets || selfTransitData || selfTransitLoading) return;
+    if (selectedId) { selfAsked.current = false; return; }
+    if (selfAsked.current || !userChart?.planets?.length || selfTransitData || selfTransitLoading) return;
     selfAsked.current = true;
     fetchSelfTransits();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showSelfView, userChart, selfTransitData, selfTransitLoading]);
+  }, [selectedId, userChart, selfTransitData, selfTransitLoading]);
 
   // ─── Fetch self solar return ───
   const [selfSolarReturn, setSelfSolarReturn] = useState<Record<string, any> | null>(null);
@@ -3383,1034 +2765,55 @@ export default function MapsTab() {
 
   // ─── Self view: My Transits + Relationship weather ───
   if (showSelfView) {
-    // With no birth time the Moon, and now and then the Sun, could be in either of two signs.
-    const selfSun = userChart?.unknownTime
-      ? unsureSigns(userChart.birthDate, userChart.latitude, userChart.longitude, userChart, userChart.timezone).find((x) => x.planet === "Sun")?.label : undefined;
-    const selfMoon = userChart ? moonText({
-      big_three: userChart.bigThree, birth_date: userChart.birthDate, birth_time: userChart.birthTime ?? null, unknown_time: !!userChart.unknownTime,
-      latitude: userChart.latitude ?? null, longitude: userChart.longitude ?? null, timezone: userChart.timezone ?? null,
-    } as unknown as Connection, userChart) : "";
-    const selfSigns = userChart ? `${selfSun ?? signWord(userChart.bigThree.sun)} Sun · ${selfMoon} Moon` : "";
-    const overlapPerson = overlapPersonId ? connections.find(c => c.id === overlapPersonId) : null;
-    const personName = String(overlapPerson?.name || "").split(" ")[0] || "";
-    const isPartnerOverlap = overlapPerson?.category === "partner";
-    const isFamilyOverlap = overlapPerson?.category === "family";
-
-    // ── Build prescriptive relationship story from both transit sets ──
-    //
-    // Strategy: instead of creating one card per planet (which produces 5-7
-    // redundant cards), we consolidate by *tone*. If Pluto AND Saturn are both
-    // challenging, that's one "Heavy weather" card listing both. If Jupiter
-    // trines both charts while Saturn squares them, we get exactly two cards:
-    // one tension, one support. Maximum 3 cards total.
-    //
-    type StoryCard = { icon: string; headline: string; body: string; advice: string; tone: "warm" | "tension" | "growth" | "neutral" };
-    const storyCards: StoryCard[] = [];
-
-    if (selfTransitData && overlapTransitData && overlapPerson && overlapTransitPersonId === overlapPerson.id) {
-      const yours = selfTransitData.transitAspects || [];
-      const theirs = overlapTransitData.transitAspects || [];
-
-      const ASPECT_FEEL: Record<string, { verb: string }> = {
-        conjunction: { verb: "amplifying" },
-        square: { verb: "challenging" },
-        opposition: { verb: "polarizing" },
-        trine: { verb: "supporting" },
-        sextile: { verb: "gently activating" },
-      };
-
-      // Track which planets are hitting both charts (outer only)
-      const OUTER = ["Pluto", "Neptune", "Uranus", "Saturn", "Jupiter"];
-      const PLANET_RANK: Record<string, number> = { Pluto: 5, Neptune: 4, Uranus: 3, Saturn: 2, Jupiter: 1 };
-      const yourMajor = yours.filter(a => OUTER.includes(a.transitPlanet));
-      const theirMajor = theirs.filter(a => OUTER.includes(a.transitPlanet));
-      const transitPlanets = [...new Set([...yourMajor.map(a => a.transitPlanet), ...theirMajor.map(a => a.transitPlanet)])]
-        .sort((a, b) => (PLANET_RANK[b] || 0) - (PLANET_RANK[a] || 0));
-
-      // Classify each planet's relationship impact
-      type PlanetHit = {
-        planet: string;
-        category: "both-challenging" | "both-flowing" | "mixed" | "yours-only" | "theirs-only";
-        yourAspect?: string; theirAspect?: string;
-        yourNatal?: string; theirNatal?: string;
-        yourOrb?: number; theirOrb?: number;
-        youHarder?: boolean;
-      };
-      const hits: PlanetHit[] = [];
-
-      for (const tp of transitPlanets) {
-        const yHits = yourMajor.filter(a => a.transitPlanet === tp);
-        const tHits = theirMajor.filter(a => a.transitPlanet === tp);
-        const yh = yHits[0]; const th = tHits[0];
-
-        if (yh && th) {
-          const yChal = ["square", "opposition"].includes(yh.aspect);
-          const tChal = ["square", "opposition"].includes(th.aspect);
-          if (yChal && tChal) hits.push({ planet: tp, category: "both-challenging", yourAspect: yh.aspect, theirAspect: th.aspect, yourNatal: yh.natalPlanet, theirNatal: th.natalPlanet, yourOrb: yh.orb, theirOrb: th.orb });
-          else if (!yChal && !tChal) hits.push({ planet: tp, category: "both-flowing", yourAspect: yh.aspect, theirAspect: th.aspect, yourNatal: yh.natalPlanet, theirNatal: th.natalPlanet });
-          else hits.push({ planet: tp, category: "mixed", yourAspect: yh.aspect, theirAspect: th.aspect, yourNatal: yh.natalPlanet, theirNatal: th.natalPlanet, youHarder: yChal });
-        } else if (yh) {
-          hits.push({ planet: tp, category: "yours-only", yourAspect: yh.aspect, yourNatal: yh.natalPlanet, yourOrb: yh.orb });
-        } else if (th) {
-          hits.push({ planet: tp, category: "theirs-only", theirAspect: th.aspect, theirNatal: th.natalPlanet, theirOrb: th.orb });
-        }
-      }
-
-      // ── Consolidated advice by lead planet + relationship type ──
-      const relType = isPartnerOverlap ? "partner" : isFamilyOverlap ? "family" : "friend";
-      const CHALLENGE_ADVICE: Record<string, Record<string, string>> = {
-        Pluto: {
-          partner: `Power dynamics are surfacing. Name the feeling without blame — "I'm feeling a need for control and I know it's not about you."`,
-          family: `Old family power dynamics are being excavated. Don't try to fix generational patterns in one conversation — just notice.`,
-          friend: `Intensity is high. Give the friendship room. Not every bond needs to go deep all the time.`,
-        },
-        Neptune: {
-          partner: `Confusion is in the air. You might be seeing what you want to see. Hold off on big relationship decisions until the fog lifts.`,
-          family: `Boundaries are blurry. Stay grounded in what's yours versus what's theirs.`,
-          friend: `Miscommunication is likely. Over-communicate and don't assume.`,
-        },
-        Uranus: {
-          partner: `Both of you are restless. Channel it into trying something new together rather than picking fights out of boredom.`,
-          family: `Expect the unexpected. Someone might say something that changes the dynamic. Stay flexible.`,
-          friend: `You both need more independence than usual. Don't take distance personally.`,
-        },
-        Saturn: {
-          partner: `Saturn tests foundations. If things feel heavy, the relationship is being asked to mature. Do the hard conversation.`,
-          family: `Who carries the load? This transit asks you to redistribute responsibility more honestly.`,
-          friend: `Be realistic about what you can give each other right now instead of overcommitting.`,
-        },
-        Jupiter: {
-          partner: `You might be overextending — saying yes to too much. Jupiter expands everything, including problems. Stay generous but realistic.`,
-          family: `Expectations are inflated on both sides. Be honest about capacity.`,
-          friend: `Growing pains — one or both of you is outgrowing old patterns. Let it breathe.`,
-        },
-      };
-      const FLOW_ADVICE: Record<string, Record<string, string>> = {
-        Pluto: {
-          partner: `The walls are down for both of you. Have the conversation that scares you — it will bring you closer.`,
-          family: `If there's a family wound that needs addressing, this is the window where it can actually shift.`,
-          friend: `Share something real. This transit rewards vulnerability with trust.`,
-        },
-        Neptune: {
-          partner: `Romance and spiritual connection are heightened. Create beauty together — the everyday becomes magical.`,
-          family: `Compassion flows naturally. Forgiveness and letting go of old grudges come easier.`,
-          friend: `Creative collaboration is favored. If you've been meaning to start a project together, now's the time.`,
-        },
-        Uranus: {
-          partner: `Try something you've never done together. This transit rewards breaking routine.`,
-          family: `Be open to seeing family members as who they are now, not who they were.`,
-          friend: `Say yes to the weird idea. The friendship needs some adventure right now.`,
-        },
-        Saturn: {
-          partner: `You're both ready to build something real. This is the transit for commitments that last.`,
-          family: `Practical support — showing up consistently — means more than words right now.`,
-          friend: `Show up when you say you will. Small consistent gestures build lasting trust.`,
-        },
-        Jupiter: {
-          partner: `Plan something big together — a trip, a goal. Jupiter rewards bold moves made in partnership.`,
-          family: `Celebrate together. Jupiter amplifies joy when it's shared.`,
-          friend: `Expand your world together. Take a class, explore a new place.`,
-        },
-      };
-
-      // ── Group hits by tone and build consolidated cards ──
-
-      const challengingBoth = hits.filter(h => h.category === "both-challenging");
-      const flowingBoth = hits.filter(h => h.category === "both-flowing");
-      const mixedBoth = hits.filter(h => h.category === "mixed");
-      const yoursOnly = hits.filter(h => h.category === "yours-only");
-      const theirsOnly = hits.filter(h => h.category === "theirs-only");
-
-      // Card 1: Shared tension (consolidated)
-      if (challengingBoth.length > 0) {
-        const lead = challengingBoth[0]; // strongest planet
-        const planets = challengingBoth.map(h => h.planet);
-        const planetList = planets.length === 1 ? planets[0] : planets.slice(0, -1).join(", ") + " and " + planets.at(-1);
-        const isPlural = planets.length > 1;
-        const leadAdvice = CHALLENGE_ADVICE[lead.planet]?.[relType] || "Be patient with each other. This is temporary.";
-
-        storyCards.push({
-          icon: "🔥",
-          headline: isPlural ? `${planetList} are both pressing on this relationship` : `${lead.planet} is testing you both`,
-          body: isPlural
-            ? `${planetList} are all making hard aspects to both of your charts right now. That's a lot of pressure landing on the same dynamic at the same time. Neither of you is operating from your most relaxed place — and the friction you feel isn't really about each other, it's the sky turning up the volume on everything.`
-            : `${lead.planet} is ${ASPECT_FEEL[lead.yourAspect || ""]?.verb || "challenging"} your ${lead.yourNatal} (${lead.yourAspect}) while simultaneously ${ASPECT_FEEL[lead.theirAspect || ""]?.verb || "challenging"} ${personName}'s ${lead.theirNatal} (${lead.theirAspect}). Neither of you is in a relaxed place right now, and the friction between you isn't really about each other.`,
-          advice: leadAdvice,
-          tone: "tension",
-        });
-      }
-
-      // Card 2: Shared flow (consolidated)
-      if (flowingBoth.length > 0) {
-        const lead = flowingBoth[0];
-        const planets = flowingBoth.map(h => h.planet);
-        const planetList = planets.length === 1 ? planets[0] : planets.slice(0, -1).join(", ") + " and " + planets.at(-1);
-        const isPlural = planets.length > 1;
-        const leadAdvice = FLOW_ADVICE[lead.planet]?.[relType] || "Lean in. This is a good time to deepen this connection.";
-
-        storyCards.push({
-          icon: "✨",
-          headline: isPlural ? `${planetList} are all working in your favor` : `${lead.planet} is opening doors for you both`,
-          body: isPlural
-            ? `${planetList} are all making supportive aspects to both of your charts. You're both in a receptive, expansive state. This is a window where the relationship can deepen without much effort — the cosmic weather is on your side.`
-            : `${lead.planet} is ${ASPECT_FEEL[lead.yourAspect || ""]?.verb || "supporting"} your ${lead.yourNatal} while also ${ASPECT_FEEL[lead.theirAspect || ""]?.verb || "supporting"} ${personName}'s ${lead.theirNatal}. You're both open in the same ways right now.`,
-          advice: leadAdvice,
-          tone: "warm",
-        });
-      }
-
-      // Card 3: Imbalance (only if there's no shared tension/flow to cover the main dynamic)
-      if (mixedBoth.length > 0 && storyCards.length < 2) {
-        const lead = mixedBoth[0];
-        const youHarder = lead.youHarder;
-        const whoStruggles = youHarder ? "you" : personName;
-        const whoFlows = youHarder ? personName : "you";
-
-        const MIXED_ADVICE: Record<string, Record<string, { youHarder: string; themHarder: string }>> = {
-          Pluto: {
-            partner: { youHarder: `Let ${personName} know you're going through something. They can hold space — but only if they know you need it.`, themHarder: `Check in on ${personName}. They might be having a harder time than they're showing. Your steadiness is their anchor.` },
-            family: { youHarder: `Lean on ${personName}'s stability without expecting them to fully understand what you're processing.`, themHarder: `${personName} might be going through a quiet upheaval. Make it clear you're a safe place to land.` },
-            friend: { youHarder: `It's okay to be honest about needing space right now.`, themHarder: `Show up without expectations. ${personName} might pull away — don't take it personally.` },
-          },
-          Saturn: {
-            partner: { youHarder: `Tell ${personName} what you're carrying — they can help shoulder it.`, themHarder: `${personName} is carrying a heavy weight. Don't try to lighten it with optimism — just be there.` },
-            family: { youHarder: `Be direct about what you need from them.`, themHarder: `Practical help — not pep talks — is what ${personName} needs.` },
-            friend: { youHarder: `Let their ease remind you that not everything has to be hard.`, themHarder: `Invite them out, but don't push if they decline.` },
-          },
-        };
-        const adviceMap = MIXED_ADVICE[lead.planet]?.[relType];
-        const advice = youHarder ? (adviceMap?.youHarder || `Let ${personName} know what you need.`) : (adviceMap?.themHarder || `Ask ${personName} how they're really doing.`);
-
-        storyCards.push({
-          icon: "⚖️",
-          headline: `${lead.planet} is landing differently on each of you`,
-          body: `${lead.planet} is making a ${lead.yourAspect} to your ${lead.yourNatal} and a ${lead.theirAspect} to ${personName}'s ${lead.theirNatal}. ${whoFlows} ${youHarder ? "is" : "are"} feeling supported while ${whoStruggles} ${youHarder ? "are" : "is"} under pressure. The person having the easier time might not realize the other is struggling.`,
-          advice,
-          tone: "growth",
-        });
-      }
-
-      // Card: One-sided activation (only show the STRONGEST one, and only if we have room)
-      if (storyCards.length < 3 && (yoursOnly.length > 0 || theirsOnly.length > 0)) {
-        // Pick the single strongest one-sided hit
-        const allOneSided = [...yoursOnly, ...theirsOnly];
-        const best = allOneSided[0]; // already sorted by planet rank
-        if (best) {
-          const isYours = best.category === "yours-only";
-          const isChallenging = ["square", "opposition"].includes((isYours ? best.yourAspect : best.theirAspect) || "");
-          const natal = isYours ? best.yourNatal : best.theirNatal;
-          const aspect = isYours ? best.yourAspect : best.theirAspect;
-          const feel = ASPECT_FEEL[aspect || ""]?.verb || "activating";
-          const who = isYours ? "your" : `${personName}'s`;
-          const other = isYours ? personName : "you";
-
-          storyCards.push({
-            icon: isChallenging ? "🌊" : "🌱",
-            headline: `${best.planet} is activating ${who} chart — not ${isYours ? personName + "'s" : "yours"}`,
-            body: `Transit ${best.planet} is ${feel} ${who} ${natal} (${aspect}), but it's not making significant contact with ${isYours ? personName + "'s" : "your"} chart. ${isChallenging ? `The tension ${isYours ? "you feel" : personName + " feels"} is mostly internal — ${isYours ? personName + " isn't" : "you're not"} causing it.` : `${isYours ? "You have" : personName + " has"} access to growth that's ${isYours ? "yours" : "theirs"} alone right now.`}`,
-            advice: isChallenging
-              ? `${isYours ? `Don't project this onto ${personName}. The source is the sky, not them.` : `Don't take ${personName}'s mood personally. This is their process. Be steady.`}`
-              : `${isYours ? `Share your enthusiasm — ${personName} can be part of it.` : `Encourage what's emerging. Your interest in their growth strengthens the bond.`}`,
-            tone: isChallenging ? "tension" : "growth",
-          });
-        }
-      }
-
-      // Venus/Mars card — only if no outer-planet cards already covered the same tone
-      const hasTensionCard = storyCards.some(c => c.tone === "tension");
-      const hasWarmCard = storyCards.some(c => c.tone === "warm");
-
-      const yourVenus = yours.filter(a => a.transitPlanet === "Venus" && ["Sun", "Moon", "Venus", "Mars"].includes(a.natalPlanet));
-      const theirVenus = theirs.filter(a => a.transitPlanet === "Venus" && ["Sun", "Moon", "Venus", "Mars"].includes(a.natalPlanet));
-      const yourMars = yours.filter(a => a.transitPlanet === "Mars" && ["Sun", "Moon", "Venus", "Mars"].includes(a.natalPlanet));
-      const theirMars = theirs.filter(a => a.transitPlanet === "Mars" && ["Sun", "Moon", "Venus", "Mars"].includes(a.natalPlanet));
-
-      if (storyCards.length < 3 && yourVenus.length > 0 && theirVenus.length > 0 && !hasWarmCard) {
-        storyCards.push({
-          icon: "💛",
-          headline: "Venus is softening things between you",
-          body: `Transit Venus is touching personal planets in both charts. You're both more attuned to beauty, affection, and what feels good. ${hasTensionCard ? "This is a counterweight to the heavier transits — lean into it." : "The relationship gets a temporary upgrade in sweetness."}`,
-          advice: isPartnerOverlap
-            ? `This is date night energy. Be present with each other — this window is brief.`
-            : `Express appreciation. A genuine gesture will land especially well right now.`,
-          tone: "warm",
-        });
-      } else if (storyCards.length < 3 && yourMars.length > 0 && theirMars.length > 0 && !hasTensionCard) {
-        storyCards.push({
-          icon: "⚡",
-          headline: "Mars is turning up the heat",
-          body: `Transit Mars is hitting personal planets for both of you. Energy is high, patience is low. ${isPartnerOverlap ? "This can show up as passion or arguments — often both in the same day." : "You might snap at each other over small things, or conversely, get a lot done together."}`,
-          advice: `Channel this into action, not arguments. Exercise together, tackle a project, or have the honest conversation you've been avoiding.`,
-          tone: "tension",
-        });
-      }
-
-      // Fallback: quiet skies
-      if (storyCards.length === 0) {
-        storyCards.push({
-          icon: "☁️",
-          headline: "Quiet skies between you",
-          body: `The major transits right now aren't making strong connections to both of your charts simultaneously. This is a period of relative calm for the relationship itself, even if one or both of you has personal transits going on.`,
-          advice: `Use this calm to maintain, not coast. Check in, show up, do the small things. Not every period needs to be intense to be meaningful.`,
-          tone: "neutral",
-        });
-      }
-    }
-
+    const solar = selfSolarReturn, noTime = !!userChart?.unknownTime;
+    const solarSigns = (["sun", "moon", "rising"] as const).flatMap((k) => (solar?.bigThree?.[k] ? [{ label: k[0].toUpperCase() + k.slice(1), value: signWord(solar.bigThree[k]) }] : []));
+    const lord = userChart?.birthDate && userChart.houses?.length && !noTime ? getLordOfTheYear(userChart.birthDate, userChart.planets, userChart.houses, new Date(`${selfTransitDate}T12:00:00`)) : null;
+    const next = lord ? new Date(lord.nextBirthday) : null;
+    const loadYear = (y: number) => { setSelfSolarYear(y); fetchSelfSolarReturn(y); };
+    const pick = (id: string | null) => {
+      setOverlapPersonId(id);
+      setOverlapTransitData(null);
+      setOverlapTransitPersonId(null);
+      const conn = connections.find((c) => c.id === id);
+      if (conn) { setSelfTransitData(null); fetchBothTransits(conn); }
+    };
     return (
-      <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
-        <button
-          onClick={() => { leaveView(); setOverlapPersonId(null); setOverlapTransitData(null); setOverlapTransitPersonId(null); }}
-          className="flex items-center gap-2 text-muted text-sm mb-4 active:text-secondary"
-        >
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-          Back to your map
-        </button>
-
-        <div className="text-center mb-4">
-          <h2 className="text-2xl text-foreground mb-1" style={{ fontFamily: "var(--font-heading)" }}>
-            You
-          </h2>
-          {userChart?.bigThree && (
-            <p className="text-muted text-sm">
-              {selfSigns}
-              {userChart.bigThree.rising && ` · ${SIGN_FULL[userChart.bigThree.rising] || userChart.bigThree.rising} Rising`}
-            </p>
-          )}
-        </div>
-
-        {/* ═══ Tab Bar ═══ */}
-        <div className="flex rounded-xl bg-card/45 border border-foreground/15 p-1 mb-6">
-          <button
-            onClick={() => {
-              setSelfTab("transits");
-              // Refetch when what is loaded is not what the wheel is showing —
-              // the overlap view refills this state with today's sky.
-              if ((!selfTransitData || selfTransitDateLoaded !== selfTransitDate) && !selfTransitLoading) fetchSelfTransits();
-            }}
-            className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
-              selfTab === "transits"
-                ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
-                : "text-muted border border-transparent"
-            }`}
-          >
-            My Transits
-          </button>
-          <button
-            onClick={() => {
-              setSelfTab("solar");
-              if (!selfSolarReturn && !selfSolarLoading) {
-                const y = birthdayYear(userChart?.birthDate);
-                setSelfSolarYear(y);
-                fetchSelfSolarReturn(y);
-              }
-            }}
-            className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
-              selfTab === "solar"
-                ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
-                : "text-muted border border-transparent"
-            }`}
-          >
-            Solar Return
-          </button>
-          <button
-            onClick={() => setSelfTab("synastry")}
-            className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
-              selfTab === "synastry"
-                ? "bg-terracotta/15 text-terracotta border border-terracotta/20"
-                : "text-muted border border-transparent"
-            }`}
-          >
-            Between Us
-          </button>
-        </div>
-
-        {/* ═══ My Transits Tab ═══ */}
-        {selfTab === "transits" && (
-          <>
-            {/* Date wheel */}
-            <DateWheel
-              selectedDate={selfTransitDate}
-              onChange={(date) => {
-                setSelfTransitDate(date);
-                fetchSelfTransits(date);
-              }}
-            />
-
-            {selfTransitLoading && (
-              <div className="text-center py-12">
-                <div className="w-8 h-8 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin mx-auto mb-3" role="status" aria-label="Loading" />
-                <p className="text-muted text-sm">Calculating your transits...</p>
-              </div>
-            )}
-
-            {selfTransitData && !selfTransitLoading && (
+      <DetailErrorBoundary onReset={leaveView}>
+        <YouPage
+          tab={selfTab}
+          onTab={(tab) => {
+            setSelfTab(tab);
+            // The Between us tab refills this with today's sky, so read the chosen day again.
+            if (tab === "transits" && (!selfTransitData || selfTransitDateLoaded !== selfTransitDate) && !selfTransitLoading) fetchSelfTransits();
+            if (tab === "solar" && !selfSolarReturn && !selfSolarLoading) loadYear(birthdayYear(userChart?.birthDate));
+          }}
+          onBack={() => { leaveView(); pick(null); }}
+          onEdit={() => router.push(userChart?.planets?.length ? "/chart/new?edit=true" : "/chart/new")}
+          sun={userChart?.bigThree?.sun || null} hasChart={!!userChart?.planets?.length} noTime={noTime} houses={(userChart?.houses as Cusp[] | undefined) ?? []}
+          transits={{
+            data: selfTransitData?.transitAspects ?? null, sky: (selfTransitData?.transitPlanets ?? []).map((b) => ({ ...b, house: null })), busy: selfTransitLoading, date: selfTransitDate,
+            setDate: (d) => { setSelfTransitDate(d); fetchSelfTransits(d); }, retry: () => fetchSelfTransits(),
+          }}
+          lead={lord && next ? { planet: lord.lordPlanet, house: lord.profectionHouse, until: localDay(next) } : null}
+          solar={{
+            data: solar, busy: selfSolarLoading, year: selfSolarYear, setYear: loadYear, retry: () => fetchSelfSolarReturn(),
+            when: solar ? returnWords(solar) : null,
+            tools: solar && (
               <>
-                <div className="text-center mb-4">
-                  <p className="text-muted text-xs">
-                    What the sky is activating in your chart
-                  </p>
-                </div>
-
-                {/* Current planet positions */}
-                <div className="rounded-xl border border-foreground/15 bg-card/45 px-4 py-4 mb-6">
-                  <p className="text-muted text-[10px] uppercase tracking-widest mb-3">Where the planets are right now</p>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                    {selfTransitData.transitPlanets.filter(p => p.name !== "Moon").map(tp => (
-                      <div key={tp.name} className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-muted text-sm w-5 text-center" style={{ fontFamily: "var(--font-heading)" }}>
-                            {PLANET_SYMBOLS[tp.name] || ""}
-                          </span>
-                          <span className="text-secondary text-xs">{tp.name}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span className={`text-xs font-medium ${elementColor(tp.sign)}`}>
-                            {SIGN_FULL[tp.sign] || SIGN_NAMES[tp.sign] || tp.sign}
-                          </span>
-                          {tp.retrograde && (
-                            <span className="text-terracotta/60 text-[9px] font-medium px-1 py-0.5 rounded bg-terracotta/10">Rx</span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Filter toggle: All / Year Ruler Only */}
-                {mapsLoY && (
-                  <div className="flex items-center gap-2 mb-4">
-                    <button
-                      onClick={() => setTransitFilterLoY(false)}
-                      className={`px-3 py-1.5 rounded-lg text-[11px] font-medium border transition-all ${
-                        !transitFilterLoY
-                          ? "bg-terracotta/15 text-terracotta border-terracotta/20"
-                          : "text-muted border-foreground/10"
-                      }`}
-                    >
-                      All transits
-                    </button>
-                    <button
-                      onClick={() => setTransitFilterLoY(true)}
-                      className={`px-3 py-1.5 rounded-lg text-[11px] font-medium border transition-all ${
-                        transitFilterLoY
-                          ? "bg-lavender/15 text-lavender border-lavender/20"
-                          : "text-muted border-foreground/10"
-                      }`}
-                    >
-                      Year ruler only
-                    </button>
-                    <span className="text-muted text-[10px] ml-auto">
-                      {mapsLoY.lordPlanet} year
-                    </span>
-                  </div>
-                )}
-
-                {/* Major + minor transits — sorted purely by intensity */}
-                {(() => {
-                  const majorPlanets = ["Pluto", "Neptune", "Uranus", "Saturn", "Jupiter"];
-                  const loyPlanet = mapsLoY?.lordPlanet || "";
-
-                  // Filter by LoY if toggle is active
-                  let aspects = selfTransitData.transitAspects;
-                  if (transitFilterLoY && loyPlanet) {
-                    aspects = aspects.filter(a => isLordOfYearTransit(a, loyPlanet));
-                  }
-
-                  // Sort purely by intensity — most impactful first
-                  const intensitySort = (a: TransitAspect, b: TransitAspect) =>
-                    getTransitIntensity(b).score - getTransitIntensity(a).score;
-
-                  const major = aspects
-                    .filter(a => majorPlanets.includes(a.transitPlanet))
-                    .sort(intensitySort);
-                  const minor = aspects
-                    .filter(a => !majorPlanets.includes(a.transitPlanet))
-                    .sort(intensitySort);
-
-                  return (
-                    <>
-                      {major.length > 0 && (
-                        <div className="mb-6">
-                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-heading)" }}>
-                            Major transits
-                          </h2>
-                          <p className="text-muted text-xs mb-3">Slow-moving planets — these themes last weeks to years</p>
-                          <div className="flex flex-col gap-3">
-                            {major.map((ta, i) => {
-                              const uid = `self-maj-${i}`;
-                              const isOpen = openAspect === uid;
-                              const nature = ASPECT_NATURE[ta.aspect];
-                              const tpInfo = TRANSIT_PLANET_ENERGY[ta.transitPlanet];
-                              const dotColor = nature?.nature === "harmonious" ? "bg-sage" : nature?.nature === "challenging" ? "bg-terracotta" : "bg-amber";
-                              const manifests = getTransitManifestations(ta);
-                              const intensity = getTransitIntensity(ta);
-
-                              return (
-                                <div key={i} className="rounded-xl border border-foreground/18 bg-card/50 overflow-hidden">
-                                  <button
-                                    onClick={() => setOpenAspect(isOpen ? null : uid)}
-                                    className="w-full flex items-center gap-3 px-4 py-3 text-left"
-                                  >
-                                    <div className={`w-3 h-3 rounded-full flex-shrink-0 ${dotColor}`} />
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-foreground text-sm font-medium">
-                                        {ta.transitPlanet} {ta.aspect} your {natalPointsLabel(ta)}
-                                      </p>
-                                      <div className="flex items-center gap-2 text-xs text-muted">
-                                        <span className={nature?.nature === "harmonious" ? "text-sage" : nature?.nature === "challenging" ? "text-terracotta" : "text-amber"}>
-                                          {tpInfo?.keyword || "Active"}
-                                        </span>
-                                        <span>&middot;</span>
-                                        <span>{tpInfo?.speed || ""} transit</span>
-                                        {ta.transitRetrograde && (
-                                          <>
-                                            <span>&middot;</span>
-                                            <span className="text-terracotta/50">Rx</span>
-                                          </>
-                                        )}
-                                      </div>
-                                      {ta.startDate && ta.endDate && (
-                                        <p className="text-muted text-[10px] mt-0.5">
-                                          {fmtDateRange(ta.startDate, ta.endDate)}
-                                          {ta.exactDate && (
-                                            <span className="text-muted"> · exact {fmtExactDate(ta.exactDate)}</span>
-                                          )}
-                                        </p>
-                                      )}
-                                      <div className="flex items-center gap-1.5 text-[10px] text-muted mt-0.5">
-                                        <span>{intensity.score}/100</span>
-                                        <span>&middot;</span>
-                                        <span>{ta.orb}&deg; orb</span>
-                                        {ta.transitHouse > 0 && (
-                                          <>
-                                            <span>&middot;</span>
-                                            <span>{ordinal(ta.transitHouse)} house — {HOUSE_THEMES[ta.transitHouse]?.area}</span>
-                                          </>
-                                        )}
-                                      </div>
-                                    </div>
-                                    <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
-                                      {loyPlanet && isLordOfYearTransit(ta, loyPlanet) && (
-                                        <span className="text-[8px] uppercase tracking-wider font-bold text-lavender bg-lavender/10 px-1.5 py-0.5 rounded">
-                                          Year Ruler
-                                        </span>
-                                      )}
-                                      <span className={`text-[10px] font-medium ${intensity.color}`}>{intensity.label}</span>
-                                      <div className="w-12 h-1 rounded-full bg-foreground/8 overflow-hidden">
-                                        <div
-                                          className={`h-full rounded-full transition-all ${
-                                            intensity.score >= 75 ? "bg-terracotta" :
-                                            intensity.score >= 55 ? "bg-amber" :
-                                            intensity.score >= 38 ? "bg-cream/40" :
-                                            "bg-foreground/20"
-                                          }`}
-                                          style={{ width: `${intensity.score}%` }}
-                                        />
-                                      </div>
-                                    </div>
-                                    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                                      className={`text-muted transition-transform flex-shrink-0 ${isOpen ? "rotate-180" : ""}`}>
-                                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                  </button>
-                                  {isOpen && (
-                                    <div className="px-4 pb-4 border-t border-foreground/15">
-                                      <div className="flex items-center justify-between mt-3 mb-2">
-                                        <div className="flex items-center gap-2">
-                                          {ta.transitHouse > 0 && (
-                                            <>
-                                              <span className="text-ink text-xs font-medium">
-                                                {ordinal(ta.transitHouse)} House
-                                              </span>
-                                              <span className="text-muted text-[10px]">
-                                                {HOUSE_THEMES[ta.transitHouse]?.area}
-                                              </span>
-                                            </>
-                                          )}
-                                        </div>
-                                        <span className="text-muted text-[10px]">{ta.orb}&deg; orb</span>
-                                      </div>
-                                      {ta.startDate && ta.endDate && (
-                                        <div className="flex items-center gap-2 mb-2">
-                                          <span className="text-muted text-[10px] uppercase tracking-widest">Active</span>
-                                          <span className="text-muted text-xs">{fmtDateRange(ta.startDate, ta.endDate)}</span>
-                                          {ta.exactDate && (
-                                            <>
-                                              <span className="text-muted text-[10px]">&middot;</span>
-                                              <span className="text-muted text-xs">Exact {fmtExactDate(ta.exactDate)}</span>
-                                            </>
-                                          )}
-                                        </div>
-                                      )}
-                                      <p className="text-secondary text-xs leading-relaxed mb-3">
-                                        {getTransitDescription(ta)}
-                                      </p>
-                                      {manifests.length > 0 && (
-                                        <div>
-                                          <p className="text-muted text-[10px] uppercase tracking-widest mb-1.5">Ways this might show up</p>
-                                          <div className="flex flex-col gap-1.5">
-                                            {manifests.map((m, mi) => (
-                                              <div key={mi} className="flex items-start gap-2">
-                                                <span className="text-muted text-xs mt-0.5">&bull;</span>
-                                                <span className="text-muted text-xs leading-relaxed">{m}</span>
-                                              </div>
-                                            ))}
-                                          </div>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {minor.length > 0 && (
-                        <div className="mb-6">
-                          <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-heading)" }}>
-                            Current activations
-                          </h2>
-                          <p className="text-muted text-xs mb-3">Faster-moving planets — these set the day-to-day tone</p>
-                          <div className="flex flex-col gap-2">
-                            {minor.slice(0, 15).map((ta, i) => {
-                              const uid = `self-min-${i}`;
-                              const isOpen = openAspect === uid;
-                              const nature = ASPECT_NATURE[ta.aspect];
-                              const tpInfo = TRANSIT_PLANET_ENERGY[ta.transitPlanet];
-                              const dotColor = nature?.nature === "harmonious" ? "bg-sage" : nature?.nature === "challenging" ? "bg-terracotta" : "bg-amber";
-                              const intensity = getTransitIntensity(ta);
-                              const manifests = getTransitManifestations(ta);
-
-                              return (
-                                <div key={i} className="rounded-xl border border-foreground/18 bg-card/50 overflow-hidden">
-                                  <button
-                                    onClick={() => setOpenAspect(isOpen ? null : uid)}
-                                    className="w-full flex items-center gap-3 px-4 py-3 text-left"
-                                  >
-                                    <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${dotColor}`} />
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-foreground text-sm font-medium">
-                                        {ta.transitPlanet} {ta.aspect} your {natalPointsLabel(ta)}
-                                      </p>
-                                      <div className="flex items-center gap-2 text-xs text-muted">
-                                        <span>{tpInfo?.keyword || "Active"}</span>
-                                        {ta.transitRetrograde && <span className="text-terracotta/50">Rx</span>}
-                                      </div>
-                                      <div className="flex items-center gap-1.5 text-[10px] text-muted mt-0.5">
-                                        <span>{intensity.score}/100</span>
-                                        <span>&middot;</span>
-                                        <span>{ta.orb}&deg; orb</span>
-                                        {ta.transitHouse > 0 && (
-                                          <>
-                                            <span>&middot;</span>
-                                            <span>{ordinal(ta.transitHouse)} house</span>
-                                          </>
-                                        )}
-                                      </div>
-                                    </div>
-                                    <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
-                                      {loyPlanet && isLordOfYearTransit(ta, loyPlanet) && (
-                                        <span className="text-[8px] uppercase tracking-wider font-bold text-lavender bg-lavender/10 px-1 py-0.5 rounded">
-                                          LoY
-                                        </span>
-                                      )}
-                                      <span className={`text-[10px] ${intensity.color}`}>{intensity.label}</span>
-                                      <div className="w-10 h-0.5 rounded-full bg-foreground/8 overflow-hidden">
-                                        <div
-                                          className={`h-full rounded-full ${
-                                            intensity.score >= 75 ? "bg-terracotta" :
-                                            intensity.score >= 55 ? "bg-amber" :
-                                            intensity.score >= 38 ? "bg-cream/40" :
-                                            "bg-foreground/20"
-                                          }`}
-                                          style={{ width: `${intensity.score}%` }}
-                                        />
-                                      </div>
-                                    </div>
-                                    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                                      className={`text-muted transition-transform flex-shrink-0 ${isOpen ? "rotate-180" : ""}`}>
-                                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                  </button>
-                                  {isOpen && (
-                                    <div className="px-4 pb-3 border-t border-foreground/15">
-                                      <p className="text-secondary text-xs leading-relaxed pt-2">
-                                        {getTransitDescription(ta)}
-                                      </p>
-                                      {manifests.length > 0 && (
-                                        <div className="mt-2">
-                                          <p className="text-muted text-[10px] uppercase tracking-widest mb-1">Ways this might show up</p>
-                                          <div className="flex flex-col gap-1">
-                                            {manifests.map((m, mi) => (
-                                              <div key={mi} className="flex items-start gap-2">
-                                                <span className="text-muted text-xs mt-0.5">&bull;</span>
-                                                <span className="text-muted text-xs leading-relaxed">{m}</span>
-                                              </div>
-                                            ))}
-                                          </div>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {major.length === 0 && minor.length === 0 && (
-                        <div className="text-center py-8">
-                          <p className="text-muted text-sm">No significant transits to your chart right now.</p>
-                          <p className="text-muted text-xs mt-1">This is a relatively quiet period astrologically.</p>
-                        </div>
-                      )}
-                    </>
-                  );
-                })()}
-
-                <div className="rounded-xl border border-foreground/15 bg-card/40 px-4 py-3">
-                  <p className="text-muted text-xs leading-relaxed">
-                    Transits show where the planets are activating your birth chart. Major transits (Jupiter through Pluto) shape long-term themes, while inner planet transits (Sun through Mars) set the daily tone.
-                  </p>
-                </div>
+                <ShareCard type="solar" name="My" theme={generateYearSummary(solar).title} subtitle={solarSigns.map((x) => `${x.value} ${x.label}`).join(" · ") || undefined} highlights={solarSigns} />
+                <ExportButton label="Save a copy" type="solar-return" name="My Solar Return" bigThree={solar.bigThree} planets={solar.planets} houses={solar.houses} aspects={solar.aspects} specialPoints={solar.specialPoints}
+                  meta={{ year: String(selfSolarYear), returnWhen: solarReturnWhen(solar), returnUtc: solar.unknownTime ? "" : solar.returnUtc || "" }} />
               </>
-            )}
-
-            {!selfTransitData && !selfTransitLoading && (
-              <div className="text-center py-12">
-                <p className="text-muted text-sm mb-3">Couldn&rsquo;t load transit data.</p>
-                <button
-                  onClick={() => fetchSelfTransits()}
-                  className="px-4 py-2 rounded-xl border border-foreground/18 text-muted text-xs hover:text-foreground transition-colors"
-                >
-                  Try again
-                </button>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* ═══ My Solar Return Tab ═══ */}
-        {selfTab === "solar" && (
-          <>
-            {selfSolarLoading ? (
-              <div className="flex flex-col items-center justify-center py-16">
-                <div className="w-6 h-6 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin mb-3" role="status" aria-label="Loading" />
-                <p className="text-muted text-xs">Calculating your solar return...</p>
-              </div>
-            ) : selfSolarReturn ? (
-              (() => {
-                const yearSummary = generateYearSummary(selfSolarReturn);
-                return (
-                  <>
-                    {/* Year picker */}
-                    <div className="flex items-center justify-center gap-3 mb-5">
-                      <button
-                        onClick={() => { const y = selfSolarYear - 1; setSelfSolarYear(y); fetchSelfSolarReturn(y); }}
-                        className="w-8 h-8 rounded-lg border border-foreground/18 flex items-center justify-center text-muted hover:text-foreground transition-colors active:scale-95"
-                      >
-                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
-                      </button>
-                      <div className="text-center">
-                        <span className="text-foreground text-lg font-medium" style={{ fontFamily: "var(--font-heading)" }}>{selfSolarYear}</span>
-                        <p className="text-muted text-[10px] uppercase tracking-widest">solar return</p>
-                      </div>
-                      <button
-                        onClick={() => { const y = selfSolarYear + 1; setSelfSolarYear(y); fetchSelfSolarReturn(y); }}
-                        className="w-8 h-8 rounded-lg border border-foreground/18 flex items-center justify-center text-muted hover:text-foreground transition-colors active:scale-95"
-                      >
-                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
-                      </button>
-                    </div>
-
-                    {/* Return date */}
-                    <div className="rounded-xl border border-brass/15 bg-brass/5 px-4 py-3 mb-5">
-                      <div className="flex items-center gap-2 mb-1">
-                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--brass)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="opacity-60">
-                          <circle cx="12" cy="12" r="5" />
-                          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-                        </svg>
-                        <span className="text-brass/80 text-xs font-medium">Your Sun returns on</span>
-                      </div>
-                      <p className="text-foreground text-sm">{solarReturnWhen(selfSolarReturn)}</p>
-                    </div>
-
-                    {/* Big three */}
-                    <div className="flex items-center justify-center gap-3 mb-5">
-                      {[
-                        { label: "SR Sun", sign: signWord(selfSolarReturn.bigThree?.sun) },
-                        ...(selfSolarReturn.bigThree?.moon ? [{ label: "SR Moon", sign: signWord(selfSolarReturn.bigThree.moon) }] : []),
-                        // Without a birth time the return instant is only known
-                        // to within 12 hours, which moves this Ascendant more
-                        // than a hundred degrees. Better absent than invented.
-                        ...(selfSolarReturn.bigThree?.rising
-                          ? [{ label: "SR Rising", sign: signWord(selfSolarReturn.bigThree.rising) }]
-                          : []),
-                      ].map((item) => (
-                        <div key={item.label} className="flex-1 text-center py-2.5 rounded-xl border border-foreground/15 bg-card/40">
-                          <p className="text-foreground text-sm font-medium">{item.sign}</p>
-                          <p className="text-muted text-[10px] uppercase tracking-widest mt-0.5">{item.label}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Share & Export */}
-                    <div className="flex justify-center gap-2 mb-5">
-                      <ShareCard
-                        type="solar"
-                        name="My"
-                        theme={yearSummary.title}
-                        subtitle={selfSolarReturn.bigThree
-                          ? [
-                              `SR Sun ${signWord(selfSolarReturn.bigThree.sun)}`,
-                              ...(selfSolarReturn.bigThree.moon ? [`SR Moon ${signWord(selfSolarReturn.bigThree.moon)}`] : []),
-                              ...(selfSolarReturn.bigThree.rising ? [`SR Rising ${signWord(selfSolarReturn.bigThree.rising)}`] : []),
-                            ].join(" · ")
-                          : undefined}
-                        highlights={[
-                          { label: "SR Sun", value: signWord(selfSolarReturn.bigThree?.sun) || "?" },
-                          ...(selfSolarReturn.bigThree?.moon ? [{ label: "SR Moon", value: signWord(selfSolarReturn.bigThree.moon) }] : []),
-                          ...(selfSolarReturn.bigThree?.rising
-                            ? [{ label: "SR Rising", value: signWord(selfSolarReturn.bigThree.rising) }]
-                            : []),
-                        ]}
-                      />
-                      <ExportButton
-                        type="solar-return"
-                        name="My Solar Return"
-                        bigThree={selfSolarReturn.bigThree}
-                        planets={selfSolarReturn.planets}
-                        houses={selfSolarReturn.houses}
-                        aspects={selfSolarReturn.aspects}
-                        specialPoints={selfSolarReturn.specialPoints}
-                        meta={{ year: String(selfSolarYear), returnWhen: solarReturnWhen(selfSolarReturn), returnUtc: selfSolarReturn.unknownTime ? "" : selfSolarReturn.returnUtc || "" }}
-                      />
-                    </div>
-
-                    {/* ── Year Ahead Themes ── */}
-                    <h3 className="text-secondary text-[10px] uppercase tracking-widest mb-3">Your Year Ahead</h3>
-                    <div className="space-y-3 mb-6">
-                      {yearSummary.themes.map((theme, i) => (
-                        <div key={i} className="rounded-xl border border-foreground/15 bg-surface/25 px-4 py-3.5">
-                          <p className="text-foreground text-sm font-medium mb-1.5" style={{ fontFamily: "var(--font-heading)" }}>
-                            {theme.heading}
-                          </p>
-                          <p className="text-muted text-xs leading-relaxed">
-                            {theme.body}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Collapsible: Placements */}
-                    <details className="group mb-4">
-                      <summary className="flex items-center justify-between cursor-pointer py-2 text-muted text-[10px] uppercase tracking-widest hover:text-foreground transition-colors">
-                        <span>All placements</span>
-                        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="transition-transform group-open:rotate-180"><polyline points="6 9 12 15 18 9" /></svg>
-                      </summary>
-                      <div className="space-y-1.5 mt-2">
-                        {(selfSolarReturn.planets || []).map((planet: any) => (
-                          <div key={planet.name} className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-foreground/15 bg-card/35">
-                            <div className="flex items-center gap-2.5">
-                              <span className="text-foreground text-sm">{planet.name}</span>
-                              {planet.retrograde && <span className="text-red-400/50 text-[9px] font-medium">Rx</span>}
-                            </div>
-                            <div className="text-right">
-                              <span className="text-secondary text-sm">{signWord(planet.sign)}</span>
-                              <span className="text-muted text-[10px] ml-1.5">{planet.position?.toFixed(1)}&deg;</span>
-                              {planet.house && <span className="text-muted text-[10px] ml-1.5">H{planet.house}</span>}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-
-                    {/* Collapsible: Houses */}
-                    <details className="group mb-4">
-                      <summary className="flex items-center justify-between cursor-pointer py-2 text-muted text-[10px] uppercase tracking-widest hover:text-foreground transition-colors">
-                        <span>House cusps</span>
-                        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="transition-transform group-open:rotate-180"><polyline points="6 9 12 15 18 9" /></svg>
-                      </summary>
-                      <div className="grid grid-cols-3 gap-1.5 mt-2">
-                        {(selfSolarReturn.houses || []).map((house: any) => (
-                          <div key={house.number} className="text-center py-2 rounded-lg border border-foreground/15 bg-card/30">
-                            <p className="text-muted text-[9px] uppercase tracking-widest">House {house.number}</p>
-                            <p className="text-muted text-xs mt-0.5">{signWord(house.sign)} {house.position != null ? degreeInSign(house.position) : ""}&deg;</p>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-
-                    {/* Collapsible: Aspects */}
-                    {selfSolarReturn.aspects && selfSolarReturn.aspects.length > 0 && (
-                      <details className="group mb-4">
-                        <summary className="flex items-center justify-between cursor-pointer py-2 text-muted text-[10px] uppercase tracking-widest hover:text-foreground transition-colors">
-                          <span>Aspects</span>
-                          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="transition-transform group-open:rotate-180"><polyline points="6 9 12 15 18 9" /></svg>
-                        </summary>
-                        <div className="space-y-1 mt-2">
-                          {(selfSolarReturn.aspects as any[]).slice(0, 15).map((asp: any, i: number) => {
-                            const aspectSymbols: Record<string, string> = { conjunction: "\u260C\uFE0E", opposition: "\u260D\uFE0E", trine: "\u25B3\uFE0E", square: "\u25A1\uFE0E", sextile: "\u2731\uFE0E", quincunx: "Qx" };
-                            const sym = aspectSymbols[asp.aspect?.toLowerCase()] || asp.aspect;
-                            return (
-                              <div key={i} className="flex items-center justify-between px-3 py-2 rounded-lg border border-foreground/15 bg-card/30">
-                                <span className="text-muted text-xs">{asp.p1Name} {sym} {asp.p2Name}</span>
-                                <span className="text-muted text-[10px]">{asp.orbit?.toFixed(1)}&deg;</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </details>
-                    )}
-                  </>
-                );
-              })()
-            ) : (
-              <div className="flex flex-col items-center justify-center py-12">
-                <button
-                  onClick={() => fetchSelfSolarReturn()}
-                  className="px-5 py-2.5 rounded-xl bg-terracotta/15 border border-terracotta/20 text-terracotta text-sm hover:bg-terracotta/25 transition-colors active:scale-[0.98]"
-                >
-                  Calculate My Solar Return
-                </button>
-                <p className="text-muted text-xs mt-3 text-center max-w-[260px]">
-                  See your year-ahead themes based on when the Sun returns to your natal degree
-                </p>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* ═══ Between Us (Synastry) Tab ═══ */}
-        {selfTab === "synastry" && (
-          <>
-            <div className="text-center mb-4">
-              <p className="text-muted text-sm">
-                What the sky is doing to your relationship right now
-              </p>
-            </div>
-
-            {/* Person selector dropdown */}
-            <div className="mb-6">
-              <select
-                value={overlapPersonId || ""}
-                aria-label="Select a person for comparison"
-                onChange={(e) => {
-                  const id = e.target.value;
-                  if (!id) { setOverlapPersonId(null); setOverlapTransitData(null); setOverlapTransitPersonId(null); return; }
-                  setOverlapPersonId(id);
-                  setOverlapTransitData(null);
-                  setSelfTransitData(null);
-                  const conn = connections.find(c => c.id === id);
-                  if (conn) fetchBothTransits(conn);
-                }}
-                className="w-full px-4 py-3 rounded-xl bg-surface border border-foreground/18 text-foreground text-sm focus:outline-none focus:border-terracotta/50 focus:ring-1 focus:ring-terracotta/25 appearance-none"
-                style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23d4c5a980' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: "no-repeat", backgroundPosition: "right 16px center" }}
-              >
-                <option value="">Select a person</option>
-                {connections.filter(c => c.planets).map(c => (
-                  <option key={c.id} value={c.id}>{c.name} ({c.relationship})</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Loading */}
-            {(selfTransitLoading || overlapTransitLoading) && overlapPersonId && (
-              <div className="text-center py-12">
-                <div className="w-8 h-8 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin mx-auto mb-3" role="status" aria-label="Loading" />
-                <p className="text-muted text-sm">Reading the sky between you...</p>
-              </div>
-            )}
-
-            {/* No person selected yet */}
-            {!overlapPersonId && (
-              <div className="text-center py-16">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-card/45 flex items-center justify-center">
-                  <span className="text-2xl" style={{ fontFamily: "var(--font-heading)" }}>{"\u263D\uFE0E"}</span>
-                </div>
-                <p className="text-muted text-sm mb-1">Choose someone from your map</p>
-                <p className="text-muted text-xs">
-                  See how today&rsquo;s transits are shaping what&rsquo;s happening between you
-                </p>
-              </div>
-            )}
-
-            {/* Failed to load */}
-            {overlapPersonId && !selfTransitLoading && !overlapTransitLoading && (!selfTransitData || !overlapTransitData) && (
-              <div className="text-center py-12">
-                <p className="text-muted text-sm mb-2">Couldn&rsquo;t load transit data.</p>
-                {overlapError && (
-                  <p className="text-muted text-xs mb-3 font-mono">{overlapError}</p>
-                )}
-                <button
-                  onClick={() => {
-                    const conn = connections.find(c => c.id === overlapPersonId);
-                    if (conn) fetchBothTransits(conn);
-                  }}
-                  className="px-4 py-2 rounded-xl border border-foreground/18 text-muted text-xs hover:text-foreground transition-colors"
-                >
-                  Try again
-                </button>
-              </div>
-            )}
-
-            {/* Relationship story */}
-            {overlapPerson && selfTransitData && overlapTransitData && overlapTransitPersonId === overlapPerson.id && !selfTransitLoading && !overlapTransitLoading && (
-              <>
-                <div className="flex items-center justify-center gap-4 mb-8">
-                  <div className="flex flex-col items-center">
-                    <div className="w-12 h-12 rounded-full bg-terracotta/12 border border-terracotta/30 flex items-center justify-center mb-1">
-                      <span className="text-terracotta text-lg" style={{ fontFamily: "var(--font-heading)" }}>{"\u2609\uFE0E"}</span>
-                    </div>
-                    <span className="text-muted text-[10px]">You</span>
-                  </div>
-                  <div className="flex-1 max-w-[100px] h-px bg-gradient-to-r from-terracotta/30 via-foreground/10 to-terracotta/30 relative">
-                    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-background px-1.5">
-                      <span className="text-muted text-[9px] uppercase tracking-wider">now</span>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <div className="w-12 h-12 rounded-full bg-sage/12 border border-sage/30 flex items-center justify-center mb-1">
-                      <span className="text-sage text-sm font-medium">{personName[0]}</span>
-                    </div>
-                    <span className="text-muted text-[10px]">{personName}</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-4">
-                  {storyCards.map((card, i) => {
-                    const bgTone = card.tone === "warm" ? "bg-sage/5 border-sage/15" : card.tone === "tension" ? "bg-terracotta/5 border-terracotta/15" : card.tone === "growth" ? "bg-amber/5 border-amber/15" : "bg-surface/60 border-foreground/15";
-                    const headlineColor = card.tone === "warm" ? "text-sage" : card.tone === "tension" ? "text-terracotta" : card.tone === "growth" ? "text-amber" : "text-foreground";
-                    return (
-                      <div key={i} className={`rounded-xl border ${bgTone} px-5 py-5`}>
-                        <div className="flex items-center gap-2 mb-3">
-                          <span className="text-base">{card.icon}</span>
-                          <h3 className={`text-sm font-medium ${headlineColor}`} style={{ fontFamily: "var(--font-heading)" }}>
-                            {card.headline}
-                          </h3>
-                        </div>
-                        <p className="text-secondary text-sm leading-relaxed mb-4">{card.body}</p>
-                        <div className="rounded-lg bg-foreground/[0.03] border border-foreground/15 px-4 py-3">
-                          <p className="text-muted text-[10px] uppercase tracking-widest mb-1.5">What to do</p>
-                          <p className="text-secondary text-sm leading-relaxed">{card.advice}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </>
-        )}
-
-        <div className="h-8" />
-      </main>
+            ),
+          }}
+          between={{
+            people: connections.filter((c) => c.planets).map((c) => ({ id: c.id, name: c.name, first: c.name.split(" ")[0], relation: RELATIONSHIP_OPTIONS.find((r) => r.value === c.relationship)?.label ?? c.relationship, sun: c.big_three?.sun ?? null, noTime: timeMissing(c) })),
+            id: overlapPersonId, pick, busy: selfTransitLoading || overlapTransitLoading,
+            yours: selfTransitData?.transitAspects ?? null, theirs: overlapTransitPersonId === overlapPersonId ? overlapTransitData?.transitAspects ?? null : null,
+            retry: () => { const conn = connections.find((c) => c.id === overlapPersonId); if (conn) fetchBothTransits(conn); },
+          }}
+        />
+      </DetailErrorBoundary>
     );
   }
 
@@ -4557,12 +2960,12 @@ export default function MapsTab() {
         compare={selected.planets ? { run: () => recalcSynastry(selected), busy: synastryLoading } : undefined}
         composite={{ data: compositePersonId === selected.id ? compositeData : null, busy: compositeLoading, retry: () => fetchComposite(selected) }}
         transits={{
-          data: transitPersonId === selected.id ? transitData?.transitAspects ?? null : null, busy: transitLoading, date: transitDate,
+          data: transitPersonId === selected.id ? transitData?.transitAspects ?? null : null, sky: transitPersonId === selected.id ? (transitData?.transitPlanets ?? []).map((b) => ({ ...b, house: null })) : [], busy: transitLoading, date: transitDate,
           setDate: (d) => { setTransitDate(d); fetchTransits(selected, d); }, retry: () => fetchTransits(selected),
         }}
         solar={{
           data: solarReturnPersonId === selected.id ? solarReturnData : null, busy: solarReturnLoading, year: solarReturnYear,
-          when: solarReturnData && solarReturnPersonId === selected.id ? solarReturnWhen(solarReturnData).replace(/ at (\d{1,2}):(\d{2})/, (_, h, m) => ` at ${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? "AM" : "PM"}`) : null,
+          when: solarReturnData && solarReturnPersonId === selected.id ? returnWords(solarReturnData) : null,
           setYear: (y) => { setSolarReturnYear(y); fetchSolarReturn(selected, y); }, retry: () => fetchSolarReturn(selected),
         }}
         tools={personTools}
@@ -5938,6 +4341,12 @@ export default function MapsTab() {
   }
 
   // ─── Main map view ───
+  // With no birth time the Moon, and now and then the Sun, could be in either of two signs.
+  const ownSun = () => (userChart?.unknownTime && unsureSigns(userChart.birthDate, userChart.latitude, userChart.longitude, userChart, userChart.timezone).find((x) => x.planet === "Sun")?.label) || signWord(userChart?.bigThree?.sun);
+  const ownMoon = () => moonText({
+    big_three: userChart?.bigThree, birth_date: userChart?.birthDate, birth_time: userChart?.birthTime ?? null, unknown_time: !!userChart?.unknownTime,
+    latitude: userChart?.latitude ?? null, longitude: userChart?.longitude ?? null, timezone: userChart?.timezone ?? null,
+  } as unknown as Connection, userChart);
   const skyPeople = connections.map((c) => ({
     id: c.id,
     name: c.name,
@@ -5953,6 +4362,7 @@ export default function MapsTab() {
       ?? (c.relationship ? c.relationship.charAt(0).toUpperCase() + c.relationship.slice(1) : "Friend"),
   }));
   const openPerson = (id: string) => { setSelectedId(id); setPersonTab("overview"); setShowSelfView(false); enterView(`?person=${encodeURIComponent(id)}`); };
+  const openYear = () => { openSelf(); setSelfTab("solar"); if (!selfSolarReturn && !selfSolarLoading) { const y = birthdayYear(userChart?.birthDate); setSelfSolarYear(y); fetchSelfSolarReturn(y); } };
   const openSelf = () => { setShowSelfView(true); setSelectedId(null); setSelfTab("transits"); enterView("?view=you"); if (!selfTransitData) fetchSelfTransits(); };
   const openGroup = (g: string) => { if (g === "origin") setShowFamilyPanel(true); };
   const addPerson = (category: string) => openAddForm(category);
@@ -5973,14 +4383,21 @@ export default function MapsTab() {
     setShowAstroMap(true);
     enterView("?view=places");
   };
-  const userSunName = userChart ? SIGN_FULL[userChart.bigThree.sun] ?? null : null;
+  const you = {
+    // A Sun that could be in either of two signs gets no constellation.
+    sun: ownSun().includes(" or ") ? null : userChart?.bigThree?.sun || null, hasChart: !!userChart?.planets?.length,
+    signs: userChart?.planets?.length ? [`${ownSun()} Sun`, ownMoon() && `${ownMoon()} Moon`, !userChart.unknownTime && userChart.bigThree?.rising && `${signWord(userChart.bigThree.rising)} rising`].filter(Boolean).join(", ") : "",
+    today: selfToday ? leading(yourReads(userChart?.unknownTime ? withoutMoon(selfToday) : selfToday))?.r.text.split(/(?<=\.) /)[0] ?? "The sky is leaving your chart alone for now." : null,
+  };
 
   return (
     <main className="w-full">
       {/* ═══ CONNECTIONS — a family tree, then a card per group ═══ */}
       <ConnectionsLanding
         people={skyPeople}
-        userSun={userSunName}
+        you={you}
+        onOpenYear={openYear}
+        onEditChart={() => router.push("/chart/new")}
         onSelectPerson={openPerson}
         onSelectSelf={openSelf}
         onSelectGroup={openGroup}

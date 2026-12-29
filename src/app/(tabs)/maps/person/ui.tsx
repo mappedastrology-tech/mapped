@@ -36,17 +36,39 @@ export function Row({ name, small, right, mark, children, plain = false }: {
   );
 }
 
-/** A list of links that starts short and opens all the way. */
-export function LinkRows<T>({ items, first = 6, render, more = "Show all" }: { items: T[]; first?: number; render: (item: T, i: number) => ReactNode; more?: string }) {
-  const [all, setAll] = useState(false);
-  if (!items.length) return null;
-  // Never hide just one or two.
-  const cut = all || items.length <= first + 2 ? items.length : first;
+/** Every link in a list, each one ready to open. Nothing is held back behind a button. */
+export function LinkRows<T>({ items, render }: { items: T[]; render: (item: T, i: number) => ReactNode }) {
+  return items.length ? <div className="pp-rows">{items.map(render)}</div> : null;
+}
+
+/** Part of a reading, written out in full: a heading, its short answer and the text. */
+export function Fact({ name, small, right, children }: { name: ReactNode; small?: ReactNode; right?: ReactNode; children: ReactNode }) {
   return (
-    <>
-      <div className="pp-rows">{items.slice(0, cut).map(render)}</div>
-      {cut < items.length && <button type="button" className="pp-btn" onClick={() => setAll(true)}>{more} {items.length}</button>}
-    </>
+    <div className="pp-fact">
+      <h3><span>{name}{small && <small>{small}</small>}</span>{right && <i>{right}</i>}</h3>
+      {children}
+    </div>
+  );
+}
+
+/** The astrology behind a line, closed until someone wants it. */
+export function Behind({ name, children }: { name: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="pp-behind">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><span>{name}</span><Chevron /></button>
+      <div id={id} hidden={!open}>{open && children}</div>
+    </div>
+  );
+}
+
+/** Where everything sits, for someone who reads charts. */
+export function Places({ rows }: { rows: { name: string; sign: string; house?: string | null; back?: boolean }[] }) {
+  return (
+    <ul className="pp-places">
+      {rows.map((r) => <li key={r.name}><b>{r.name}</b><span>{r.sign}{r.back && <small>Retrograde</small>}</span>{r.house !== undefined && <em>{r.house}</em>}</li>)}
+    </ul>
   );
 }
 export const verdictWord = (v: Verdict) => VERDICT[v];

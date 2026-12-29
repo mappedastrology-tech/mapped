@@ -9,6 +9,12 @@ const CAUSES = new Set(["help", "helps", "helping", "helped", "make", "makes", "
 const PURE = new Set(["with", "for", "of", "around", "toward", "towards", "from", "against", "about"]);
 const BEFORE_OBJECT = new Set(["for", "to", "with", "of", "from", "about", "at", "in", "on", "by", "around", "behind", "between", "against", "into", "through", "toward", "towards", "near", "beside", "over", "without", "within", "like", "upon", "after", "before", "help", "helps", "gives", "give", "makes", "make", "made", "teaches", "asks", "tells", "keeps", "keep", "drives", "lets", "let", "pushes", "leaves", "leave", "wants", "sees", "see", "saw", "brings", "trust", "love", "loves", "know", "find", "finds"]);
 
+/** Advice in the library is given to its reader ("Trust your timing"). Here it becomes what helps them. */
+export function helpsThem(text: string): string {
+  return aboutPerson(text).replace(/(^|[.!?]\s+)(Trust|Ease|Learn|Let|Notice|Give|Take|Try|Use|Allow|Practice|Find|Stop|Start|Make|Embrace|Honor|Channel|Write|Move|Talk|Ask|Set|Choose|Share|Speak|Build|Work|Pay|Look|Listen|Remember|Accept|Explore|Express|Focus|Question|Get|Keep|Don't)\b/g,
+    (_, lead: string, verb: string) => `${lead}${verb === "Don't" ? "It helps them not to" : `It helps them to ${verb.charAt(0).toLowerCase()}${verb.slice(1)}`}`);
+}
+
 export function aboutPerson(text: string): string {
   const swap = (whole: string, you: string, at: number, all: string): string => {
     const before = all.slice(0, at), after = all.slice(at + whole.length);
@@ -18,6 +24,7 @@ export function aboutPerson(text: string): string {
     if (cap) return "They";
     if (!prev) return "they"; // after a comma, a dash or a quote mark
     if (!next) return STARTS.has(prev) && /^['’]/.test(after) ? "they" : "them"; // "…trust you."
+    if ((prev === "before" || prev === "after") && /^[a-z]+$/.test(next) && !/^(?:and|or|but|to|in|on|at|with|as|is|that|who|because|when|if|from|into|for|a|an|the|than)$/.test(next)) return "they"; // "before you act"
     if (CAUSES.has(prev) || PURE.has(prev)) return "them"; // "helps you understand"
     if (VERBS.has(next)) return "they";
     if (/ing$/.test(next) || (/ly$/.test(next) && !STARTS.has(prev) && /^\s+[A-Za-z]+(?:$|[^\sA-Za-z]|\s+(?:and|or|but|not|to|in|for|with|than|through|rather)\b)/.test(after))) return "them";
