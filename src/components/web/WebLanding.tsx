@@ -353,7 +353,7 @@ export default function WebLanding() {
                     onDrop={(e) => { e.preventDefault(); reorderTo(key); setDragKey(null); setOverKey(null); setOrder((o) => { save(o); return o; }); }}
                     onDragEnd={() => { setDragKey(null); setOverKey(null); setOrder((o) => { save(o); return o; }); }}
                     className={cls}
-                    style={{ cursor: "grab", borderRadius: 18, padding: "18px 18px 20px", background: "color-mix(in srgb, var(--card) 82%, transparent)", backdropFilter: "blur(6px)", border: "1px solid var(--hair)", boxShadow: "0 6px 20px rgba(0,0,0,0.3)", userSelect: "none" }}
+                    style={{ cursor: "grab", borderRadius: 18, padding: "18px 18px 20px", background: "color-mix(in srgb, var(--card) 82%, transparent)", backdropFilter: "blur(6px)", border: "1px solid var(--hair)", boxShadow: "0 6px 20px rgba(0,0,0,0.3)", WebkitUserSelect: "none", userSelect: "none" }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 11, marginBottom: 12 }}>
                       <span style={{ width: 38, height: 38, flex: "0 0 auto", borderRadius: 11, background: "color-mix(in srgb, var(--brass) 16%, transparent)", border: "1px solid var(--hair)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--brass)", fontSize: 18 }}>{w.glyph}</span>

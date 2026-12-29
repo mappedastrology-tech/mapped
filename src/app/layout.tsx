@@ -13,6 +13,7 @@ import { TierPreviewBadge } from "@/components/TierPreviewSwitch";
 import ErrorMonitorInit from "@/components/ErrorMonitorInit";
 import ApiBaseInit from "@/components/ApiBaseInit";
 import NativeLinks from "@/components/NativeLinks";
+import HoldGuard from "@/components/HoldGuard";
 import NativeAuthBridge from "@/components/NativeAuthBridge";
 import Tracking from "@/components/Tracking";
 import CookieNotice from "@/components/CookieNotice";
@@ -139,6 +140,7 @@ export default function RootLayout({
         <AccountIsolation />
         <NativeAuthBridge />
         <NativeLinks />
+        <HoldGuard />
         <ThemeProvider>
           <ToastProvider>
             {/*

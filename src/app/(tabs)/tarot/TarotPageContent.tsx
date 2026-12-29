@@ -14,6 +14,7 @@
 
 import { offerSupport } from "@/lib/supportCheck";
 import { Fragment, useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { useHoldStill } from "@/lib/holdStill";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
@@ -779,6 +780,13 @@ export default function TarotTab() {
   /* ═══════════════════════════════════════════
      RENDER: Oracle Card Detail View
      ═══════════════════════════════════════════ */
+  // Choosing cards, and turning them over. Once they are all face up the page is
+  // a reading, and its words can be selected again.
+  useHoldStill(
+    view === "picking" || view === "freestyle-fan" ||
+    (view === "spread-view" && (isOracleDeck ? pickedOracleCards : pickedCards).some(c => !c.revealed)),
+  );
+
   if (view === "card-detail" && isOracleDeck && detailOracleCard) {
     const oCard = detailOracleCard.card;
     const oReversed = detailOracleCard.reversed && !!oCard.reversed;
@@ -1355,7 +1363,7 @@ export default function TarotTab() {
         </button>
 
         {/* Position indicator */}
-        <div className="text-center mb-3">
+        <div className="card-touch text-center mb-3">
           <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
             {pos?.name || `Card ${currentPickPos + 1}`}
           </p>
@@ -1380,7 +1388,7 @@ export default function TarotTab() {
         {/* Fanned card deck — touch/mouse to swipe */}
         <div
           ref={fanRef}
-          className="relative flex-1 min-h-[280px] overflow-hidden"
+          className="card-touch relative flex-1 min-h-[280px] overflow-hidden"
           onTouchStart={onFanTouchStart}
           onTouchMove={onFanTouchMove}
           onTouchEnd={onFanTouchEnd}
@@ -1388,7 +1396,7 @@ export default function TarotTab() {
           onMouseMove={onFanMouseMove}
           onMouseUp={onFanMouseUp}
           onMouseLeave={onFanMouseLeave}
-          style={{ touchAction: "none", userSelect: "none" }}
+          style={{ touchAction: "none" }}
         >
           <div className="absolute bottom-4 left-1/2" style={{ transform: "translateX(-50%)" }}>
             {fanDeck.slice(0, cardsInFan).map((card, i) => {
@@ -1927,7 +1935,7 @@ export default function TarotTab() {
         {/* Fan */}
         <div
           ref={fanRef}
-          className="relative flex-1 min-h-[260px] overflow-hidden"
+          className="card-touch relative flex-1 min-h-[260px] overflow-hidden"
           onTouchStart={onFanTouchStart}
           onTouchMove={onFanTouchMove}
           onTouchEnd={onFanTouchEnd}
@@ -1935,7 +1943,7 @@ export default function TarotTab() {
           onMouseMove={onFanMouseMove}
           onMouseUp={onFanMouseUp}
           onMouseLeave={onFanMouseLeave}
-          style={{ touchAction: "none", userSelect: "none" }}
+          style={{ touchAction: "none" }}
         >
           <div className="absolute bottom-4 left-1/2" style={{ transform: "translateX(-50%)" }}>
             {freeDeck.slice(0, cardsInFan).map((card, i) => {
@@ -1990,7 +1998,7 @@ export default function TarotTab() {
         {/* Picked cards — oracle */}
         {isOracleDeck && pickedOracleCards.length > 0 && (
           <div className="border-t border-foreground/15 pt-3">
-            <div className="flex gap-2 flex-wrap">
+            <div className="card-touch flex gap-2 flex-wrap">
               {pickedOracleCards.map((oc, i) => (
                 <button key={i} onClick={() => {
                     if (!oc.revealed) setPickedOracleCards(prev => prev.map((c, j) => j === i ? { ...c, revealed: true } : c));
@@ -2023,7 +2031,7 @@ export default function TarotTab() {
         {/* Picked cards — tarot */}
         {!isOracleDeck && freestylePicks.length > 0 && (
           <div className="border-t border-foreground/15 pt-3">
-            <div className="flex gap-2 flex-wrap">
+            <div className="card-touch flex gap-2 flex-wrap">
               {freestylePicks.map((dc, i) => (
                 <SmallCard key={i} dc={dc}
                   onTap={() => {
@@ -2083,7 +2091,7 @@ function SpreadBoard({ spreadId, cards }: { spreadId: string; cards: BoardCard[]
   const layout = width > 0 ? layoutSpread(spreadId, cards.length, width) : null;
 
   return (
-    <div ref={ref} className="relative w-full" style={{ height: layout?.height ?? 240 }}>
+    <div ref={ref} className="card-touch relative w-full" style={{ height: layout?.height ?? 240 }}>
       {layout?.cards.map((lc) => {
         const c = cards[lc.index];
         if (!c) return null;
@@ -2162,7 +2170,7 @@ function ReadingHeader({ question, spreadId, reversed }: { question: string; spr
 function FanControls({ onTurn, onDraw }: { onTurn: (dir: 1 | -1) => void; onDraw: () => void }) {
   const btn = "flex items-center justify-center rounded-full text-[13px] font-medium";
   return (
-    <div className="flex items-center justify-center gap-3 mt-2 mb-3">
+    <div className="card-touch flex items-center justify-center gap-3 mt-2 mb-3">
       <button onClick={() => onTurn(1)} aria-label="Show earlier cards" className={btn}
         style={{ width: 44, height: 44, color: "var(--foreground-secondary)", border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}>‹</button>
       <button onClick={onDraw} className={`${btn} px-6`}

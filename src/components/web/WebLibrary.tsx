@@ -164,7 +164,7 @@ export default function WebLibrary() {
                   onDragStart={(e) => { try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.id); } catch { /* */ } setDrag(c.id); }}
                   onDragEnd={() => { setDrag(null); setOver(null); }}
                   className={`mp-chip${drag === c.id ? " drag" : ""}`}
-                  style={{ display: "flex", alignItems: "center", gap: 9, padding: "10px 15px 10px 12px", borderRadius: 13, cursor: "grab", fontFamily: "inherit", background: "var(--card)", border: `1px solid ${picked === c.id ? "var(--brass)" : "var(--hair)"}`, boxShadow: picked === c.id ? "0 0 0 2px var(--brass), 0 3px 10px rgba(0,0,0,0.3)" : "0 3px 10px rgba(0,0,0,0.3)", userSelect: "none" }}
+                  style={{ display: "flex", alignItems: "center", gap: 9, padding: "10px 15px 10px 12px", borderRadius: 13, cursor: "grab", fontFamily: "inherit", background: "var(--card)", border: `1px solid ${picked === c.id ? "var(--brass)" : "var(--hair)"}`, boxShadow: picked === c.id ? "0 0 0 2px var(--brass), 0 3px 10px rgba(0,0,0,0.3)" : "0 3px 10px rgba(0,0,0,0.3)", WebkitUserSelect: "none", userSelect: "none" }}
                 >
                   <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1, color: "var(--brass)" }}>{c.glyph + VS}</span>
                   <span style={{ fontSize: 15, fontWeight: 600, color: "var(--fg)" }}>{c.name}</span>

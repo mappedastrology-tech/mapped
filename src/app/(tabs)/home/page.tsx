@@ -1235,7 +1235,7 @@ export default function HomeTab() {
                     setExpandedCard(expandedCard === "tarot" ? null : "tarot");
                   }
                 }}
-                className="block mx-auto"
+                className="card-touch block mx-auto"
                 style={{ width: "60%", background: "none", border: "none", padding: 0, cursor: "pointer" }}
               >
                 {/* Face gated on hydration so the per-account card never flashes the unsalted draw */}
@@ -1285,7 +1285,7 @@ export default function HomeTab() {
                     setExpandedCard(expandedCard === "oracle" ? null : "oracle");
                   }
                 }}
-                className="block mx-auto"
+                className="card-touch block mx-auto"
                 style={{ width: "60%", background: "none", border: "none", padding: 0, cursor: "pointer" }}
               >
                 <FlipCard revealed={cardStateHydrated && oracleRevealed} back={ORACLE_BACK} face={dailyOracle.image} faceAlt={dailyOracle.animal} />
