@@ -88,8 +88,8 @@ export function getSectLight(
 
   const signFull = SIGN_FULL[sectPlanet.sign] || sectPlanet.sign;
   const summary = isDayChart
-    ? `You were born during the day, making you a day chart. Your Sun is your sect light — the luminary your whole chart takes its lead from. In ${signFull}, your Sun leads the rest of your chart. Day charts tend to be more visible, externally driven, and action-oriented.`
-    : `You were born at night, making you a night chart. Your Moon is your sect light — the luminary your whole chart takes its lead from. In ${signFull}, your Moon sets the emotional tone for everything. Night charts tend to be more internal, reflective, and emotionally driven.`;
+    ? `You were born during the day, which astrologers call a day chart. The Sun leads a day chart, so your Sun in ${signFull} sets the direction for your other planets. People with day charts tend to be out in the world and quick to act.`
+    : `You were born at night, which astrologers call a night chart. The Moon leads a night chart, so your Moon in ${signFull} sets the mood for your other planets. People with night charts tend to look inward and go by how things feel.`;
 
   return {
     sect,
