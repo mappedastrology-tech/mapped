@@ -43,7 +43,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
   name: "Stitched Animal Oracle",
   description: "A 36-card oracle deck featuring hand-stitched animals, each offering wisdom and guidance. Read upright only—no reversed meanings.",
   cardCount: 36,
-  coverImage: "/oracle/stitched-animal/1.webp",
+  coverImage: "/oracle/stitched-animal/1.webp?v=2",
   backImage: "/oracle/stitched-animal/back of deck.webp",
   cards: [
     {
@@ -56,7 +56,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "A rabbit's eyes sit high on the sides of its head, so it can see almost all the way around itself and spot a hawk long before most animals would. The one place it can't see is a small patch right in front of its own nose. People who notice everything often work the same way, because you can tell when a friend is upset or a meeting is going badly and still miss that you have been tired, sad or on edge for weeks. Turn that same attention on yourself today and ask how you are actually doing.",
       shadow: "Watching every direction at once is how a rabbit stays safe, and it is also exhausting. If you spend your days scanning everyone else's moods for trouble, you may never give yourself a moment to rest.",
       question: "What would you notice about yourself if you watched yourself the way you watch everyone else?",
-      image: "/oracle/stitched-animal/1.webp",
+      image: "/oracle/stitched-animal/1.webp?v=2",
       media: {
         book: "The Highly Sensitive Person by Elaine N. Aron",
         film: "Watership Down (1978)",
@@ -74,7 +74,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Red foxes hunt mice hidden under snow by listening, then leaping high and landing on them from above. Czech researchers who watched nearly 600 of these jumps found that foxes facing roughly north-east caught their prey about three times out of four, and they think the foxes may be lining up with the Earth's magnetic field without any way of knowing it. You may have a sense like that about a person, a job offer or a plan that looks fine on paper, and you can't yet say why. Give that read real weight, then go looking for the reasons behind it.",
       shadow: "In the same study, jumps in most other directions failed more than four times out of five. A hunch you act on every time, without checking how it turned out, can send you leaping at nothing.",
       question: "What do you already know about this situation that you haven't said out loud?",
-      image: "/oracle/stitched-animal/2.webp",
+      image: "/oracle/stitched-animal/2.webp?v=2",
       media: {
         book: "Blink by Malcolm Gladwell",
         film: "Fantastic Mr. Fox (2009)",
@@ -92,7 +92,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Newly hatched ducklings follow the first moving thing they see, and in the 1930s the scientist Konrad Lorenz showed that they would follow him around as if he were their mother. That early bond shapes how the young birds behave for the rest of their lives. Somebody in your life is picking things up from you the same way, whether it is a child, a niece, a new hire or a younger friend. They are learning how to handle money, anger and hard days from what you do more than from what you say, so let them see you do it well.",
       shadow: "Ducklings can't choose what they imprint on, and Lorenz found they would follow a red ball if it came first. Some of what you learned early came from the wrong teacher, so if you catch yourself copying a habit you never chose, you are allowed to unlearn it.",
       question: "Who is watching how you handle things right now, and what are they learning?",
-      image: "/oracle/stitched-animal/3.webp",
+      image: "/oracle/stitched-animal/3.webp?v=2",
       media: {
         book: "Make Way for Ducklings by Robert McCloskey",
         film: "Babe (1995)",
@@ -110,7 +110,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Mute swans hatch in gray down and spend their first year a patchy gray and brown. Many aren't fully white until their second summer, and most don't start families until they are three or older. Big changes in people run on a similar clock, like settling into a new career, becoming a parent or working out who you are after a divorce. You can be partway through and still be on track, so measure yourself against where you were a year ago.",
       shadow: "Trouble starts when you decide the gray year means something is wrong with you. Comparing yourself to a friend who seems to have finished changing can make you give up right before your own white feathers come in.",
       question: "What part of your life are you judging before it has had time to finish changing?",
-      image: "/oracle/stitched-animal/4.webp",
+      image: "/oracle/stitched-animal/4.webp?v=2",
       media: {
         book: "The Ugly Duckling by Hans Christian Andersen",
         film: "The Princess Diaries (2001)",
@@ -128,7 +128,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Male moths with feathery antennae like these can pick up the scent of a female from a long way off, and one emperor moth was reported to have followed it for about 11 kilometers. The pull points them toward something they really need. If a class, a person or a kind of work keeps catching your attention month after month, that pull is telling you something about what you want. Take one step toward it, like signing up for one lesson or sending one message, so you can see it up close.",
       shadow: "Porch lights trap moths because a bright bulb confuses the way they tell which way is up, and they circle it until they crash or tire out. If you keep going back to an ex, a job that keeps letting you down or a cart full of things you don't need, ask whether that pull has ever given you what you hoped for.",
       question: "What do you keep looking at, online or in person, that you haven't let yourself try?",
-      image: "/oracle/stitched-animal/5.webp",
+      image: "/oracle/stitched-animal/5.webp?v=2",
       media: {
         book: "The Alchemist by Paulo Coelho",
         film: "Midnight in Paris (2011)",
@@ -146,7 +146,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "For the first few weeks of its life, a fawn spends most of the day lying still and alone in tall grass while its mother feeds somewhere nearby. Its spotted coat and its lack of scent keep it hidden, and every spring wildlife officers ask people to leave these fawns alone because they have not been abandoned. Being new at a job, in a town or in a family can call for the same thing. Watch how things work and learn people's names before you jump in, and trust that the people who brought you in will check on you.",
       shadow: "Fawns hide only until their legs are strong enough to keep up, which takes two or three weeks. If you are still sitting quietly at the edge of every meeting months after you started, staying out of sight has become a habit, and it may be keeping people from getting to know you.",
       question: "What would you learn if you spent one more week watching before you acted?",
-      image: "/oracle/stitched-animal/6.webp",
+      image: "/oracle/stitched-animal/6.webp?v=2",
       media: {
         book: "Quiet by Susan Cain",
         film: "Bambi (1942)",
@@ -164,7 +164,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "In a 2015 study in Japan, when dogs and their owners looked into each other's eyes, the hormone oxytocin went up in both of them, and the longer the dog gazed, the more it rose. Wolves raised by people didn't show the same effect. The bond between a dog and its person is built from both sides, every time they look at each other. Think about the friends, family and job you have been loyal to, and whether the care comes back to you. Give your loyalty most freely to the people who return it.",
       shadow: "In that study, the bond grew only when the looking went both ways. If you are the only one calling, planning and forgiving in a friendship or relationship, your loyalty may be holding up something the other person has stopped carrying.",
       question: "Who have you stayed loyal to who would do the same for you?",
-      image: "/oracle/stitched-animal/7.webp",
+      image: "/oracle/stitched-animal/7.webp?v=2",
       media: {
         book: "The Art of Racing in the Rain by Garth Stein",
         film: "Marley & Me (2008)",
@@ -182,7 +182,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "About 10,000 years ago, wildcats in the Near East began living around the first farming villages, where the grain stores drew mice, and scientists think the cats largely domesticated themselves. They moved in with people on their own terms, and many cats still choose when to come close. You can do the same by loving your partner, your kids or your friends and still keeping a night, a room or a hobby that is only yours. Ask for that time clearly, without apologizing for it.",
       shadow: "A cat that never lets anyone near ends up living beside people without really living with them. If you keep everyone at arm's length so nobody can let you down, your independence may be costing you the closeness you want.",
       question: "What space do you need to keep for yourself, and have you asked for it?",
-      image: "/oracle/stitched-animal/8.webp",
+      image: "/oracle/stitched-animal/8.webp?v=2",
       media: {
         book: "A Room of One's Own by Virginia Woolf",
         film: "Breakfast at Tiffany's (1961)",
@@ -200,7 +200,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "A stag's antlers are the first thing anyone notices about it, and every winter or early spring they fall off. Within a week or two a new set starts growing, and antlers are among the fastest-growing tissue of any mammal. People lose the thing they were known for too, like a title at work, an athletic body, the role of the one who hosts every holiday or a younger face. Let yourself feel the loss, carry yourself with the same steadiness, and watch for what is starting to grow back.",
       shadow: "By the time antlers fall, the bone in them has already died. If you keep holding on to the old title, the old body or the old role, you may be carrying something that stopped being alive a while ago.",
       question: "What were you known for that you have lost or are losing, and what might grow in its place?",
-      image: "/oracle/stitched-animal/9.webp",
+      image: "/oracle/stitched-animal/9.webp?v=2",
       media: {
         book: "From Strength to Strength by Arthur C. Brooks",
         film: "The Intern (2015)",
@@ -218,7 +218,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Inside a chrysalis, a caterpillar releases enzymes that break down most of its own body into a kind of soup. Small clusters of cells it has carried since before it hatched survive and use that soup to build wings, legs and eyes. Some seasons of life feel like the soup stage, after a breakdown, a burnout, a layoff or a diagnosis, when the old version of you can't keep going and the new one isn't there yet. Stop expecting yourself to run as usual, protect yourself the way a chrysalis does, and trust that parts of you are already rebuilding.",
       shadow: "A chrysalis only works because it opens in the end. If you have stayed shut away so long that you have stopped seeing friends or making plans, ask someone to help you come out.",
       question: "What part of you is still whole while everything else feels like it's falling apart?",
-      image: "/oracle/stitched-animal/10.webp",
+      image: "/oracle/stitched-animal/10.webp?v=2",
       media: {
         book: "When Things Fall Apart by Pema Chödrön",
         film: "Under the Tuscan Sun (2003)",
@@ -236,7 +236,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "A barn owl's heart-shaped face works like a satellite dish, funneling sound to ears set at slightly different heights on its head. In experiments, barn owls caught mice in total darkness using their hearing alone. The people others go to for wisdom usually listen like that, quietly and all the way to the end. When a friend, coworker or kid brings you a problem this week, ask questions and listen until they are finished before you say what you think.",
       shadow: "An owl listens so it can strike, and a listener can do the same thing by waiting for a gap to jump in with the answer. If you catch yourself planning your advice while the other person is still talking, they will probably feel it.",
       question: "Who needs you to listen to them this week without fixing anything?",
-      image: "/oracle/stitched-animal/11.webp",
+      image: "/oracle/stitched-animal/11.webp?v=2",
       media: {
         book: "You're Not Listening by Kate Murphy",
         film: "Good Will Hunting (1997)",
@@ -254,7 +254,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Wild wolf packs are mostly families led by the two parents, according to the wolf biologist L. David Mech, who watched one pack on Ellesmere Island for 13 summers. When food is scarce, the parents feed the youngest pups first. If you are leading something right now, like a team, a household or a group project, that is the kind of leading that works. Make sure the people depending on you are fed, taught and safe before you worry about being in charge.",
       shadow: "Young wolves often leave the pack once they are grown to find a mate and start one of their own. If you are still making every decision for the people you lead, you may be keeping them from learning to lead themselves.",
       question: "Who depends on you right now, and what do they need from you this week?",
-      image: "/oracle/stitched-animal/12.webp",
+      image: "/oracle/stitched-animal/12.webp?v=2",
       media: {
         book: "Julie of the Wolves by Jean Craighead George",
         film: "The Karate Kid (1984)",
@@ -272,7 +272,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Bats can see, but at night they find their way by sending out calls and listening to the echoes that come back. The echoes tell them where things are, how big they are and which way an insect is flying, closely enough to catch it in the dark. When you can't see where your life is going, like after a breakup, during a job search or in the months after a loss, you can move the same way. Try one small step, like an application, a conversation or a trial run, and let what comes back show you the next one.",
       shadow: "A bat keeps calling and adjusting the whole time it flies. If you try one thing, hear nothing back and decide the dark means you should stop moving, try another before you give up.",
       question: "What is one small step you could try this week to learn where to go next?",
-      image: "/oracle/stitched-animal/13.webp",
+      image: "/oracle/stitched-animal/13.webp?v=2",
       media: {
         book: "Learning to Walk in the Dark by Barbara Brown Taylor",
         film: "Batman Begins (2005)",
@@ -290,7 +290,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "A snake's outer skin doesn't grow with it, so as the snake gets bigger it grows a roomier layer underneath and crawls out of the old one, usually in a single piece. Young snakes, which grow fastest, shed the most often. You may have a job, a friendship, a habit or a version of yourself that fit you once and now feels tight. Let it go in one clean step, the way a snake leaves its old skin behind without going back for it.",
       shadow: "Just before shedding, a snake's eyes turn cloudy blue, it can't see well, and it often hides and gets defensive. If you have been snapping at the people around you lately, you may be in that cloudy stage, so tell them you are in the middle of a change.",
       question: "What in your life feels too tight now that fit fine a few years ago?",
-      image: "/oracle/stitched-animal/14.webp",
+      image: "/oracle/stitched-animal/14.webp?v=2",
       media: {
         book: "The Life-Changing Magic of Tidying Up by Marie Kondo",
         film: "Wild (2014)",
@@ -308,7 +308,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Hawks like the red-tailed hawk see about eight times more sharply than people and can spot a mouse in the grass from 100 feet up. They often sit still on a high perch and watch the ground until they see the small movement that matters. You may have something you have been glancing past instead of looking at, like an unopened bill, a test result, a contract or a hard truth about a relationship. Pick it up and read every line, because small details are easier to handle once you can see them clearly.",
       shadow: "A hawk watches for the one movement that matters and lets the rest of the field go. If you have started checking your bank app, your partner's phone or your symptoms over and over, sharp attention has turned into worry, and you can stop once you know enough to act.",
       question: "What have you been avoiding looking at closely, and what would it take to look today?",
-      image: "/oracle/stitched-animal/15.webp",
+      image: "/oracle/stitched-animal/15.webp?v=2",
       media: {
         book: "Thinking, Fast and Slow by Daniel Kahneman",
         film: "Rear Window (1954)",
@@ -326,7 +326,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "A newborn lamb in a flock of hundreds finds its mother by calling, and studies show that ewes and lambs can recognize each other by voice alone within a day or two of birth. The lamb calls out instead of waiting to be found. When you are scared, sick, lonely or in over your head, you may go quiet and hope someone notices. Call out to one person and tell them you need them, because the people who love you usually know your voice and will come.",
       shadow: "A lamb calls for its mother because it really can't manage alone yet. As you grow, part of needing people well is knowing which problems you can carry yourself, so check whether this is one before you call.",
       question: "Who would come if you told them you needed help?",
-      image: "/oracle/stitched-animal/16.webp",
+      image: "/oracle/stitched-animal/16.webp?v=2",
       media: {
         book: "The Boy, the Mole, the Fox and the Horse by Charlie Mackesy",
         film: "Paddington 2 (2017)",
@@ -344,7 +344,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Cows swallow their food quickly, then bring it back up later as cud and chew it again, often for seven or eight hours a day. This slow second chewing, called ruminating, is how they get nourishment out of tough grass. Big news works the same way, whether it is a diagnosis, a breakup, a move or good news that changes everything. Give yourself quiet time over the next few days to go back over it slowly, talk it through or write about it, so you actually take in what happened.",
       shadow: "People ruminate too, and in a person the word means going over the same worry again and again without getting anything new from it. If you have replayed a conversation for the tenth time today, the chewing has stopped helping, so put it down and do something with your hands.",
       question: "What has happened lately that you haven't given yourself time to take in?",
-      image: "/oracle/stitched-animal/17.webp",
+      image: "/oracle/stitched-animal/17.webp?v=2",
       media: {
         book: "Wintering by Katherine May",
         film: "Eat Pray Love (2010)",
@@ -362,7 +362,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "When a hen goes broody, she sits on her eggs for about 21 days and leaves the nest only once or twice a day for a few minutes to eat and drink. She puffs up and growls at anyone who reaches under her. A new plan can need that kind of guarding, like a business idea, a pregnancy you haven't announced, a first draft or a decision you are still making. Keep it among the few people who will help it hatch, and share it with everyone else once it can stand on its own.",
       shadow: "A broody hen will sit just as faithfully on eggs that can never hatch, or on an empty nest, and she can lose a lot of weight doing it. If you have been guarding a plan for months and nothing is growing, check whether there is still something alive under you before you give it more of yourself.",
       question: "What are you working on that needs to stay private a little longer?",
-      image: "/oracle/stitched-animal/18.webp",
+      image: "/oracle/stitched-animal/18.webp?v=2",
       media: {
         book: "Bird by Bird by Anne Lamott",
         film: "Chicken Run (2000)",
@@ -376,11 +376,11 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       animal: "Watchful Hen",
       keyword: "Protection",
       message: "Say exactly what you're worried about",
-      onCard: "A brown and gold stitched hen with a red comb stands among small white flowers.",
+      onCard: "A blue-gray and white stitched hen with a red comb stands among small white flowers and looks to the right.",
       meaning: "Chickens have one alarm call for a hawk overhead and a different one for a predator on the ground, like a raccoon. When hens hear the hawk call they crouch and look up, and when they hear the ground call they stand tall and scan around them, so each warning tells the flock exactly what to do. A vague worry gives the people around you nothing to act on. If you are afraid about money, a family member's health or something at work, name the specific thing and say what you need from them.",
       shadow: "Chickens sometimes give the hawk alarm for a harmless bird or even a flying insect. If you sound the alarm about every small risk, the people you love may stop taking your warnings seriously when a real one comes.",
       question: "What exactly are you afraid of, and who needs to hear it?",
-      image: "/oracle/stitched-animal/19.webp",
+      image: "/oracle/stitched-animal/19.webp?v=2",
       media: {
         book: "The Gift of Fear by Gavin de Becker",
         film: "Finding Nemo (2003)",
@@ -398,7 +398,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "True seals can't turn their back flippers forward, so on land they wriggle along on their bellies like a caterpillar. In the water the same body makes them fast, agile swimmers. Everyone has places where they feel clumsy and places where they move without effort, like one group of friends, one kind of work or one hobby where time disappears. Notice where you feel light and quick, and give more of your week to it.",
       shadow: "Seals still have to come out onto land or ice to rest, give birth and raise their pups. If you only ever stay where things come easily, you may skip the awkward places where some of the most important parts of life happen.",
       question: "Where in your life do you feel like you're swimming instead of crawling?",
-      image: "/oracle/stitched-animal/20.webp",
+      image: "/oracle/stitched-animal/20.webp?v=2",
       media: {
         book: "Flow by Mihaly Csikszentmihalyi",
         film: "Soul (2020)",
@@ -416,7 +416,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Tortoises move slowly and live a very long time, and scientists link the two to their slow metabolism. Jonathan, a giant tortoise on the island of St Helena, is believed to have hatched around 1832 and is the oldest known living land animal. Some of what you are doing will take years, like paying off debt, raising kids, caring for an aging parent, recovering from an illness or building a career. Set a pace you could keep for a decade, and judge your progress by the year instead of by the day.",
       shadow: "Patience can also become a polite name for never starting. Slow progress only adds up if it actually happens, so if you keep saying you will deal with something eventually, pick a date and take the first step.",
       question: "What are you rushing that would go better at a slower, steadier pace?",
-      image: "/oracle/stitched-animal/21.webp",
+      image: "/oracle/stitched-animal/21.webp?v=2",
       media: {
         book: "The Tortoise and the Hare by Aesop",
         film: "The Shawshank Redemption (1994)",
@@ -434,7 +434,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Black bears in cold places can spend up to seven months in a winter den without eating, drinking or going to the bathroom. They come out in spring with little loss of muscle or strength, and mother bears give birth to their cubs during that long rest. Rest can be part of being strong, especially when you are sick, grieving, burned out or about to start something big. Plan real rest the way a bear plans for winter, and stop treating it as something you have to earn.",
       shadow: "Bears go into the den because winter has no food, and they come out when spring brings it back. If you are still hiding from your life long after the hard season ended, the rest may have turned into avoiding something.",
       question: "What would change if you treated rest as part of the work?",
-      image: "/oracle/stitched-animal/22.webp",
+      image: "/oracle/stitched-animal/22.webp?v=2",
       media: {
         book: "Rest by Alex Soojung-Kim Pang",
         film: "Brave (2012)",
@@ -452,7 +452,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "River otters slide on their bellies down snowy and muddy banks, then climb back up and do it again. In 2005, researchers in Pennsylvania published video of three wild otters sliding down the same snowy rock 16 times in a few minutes, and they concluded it was play, since it got the otters no food and took them nowhere. Adults often stop playing once life fills up with jobs, bills and kids. Find your version of the otter slide this week, something you do only because it is fun.",
       shadow: "Otters play and then go back to catching fish. If fun has become the way you avoid every hard task waiting for you, enjoy it and then go do one of them.",
       question: "What did you love doing as a kid that you haven't done in years?",
-      image: "/oracle/stitched-animal/23.webp",
+      image: "/oracle/stitched-animal/23.webp?v=2",
       media: {
         book: "Play by Stuart Brown",
         film: "Ferris Bueller's Day Off (1986)",
@@ -470,7 +470,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Horses are prey animals, and when something frightens them their first instinct is to run. That speed kept them alive on open plains, and it is why a sudden noise like fireworks can send a horse bolting through a fence. You may feel the same urge to run from a hard job, a relationship or a town, and sometimes leaving is the right call. Before you go, decide what you are going to, so the freedom you get takes you somewhere you actually want to be.",
       shadow: "A frightened horse runs first and works out what scared it later. If you have left job after job or relationship after relationship the moment it got hard, you may be running from the same fear each time, and it will keep coming with you.",
       question: "Are you running toward something or away from something?",
-      image: "/oracle/stitched-animal/24.webp",
+      image: "/oracle/stitched-animal/24.webp?v=2",
       media: {
         book: "On the Road by Jack Kerouac",
         film: "Runaway Bride (1999)",
@@ -488,7 +488,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Elephants are known to stop at the bones of dead elephants and touch them gently with their trunks and feet. In a study in Kenya, wild elephants spent more time smelling and touching elephant skulls and ivory than the skulls of other animals or pieces of wood. If you have lost a person, a pet or a pregnancy, the memory may need that kind of attention instead of being packed away. Visit a grave, look through photos or say their name out loud with someone who knew them too.",
       shadow: "Remembering can also take over the time you have with the living. If you visit the memory so often that you have stopped seeing friends or making plans, keep the ritual and let people back in as well.",
       question: "Who do you miss, and when did you last let yourself remember them on purpose?",
-      image: "/oracle/stitched-animal/25.webp",
+      image: "/oracle/stitched-animal/25.webp?v=2",
       media: {
         book: "It's OK That You're Not OK by Megan Devine",
         film: "Coco (2017)",
@@ -506,7 +506,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "In the Bible's flood story, Noah sent out a dove, and it came back with a freshly picked olive leaf, which told him the waters were going down. That picture became a symbol of peace, and in 1949 a dove by Pablo Picasso was chosen for the poster of the World Peace Congress in Paris. If you are in a long standoff with a sibling, an old friend or a parent, someone has to be the dove. Send the first small message, even if all it says is that you miss them.",
       shadow: "The first time Noah sent the dove out, it found nowhere to land and came back with nothing. If you keep making peace by swallowing hurts that are still happening, the water hasn't gone down yet, and you may need to protect yourself before you reach out.",
       question: "Who are you waiting to hear from first, and what would happen if you went first?",
-      image: "/oracle/stitched-animal/26.webp",
+      image: "/oracle/stitched-animal/26.webp?v=2",
       media: {
         book: "Peace Is Every Step by Thich Nhat Hanh",
         film: "The Straight Story (1999)",
@@ -524,7 +524,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "When an ant finds food, it leaves a scent trail on the way home, and every ant that follows the trail and finds food adds more scent, so the path keeps getting stronger. A trail that stops being used fades quickly. Habits work the same way, whether it is saving $20 a week, walking every morning or calling your mom on Sundays. Each time you do the small thing, you make the path a little easier to follow tomorrow.",
       shadow: "Army ants that lose their trail sometimes start following each other in a circle and keep marching until they die of exhaustion. If you are keeping up a routine only because it is the routine, check whether it still leads anywhere you want to go.",
       question: "What small thing, done every day, would change your life in a year?",
-      image: "/oracle/stitched-animal/27.webp",
+      image: "/oracle/stitched-animal/27.webp?v=2",
       media: {
         book: "Atomic Habits by James Clear",
         film: "Julie & Julia (2009)",
@@ -542,7 +542,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "A peacock's train exists to be seen, and studies of peafowl have found that peahens tend to choose the males showing the most eyespots. The same tail bothered Charles Darwin so much that in 1860 he wrote to a friend that the sight of a peacock feather made him sick. Anything you put out into the world, like your art, your business, your opinions or your wedding dress, will please some people and bother others. Show it anyway, because the people meant to find you can't if you keep it folded up.",
       shadow: "Darwin's critics pointed out that a train that big makes a peacock easier for predators to catch. If you are showing off mostly to win approval, the effort can wear you down, so share what you made because you are proud of it.",
       question: "What would you share if you weren't worried about who might not like it?",
-      image: "/oracle/stitched-animal/28.webp",
+      image: "/oracle/stitched-animal/28.webp?v=2",
       media: {
         book: "Big Magic by Elizabeth Gilbert",
         film: "The Greatest Showman (2017)",
@@ -560,7 +560,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "A jellyfish is about 95 percent water and has no brain, and it still has one of the fastest defenses in nature. Its tentacles carry stinging cells that fire on their own, in a fraction of a second, when something brushes against them. You can be soft-spoken, kind and easygoing and still have limits that work without a long argument. Decide ahead of time what you will say no to, like extra shifts, lending money or last-minute favors, so the answer comes out quickly when you need it.",
       shadow: "A jellyfish stings whatever touches it, friend or not, and even a dead one on the beach can still sting. If you snap at everyone who gets close because you have been hurt before, your limits may be keeping out the people you want near you.",
       question: "What do you need to say no to, and how would you say it kindly?",
-      image: "/oracle/stitched-animal/29.webp",
+      image: "/oracle/stitched-animal/29.webp?v=2",
       media: {
         book: "Set Boundaries, Find Peace by Nedra Glover Tawwab",
         film: "The Devil Wears Prada (2006)",
@@ -578,7 +578,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Lovebirds pair up for life and spend long stretches preening each other, and mutual preening helps birds clean the head and neck, where they can't reach on their own. Pairs also pass food to each other, beak to beak, all year long. Love in a partnership or close friendship often looks like this, like making the phone call they dread, rubbing the sore spot on their back or remembering the appointment they keep forgetting. Find one thing your person can't easily do for themselves and quietly do it for them.",
       shadow: "Lovebird pairs can bond so tightly that they pay little attention to anyone else. If your relationship has become a world of two, make room for friends and family again so you both have more than each other.",
       question: "What can your partner or closest friend not reach on their own right now?",
-      image: "/oracle/stitched-animal/30.webp",
+      image: "/oracle/stitched-animal/30.webp?v=2",
       media: {
         book: "The Five Love Languages by Gary Chapman",
         film: "The Notebook (2004)",
@@ -596,7 +596,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Each kind of firefly has its own flash pattern, and on summer nights the males fly and flash while the females watch from the grass and flash back when they see the right signal. They find each other in the dark one flash at a time. If you are lonely after a move, a breakup or a loss, it can feel like nobody is out there. Keep sending your signal, like joining a class, texting an old friend or going back to the same coffee shop each week, until someone flashes back.",
       shadow: "Some female fireflies copy the flash of another kind of firefly to lure its males in, then eat them. When you are lonely, a signal that looks like the one you hoped for can come from someone who means you harm, like a scammer or a person who moves too fast, so let trust build over time.",
       question: "What signal could you send this week to let people know you want company?",
-      image: "/oracle/stitched-animal/31.webp",
+      image: "/oracle/stitched-animal/31.webp?v=2",
       media: {
         book: "Together by Vivek H. Murthy",
         film: "Up (2009)",
@@ -614,7 +614,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Many crabs, including blue crabs, raise and spread their claws in a threat display when a rival comes too close. The display makes the crab look bigger and shows off its weapons, and it can head off a real fight before anyone gets pinched. Your anger can do the same job if you show it early, like when someone keeps interrupting you, takes credit for your work or crosses a line at home. Tell them calmly that it made you angry while it is still small enough to talk about.",
       shadow: "When blue crabs are crowded together, the displays often end in fights anyway. If you raise your claws at everyone all the time, people stop hearing it as a warning and start keeping away from you.",
       question: "What has made you angry lately that you haven't said out loud?",
-      image: "/oracle/stitched-animal/32.webp",
+      image: "/oracle/stitched-animal/32.webp?v=2",
       media: {
         book: "The Dance of Anger by Harriet Lerner",
         film: "Inside Out (2015)",
@@ -632,7 +632,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "When a whale dies in the open ocean, its body often sinks to the deep seafloor, and scientists call this a whale fall. Scavengers feed on it for months or years, worms and other small animals move in next, and the skeleton can support whole communities of rare creatures for decades. Some endings in your life work like that, like a job that closed, a marriage that ended or a person who died and left you what they taught you. Look at what the ending left behind and let it feed the next part of your life.",
       shadow: "A whale fall can keep feeding the deep for fifty years, and an old ending can feed bitterness for just as long. If you are still telling the story of the job you lost or the person who hurt you years later, ask whether it is feeding your new life or only the old hurt.",
       question: "What did something that ended leave behind that you can use now?",
-      image: "/oracle/stitched-animal/33.webp",
+      image: "/oracle/stitched-animal/33.webp?v=2",
       media: {
         book: "Tuesdays with Morrie by Mitch Albom",
         film: "Whale Rider (2002)",
@@ -650,7 +650,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "An old Chinese legend says that carp swimming up the Yellow River gathered below a stretch of rapids called the Dragon Gate, and the few that made it over became dragons. In Japan the story is part of why families fly carp-shaped streamers on Children's Day. You only have so much strength for climbing, so you don't need to fight every current in your life. Let the small things float by, like the messy kitchen, the slow coworker or the traffic, and save your effort for the one climb that would really change things.",
       shadow: "In the legend, the fish that couldn't make it over simply stayed fish, and some people spend years throwing themselves at a gate that isn't theirs to climb. If you keep fighting the same battle with no progress, ask whether it is your gate or someone else's.",
       question: "Which fight in your life is worth your strength, and which ones could you let float by?",
-      image: "/oracle/stitched-animal/34.webp",
+      image: "/oracle/stitched-animal/34.webp?v=2",
       media: {
         book: "Tao Te Ching by Lao Tzu",
         film: "Spirited Away (2001)",
@@ -668,7 +668,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "In a starling murmuration, thousands of birds turn together like one shape in the sky. Physicists who filmed these flocks in 3D found that each bird keeps track of only about six or seven of its nearest neighbors, and that is enough to move the whole flock. Your life is steered the same way by the handful of people you spend the most time with, at home, at work and online. Look at who your closest six or seven are, and spend more time near the ones moving in a direction you want to go.",
       shadow: "A turn that starts with a few birds spreads through the whole flock from neighbor to neighbor. If you have started spending money, drinking or talking about people the way your group does without ever deciding to, step out of the flock long enough to choose for yourself.",
       question: "Who are the six or seven people you spend the most time with, and where are they heading?",
-      image: "/oracle/stitched-animal/35.webp",
+      image: "/oracle/stitched-animal/35.webp?v=2",
       media: {
         book: "Influence by Robert Cialdini",
         film: "Remember the Titans (2000)",
@@ -686,7 +686,7 @@ export const STITCHED_ANIMAL_ORACLE: OracleDeckInfo = {
       meaning: "Many orb-weaving spiders take down their web every day or night, eat the old silk and spin a fresh one. Silk is made of protein, so eating the old web lets the spider reuse much of what it built. If a budget, a schedule, a business plan or a routine has stopped working, you don't have to keep patching it. Take it apart, keep the pieces that worked and build a new one from them.",
       shadow: "Spiders rebuild because wind, rain and dust wear their webs out. If you tear down a plan that was working just because it isn't perfect, you may spend all your time rebuilding and never catch anything.",
       question: "What in your life needs to be taken down and rebuilt instead of patched again?",
-      image: "/oracle/stitched-animal/36.webp",
+      image: "/oracle/stitched-animal/36.webp?v=2",
       media: {
         book: "Charlotte's Web by E.B. White",
         film: "Groundhog Day (1993)",
