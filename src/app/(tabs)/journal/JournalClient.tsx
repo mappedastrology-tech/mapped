@@ -21,7 +21,6 @@ import { useTier } from "@/components/TierProvider";
 import { usePaywall } from "@/hooks/usePaywall";
 import {
   type JournalEntry,
-  type JournalPattern,
   type FilterKey,
   getLocalEntries,
   addEntry,
@@ -34,8 +33,6 @@ import {
   writeDraft,
   clearDraft,
   filterEntries,
-  surfaceMetadataPatterns,
-  dismissPattern,
   autoTag,
   detectCrisisContent,
   JOURNAL_PRIVACY_COPY,
@@ -54,9 +51,13 @@ import {
 } from "@/lib/celestialCalendar";
 import { getActiveRetrogrades } from "@/lib/astro/currentSky";
 import { MOOD_PALETTE } from "@/lib/feedback";
+import { journalPatterns, hidePattern, showHiddenPatterns } from "@/lib/journalPatterns";
+import { EntryRow, JournalHeader, MoonOn, PatternsPage, PlanetArt, type JournalTab } from "@/components/journal/journalParts";
+import { Panel, Stars } from "@/components/almanac/almanacParts";
 import JournalCrisisDialog from "@/components/journal/JournalCrisisDialog";
-import { activeDaySet, activeDaysThisMonth } from "@/lib/activityHistory";
 import { isNativeApp } from "@/lib/isNativeApp";
+
+const BACK = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>;
 
 type View = "home" | "compose" | "entry" | "patterns" | "all";
 
@@ -96,16 +97,6 @@ interface SpeechRecognitionLike {
   onend: (() => void) | null;
   onerror: ((e: { error?: string }) => void) | null;
 }
-
-// Mood-chip dot colors — map mood categories onto the themed entry-type tokens
-// (matches the design's mood-dot pattern: each chip carries a small tinted dot).
-const MOOD_DOT: Record<string, string> = {
-  heavy: "var(--type-heavy)",
-  hard: "var(--type-ritual)",
-  neutral: "var(--journal-accent)",
-  soft_positive: "var(--type-tarot)",
-  bright_positive: "var(--type-prompt)",
-};
 
 export default function JournalPageWrapper() {
   return (
@@ -180,6 +171,22 @@ function JournalPage() {
   /** One day of the calendar, when it holds more than one thing. */
   const [allDay, setAllDay] = useState<string | null>(null);
 
+  // Each part of the Journal opens at its own top (they kept the last one's
+  // scroll position, so they opened partway down). Back from an entry returns
+  // to the spot in the list it was opened from.
+  const topRef = useRef<HTMLDivElement>(null);
+  const backTo = useRef<number | null>(null);
+  const scroller = () => {
+    let el = topRef.current?.parentElement;
+    while (el && !(el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+    return el ?? document.documentElement;
+  };
+  useEffect(() => {
+    if (view === "compose") return;
+    scroller().scrollTop = view === "entry" ? 0 : backTo.current ?? 0;
+    if (view !== "entry") backTo.current = null;
+  }, [view]);
+
   useEffect(() => {
     const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
     // Not in the phone apps: iPhone needs microphone and speech permissions the
@@ -251,8 +258,15 @@ function JournalPage() {
   const [leavingEdit, setLeavingEdit] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
+  /** Where the open entry was opened from. */
+  const [cameFrom, setCameFrom] = useState<JournalTab>("home");
+
   // Patterns
-  const [patterns, setPatterns] = useState<JournalPattern[]>([]);
+  // Worked out from the entries as they are now, so a new or deleted entry counts.
+  const [patternsHidden, setPatternsHidden] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const patterns = useMemo(() => journalPatterns(entries), [entries, patternsHidden]);
+
 
   // Filter
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
@@ -311,12 +325,6 @@ function JournalPage() {
           activeTransits: [],
         });
         openPage(prompt);
-      }
-
-      // Generate patterns
-      const allEntries = local;
-      if (allEntries.length >= 5 && tier !== "free") {
-        setPatterns(surfaceMetadataPatterns(allEntries));
       }
 
       setLoading(false);
@@ -702,6 +710,11 @@ function JournalPage() {
   useEffect(() => () => { if (burnTimerRef.current) clearTimeout(burnTimerRef.current); }, []);
 
   function openEntry(entry: JournalEntry) {
+    // Back returns to the list it was opened from.
+    if (view === "home" || view === "all" || view === "patterns") {
+      setCameFrom(view);
+      backTo.current = scroller().scrollTop;
+    }
     setSelectedEntry(entry);
     setEditingEntry(false);
     setEditText(entry.text || entry.content || "");
@@ -842,26 +855,13 @@ function JournalPage() {
     const wordCount = composeText.trim() ? composeText.trim().split(/\s+/).filter(Boolean).length : 0;
     const canSave = !!composeText.trim();
     return (
-      <main className="min-h-full flex flex-col">
-        <div className="max-w-lg lg:max-w-2xl mx-auto w-full flex flex-col flex-1">
+      <main className="jr min-h-full flex flex-col">
+        <div className="max-w-lg lg:max-w-2xl mx-auto w-full flex flex-col flex-1 px-5">
         {/* Header — back · New entry / Burn after writing · Save / Burn */}
-        <div className="flex items-center justify-between px-4 py-3 relative z-10" style={{ borderBottom: `0.5px solid ${isBurn ? "rgba(232,130,63,0.22)" : "var(--border-card)"}` }}>
-          <button onClick={closeCompose} aria-label="Back" className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: "0.5px solid var(--border-card)" }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-          </button>
-          <span className="text-[12px] uppercase font-semibold" style={{ letterSpacing: "0.14em", color: isBurn ? "#c99366" : "var(--foreground-muted)" }}>{isBurn ? "Burn after writing" : "New entry"}</span>
-          <button
-            onClick={saveEntry}
-            disabled={!canSave}
-            className="px-[18px] py-2 rounded-full text-[12px]"
-            style={
-              !canSave
-                ? { letterSpacing: "0.08em", fontWeight: 700, background: "color-mix(in srgb, var(--foreground) 10%, transparent)", color: "var(--foreground-muted)" }
-                : isBurn
-                ? { letterSpacing: "0.08em", fontWeight: 800, background: "linear-gradient(180deg,#c46733,#a5451d)", color: "#fdf1e6", boxShadow: "0 6px 18px -6px rgba(165,69,29,0.7)" }
-                : { letterSpacing: "0.08em", fontWeight: 700, background: "var(--journal-accent)", color: "var(--journal-on-accent)" }
-            }
-          >
+        <div className="jr-bar-top relative z-10">
+          <button onClick={closeCompose} aria-label="Back" className="jr-round">{BACK}</button>
+          <span className="av-title" style={{ fontSize: 19, color: isBurn ? "var(--jr-lead)" : "var(--foreground)" }}>{isBurn ? "Burn after writing" : "New entry"}</span>
+          <button onClick={saveEntry} disabled={!canSave} className="jr-pill jr-solid" style={isBurn ? { background: "#a5451d", color: "#fff5ee", borderColor: "#a5451d" } : undefined}>
             {isBurn ? "Burn" : "Save"}
           </button>
         </div>
@@ -878,7 +878,7 @@ function JournalPage() {
           </>
         )}
 
-        <div ref={composeScrollRef} className="flex-1 overflow-y-auto px-4 pt-4 pb-8 relative z-[1]">
+        <div ref={composeScrollRef} className="av flex-1 content-start pb-28 relative z-[1]">
           {saveError && (
             <p role="alert" className="text-[13px] leading-relaxed rounded-2xl px-4 py-3 mb-4 mt-0" style={{ background: "var(--background-card)", border: "0.5px solid var(--oxblood-light)", color: "var(--foreground)" }}>{saveError}</p>
           )}
@@ -894,104 +894,52 @@ function JournalPage() {
               </button>
             </div>
           )}
-          {/* Date */}
-          <div className="flex items-baseline gap-3 mb-4 px-1">
-            <span style={{ fontFamily: "var(--font-heading)", fontSize: 46, fontWeight: 600, lineHeight: 1, color: "var(--foreground)" }}>{composeDate.day}</span>
-            <div>
-              <div style={{ fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--foreground)" }}>{composeDate.month}</div>
-              <div className="text-[12px]" style={{ color: "var(--foreground-muted)" }}>{composeDate.weekday} &middot; {composeDate.year}</div>
-              {composeMoonLabel && (
-                <div className="inline-flex items-center gap-1.5 mt-1 text-[11.5px]" style={{ color: "var(--foreground-muted)" }}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.5"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
-                  {composeMoonLabel}
-                </div>
-              )}
+          {/* The day and its Moon */}
+          <Panel tone="hero">
+            <Stars />
+            <div className="jr-dated">
+              <MoonOn date={new Date()} size={76} className="av-glow" />
+              <div>
+                <p className="av-kicker">{composeDate.weekday}</p>
+                <p className="av-name av-big">{composeDate.month} {composeDate.day}</p>
+                <p className="av-soft">{[composeMoonLabel, todayCard && `Today’s card · ${todayCard}`].filter(Boolean).join(" · ")}</p>
+              </div>
             </div>
-          </div>
+          </Panel>
 
-          {/* BURN MODE TOGGLE CARD */}
-          <button
-            type="button"
-            onClick={() => setIsBurn((v) => !v)}
-            aria-pressed={isBurn}
-            className="w-full flex items-center gap-3.5 rounded-2xl px-[15px] py-[13px] mb-4 text-left"
-            style={isBurn
-              ? { background: "rgba(232,130,63,0.12)", border: "0.5px solid rgba(232,130,63,0.45)" }
-              : { background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}
-          >
-            <span className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: isBurn ? "rgba(232,130,63,0.2)" : "color-mix(in srgb, var(--foreground) 5%, transparent)" }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={isBurn ? "#e8823f" : "var(--foreground-muted)"} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2c1 3-1 4-1 6 0 1.6 1.1 2.6 1.1 4.2A3.1 3.1 0 0 1 9 15c0-1.4.6-2 .6-3.2C7.4 13 7 15.4 7 17a5 5 0 0 0 10 0c0-4.4-3.2-6-5-9-.7-1.2-.5-4 0-6z" /></svg>
-            </span>
-            <div className="flex-1 min-w-0">
-              <div style={{ fontFamily: "var(--font-ui)", fontSize: 15.5, lineHeight: 1.1, color: isBurn ? "#e8965a" : "var(--foreground)" }}>Burn mode</div>
-              <div className="text-[11.5px] mt-[3px]" style={{ lineHeight: 1.45, color: "var(--foreground-muted)", textWrap: "pretty" }}>Sometimes, you need to get things out and then not ever see it again. Use burn mode to release it.</div>
+          {currentPrompt && (
+            <Panel tone="foryou">
+              <div className="av-kicker">Today&rsquo;s prompt</div>
+              <p className="jr-prompt">{currentPrompt.text}</p>
+              <div className="jr-ideas">
+                {promptCycleCount < 2 && <button onClick={cyclePrompt}>Different prompt</button>}
+                <button onClick={goFreeWrite}>Write something else</button>
+              </div>
+            </Panel>
+          )}
+          {aiPromptLoading && (
+            <div className="flex items-center gap-2 px-1" role="status">
+              <div className="w-3 h-3 border rounded-full animate-spin" style={{ borderColor: "color-mix(in srgb, var(--jr-lead) 40%, transparent)", borderTopColor: "var(--jr-lead)" }} />
+              <span className="text-[14px]" style={{ color: "var(--foreground-secondary)" }}>Personalizing your prompt…</span>
             </div>
-            <span className="shrink-0 relative rounded-full" style={{ width: 44, height: 26, transition: "background 0.2s", ...(isBurn ? { background: "#d9622e" } : { background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: "0.5px solid var(--border-card)" }) }}>
-              <span className="absolute rounded-full" style={{ top: "50%", transform: "translateY(-50%)", width: 20, height: 20, background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,0.35)", transition: "left 0.2s", left: isBurn ? 21 : 3 }} />
-            </span>
-          </button>
+          )}
 
-          {/* WRITING SHEET */}
-          <div className="rounded-[20px] p-[20px_18px] mb-5" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)", boxShadow: "0 10px 34px -20px rgba(0,0,0,0.55)" }}>
+          {/* The page */}
+          <Panel tone="yourday">
             <input
               value={composeTitle}
               onChange={(e) => setComposeTitle(e.target.value)}
               placeholder={`Give ${timeWord} a title…`}
               aria-label="Entry title"
-              className="w-full bg-transparent outline-none pb-3.5"
-              style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)", borderBottom: "0.5px solid var(--border-card)" }}
+              className="jr-name"
             />
-            {!composeTitle && (
-              <div className="flex flex-wrap gap-1.5 mt-2.5">
+            {!composeTitle && !composeText && (
+              <div className="jr-ideas">
                 {titleIdeas(timeWord).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setComposeTitle(t)}
-                    className="px-2.5 py-1 rounded-full text-[11px]"
-                    style={{ background: "color-mix(in srgb, var(--journal-accent) 10%, transparent)", border: "0.5px solid color-mix(in srgb, var(--journal-accent) 30%, transparent)", color: "var(--journal-accent)" }}
-                  >
-                    {t}
-                  </button>
+                  <button key={t} type="button" onClick={() => setComposeTitle(t)}>{t}</button>
                 ))}
               </div>
             )}
-
-            {(composeMoonLabel || todayCard) && (
-              <div className="flex flex-wrap gap-[7px] mt-4 mb-4">
-                {todayCard && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: "0.5px solid var(--border-card)" }}>
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--type-tarot)" }} />
-                    <span className="text-[10.5px]" style={{ color: "var(--foreground-secondary)" }}>{todayCard}</span>
-                  </span>
-                )}
-                {composeMoonLabel && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: "0.5px solid var(--border-card)" }}>
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--type-prompt)" }} />
-                    <span className="text-[10.5px]" style={{ color: "var(--foreground-secondary)" }}>{composeMoonLabel}</span>
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* Prompt */}
-            {currentPrompt && (
-              <div style={{ borderLeft: "2px solid var(--journal-accent)", padding: "0 0 0 12px", margin: "2px 0 16px" }}>
-                <div className="text-[10px] uppercase font-bold" style={{ letterSpacing: "0.16em", color: "var(--journal-accent)", marginBottom: 6 }}>Today&rsquo;s prompt</div>
-                <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{currentPrompt.text}</p>
-                <div className="flex gap-3 mt-2">
-                  {promptCycleCount < 2 && <button onClick={cyclePrompt} className="text-[11px]" style={{ color: "var(--journal-accent)" }}>Different prompt</button>}
-                  <button onClick={goFreeWrite} className="text-[11px] text-muted">Write something else</button>
-                </div>
-              </div>
-            )}
-            {aiPromptLoading && (
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-3 h-3 border rounded-full animate-spin" style={{ borderColor: "color-mix(in srgb, var(--journal-accent) 40%, transparent)", borderTopColor: "var(--journal-accent)" }} />
-                <span className="text-[11px] text-muted">Personalizing your prompt…</span>
-              </div>
-            )}
-
             <textarea
               ref={textareaRef}
               value={composeText}
@@ -1002,97 +950,71 @@ function JournalPage() {
               }}
               placeholder={`Let the words come — whatever's on your mind ${timeWord}…`}
               aria-label="Journal entry"
-              className="w-full bg-transparent resize-none focus:outline-none"
+              className="jr-words"
               /* 16px: below it iOS zooms the page in on focus and leaves it zoomed. */
-              style={{ minHeight: 180, fontSize: 16, lineHeight: 1.8, color: "var(--foreground-secondary)" }}
+              style={{ minHeight: 180, fontSize: 16, lineHeight: 1.7 }}
             />
 
             {/* Attached photo preview */}
             {composeImage && (
               <div className="mt-4 relative inline-block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={composeImage} alt="Attached to entry" style={{ maxHeight: 220, maxWidth: "100%", borderRadius: 12, display: "block" }} />
+                <img src={composeImage} alt="Attached to entry" style={{ maxHeight: 220, maxWidth: "100%", borderRadius: 14, display: "block" }} />
                 <button
                   type="button"
                   onClick={() => setComposeImage(null)}
                   aria-label="Remove photo"
-                  className="absolute -top-2 -right-2 w-7 h-7 rounded-full flex items-center justify-center text-sm"
-                  style={{ background: "var(--oxblood-light)", color: "#fff", border: "none", lineHeight: 1 }}
+                  className="absolute top-2 right-2 w-11 h-11 rounded-full flex items-center justify-center text-xl"
+                  style={{ background: "rgba(20,17,14,0.72)", color: "#fff", border: "none", lineHeight: 1 }}
                 >
                   ×
                 </button>
               </div>
             )}
 
-            {/* Compose toolbar — add photo (hidden in burn mode; voice lives in the mic FAB) */}
+            {/* Photo and word count. In burn mode nothing is kept, so neither shows. */}
             {!isBurn && (
-              <div className="flex items-center flex-wrap gap-2 mt-4">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px]"
-                  style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: "0.5px solid var(--border-card)", color: "var(--foreground-muted)" }}
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="M21 15l-5-5L5 21" /></svg>
+              <div className="jr-sheet-foot">
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="jr-pill">
                   {composeImage ? "Change photo" : "Add photo"}
                 </button>
                 {(photoProblem || composeImage) && (
-                  <span role={photoProblem ? "alert" : undefined} className="text-[11.5px]" style={{ color: photoProblem ? "var(--foreground)" : "var(--foreground-muted)" }}>
+                  <span role={photoProblem ? "alert" : undefined} style={photoProblem ? { color: "var(--foreground)" } : undefined}>
                     {photoProblem || "Photos stay on this device only."}
                   </span>
                 )}
+                <span className="ml-auto">{wordCount} {wordCount === 1 ? "word" : "words"}</span>
                 <input ref={fileInputRef} type="file" accept="image/*" onChange={onPickJournalPhoto} className="hidden" />
               </div>
             )}
-          </div>
+          </Panel>
 
           {/* MOOD */}
-          <p className="text-[11px] uppercase font-bold mb-3 px-1" style={{ letterSpacing: "0.1em", color: "var(--foreground-faint)" }}>How {timeWord} feels</p>
-          <div className="flex flex-wrap gap-2 mb-5 px-1">
-            {MOOD_PALETTE.map((m) => {
-              const active = selectedMoods.includes(m.word);
-              return (
+          <Panel tone="good">
+            <h2 className="av-title" style={{ fontSize: 21 }}>How {timeWord} feels</h2>
+            <div className="jr-moods">
+              {MOOD_PALETTE.map((m) => (
                 <button
                   key={m.word}
-                  aria-pressed={active}
+                  aria-pressed={selectedMoods.includes(m.word)}
                   onClick={() => setSelectedMoods((prev) => prev.includes(m.word) ? prev.filter((x) => x !== m.word) : [...prev, m.word])}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] transition-all"
-                  style={active
-                    ? { background: "color-mix(in srgb, var(--journal-accent) 16%, transparent)", border: "0.5px solid color-mix(in srgb, var(--journal-accent) 45%, transparent)", color: "var(--foreground)", fontWeight: 600 }
-                    : { background: "color-mix(in srgb, var(--foreground) 4%, transparent)", border: "0.5px solid var(--border-card)", color: "var(--foreground-muted)" }}
                 >
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: MOOD_DOT[m.category] || "var(--journal-accent)" }} />
                   {m.word}
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          </Panel>
 
-          {/* DETAILS — real sky context (hidden in burn mode; nothing is kept) */}
-          {!isBurn && (
-            <>
-              <p className="text-[11px] uppercase font-bold mb-3 px-1" style={{ letterSpacing: "0.1em", color: "var(--foreground-faint)" }}>Details</p>
-              <div className="rounded-[18px] overflow-hidden mb-2" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
-                {[
-                  { icon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />, label: "Moon", value: composeMoonLabel || "—", color: "var(--journal-accent)" },
-                  { icon: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></>, label: "Mood", value: selectedMoods.length ? selectedMoods.join(", ") : "Tap above to set", color: "var(--sage-light)" },
-                ].map((row, i) => (
-                  <div key={row.label} className="flex items-center gap-3 px-4 py-3.5" style={i === 0 ? { borderBottom: "0.5px solid var(--border-card)" } : undefined}>
-                    <span className="shrink-0 w-[34px] h-[34px] rounded-[10px] flex items-center justify-center" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)" }}>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={row.color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{row.icon}</svg>
-                    </span>
-                    <span className="flex-1 text-[13.5px]" style={{ color: "var(--foreground)" }}>{row.label}</span>
-                    <span className="text-[13px] text-right" style={{ color: "var(--foreground-muted)" }}>{row.value}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Bottom toolbar — word count */}
-              <div className="flex items-center pt-4 mt-2" style={{ borderTop: "0.5px solid var(--border-card)" }}>
-                <span className="ml-auto text-[12px]" style={{ color: "var(--foreground-faint)" }}>{wordCount} {wordCount === 1 ? "word" : "words"}</span>
-              </div>
-            </>
-          )}
+          {/* BURN MODE */}
+          <Panel tone="hold">
+            <button type="button" onClick={() => setIsBurn((v) => !v)} aria-pressed={isBurn} className="jr-burn">
+              <span className="flex-1 min-w-0">
+                <span className="av-name block">Burn mode</span>
+                <span className="av-soft block mt-1">Sometimes, you need to get things out and then not ever see it again. Use burn mode to release it.</span>
+              </span>
+              <span className="jr-switch" aria-hidden="true"><i /></span>
+            </button>
+          </Panel>
         </div>
 
         {/* Mic FAB — opens the voice-to-text listening sheet */}
@@ -1102,7 +1024,7 @@ function JournalPage() {
             onClick={startListening}
             aria-label="Voice to text"
             className="fixed right-[18px] z-[30] w-14 h-14 rounded-full flex items-center justify-center"
-            style={{ bottom: isBurn ? 30 : 98, boxShadow: "0 8px 22px -6px rgba(0,0,0,0.5)", background: isBurn ? "linear-gradient(180deg,#c46733,#a5451d)" : "var(--journal-accent)" }}
+            style={{ bottom: 98, boxShadow: "0 8px 22px -6px rgba(0,0,0,0.5)", background: isBurn ? "linear-gradient(180deg,#c46733,#a5451d)" : "var(--journal-accent)" }}
           >
             <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke={isBurn ? "#fdf1e6" : "var(--journal-on-accent)"} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><path d="M12 19v3" /></svg>
           </button>
@@ -1144,7 +1066,7 @@ function JournalPage() {
                 })}
               </div>
               <div className="flex gap-3">
-                <button onClick={cancelListening} className="flex-1 py-3.5 rounded-full text-[12px] font-bold uppercase" style={{ letterSpacing: "0.08em", border: "0.5px solid var(--border-card)", background: "color-mix(in srgb, var(--foreground) 5%, transparent)", color: "var(--foreground-muted)" }}>Cancel</button>
+                <button onClick={cancelListening} className="flex-1 py-3.5 rounded-full text-[12px] font-bold uppercase" style={{ letterSpacing: "0.08em", border: "0.5px solid var(--border-card)", background: "color-mix(in srgb, var(--foreground) 5%, transparent)", color: "var(--foreground)" }}>Cancel</button>
                 <button onClick={stopListening} className="py-3.5 rounded-full text-[12px] font-extrabold uppercase" style={{ flex: "2 1 0", letterSpacing: "0.08em", border: "none", background: "var(--journal-accent)", color: "var(--journal-on-accent)" }}>Stop &amp; insert</button>
               </div>
             </div>
@@ -1194,175 +1116,113 @@ function JournalPage() {
     const entryDate = new Date(selectedEntry.created_at || selectedEntry.date);
     const eMonth = entryDate.toLocaleDateString("en-US", { month: "long" });
     const eWeekday = entryDate.toLocaleDateString("en-US", { weekday: "long" });
-    const moonLabel = tags?.moonPhase
+    const planetDay = tags?.planetaryDay ? `${/^(Sun|Moon)$/.test(tags.planetaryDay) ? "the " : ""}${tags.planetaryDay}’s day` : "";
+    // Entries brought in from elsewhere say "unknown"; the date still tells.
+    const moonLabel = tags?.moonPhase && tags.moonPhase !== "unknown"
       ? tags.moonPhase.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
       : (getMoonPhase(entryDate)?.label || "");
     const moods = (selectedEntry.mood || "").split(",").map((m) => m.trim()).filter(Boolean);
 
     return (
-      <main className="min-h-full flex flex-col">
-        <div className="max-w-lg lg:max-w-2xl mx-auto w-full flex flex-col flex-1">
+      <main className="jr min-h-full flex flex-col">
+        <div className="max-w-lg lg:max-w-2xl mx-auto w-full flex flex-col flex-1 px-5">
         {/* Header — back · Edit/Delete */}
-        <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: "0.5px solid var(--border-card)" }}>
-          <button onClick={() => leaveEdit(() => { setConfirmingDelete(false); setView("home"); })} aria-label="Back" className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: "0.5px solid var(--border-card)" }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-          </button>
-          <div className="flex items-center gap-2">
+        <div className="jr-bar-top">
+          <button onClick={() => leaveEdit(() => { setConfirmingDelete(false); setView(cameFrom); })} aria-label="Back" className="jr-round">{BACK}</button>
+          <div>
             {editingEntry ? (
               <>
-                <button onClick={() => leaveEdit(() => {})} className="px-3.5 py-1.5 rounded-full text-[12px] font-medium" style={{ color: "var(--foreground-muted)", border: "0.5px solid var(--border-card)" }}>{leavingEdit ? "Leave without saving" : "Cancel"}</button>
-                <button onClick={handleSaveEdit} disabled={!editText.trim()} className="px-4 py-1.5 rounded-full text-[12px] font-bold disabled:opacity-45" style={{ background: "var(--journal-accent)", color: "var(--journal-on-accent)", letterSpacing: "0.04em" }}>Save</button>
+                <button onClick={() => leaveEdit(() => {})} className="jr-pill">{leavingEdit ? "Leave without saving" : "Cancel"}</button>
+                <button onClick={handleSaveEdit} disabled={!editText.trim()} className="jr-pill jr-solid">Save</button>
               </>
             ) : confirmingDelete ? (
               <>
-                <button onClick={() => setConfirmingDelete(false)} className="px-3.5 py-1.5 rounded-full text-[12px]" style={{ color: "var(--foreground-muted)", border: "0.5px solid var(--border-card)" }}>Cancel</button>
-                <button onClick={handleDeleteEntry} className="px-3.5 py-1.5 rounded-full text-[12px] font-semibold" style={{ background: "color-mix(in srgb, var(--oxblood-light) 16%, transparent)", color: "var(--oxblood-light)" }}>Delete for good?</button>
+                <button onClick={() => setConfirmingDelete(false)} className="jr-pill">Cancel</button>
+                <button onClick={handleDeleteEntry} className="jr-pill" style={{ background: "#8a2c1c", borderColor: "#8a2c1c", color: "#fff5ee" }}>Delete for good?</button>
               </>
             ) : (
               <>
-                <button onClick={() => { setEditText(entryText); setEditTitle(selectedEntry.title || ""); setLeavingEdit(false); setEditingEntry(true); }} className="px-3.5 py-1.5 rounded-full text-[12px]" style={{ color: "var(--foreground-secondary)", border: "0.5px solid var(--border-card)" }}>Edit</button>
-                <button onClick={() => setConfirmingDelete(true)} aria-label="Delete" className="w-9 h-9 rounded-full flex items-center justify-center" style={{ border: "0.5px solid var(--border-card)" }}>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--oxblood-light)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
+                <button onClick={() => { setEditText(entryText); setEditTitle(selectedEntry.title || ""); setLeavingEdit(false); setEditingEntry(true); }} className="jr-pill">Edit</button>
+                <button onClick={() => setConfirmingDelete(true)} aria-label="Delete" className="jr-round">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
                 </button>
               </>
             )}
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 pt-4 pb-10">
-          {/* Date */}
-          <div className="flex items-baseline gap-3 mb-4 px-1">
-            <span style={{ fontFamily: "var(--font-heading)", fontSize: 46, fontWeight: 600, lineHeight: 1, color: "var(--foreground)" }}>{entryDate.getDate()}</span>
-            <div>
-              <div style={{ fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--foreground)" }}>{eMonth}</div>
-              <div className="text-[12px]" style={{ color: "var(--foreground-muted)" }}>{eWeekday} &middot; {entryDate.getFullYear()}</div>
-              {moonLabel && (
-                <div className="inline-flex items-center gap-1.5 mt-1 text-[11.5px]" style={{ color: "var(--foreground-muted)" }}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.5"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
-                  {moonLabel}
-                </div>
-              )}
+        <div className="av pb-10">
+          <Panel tone="hero">
+            <Stars />
+            <div className="jr-dated">
+              <MoonOn date={entryDate} size={92} className="av-glow" />
+              <div>
+                <p className="av-kicker">{eWeekday}{planetDay && `, ${planetDay}`}</p>
+                <p className="av-name av-big">{eMonth} {entryDate.getDate()}</p>
+                <p className="av-soft">{entryDate.getFullYear()}{moonLabel && ` · ${moonLabel}`}</p>
+              </div>
             </div>
-          </div>
+          </Panel>
 
-          {/* WRITING SHEET (read-only) */}
-          <div className="rounded-[20px] p-[20px_18px] mb-5" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)", boxShadow: "0 10px 34px -20px rgba(0,0,0,0.55)" }}>
-            {editingEntry && (
-              <input
-                value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
-                placeholder="Add a title"
-                aria-label="Entry title"
-                className="w-full bg-transparent outline-none pb-3.5 mb-4"
-                style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)", borderBottom: "0.5px solid var(--border-card)" }}
-              />
-            )}
-            {selectedEntry.title && !editingEntry && (
-              <p className="pb-3.5 mb-4" style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)", borderBottom: "0.5px solid var(--border-card)" }}>{selectedEntry.title}</p>
-            )}
-            {selectedEntry.image && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={selectedEntry.image} alt="Entry photo" style={{ width: "100%", borderRadius: 12, marginBottom: 16, display: "block" }} />
-            )}
-            {selectedEntry.prompt_text && (
-              <div style={{ borderLeft: "2px solid var(--journal-accent)", padding: "0 0 0 12px", margin: "2px 0 16px" }}>
-                <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: "var(--foreground-muted)", margin: 0 }}>{selectedEntry.prompt_text}</p>
-              </div>
-            )}
-            {editingEntry && saveError && (
-              <p role="alert" className="text-[13px] leading-relaxed mb-3 mt-0" style={{ color: "var(--oxblood-light)" }}>{saveError}</p>
-            )}
-            {editingEntry ? (
-              <textarea
-                value={editText}
-                onChange={(e) => setEditText(e.target.value)}
-                aria-label="Edit journal entry"
-                className="w-full bg-transparent resize-none focus:outline-none"
-                style={{ minHeight: 200, fontSize: 15, lineHeight: 1.8, color: "var(--foreground-secondary)" }}
-                autoFocus
-              />
-            ) : (
-              <p className="whitespace-pre-wrap" style={{ fontSize: 15, lineHeight: 1.8, color: "var(--foreground-secondary)", margin: 0 }}>{entryText}</p>
-            )}
-          </div>
-
-          {/* MOOD */}
-          {moods.length > 0 && (
-            <>
-              <p className="text-[11px] uppercase font-bold mb-3 px-1" style={{ letterSpacing: "0.1em", color: "var(--foreground-faint)" }}>How it felt</p>
-              <div className="flex flex-wrap gap-2 mb-5 px-1">
-                {moods.map((mo) => {
-                  const cat = MOOD_PALETTE.find((p) => p.word.toLowerCase() === mo.toLowerCase())?.category;
-                  return (
-                    <span key={mo} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-semibold" style={{ background: "color-mix(in srgb, var(--journal-accent) 16%, transparent)", border: "0.5px solid color-mix(in srgb, var(--journal-accent) 45%, transparent)", color: "var(--foreground)" }}>
-                      <span className="w-2 h-2 rounded-full shrink-0" style={{ background: (cat && MOOD_DOT[cat]) || "var(--journal-accent)" }} />
-                      {mo}
-                    </span>
-                  );
-                })}
-              </div>
-            </>
+          {selectedEntry.prompt_text && (
+            <Panel tone="foryou">
+              <p className="av-kicker">You were asked</p>
+              <p className="jr-prompt">{selectedEntry.prompt_text}</p>
+            </Panel>
           )}
 
-          {/* DETAILS — sky context */}
-          <p className="text-[11px] uppercase font-bold mb-3 px-1" style={{ letterSpacing: "0.1em", color: "var(--foreground-faint)" }}>Details</p>
-          <div className="rounded-[18px] overflow-hidden" style={{ background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
-            {[
-              ...(moonLabel ? [{ label: "Moon", value: moonLabel, color: "var(--journal-accent)", icon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /> }] : []),
-              ...(tags?.planetaryDay ? [{ label: "Day", value: `${tags.planetaryDay} day`, color: "var(--sage-light)", icon: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></> }] : []),
-            ].map((row, i, arr) => (
-              <div key={row.label} className="flex items-center gap-3 px-4 py-3.5" style={i < arr.length - 1 ? { borderBottom: "0.5px solid var(--border-card)" } : undefined}>
-                <span className="shrink-0 w-[34px] h-[34px] rounded-[10px] flex items-center justify-center" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)" }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={row.color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{row.icon}</svg>
-                </span>
-                <span className="flex-1 text-[13.5px]" style={{ color: "var(--foreground)" }}>{row.label}</span>
-                <span className="text-[13px] text-right" style={{ color: "var(--foreground-muted)" }}>{row.value}</span>
-              </div>
-            ))}
-          </div>
+          <Panel tone="yourday">
+            {editingEntry && (
+              <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} placeholder="Add a title" aria-label="Entry title" className="jr-name mb-4" />
+            )}
+            {selectedEntry.title && !editingEntry && <h1 className="jr-name" style={{ marginBottom: 16 }}>{selectedEntry.title}</h1>}
+            {selectedEntry.image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={selectedEntry.image} alt="Entry photo" style={{ width: "100%", borderRadius: 14, marginBottom: 16, display: "block" }} />
+            )}
+            {editingEntry && saveError && (
+              <p role="alert" className="av-soft" style={{ color: "var(--foreground)", fontWeight: 600, marginBottom: 12 }}>{saveError}</p>
+            )}
+            {editingEntry ? (
+              <textarea value={editText} onChange={(e) => setEditText(e.target.value)} aria-label="Edit journal entry" className="jr-words" style={{ minHeight: 240, marginTop: 0, fontSize: 16, lineHeight: 1.7 }} autoFocus />
+            ) : (
+              <p className="jr-read">{entryText}</p>
+            )}
+          </Panel>
+
+          {moods.length > 0 && (
+            <Panel tone="good">
+              <h2 className="av-title" style={{ fontSize: 21 }}>How it felt</h2>
+              <div className="jr-moods">{moods.map((mo) => <span key={mo}>{mo}</span>)}</div>
+            </Panel>
+          )}
         </div>
         </div>{/* close max-w-lg wrapper */}
       </main>
     );
   }
 
+  const goTab = (t: JournalTab) => {
+    if (t === "all") { setAllFilter("all"); setAllDay(null); }
+    setView(t);
+  };
+  const paid = !tierLoading && tier !== "free";
+  const row = (f: FeedItem) => (
+    <EntryRow key={f.key} date={f.date} kind={TYPE_LABEL[f.type]} color={TYPE_COLOR[f.type]} title={f.entry?.title} excerpt={f.excerpt}
+      onOpen={() => { if (f.entry) openEntry(f.entry); else router.push("/tarot#your-readings"); }} />
+  );
+
   // ─── Patterns View ─────────────────────────────────────────────────────────
   if (view === "patterns") {
     return (
-      <main className="min-h-full flex flex-col">
-        <div className="max-w-lg lg:max-w-2xl mx-auto w-full flex flex-col flex-1">
-        <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <button onClick={() => setView("home")} className="text-muted">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10L13 16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-          </button>
-          <h2 className="text-base font-semibold text-foreground">Your Patterns</h2>
-        </div>
-        <div className="flex-1 px-5 pb-8 overflow-y-auto">
-          {patterns.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-muted text-sm">Need at least 5 entries before patterns surface.</p>
-              <p className="text-muted text-xs mt-1">Keep writing — you'll see things here over time.</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {patterns.map((p) => (
-                <div key={p.id} className="rounded-xl border border-foreground/10 bg-foreground/3 p-4">
-                  <p className="text-sm text-secondary leading-relaxed">{p.text}</p>
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-[10px] text-muted">{p.supportingEntryIds.length} entries</span>
-                    <button
-                      onClick={() => { dismissPattern(p.id); setPatterns((prev) => prev.filter((pp) => pp.id !== p.id)); }}
-                      className="text-[10px] text-muted hover:text-foreground"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        </div>{/* close max-w-lg wrapper */}
+      <main className="jr min-h-full max-w-lg lg:max-w-5xl mx-auto w-full px-5 pt-4 pb-10">
+        <JournalHeader tab="patterns" onTab={goTab} patterns={paid} />
+        <PatternsPage
+          shown={patterns.shown} hidden={patterns.hidden} written={entries.length}
+          onOpen={(id) => { const e = entries.find((x) => x.id === id); if (e) openEntry(e); }}
+          onHide={(id) => { hidePattern(id); setPatternsHidden((n) => n + 1); }}
+          onShowHidden={() => { showHiddenPatterns(); setPatternsHidden((n) => n + 1); }}
+        />
       </main>
     );
   }
@@ -1371,95 +1231,59 @@ function JournalPage() {
   if (view === "all") {
     const allFiltered = feed.filter((f) => (allFilter === "all" || f.type === allFilter) && (!allDay || f.date.toDateString() === allDay));
     // Group by "Month Year", preserving the feed's newest-first order.
-    const order: string[] = [];
-    const byMonth: Record<string, typeof allFiltered> = {};
+    const months = new Map<string, FeedItem[]>();
     allFiltered.forEach((f) => {
       const key = f.date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-      if (!byMonth[key]) { byMonth[key] = []; order.push(key); }
-      byMonth[key].push(f);
+      months.set(key, [...(months.get(key) ?? []), f]);
     });
     const filterChips: ("all" | EntryType)[] = ["all", "ritual", "tarot", "prompt", "heavy"];
     const chipLabel: Record<string, string> = { all: "All", ritual: "Ritual", tarot: "Tarot", prompt: "Prompt", heavy: "Free" };
-    const cardBg = "var(--background-card)", cardBd = "var(--border-card)";
+    const thisYear = ` ${new Date().getFullYear()}`;
     return (
-      <main className="jt-overlay min-h-full flex flex-col" style={{ animation: "jt-push 0.28s cubic-bezier(0.22,1,0.36,1)" }}>
-        <div className="max-w-lg lg:max-w-2xl mx-auto w-full flex flex-col flex-1">
-          {/* Header */}
-          <div className="px-4 pt-4 pb-3" style={{ borderBottom: `0.5px solid ${cardBd}` }}>
-            <div className="flex items-center gap-3">
-              <button onClick={() => setView("home")} aria-label="Back" className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: `0.5px solid ${cardBd}` }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-              </button>
-              <div className="min-w-0">
-                <div style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--foreground)", lineHeight: 1 }}>{allDay ? new Date(allDay).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "All entries"}</div>
-                <div className="text-[11.5px] mt-[3px]" style={{ color: "var(--foreground-muted)" }}>{allFiltered.length} {allFiltered.length === 1 ? "entry" : "entries"}</div>
+      <main className="jr min-h-full max-w-lg lg:max-w-5xl mx-auto w-full px-5 pt-4 pb-10">
+        <JournalHeader tab="all" onTab={goTab} patterns={paid} />
+        <div className="av-chips" role="group" aria-label="Show">
+          {allDay && (
+            <button type="button" aria-pressed="true" aria-label="Show every day" onClick={() => setAllDay(null)}>
+              {new Date(allDay).toLocaleDateString("en-US", { month: "long", day: "numeric" })} ×
+            </button>
+          )}
+          {filterChips.map((k) => (
+            <button key={k} type="button" aria-pressed={allFilter === k} onClick={() => setAllFilter(k)}>{chipLabel[k]}</button>
+          ))}
+        </div>
+        <div className="av">
+          {allFiltered.length === 0 ? (
+            <Panel tone="yourday"><p className="av-body">{feed.length === 0 ? "Nothing here yet. Your first entry starts on Today." : "No entries of this kind yet."}</p></Panel>
+          ) : [...months].map(([month, items], i) => (
+            <Panel key={month} tone={(["yourday", "foryou", "good"] as const)[i % 3]}>
+              <div className="jr-panel-head">
+                <h2 className="av-title">{month.endsWith(thisYear) ? month.slice(0, -thisYear.length) : month}</h2>
+                <span className="av-soft">{items.length} {items.length === 1 ? "entry" : "entries"}</span>
               </div>
-            </div>
-            <div className="flex gap-2 mt-[15px] overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-              {filterChips.map((k) => {
-                const on = allFilter === k;
-                const dot = k === "all" ? "var(--journal-accent)" : TYPE_COLOR[k];
-                return (
-                  <button key={k} onClick={() => setAllFilter(k)} className="shrink-0 inline-flex items-center gap-1.5 px-[13px] py-[7px] rounded-full text-[11.5px] font-semibold whitespace-nowrap"
-                    style={on
-                      ? { background: "color-mix(in srgb, var(--journal-accent) 14%, transparent)", border: "0.5px solid color-mix(in srgb, var(--journal-accent) 45%, transparent)", color: "var(--foreground)" }
-                      : { background: "color-mix(in srgb, var(--foreground) 4%, transparent)", border: `0.5px solid ${cardBd}`, color: "var(--foreground-muted)" }}>
-                    <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: dot }} />
-                    {chipLabel[k]}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Grouped list */}
-          <div className="flex-1 overflow-y-auto px-5 pt-1.5 pb-10">
-            {allFiltered.length === 0 ? (
-              <div className="rounded-2xl p-8 text-center mt-4" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-                <p className="text-[14px]" style={{ color: "var(--foreground-muted)" }}>No entries in this filter yet.</p>
-              </div>
-            ) : order.map((month) => (
-              <div key={month}>
-                <div className="flex items-baseline justify-between mt-4 mb-3">
-                  <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 17, fontWeight: 500, color: "var(--foreground)", margin: 0 }}>{month.endsWith(` ${new Date().getFullYear()}`) ? month.replace(/ \d{4}$/, "") : month}</h3>
-                  <span className="text-[11px]" style={{ letterSpacing: "0.04em", color: "var(--foreground-faint)" }}>{byMonth[month].length} {byMonth[month].length === 1 ? "entry" : "entries"}</span>
-                </div>
-                <div className="flex flex-col gap-[11px]">
-                  {byMonth[month].map((f) => (
-                    <button key={f.key} onClick={() => { if (f.entry) openEntry(f.entry); else router.push("/tarot#your-readings"); }} className="flex gap-3.5 p-[15px] rounded-2xl text-left" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-                      <div className="shrink-0 w-11 text-center">
-                        <div style={{ fontFamily: "var(--font-heading)", fontSize: 22, fontWeight: 600, color: "var(--foreground)", lineHeight: 1 }}>{f.date.getDate()}</div>
-                        <div className="text-[10px] uppercase mt-0.5" style={{ letterSpacing: "0.08em", color: "var(--foreground-muted)" }}>{f.date.toLocaleDateString("en-US", { weekday: "short" })}</div>
-                      </div>
-                      <div className="flex-1 min-w-0 pl-[13px]" style={{ borderLeft: `0.5px solid ${cardBd}` }}>
-                        <div className="inline-flex items-center gap-1.5 mb-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full" style={{ background: TYPE_COLOR[f.type] }} />
-                          <span className="text-[10px] font-semibold" style={{ color: TYPE_COLOR[f.type] }}>{TYPE_LABEL[f.type]}</span>
-                        </div>
-                        <p className="text-[13.5px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-secondary)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{f.excerpt || "(no words)"}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+              <ul className="jr-list">{items.map(row)}</ul>
+            </Panel>
+          ))}
         </div>
       </main>
     );
   }
 
-  // ─── Home View (default) — matches the "Journal - Today" Claude design ──────
+  // ─── Today (default) ───────────────────────────────────────────────────────
   const nowD = new Date();
   const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  /** A day's one entry, or the list when it holds more than one thing. */
+  const openDay = (day: Date, things: FeedItem[]) => {
+    if (things.length === 1 && things[0].entry) { openEntry(things[0].entry); return; }
+    setAllFilter("all"); setAllDay(day.toDateString()); setView("all");
+  };
 
   // week strip — Sunday…Saturday of the current week
   const weekStart = new Date(nowD); weekStart.setDate(nowD.getDate() - nowD.getDay());
-  const DOW = ["S", "M", "T", "W", "T", "F", "S"];
-  const weekStrip = Array.from({ length: 7 }, (_, i) => {
+  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const weekStrip = DOW.map((dow, i) => {
     const d = new Date(weekStart); d.setDate(weekStart.getDate() + i);
-    const hit = feed.find((f) => sameDay(f.date, d));
-    return { dow: DOW[i], num: d.getDate(), isToday: sameDay(d, nowD), type: hit?.type ?? null };
+    return { dow, d, things: feed.filter((f) => sameDay(f.date, d)) };
   });
 
   // month calendar — calOffset steps through months (0 = current, prev/next chevrons)
@@ -1467,267 +1291,158 @@ function JournalPage() {
   const mYear = calDate.getFullYear(), mMonth = calDate.getMonth();
   const firstDow = new Date(mYear, mMonth, 1).getDay();
   const daysInMonth = new Date(mYear, mMonth + 1, 0).getDate();
-  const dayType: Record<number, EntryType> = {};
-  feed.forEach((f) => { if (f.date.getFullYear() === mYear && f.date.getMonth() === mMonth && !(f.date.getDate() in dayType)) dayType[f.date.getDate()] = f.type; });
-  const monthEntryCount = Object.keys(dayType).length;
+  const byDay: Record<number, FeedItem[]> = {};
+  feed.forEach((f) => { if (f.date.getFullYear() === mYear && f.date.getMonth() === mMonth) (byDay[f.date.getDate()] ??= []).push(f); });
+  const daysKept = Object.keys(byDay).length;
   const monthName = calDate.toLocaleDateString("en-US", mYear === nowD.getFullYear() ? { month: "long" } : { month: "long", year: "numeric" });
   const isCurrentMonth = calOffset === 0;
-  const calCells: ({ day: number; type: EntryType | null; isToday: boolean } | null)[] = [
-    ...Array.from({ length: firstDow }, () => null),
-    ...Array.from({ length: daysInMonth }, (_, i) => ({ day: i + 1, type: dayType[i + 1] ?? null, isToday: isCurrentMonth && i + 1 === nowD.getDate() })),
-  ];
 
-  // stats ring
   const counts: Record<EntryType, number> = { ritual: 0, tarot: 0, prompt: 0, heavy: 0 };
   feed.forEach((f) => { counts[f.type]++; });
-  const totalKept = feed.length;
-  const ringOrder: EntryType[] = ["ritual", "tarot", "prompt", "heavy"];
-  let acc = 0;
-  const ringStops = totalKept === 0 ? "var(--foreground-ghost) 0 100%" : ringOrder.map((t) => {
-    const frac = counts[t] / totalKept;
-    const start = acc * 100, end = (acc + frac) * 100; acc += frac;
-    return `${TYPE_COLOR[t]} ${start.toFixed(2)}% ${end.toFixed(2)}%`;
-  }).join(", ");
-
-  // Days written this month — the history badge. This was a streak (moon icon
-  // and a consecutive-day count); Journal now shows history without asking
-  // for an unbroken run, like the desktop Journal (lib/activityHistory).
-  const daysWritten = activeDaysThisMonth(activeDaySet(feed.map((f) => f.date)), nowD);
+  const kinds: EntryType[] = ["ritual", "tarot", "prompt", "heavy"];
+  const kindsMany: Record<EntryType, string> = { ritual: "From your rituals", tarot: "From your Tarot pulls", prompt: "From prompts", heavy: "Free writing" };
 
   // Counts this month's entries. It says nothing about how they feel: it used
   // to call every one a "bright day", including the worst days someone had.
   const monthCount = feed.filter((f) => f.date.getFullYear() === nowD.getFullYear() && f.date.getMonth() === nowD.getMonth()).length;
-  const cheer = monthCount >= 5;
   const recent = feed.slice(0, 4);
-  const cardBg = "var(--background-card)";
-  const cardBd = "var(--border-card)";
   const promptText = currentPrompt?.text || todayPrompt?.text || "What are you ready to set down before the new moon?";
 
-  // Context chips for the hero prompt — real tarot pull + moon sign when present.
-  const heroCardName = todayCard;
-
   return (
-    <main className="min-h-full">
-      <div className="max-w-lg lg:max-w-5xl mx-auto px-5 py-6 pb-8">
-        {/* Header */}
-        <div className="flex items-start justify-between mb-5">
-          <div>
-            <p style={{ fontFamily: "var(--font-script)", fontSize: 32, lineHeight: 1, color: "var(--journal-accent)", margin: "0 0 2px" }}>Your reflections,</p>
-            <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 36, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1, color: "var(--foreground)" }}>Journal</h1>
-          </div>
-          {daysWritten > 0 && (
-            <span className="flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-full" role="img" aria-label={`Written on ${daysWritten} ${daysWritten === 1 ? "day" : "days"} this month`} style={{ background: "color-mix(in srgb, var(--journal-accent) 14%, transparent)", border: "1px solid color-mix(in srgb, var(--journal-accent) 40%, transparent)" }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
-              <span className="text-[12.5px] font-bold" style={{ color: "var(--foreground)" }} aria-hidden="true">{daysWritten}</span>
-              <span className="text-[11px]" style={{ color: "var(--foreground-muted)" }} aria-hidden="true">this month</span>
-            </span>
-          )}
+    <main className="jr min-h-full max-w-lg lg:max-w-5xl mx-auto w-full px-5 pt-4 pb-10">
+      <JournalHeader tab="home" onTab={goTab} patterns={paid} />
+
+      {loadFailed && (
+        <div role="alert" className="av" style={{ marginBottom: 14 }}>
+          <Panel tone="yourday">
+            <p className="av-body">Your journal did not load. What you&rsquo;ve written is still in your account.</p>
+            <button onClick={() => { setLoading(true); setLoadTry((n) => n + 1); }} className="jr-pill" style={{ marginTop: 12 }}>Try again</button>
+          </Panel>
         </div>
+      )}
 
-        {loadFailed && (
-          <div role="alert" className="rounded-2xl p-5 mb-5 text-center" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-            <p className="text-[14px] leading-relaxed m-0" style={{ color: "var(--foreground)" }}>Your journal did not load. What you&rsquo;ve written is still in your account.</p>
-            <button onClick={() => { setLoading(true); setLoadTry((n) => n + 1); }} className="mt-3 px-4 min-h-[44px] rounded-full text-[13px] font-semibold" style={{ border: "0.5px solid var(--border-card)", color: "var(--foreground)" }}>Try again</button>
-          </div>
-        )}
-
-        {/* WEEK STRIP */}
-        <div className="flex gap-[7px] mb-[22px]">
-          {weekStrip.map((d, i) => (
-            <div key={i} className="flex-1 flex flex-col items-center gap-1.5 py-[10px] rounded-2xl" style={{
-              background: d.isToday ? "var(--journal-accent)" : cardBg,
-              border: d.isToday ? "none" : `0.5px solid ${cardBd}`,
-            }}>
-              <span className="text-[10px] font-semibold" style={{ color: d.isToday ? "var(--journal-on-accent)" : "var(--foreground-muted)" }}>{d.dow}</span>
-              <span style={{ fontFamily: "var(--font-heading)", fontSize: 17, fontWeight: 600, color: d.isToday ? "var(--journal-on-accent)" : "var(--foreground)" }}>{d.num}</span>
-              <span className="w-[5px] h-[5px] rounded-full" style={{ background: d.type ? (d.isToday ? "var(--journal-on-accent)" : TYPE_COLOR[d.type]) : "transparent" }} />
-            </div>
-          ))}
-        </div>
-
-        {/* ENCOURAGING BANNER */}
-        {cheer && (
-          <div className="relative overflow-hidden rounded-[20px] p-[18px_20px] mb-4" style={{ background: "linear-gradient(135deg, color-mix(in srgb, var(--journal-accent) 22%, var(--background-card)), var(--background-card))", border: `0.5px solid color-mix(in srgb, var(--journal-accent) 24%, transparent)` }}>
-            <div className="flex items-center gap-3.5">
-              <div className="shrink-0 w-[46px] h-[46px] rounded-[14px] flex items-center justify-center" style={{ background: "color-mix(in srgb, var(--journal-accent) 14%, transparent)", border: "0.5px solid color-mix(in srgb, var(--journal-accent) 40%, transparent)" }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8z" /></svg>
-              </div>
-              <div className="min-w-0">
-                <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--foreground)", lineHeight: 1.1 }}>{monthCount} {monthCount === 1 ? "entry" : "entries"} this month</div>
-                <div className="text-[12.5px] mt-1" style={{ lineHeight: 1.5, color: "var(--foreground-secondary)" }}>You keep making room for this. Everything you wrote is here when you want to look back.</div>
+      {/* On a laptop: writing on the left, the month and the counts on the
+          right. On a phone the order classes keep one column. */}
+      <div className="av jr-home">
+        <div className="contents lg:grid lg:gap-[18px]">
+          <Panel tone="hero" className="order-1">
+            <Stars />
+            <div className="jr-hero-top">
+              <MoonOn date={nowD} size={92} className="av-glow" />
+              <div>
+                <h2 className="av-kicker">Today&rsquo;s prompt</h2>
+                <p className="av-name">{nowD.toLocaleDateString("en-US", { month: "long", day: "numeric" })}</p>
+                <p className="av-soft">{composeMoonLabel}</p>
+                {todayCard && <div className="jr-chips"><span>Today&rsquo;s card · {todayCard}</span></div>}
               </div>
             </div>
-          </div>
-        )}
-
-        {/* On a laptop: writing on the left, calendar and stats on the right.
-            On a phone the order classes keep the old single-column order. */}
-        <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-x-8 lg:items-start">
-        <div className="contents lg:block">
-        {/* HERO PROMPT CARD */}
-        <div className="order-1 relative overflow-hidden rounded-[22px] p-[22px] mb-4" style={{ background: "linear-gradient(165deg, color-mix(in srgb, var(--journal-accent) 20%, var(--background-card)), var(--background-card))", border: `0.5px solid color-mix(in srgb, var(--journal-accent) 22%, transparent)` }}>
-          <div aria-hidden className="absolute pointer-events-none" style={{ top: -40, right: -30, width: 150, height: 150, borderRadius: "50%", background: "radial-gradient(circle, color-mix(in srgb, var(--journal-accent) 14%, transparent), transparent 68%)" }} />
-          <div className="flex items-center gap-1.5 mb-3 relative">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--journal-accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /><circle cx="12" cy="12" r="3.4" /></svg>
-            <span className="text-[10px] uppercase font-bold" style={{ letterSpacing: "0.16em", color: "var(--journal-accent)" }}>Today&rsquo;s prompt</span>
-          </div>
-          {(heroCardName || composeMoonLabel) && (
-            <div className="flex flex-wrap gap-2 mb-[15px] relative">
-              {heroCardName && (
-                <span className="inline-flex items-center gap-1.5 px-[11px] py-1.5 rounded-full" style={{ background: "color-mix(in srgb, var(--foreground) 4%, transparent)", border: "0.5px solid var(--border-card)" }}>
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--type-tarot)" }} />
-                  <span className="text-[10.5px]" style={{ color: "var(--foreground-secondary)" }}>Today&rsquo;s card · {heroCardName}</span>
-                </span>
-              )}
-              {composeMoonLabel && (
-                <span className="inline-flex items-center gap-1.5 px-[11px] py-1.5 rounded-full" style={{ background: "color-mix(in srgb, var(--foreground) 4%, transparent)", border: "0.5px solid var(--border-card)" }}>
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--type-prompt)" }} />
-                  <span className="text-[10.5px]" style={{ color: "var(--foreground-secondary)" }}>{composeMoonLabel}</span>
-                </span>
-              )}
+            <p className="jr-ask">{promptText}</p>
+            <button onClick={startCompose} className="jr-main">Begin writing</button>
+            {/* The Free limit, said where it stops them. The button used to do
+                nothing at all once the month's entries were used up. */}
+            {remaining === 0 && (
+              <p role="status" className="av-soft" style={{ marginTop: 12 }}>
+                You&rsquo;ve written all {FREE_MONTHLY_CAP} of this month&rsquo;s free entries. You can write again on {nextMonthStart},
+                or keep going now with Mapped+.
+              </p>
+            )}
+            <div className="jr-days">
+              {weekStrip.map(({ dow, d, things }) => {
+                const today = sameDay(d, nowD) ? "date" as const : undefined;
+                const inside = (
+                  <>
+                    <span className="av-dow">{dow}</span>
+                    <span className="av-num">{d.getDate()}</span>
+                    <span className="jr-dot" style={{ background: things.length ? TYPE_COLOR[things[0].type] : "transparent" }} />
+                  </>
+                );
+                return things.length
+                  ? <button key={dow} type="button" aria-current={today} aria-label={`${d.toLocaleDateString("en-US", { weekday: "long" })}, ${things.length} ${things.length === 1 ? "entry" : "entries"}`} onClick={() => openDay(d, things)}>{inside}</button>
+                  : <div key={dow} aria-current={today}>{inside}</div>;
+              })}
             </div>
-          )}
-          <p style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 22, fontStyle: "italic", lineHeight: 1.4, color: "var(--foreground)", margin: "0 0 20px", position: "relative", textWrap: "pretty" }}>{promptText}</p>
-          <button onClick={startCompose} className="w-full py-[15px] rounded-full text-[12.5px] font-bold uppercase" style={{ letterSpacing: "0.1em", background: "var(--journal-accent)", color: "var(--journal-on-accent)", border: "none" }}>Begin writing</button>
-          {/* The Free limit, said where it stops them. The button used to do
-              nothing at all once the month's entries were used up. */}
-          {remaining === 0 && (
-            <p role="status" className="text-[12.5px] leading-relaxed text-center mt-3 mb-0" style={{ color: "var(--foreground-secondary)" }}>
-              You&rsquo;ve written all {FREE_MONTHLY_CAP} of this month&rsquo;s free entries. You can write again on {nextMonthStart},
-              or keep going now with Mapped+.
-            </p>
-          )}
-        </div>
+          </Panel>
 
-        {/* MORNING / EVENING SPLIT */}
-        <div className="order-2 grid grid-cols-2 gap-3 mb-6">
-          {[
-            { title: "Morning intention", sub: "Set the day", color: TYPE_COLOR.heavy, icon: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></> },
-            { title: "Evening reflection", sub: "Unwind & release", color: TYPE_COLOR.ritual, icon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /> },
-          ].map((c) => (
-            <button key={c.title} onClick={startCompose} className="text-left rounded-[18px] p-4" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-              <div className="w-[38px] h-[38px] rounded-full flex items-center justify-center mb-3.5" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: "0.5px solid var(--border-card)" }}>
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke={c.color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{c.icon}</svg>
-              </div>
-              <div style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--foreground)", marginBottom: 3 }}>{c.title}</div>
-              <div className="text-[11.5px]" style={{ color: "var(--foreground-muted)" }}>{c.sub}</div>
+          {/* MORNING / EVENING */}
+          <div className="av-pair order-2">
+            <button type="button" onClick={startCompose} data-panel="good" className="av-panel jr-half">
+              <PlanetArt planet="Sun" size={58} />
+              <span className="av-name block">Morning intention</span>
+              <span className="av-soft block mt-1">Set the day</span>
             </button>
-          ))}
-        </div>
-
-        {/* RECENT */}
-        <div className="order-5 flex items-baseline justify-between mb-3">
-          <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 18, fontWeight: 500, color: "var(--foreground)", margin: 0 }}>Recent</h3>
-          {feed.length > 0 && (
-            <button onClick={() => { setAllFilter("all"); setAllDay(null); setView("all"); }} className="text-[11.5px] font-semibold" style={{ letterSpacing: "0.02em", color: "var(--journal-accent)" }}>
-              All entries &rsaquo;
+            <button type="button" onClick={startCompose} data-panel="foryou" className="av-panel jr-half">
+              <PlanetArt planet="Moon" size={58} />
+              <span className="av-name block">Evening reflection</span>
+              <span className="av-soft block mt-1">Unwind and release</span>
             </button>
+          </div>
+
+          {/* RECENT */}
+          {!(recent.length === 0 && loadFailed) && (
+            <Panel tone="yourday" className="order-5">
+              <div className="jr-panel-head">
+                <h2 className="av-title">Recent</h2>
+                {feed.length > 0 && <button type="button" onClick={() => goTab("all")} className="jr-link">All entries</button>}
+              </div>
+              {recent.length === 0
+                ? <p className="av-body">No entries yet. Your first reflection starts above.</p>
+                : <ul className="jr-list">{recent.map(row)}</ul>}
+            </Panel>
           )}
         </div>
-        <div className="order-6">
-        {recent.length === 0 && loadFailed ? null : recent.length === 0 ? (
-          <div className="rounded-2xl p-8 text-center" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-            <p className="text-[14px]" style={{ color: "var(--foreground-muted)" }}>No entries yet — your first reflection starts above.</p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-[11px]">
-            {recent.map((f) => (
-              <button key={f.key} onClick={() => { if (f.entry) openEntry(f.entry); else router.push("/tarot#your-readings"); }} className="flex gap-3.5 p-[15px] rounded-2xl text-left" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-                <div className="shrink-0 w-11 text-center">
-                  <div style={{ fontFamily: "var(--font-heading)", fontSize: 22, fontWeight: 600, color: "var(--foreground)", lineHeight: 1 }}>{f.date.getDate()}</div>
-                  <div className="text-[10px] uppercase mt-0.5" style={{ letterSpacing: "0.08em", color: "var(--foreground-muted)" }}>{f.date.toLocaleDateString("en-US", { month: "short" })}</div>
-                </div>
-                <div className="flex-1 min-w-0 pl-[13px]" style={{ borderLeft: `0.5px solid ${cardBd}` }}>
-                  <div className="inline-flex items-center gap-1.5 mb-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: TYPE_COLOR[f.type] }} />
-                    <span className="text-[10px] font-semibold" style={{ color: TYPE_COLOR[f.type] }}>{TYPE_LABEL[f.type]}</span>
-                  </div>
-                  <p className="text-[13.5px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-secondary)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{f.excerpt || "(no words)"}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-        </div>
-        </div>
-        <div className="contents lg:block">
-        {/* CALENDAR CARD */}
-        <div className="order-3 rounded-[22px] p-[20px_18px] mb-4" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--foreground)", lineHeight: 1 }}>Your month</div>
-              <div className="text-[11.5px] mt-[3px]" style={{ color: "var(--foreground-muted)" }}>{monthEntryCount} {monthEntryCount === 1 ? "day" : "days"} kept in {monthName}</div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button onClick={() => setCalOffset((o) => o - 1)} aria-label="Previous month" className="w-[30px] h-[30px] rounded-full flex items-center justify-center" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: "0.5px solid var(--border-card)", color: "var(--foreground-muted)" }}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-              </button>
-              <span className="text-center" style={{ fontFamily: "var(--font-ui)", fontSize: 14, color: "var(--foreground)", minWidth: 44 }}>{monthName}</span>
-              <button onClick={() => setCalOffset((o) => Math.min(0, o + 1))} aria-label="Next month" disabled={isCurrentMonth} className="w-[30px] h-[30px] rounded-full flex items-center justify-center" style={{ background: "color-mix(in srgb, var(--foreground) 5%, transparent)", border: "0.5px solid var(--border-card)", color: "var(--foreground-muted)", opacity: isCurrentMonth ? 0.35 : 1 }}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
-              </button>
-            </div>
-          </div>
-          <div className="grid grid-cols-7 gap-1 mb-1.5">
-            {DOW.map((w, i) => <div key={i} className="text-center text-[10px] font-semibold" style={{ color: "var(--foreground-faint)" }}>{w}</div>)}
-          </div>
-          <div className="grid grid-cols-7 gap-1">
-            {calCells.map((c, i) => {
-              // Blank squares before the 1st are spacing, not buttons.
-              if (!c) return <span key={i} aria-hidden="true" className="aspect-square" />;
-              const day = new Date(mYear, mMonth, c.day);
-              const things = feed.filter((f) => sameDay(f.date, day));
-              const open = () => {
-                if (things.length === 1 && things[0].entry) { openEntry(things[0].entry); return; }
-                setAllFilter("all"); setAllDay(day.toDateString()); setView("all");
-              };
-              return (
-                <button key={i} type="button" disabled={!things.length} aria-label={things.length ? `${monthName} ${c.day}, ${things.length} ${things.length === 1 ? "entry" : "entries"}` : undefined} onClick={open} className="aspect-square flex flex-col items-center justify-center gap-[3px] rounded-[10px]" style={c && c.isToday ? { background: "color-mix(in srgb, var(--journal-accent) 14%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--journal-accent) 50%, transparent)" } : undefined}>
-                  {c && <>
-                    <span className="text-[13px]" style={{ fontWeight: c.isToday ? 700 : c.type ? 600 : 400, color: c.isToday ? "var(--journal-accent)" : c.type ? "var(--foreground)" : "var(--foreground-faint)" }}>{c.day}</span>
-                    <span className="w-[5px] h-[5px] rounded-full" style={{ background: c.type ? TYPE_COLOR[c.type] : "transparent" }} />
-                  </>}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap gap-3.5 mt-[18px] pt-4" style={{ borderTop: `0.5px solid ${cardBd}` }}>
-            {([["Ritual", "ritual"], ["Tarot", "tarot"], ["Prompt", "prompt"]] as [string, EntryType][]).map(([label, t]) => (
-              <div key={t} className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full" style={{ background: TYPE_COLOR[t] }} />
-                <span className="text-[10.5px]" style={{ color: "var(--foreground-muted)" }}>{label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
 
-        {/* STATS RING */}
-        <div className="order-4 rounded-[22px] p-[22px_20px] mb-6" style={{ background: cardBg, border: `0.5px solid ${cardBd}` }}>
-          <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--foreground)", marginBottom: 2 }}>Your journal, so far</div>
-          <div className="text-[11.5px] mb-5" style={{ color: "var(--foreground-muted)" }}>Every day you&rsquo;ve kept the practice</div>
-          <div className="flex items-center justify-center mb-[22px]">
-            <div className="relative w-[186px] h-[186px] rounded-full" style={{ background: `conic-gradient(from -90deg, ${ringStops})` }}>
-              <div className="absolute rounded-full flex flex-col items-center justify-center" style={{ inset: 15, background: cardBg }}>
-                <div style={{ fontFamily: "var(--font-heading)", fontSize: 52, fontWeight: 600, lineHeight: 1, color: "var(--foreground)" }}>{totalKept}</div>
-                <div className="text-[10.5px] uppercase mt-1.5" style={{ letterSpacing: "0.1em", color: "var(--foreground-muted)" }}>Entries kept</div>
+        <div className="contents lg:grid lg:gap-[18px]">
+          {/* THE MONTH */}
+          <Panel tone="week" className="av-calendar order-3">
+            <div className="av-turn">
+              <div className="min-w-0 pl-1.5">
+                <h2 className="av-title">{monthName}</h2>
+                <p className="av-soft">{daysKept} {daysKept === 1 ? "day" : "days"} kept</p>
+              </div>
+              <div className="jr-turns">
+                <button onClick={() => setCalOffset((o) => o - 1)} aria-label="Previous month">‹</button>
+                <button onClick={() => setCalOffset((o) => Math.min(0, o + 1))} aria-label="Next month" disabled={isCurrentMonth}>›</button>
               </div>
             </div>
-          </div>
-          <div className="flex flex-col gap-3">
-            {ringOrder.map((t) => (
-              <div key={t} className="flex items-center gap-3">
-                <span className="w-[9px] h-[9px] rounded-full shrink-0" style={{ background: TYPE_COLOR[t] }} />
-                <span className="text-[13.5px] flex-1" style={{ color: "var(--foreground-secondary)" }}>{TYPE_LABEL[t].replace("ritual", "rituals").replace("Tarot pull", "Tarot pulls").replace("From a prompt", "From prompts")}</span>
-                <div className="w-[88px] h-[5px] rounded-full overflow-hidden" style={{ background: "color-mix(in srgb, var(--foreground) 6%, transparent)" }}>
-                  <div className="h-full rounded-full" style={{ width: `${totalKept ? Math.round((counts[t] / totalKept) * 100) : 0}%`, background: TYPE_COLOR[t] }} />
-                </div>
-                <span className="text-[13px] font-semibold text-right min-w-[26px]" style={{ color: "var(--foreground)" }}>{counts[t]}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+            <div className="av-grid">
+              {DOW.map((w) => <span key={w} className="av-dow">{w[0]}</span>)}
+              {/* Blank squares before the 1st are spacing, not buttons. */}
+              {Array.from({ length: firstDow }, (_, i) => <span key={`b${i}`} aria-hidden="true" />)}
+              {Array.from({ length: daysInMonth }, (_, i) => {
+                const n = i + 1, things = byDay[n] ?? [];
+                return (
+                  <button key={n} type="button" className="av-day" disabled={!things.length} data-kept={things.length || undefined}
+                    aria-current={isCurrentMonth && n === nowD.getDate() ? "date" : undefined}
+                    aria-label={things.length ? `${monthName} ${n}, ${things.length} ${things.length === 1 ? "entry" : "entries"}` : undefined}
+                    onClick={() => openDay(new Date(mYear, mMonth, n), things)}>
+                    <span className="av-num">{n}</span>
+                    <span className="jr-dot" style={{ background: things.length ? TYPE_COLOR[things[0].type] : "transparent" }} />
+                  </button>
+                );
+              })}
+            </div>
+            <div className="jr-key">
+              {([["Ritual", "ritual"], ["Tarot", "tarot"], ["Prompt", "prompt"], ["Free", "heavy"]] as [string, EntryType][]).map(([label, t]) => (
+                <span key={t}><i className="jr-dot" style={{ background: TYPE_COLOR[t] }} />{label}</span>
+              ))}
+            </div>
+          </Panel>
 
-        </div>
+          {/* SO FAR */}
+          <Panel tone="hold" className="order-4">
+            <h2 className="av-kicker">Your journal, so far</h2>
+            <p className="jr-total" style={{ marginTop: 8 }}><b>{feed.length}</b> <span className="av-name">{feed.length === 1 ? "entry" : "entries"} kept</span></p>
+            {monthCount >= 5 && <p className="av-soft" style={{ marginTop: 6 }}>{monthCount} of them this month. You keep making room for this.</p>}
+            <ul className="jr-kinds">
+              {kinds.map((t) => (
+                <li key={t}>
+                  <span>{kindsMany[t]}</span>
+                  <span className="jr-bar" aria-hidden="true"><i style={{ width: `${feed.length ? Math.round((counts[t] / feed.length) * 100) : 0}%`, background: TYPE_COLOR[t] }} /></span>
+                  <b>{counts[t]}</b>
+                </li>
+              ))}
+            </ul>
+          </Panel>
         </div>
       </div>
       {/* Without this the paywall opened from here was never drawn. */}
@@ -1738,6 +1453,7 @@ function JournalPage() {
 
   return (
     <>
+      <div ref={topRef} hidden />
       {renderView()}
       {crisisDialog}
     </>
