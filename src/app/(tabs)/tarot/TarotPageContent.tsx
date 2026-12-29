@@ -14,6 +14,7 @@
 
 import { offerSupport } from "@/lib/supportCheck";
 import { Fragment, useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { useHoldStill } from "@/lib/holdStill";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
@@ -779,6 +780,13 @@ export default function TarotTab() {
   /* ═══════════════════════════════════════════
      RENDER: Oracle Card Detail View
      ═══════════════════════════════════════════ */
+  // Choosing cards, and turning them over. Once they are all face up the page is
+  // a reading, and its words can be selected again.
+  useHoldStill(
+    view === "picking" || view === "freestyle-fan" ||
+    (view === "spread-view" && (isOracleDeck ? pickedOracleCards : pickedCards).some(c => !c.revealed)),
+  );
+
   if (view === "card-detail" && isOracleDeck && detailOracleCard) {
     const oCard = detailOracleCard.card;
     const oReversed = detailOracleCard.reversed && !!oCard.reversed;

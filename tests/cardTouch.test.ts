@@ -34,3 +34,15 @@ test("no inline userSelect without its iPhone spelling", () => {
     }
   }
 });
+
+test("the menu can't be highlighted either, and the page goes still while you draw", () => {
+  for (const f of ["TopBar", "BottomNav", "SideNav"]) assert.match(read(`src/components/${f}.tsx`), /card-touch/, f);
+  const css = read("src/app/globals.css");
+  const still = css.match(/html\.hold-still,\s*html\.hold-still \* \{([^}]+)\}/)?.[1] ?? "";
+  assert.ok(still.includes("-webkit-user-select: none") && still.includes("-webkit-touch-callout: none"));
+  // Safari won't let you type in a box that can't be selected.
+  assert.match(css, /html\.hold-still input,\s*html\.hold-still textarea,[^{]*\{\s*-webkit-user-select: text/);
+  assert.match(read("src/app/(tabs)/tarot/TarotPageContent.tsx"), /useHoldStill\(\s*view === "picking" \|\| view === "freestyle-fan"/);
+  assert.match(read("src/app/tarot-pull/page.tsx"), /useHoldStill\(picked === null\)/);
+  assert.match(read("src/app/layout.tsx"), /<HoldGuard \/>/);
+});

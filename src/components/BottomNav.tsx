@@ -103,7 +103,7 @@ export default function BottomNav() {
   return (
     <nav
       ref={navRef}
-      className="lg:hidden flex-shrink-0 relative"
+      className="card-touch lg:hidden flex-shrink-0 relative"
       aria-label="Main navigation"
       // aria-hidden too: a hidden nav must not still be the next thing a
       // screen reader or a Tab press finds under the keyboard.

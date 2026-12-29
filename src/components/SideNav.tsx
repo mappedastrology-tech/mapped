@@ -98,7 +98,7 @@ export default function SideNav() {
         </Link>
       </div>
 
-      <nav className="flex-1 min-h-0 overflow-y-auto px-3 pb-2">
+      <nav className="card-touch flex-1 min-h-0 overflow-y-auto px-3 pb-2">
         {PRIMARY.map((t) => <NavItem key={t.href} item={t} active={t.href === activeHref} />)}
         <div className="my-3 mx-3 h-px" style={{ background: "var(--border-card)" }} />
         <p className="px-3 mb-1 text-[9px] tracking-[0.2em] uppercase font-bold" style={{ color: "var(--foreground-faint)" }}>More</p>
