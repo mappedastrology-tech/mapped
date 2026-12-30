@@ -35,13 +35,17 @@ export default function PairTool({ intro, from, button, run }: {
       showResult();
     } catch { setError(CITY_ERROR); } finally { setBusy(false); }
   }
-  const go = (to: 1 | 2) => { setStep(to); requestAnimationFrame(() => document.getElementById(to === 1 ? "you-month" : "them-name")?.focus()); };
+  const go = (to: 1 | 2) => { setStep(to); requestAnimationFrame(() => {
+    document.getElementById(to === 1 ? "you-month" : "them-name")?.focus({ preventScroll: true });
+    // The new step starts at its own top, below the pinned links.
+    document.getElementById("pair-form")?.scrollIntoView();
+  }); };
 
   return (
     <>
       <section className="calc-hero" id="calculator">
         <div>{intro}</div>
-        <div className="calc-panel paper">
+        <div className="calc-panel paper" id="pair-form">
           <p className="calc-step" role="status"><b>{step === 1 ? "First, your birthday" : "Now theirs"}</b><span>Step {step} of 2</span></p>
           <div hidden={step !== 1}>
             <BirthForm id="you" button="Next, the other person" busy={false} onSubmit={(b) => { setYou(b); go(2); }} />

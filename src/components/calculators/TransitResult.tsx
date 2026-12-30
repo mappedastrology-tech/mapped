@@ -1,4 +1,5 @@
 /** What someone sees after /transit-chart has compared today's sky with their chart. */
+import { countWord } from "./countWord";
 import { yourAstrology, yourTransit } from "@/lib/astro/person/forYou";
 import { theBody } from "@/lib/astro/person/transits";
 import { formatZodiacDate } from "@/lib/chineseZodiacGuide";
@@ -43,7 +44,7 @@ export default function TransitResult({ list, day, timed, visit }: { list: Touch
 
       <ResultEnd visit={visit} from="transit-chart"
         member={{ title: "Today’s whole list is in your account.", text: "Open your own page in Connections to see everything that’s touching your chart.", href: "/maps", button: "Open my transits" }}
-        title={rest.length ? `${rest.length} more ${rest.length === 1 ? "planet is" : "planets are"} touching your chart today.` : "Your list changes every few days."}
+        title={rest.length ? `${countWord(rest.length)} more ${rest.length === 1 ? "planet is" : "planets are"} touching your chart today.` : "Your list changes every few days."}
         intro="These come from today’s full list. You can read the rest in a free account."
         cards={rest.slice(0, 3).map(({ t, r }) => { const [reads, fades] = opening(`${r.text} ${r.idea}`); return { key: `${t.transitPlanet}${t.natalPlanet}${t.aspect}`, art: <PlanetPair a={t.transitPlanet} b={t.natalPlanet} />, from: touches(t), title: curly(r.title), reads, fades }; })}
         heading="See everything that’s touching your chart." button="See my whole list"

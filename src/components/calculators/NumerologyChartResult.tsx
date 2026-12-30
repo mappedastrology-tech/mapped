@@ -1,5 +1,6 @@
 /** What someone sees after /numerology-chart has added up their name. */
 /* eslint-disable @next/next/no-img-element */
+import { countWord } from "./countWord";
 import type { NameChart } from "@/lib/calculators/nameNumbers";
 import { EXPRESSION_LINE, PERSONALITY_OPENING, SOUL_OPENING } from "@/lib/calculators/nameNumbersCopy";
 import { BIRTHDAY_COPY, LIFE_PATH_COPY } from "@/lib/calculators/numerologyCopy";
@@ -52,7 +53,7 @@ export default function NumerologyChartResult({ name, chart, visit }: { name: st
           { key: "deeper", from: "From the same letters", title: "What your name is missing", reads: "Each letter carries a number from 1 to 9. The ones your name doesn’t have are read as the lessons that come up again and again." },
         ]}
         heading="Read every number in your name for free." button="Read all my numbers"
-        inside={["Your soul urge and personality numbers", `${chart.more} deeper numbers from your name`, "Your numbers for this month and today", "Your birth chart and your human design, from the same birthday"]}
+        inside={["Your soul urge and personality numbers", `${countWord(chart.more)} deeper numbers from your name`, "Your numbers for this month and today", "Your birth chart and your human design, from the same birthday"]}
         fine="We’ll fill in the birthday you just gave. We never saw your name, so you’ll type it again inside. Accounts are for people 18 and over." />
     </div>
   );

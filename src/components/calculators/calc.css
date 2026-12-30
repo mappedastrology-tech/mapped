@@ -12,7 +12,7 @@
 .calc h2{font-size:clamp(32px,3.6vw,46px);text-wrap:balance}
 .calc h3{font-size:24px;line-height:1.15}
 .calc p{margin:0}
-.calc section{scroll-margin-top:76px}
+.calc section,#pair-form{scroll-margin-top:76px}
 .calc section:focus{outline:none}
 .calc-jump{position:sticky;top:0;z-index:5;background:var(--cardsolid);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .calc-jump-in{max-width:1200px;margin:0 auto;padding:0 28px;display:flex;gap:26px;overflow-x:auto;scrollbar-width:none}
@@ -51,6 +51,7 @@
 .calc-form .btn{width:100%;padding:15px 24px;font-size:17px}
 .calc-form .btn:disabled{opacity:.7}
 .calc-private{font-size:14px;line-height:1.5;color:var(--muted)}
+.calc fieldset .calc-private{padding-top:8px}
 .calc-error{font-size:15px;font-weight:600;color:var(--c-err)}
 
 /* result */

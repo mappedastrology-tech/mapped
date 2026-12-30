@@ -24,7 +24,8 @@ export default function CompatibilityResult({ reading, name, relation, visit }: 
       <section className="calc-panel night calc-big" id="result" tabIndex={-1}>
         <p className="mh-eb">You and {name}</p>
         <h2>{reading.label}</h2>
-        {reading.overview.map((x, i) => <p key={x} className={i === 0 ? "calc-line" : undefined}>{curly(x)}</p>)}
+        <p className="calc-line">{curly(reading.overview[0])}</p>
+        {strengths[0] && growth[0] && <p>Here are the link that comes most easily to you both and the one that may need the most patience.</p>}
         {noMoon && <p className="calc-unsure">We left {noMoon} out, because the Moon moves too far in a day to place without a birth time. Add the time if you find it, and the reading gets fuller.</p>}
         {visit.clockNote && <p className="calc-unsure">{visit.clockNote}</p>}
       </section>

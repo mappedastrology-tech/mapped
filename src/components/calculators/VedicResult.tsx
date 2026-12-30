@@ -1,4 +1,5 @@
 /** What someone sees after /vedic-birth-chart has drawn their chart. */
+import { countWord } from "./countWord";
 import { formatZodiacDate } from "@/lib/chineseZodiacGuide";
 import { SIGN_COPY, type Sign } from "@/lib/calculators/bigThreeCopy";
 import type { VedicResult as Chart } from "@/lib/calculators/vedic";
@@ -38,7 +39,7 @@ export default function VedicResult({ chart, visit }: { chart: Chart; visit: Vis
           <p className="mh-eb">Your Vedic Sun sign</p>
           <h2>{SIGN_FULL[sun.sign]}</h2>
           <p>{sun.sign === sun.western ? `You’re ${an(SIGN_FULL[sun.sign])} in both zodiacs, which happens to about one person in five.` : `In a Western chart you’re ${an(SIGN_FULL[sun.western])}. The Vedic zodiac starts about 24 degrees later, so your Sun lands one sign earlier.`}</p>
-          <p className="calc-term">{moved} of your nine planets are in a different sign from the one in your Western chart.</p>
+          <p className="calc-term">{countWord(moved)} of your nine planets {moved === 1 ? "is" : "are"} in a different sign from the one in your Western chart.</p>
         </section>
       </div>
 
