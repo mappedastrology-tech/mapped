@@ -13,6 +13,8 @@ import SubscribeForm from "@/components/newsletter/SubscribeForm";
 import DraftBanner from "@/components/blog/DraftBanner";
 import JumpSpy from "@/components/blog/JumpSpy";
 import { wordArt } from "@/lib/blog/wordArt";
+import { postsUsing } from "@/lib/blog/guides";
+import { abs, jsonLdText } from "@/lib/blog/structured";
 import { CATEGORY_NAMES, publishedExplainer, publishedExplainers, termSlug } from "@/lib/blog/explainers";
 
 export const dynamic = "force-dynamic";
@@ -41,12 +43,15 @@ export default async function ExplainerPage({ params }: Params) {
   const bySlug = new Map(all.map((x) => [x.slug, x]));
   const related = (e.related ?? []).map((t) => bySlug.get(termSlug(t))).filter((x): x is NonNullable<typeof x> => !!x && x.slug !== e.slug);
 
+  const posts = await postsUsing(e.term);
+
   const jsonLd = [
     {
       "@context": "https://schema.org", "@type": "Article", headline: e.title, description: e.dek || e.answer,
       datePublished: e.published_at, dateModified: e.updated_at,
-      author: { "@type": "Organization", name: "Mapped" }, publisher: { "@type": "Organization", name: "Mapped" },
-      about: { "@type": "DefinedTerm", name: e.term, description: e.answer, inDefinedTermSet: "/glossary" },
+      mainEntityOfPage: abs(`/glossary/${e.slug}`), url: abs(`/glossary/${e.slug}`), image: abs(`/share/word/${e.slug}`),
+      author: { "@type": "Organization", name: "Mapped", url: abs("/") }, publisher: { "@type": "Organization", name: "Mapped", url: abs("/") },
+      about: { "@type": "DefinedTerm", name: e.term, description: e.answer, inDefinedTermSet: abs("/glossary") },
     },
     {
       "@context": "https://schema.org", "@type": "FAQPage",
@@ -55,8 +60,8 @@ export default async function ExplainerPage({ params }: Params) {
     {
       "@context": "https://schema.org", "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Glossary", item: "/glossary" },
-        { "@type": "ListItem", position: 2, name: e.term, item: `/glossary/${e.slug}` },
+        { "@type": "ListItem", position: 1, name: "Glossary", item: abs("/glossary") },
+        { "@type": "ListItem", position: 2, name: e.term, item: abs(`/glossary/${e.slug}`) },
       ],
     },
   ];
@@ -132,11 +137,20 @@ export default async function ExplainerPage({ params }: Params) {
               </section>
             )}
 
+            {posts.length > 0 && (
+              <section className="mt-10">
+                <h2 className="mw-serif mw-fg text-[24px] text-center">Posts that use this word</h2>
+                <ul className="mw-uses">
+                  {posts.map((p) => <li key={p.href}><Link href={p.href}><b>{p.title}</b><span>{p.dek}</span></Link></li>)}
+                </ul>
+              </section>
+            )}
+
             <div className="mt-12"><SubscribeForm tone="dark" source={`glossary:${e.slug}`} /></div>
           </div>
         </div>
       </article>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
     </BlogShell>
   );
 }

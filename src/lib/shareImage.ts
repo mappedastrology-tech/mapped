@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 /** The site-wide picture: the home page's headline on torn paper. */
 export const SHARE_IMAGE = { url: "/share.jpg", width: 1200, height: 630, alt: "Mapped: Your chart called. It has notes." };
 
-type ShareKind = "page" | "word" | "lesson" | "holiday" | "week";
+type ShareKind = "page" | "word" | "lesson" | "holiday" | "week" | "month" | "article";
 
 /** `edited` changes the picture's address when a post is edited, so a new title isn't stuck behind an old picture. */
 export function shareAs(kind: ShareKind, slug: string, title: string, description: string, edited?: string): Pick<Metadata, "openGraph" | "twitter"> {

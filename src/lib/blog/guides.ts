@@ -175,7 +175,10 @@ export const lessonSlug = (topic: string) => termSlug(`${topic} in your birth ch
 export interface Guide {
   id: string;
   slug: string;
-  kind: "holiday" | "lesson";
+  kind: "holiday" | "lesson" | "article";
+  /** For an article: "daily" for the day's post. The month by sign is read by lib/blog/posts. */
+  category?: string | null;
+  hero_image?: string | null;
   term: string;
   title: string;
   answer: string;
@@ -201,13 +204,17 @@ export interface Ritual {
 }
 
 
-const COLS = "id, slug, kind, term, title, answer, dek, explainer_sections, rituals, faq, related, occurs_on, status, published_at, updated_at";
+const COLS = "id, slug, kind, term, title, answer, dek, explainer_sections, rituals, faq, related, occurs_on, status, published_at, updated_at, category, hero_image";
 
 export async function publishedGuides(kind: Guide["kind"]): Promise<Guide[]> {
   const { db, drafts } = await postReader();
   if (!db) return [];
   const all = db.from("blog_posts").select(COLS).eq("kind", kind);
   const q = drafts ? all : all.eq("status", "published");
+  if (kind === "article") {
+    const { data } = await q.neq("category", "month").order("published_at", { ascending: false }).limit(400);
+    return (data ?? []) as Guide[];
+  }
   const { data } = kind === "holiday" ? await q.order("occurs_on", { ascending: false }) : await q.order("term");
   return (data ?? []) as Guide[];
 }
@@ -218,6 +225,18 @@ export async function publishedGuide(kind: Guide["kind"], slug: string): Promise
   const q = db.from("blog_posts").select(COLS).eq("kind", kind).eq("slug", slug);
   const { data } = await (drafts ? q : q.eq("status", "published")).maybeSingle();
   return (data as Guide) ?? null;
+}
+
+const POST_PATH = { "week-ahead": "/blog", article: "/blog", holiday: "/holidays", lesson: "/astrology" } as const;
+
+/** Published posts that name a glossary word as one they use, newest first, for the word's own page. */
+export async function postsUsing(term: string, limit = 6): Promise<{ href: string; title: string; dek: string }[]> {
+  const { db, drafts } = await postReader();
+  if (!db) return [];
+  const all = db.from("blog_posts").select("slug, kind, title, dek").in("kind", Object.keys(POST_PATH)).contains("related", JSON.stringify([term]));
+  const { data } = await (drafts ? all : all.eq("status", "published")).order("published_at", { ascending: false }).limit(limit);
+  return ((data ?? []) as { slug: string; kind: keyof typeof POST_PATH; title: string; dek: string }[])
+    .map((p) => ({ href: `${POST_PATH[p.kind]}/${p.slug}`, title: p.title, dek: p.dek }));
 }
 
 // ── Writing ─────────────────────────────────────────────────────────────────

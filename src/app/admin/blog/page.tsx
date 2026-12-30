@@ -6,7 +6,7 @@
  * Only the accounts in src/lib/admin.ts can use it; the server enforces that
  * and answers everyone else with a plain "not found".
  *
- * The Saturday job leaves a draft here. Nothing is public, and nothing is
+ * Drafts wait here. Nothing is public, and nothing is
  * emailed, until Publish is pressed. The Sunday email goes out only for a
  * published post, and only once sending is switched on in Netlify.
  */
@@ -85,7 +85,7 @@ export default function AdminBlogPage() {
         <Link href="/account" className="text-[12px] underline underline-offset-2" style={{ color: "var(--foreground-muted)" }}>← Account</Link>
         <h1 className="mt-4 text-[30px] text-foreground" style={{ fontFamily: "var(--font-display)" }}>The week ahead</h1>
         <p className="mt-1 text-[14px]" style={{ color: "var(--foreground-muted)" }}>
-          A draft is written every Saturday morning. Read it, fix anything, and press Publish. The Sunday email only goes out for a published post.
+          Nothing here is public until you press Publish. Read a draft and fix anything first. The Sunday email only goes out for a published post.
         </p>
         <Link href="/admin/glossary" className="mt-2 inline-block text-[14px] underline underline-offset-2" style={{ color: "var(--brass)" }}>Glossary explainers →</Link>
         <Link href="/admin/guides" className="mt-2 ml-4 inline-block text-[14px] underline underline-offset-2" style={{ color: "var(--brass)" }}>Holidays and chart lessons →</Link>
@@ -215,7 +215,7 @@ export default function AdminBlogPage() {
           </section>
         )}
         {data && !data.posts.length && (
-          <p className="mt-6 text-[14px]" style={{ color: "var(--foreground-muted)" }}>No posts yet. The first draft arrives on Saturday morning, or press the button above.</p>
+          <p className="mt-6 text-[14px]" style={{ color: "var(--foreground-muted)" }}>No posts yet. Press the button above to have one drafted.</p>
         )}
       </div>
     </main>

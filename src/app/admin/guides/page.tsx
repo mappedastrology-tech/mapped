@@ -3,9 +3,7 @@
 /**
  * /admin/guides — draft, edit and publish the witch's holiday posts and the
  * chart lessons (lib/blog/guides). Tapping a holiday or a topic has Claude
- * write a draft; nothing is public until Publish is tapped twice. The
- * Saturday job also drafts the next holiday (three weeks ahead) and the next
- * lesson by itself. Only the accounts in src/lib/admin.ts can use it.
+ * write a draft; nothing is public until Publish is tapped twice. Only the accounts in src/lib/admin.ts can use it.
  */
 
 import { useCallback, useEffect, useState } from "react";
