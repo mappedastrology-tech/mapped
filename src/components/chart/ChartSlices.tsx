@@ -28,9 +28,11 @@ import { essentialDignity } from "@/lib/chartAnalysis";
 import "@/components/humanDesign/humanDesign.css";
 import PointArt, { isPoint } from "./PointArt";
 import { SignArt } from "./ReadingTiles";
+import PlanetLinks from "./PlanetLinks";
+import { linksFor } from "@/lib/chartWheel/links";
 import "./chartSlices.css";
 
-interface Aspect { p1Name: string; p2Name: string; aspect: string }
+interface Aspect { p1Name: string; p2Name: string; aspect: string; orbit?: number }
 
 export const PLANET_ART: Record<string, { src: string; scale?: number }> = {
   Sun: { src: "/images/learn/almanac-sunday-sun.webp", scale: 1.25 },
@@ -163,7 +165,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   /** Under the wheel on the chart tab, first. */
   lead?: ReactNode;
   /** The longer reading for a planet or point, where the page has one. */
-  reading?: (name: string) => ReactNode;
+  reading?: (name: string, /** Opens another planet's reading. */ go: (name: string) => void) => ReactNode;
   /** What the open tab holds. */
   children?: ReactNode;
 }) {
@@ -433,17 +435,10 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   }, [isOpen, headerHeight]);
 
   const slice = open == null ? null : slices[open];
-  const linksOf = (name: string) => (PLANET_ART[name]
-    ? (aspects || []).flatMap((a) => {
-        const other = a.p1Name === name ? a.p2Name : a.p2Name === name ? a.p1Name : null;
-        const how = other && PLANET_ART[other] ? getsAlong(a.aspect) : null;
-        return other && how ? [{ other, ...how }] : [];
-      })
-    : []);
   const signIcon = (d: number) => <span aria-hidden="true" className="cs-glyph" style={{ "--g": `url(${ZODIAC_SVG_FILES[signKeyOf(d)]})` } as CSSProperties} />;
-  const row = (b: WheelBody, text: ReactNode, go = openBody) => (
+  const row = (b: WheelBody, text: ReactNode) => (
     <li key={b.name} className="hd-rule">
-      <button type="button" className="w-full min-h-[56px] flex items-center gap-3 text-left text-[15.5px]" onClick={() => go(b.name)}>
+      <button type="button" className="w-full min-h-[56px] flex items-center gap-3 text-left text-[15.5px]" onClick={() => openBody(b.name)}>
         <BodyArt name={b.name} size={34} /><span className="flex-1">{text}</span><span aria-hidden="true">›</span>
       </button>
     </li>
@@ -487,20 +482,12 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
     );
   };
   /** The longer reading, and how the planet gets along with the others. */
-  const rest = (name: string, go = openBody) => {
-    const links = linksOf(name);
-    return (
-      <>
-        {reading?.(name)}
-        {links.length > 0 && (
-          <section className="hd-paper hd-panel">
-            <h3 className="cs-title">{say("How it gets along with your other planets")}</h3>
-            <ul className="mt-2">{links.map((l) => { const o = main.find((b) => b.name === l.other); return o && row(o, <>{l.word} <b>{l.other}</b></>, go); })}</ul>
-          </section>
-        )}
-      </>
-    );
-  };
+  const rest = (name: string, go = openBody) => (
+    <>
+      {reading?.(name, go)}
+      {PLANET_ART[name] && <PlanetLinks name={name} links={linksFor(name, aspects || [])} art={(planet) => <BodyArt name={planet} size={44} />} go={go} />}
+    </>
+  );
   const inPlace = (name: string, go: (name: string) => void) => {
     const b = order.find((o) => o.name === name);
     if (!b) return null;
