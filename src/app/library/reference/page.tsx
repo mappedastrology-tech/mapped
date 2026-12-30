@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ReferenceList from "@/components/learn/ReferenceList";
+import LibraryIndex from "@/components/learn/LibraryIndex";
 
 export const metadata: Metadata = {
   title: "Library — Mapped",
@@ -7,11 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function LibraryLookupPage() {
-  return (
-    <main className="min-h-screen lib-felt">
-      <div className="max-w-lg lg:max-w-2xl mx-auto px-5 pb-24 lg:pt-6">
-        <ReferenceList />
-      </div>
-    </main>
-  );
+  return <LibraryIndex />;
 }

@@ -8,7 +8,7 @@ const src = (p: string) => readFileSync(p, "utf8");
 
 test("a certificate earned earlier can be opened again", () => {
   assert.match(src("src/components/learn/FinalTestView.tsx"), /earned && <Certificate cert=\{earned\}/);
-  assert.match(src("src/components/learn/CourseView.tsx"), /See your certificate/);
+  assert.match(src("src/components/learn/LearnPath.tsx"), /See your certificate/);
 });
 
 test("progress that didn't load is never shown as level 1 or nothing done", () => {

@@ -245,9 +245,8 @@ export default function WebLibrary() {
             {DOMAINS.map((d) => {
               const courses = getCoursesByDomain(d.id);
               const n = courses.length;
-              // A topic with one course opens that course, as it does on the
-              // phone. Its hub page would only list that one course.
-              const href = n === 1 ? `/library/${courses[0].id}` : `/library/d/${d.id}`;
+              // A topic opens its first course, whose page also lists the others.
+              const href = `/library/${courses[0].id}`;
               return (
                 <Link key={d.id} href={href} className="mp-card-lift" style={{ display: "block", borderRadius: 16, padding: "20px 20px 22px", background: "var(--card)", border: "1px solid var(--hair)", boxShadow: "0 4px 16px var(--shadow)", color: "inherit" }}>
                   <h3 style={{ fontFamily: "var(--deco)", fontSize: 20, fontWeight: 500, margin: "0 0 6px", color: "var(--fg)" }}>{d.title}</h3>
