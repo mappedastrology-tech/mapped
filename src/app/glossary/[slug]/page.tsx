@@ -162,7 +162,7 @@ const BY_SLUG: Record<string, string> = {
   conjunction: "/moons/new-moon.webp", square: "/moons/first-quarter.webp", opposition: "/moons/full-moon.webp",
   trine: "/moons/waxing-gibbous.webp", aspects: "/images/cosmic-eye.webp", stellium: "/images/parchment-stars-pair.webp",
   "born-on-the-cusp": "/images/zodiac-wheel-fragment-1.webp", descendant: "/images/cloud-sunset-pink.webp",
-  chiron: "/images/learn/chakra-heart.webp", "black-moon-lilith": "/moons/waning-crescent.webp",
+  chiron: "/images/learn/chiron-centaur.webp", "black-moon-lilith": "/moons/waning-crescent.webp",
   "human-design": "/images/learn/chakra-crown.webp", "vedic-astrology": "/images/learn/chakra-third-eye.webp",
   "life-path-number": "/images/learn/num-7.webp", "personal-year-number": "/images/learn/num-1.webp",
   "chinese-zodiac": "/images/crystal-ball.webp", retrograde: "/images/learn/almanac-wednesday-mercury.webp",
