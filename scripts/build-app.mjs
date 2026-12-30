@@ -33,7 +33,7 @@ const root = process.cwd();
  *  - src/app/share         — the pictures for shared website links, drawn on the
  *                           server when a link is shared.
  */
-const SERVER_ONLY = ["src/app/api", "src/app/auth/callback", "src/app/blog", "src/app/glossary", "src/app/llms.txt", "src/app/tarot-pull", "src/app/holidays", "src/app/astrology", "src/app/share"];
+const SERVER_ONLY = ["src/app/api", "src/app/auth/callback", "src/app/blog", "src/app/glossary", "src/app/llms.txt", "src/app/tarot-pull", "src/app/holidays", "src/app/astrology", "src/app/share", "src/app/birth-chart", "src/app/humandesign", "src/app/lifepath", "src/app/zodiac"];
 const PARK_ROOT = resolve(root, ".app-build-parked");
 
 const apiBase = process.env.NEXT_PUBLIC_API_BASE;
