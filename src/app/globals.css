@@ -975,6 +975,66 @@ html.hold-still [contenteditable="true"] {
   --dl-c3: #ddd0f3; --dl-c3-ink: #2b2440;
   --dl-c4: #f6d3bd; --dl-c4-ink: #3a1c10;
 }
+/* Learn and the Library: soft panels, and the lesson trail (picked Dec 29 2026). */
+.dl {
+  --ln-lav: #2c2550;
+  --ln-peach: #47302c;
+  --ln-cream: #1d1a35;
+  --ln-on: #f7efe4;
+  --ln-edge: rgba(243, 195, 174, 0.22);
+  --ln-track: rgba(255, 255, 255, 0.16);
+  --ln-path: #d99a72;
+  --ln-check: #a8603a;
+  --ln-dot: #d99a72;
+  --ln-halo: rgba(150, 125, 230, 0.28);
+  --ln-ring: #a78bdb;
+}
+[data-theme="light"] .dl {
+  --ln-lav: #e6dcf5;
+  --ln-peach: #f8e0d0;
+  --ln-cream: #fffaf0;
+  --ln-on: #2b2440;
+  --ln-edge: rgba(120, 90, 60, 0.2);
+  --ln-track: rgba(90, 70, 140, 0.18);
+  --ln-path: #c9804f;
+  --ln-check: #a8603a;
+  --ln-dot: #c9804f;
+  --ln-halo: rgba(183, 155, 224, 0.32);
+  --ln-ring: #b79be0;
+}
+.lib-felt.ln { background: none; }
+/* The sky stays put behind a long page. Desktop's web pages bring their own. */
+.ln-sky {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin-bottom: -100dvh;
+  pointer-events: none;
+  background: linear-gradient(rgba(16, 14, 34, 0.55), rgba(16, 14, 34, 0.55)), url('/night-sky-stars.webp') center top / cover no-repeat #0b0d1c;
+}
+[data-theme="light"] .ln-sky { background: color-mix(in srgb, #fbf6ea 45%, transparent); }
+.mp-web .ln-sky { display: none; }
+.ln-stop { -webkit-tap-highlight-color: transparent; }
+.ln-stop > span { transition: opacity .15s ease; }
+.ln-stop:active > span { opacity: .8; }
+/* A row that stays pinned under the top bar while the page scrolls. */
+.ln-pinned {
+  position: sticky;
+  top: var(--lib-topbar, 0px);
+  z-index: 20;
+  background: color-mix(in srgb, var(--dl-page) 98%, transparent);
+  border-top: 1px solid var(--dl-line);
+  border-bottom: 1px solid var(--dl-line);
+}
+.mp-web .ln-pinned { top: 77px; border: 1px solid var(--dl-line); border-radius: 0 0 18px 18px; }
+/* The sign animals are dark ink, so night lifts them off the panel. */
+.ln-sign { filter: brightness(1.45); }
+[data-theme="light"] .ln-sign { filter: none; }
+/* The field has its own clear button. */
+.dl input[type="search"] { -webkit-appearance: none; appearance: none; }
+.dl input[type="search"]::-webkit-search-cancel-button { display: none; }
+.ln-search::placeholder { color: var(--dl-soft); opacity: 1; }
+
 /* Behind everything: the night sky, or the page's own parchment by day. */
 .dl-sky {
   position: absolute;
