@@ -32,6 +32,7 @@ import { openCheckout } from "@/lib/openCheckout";
 import { activeTierPreview, TIER_PREVIEW_CHECKOUT_MESSAGE } from "@/lib/tierPreview";
 import { usePayOptions, type PayWay } from "@/lib/payOptions";
 import { isNativeApp } from "@/lib/isNativeApp";
+import { trackEvent } from "@/lib/tracking";
 import { buyDeckInStore, getDeckPrices, NotSignedInError } from "@/lib/iap";
 
 interface Props {
@@ -136,6 +137,7 @@ export default function DeckStore({ justPurchased }: Props) {
         setError("Sign in to buy decks — your purchases are tied to your account.");
         return;
       }
+      trackEvent("begin_checkout", { item_category: "deck", item_id: deck.id });
       const res = await fetch("/api/stripe/checkout-deck", {
         method: "POST",
         headers: {
