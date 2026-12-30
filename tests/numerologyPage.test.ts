@@ -14,8 +14,8 @@ import { computeNumerology, nameParts } from "@/lib/numerology";
 import { getArchetype, getMeaning, KARMIC_DEBT } from "@/lib/numerologyMeanings";
 import { getApplication } from "@/lib/numerologyApplications";
 import {
-  CHAPTER_LESSON, CHAPTER_TITLE, LIFE_PATH_LINE, YEAR_INFO,
-  addingDown, bridgePairs, canReadName, corePositions, cycleYears, deepPositions, deepWorking, karmicDebts, listed, masterNumbers, nameWorking, nowInfo,
+  CHAPTER_FROM, CHAPTER_LESSON, CHAPTER_LINE, CHAPTER_TITLE, DEBT_INFO, KARMIC_LESSON_INFO, LIFE_PATH_LINE, YEAR_INFO,
+  addingDown, bridgePairs, canReadName, chapterWhen, corePositions, cycleYears, deepPositions, deepWorking, karmicDebts, listed, masterNumbers, nameWorking, nowInfo,
 } from "@/lib/numerologyPage";
 
 const NOW = new Date(2026, 11, 25);
@@ -152,4 +152,29 @@ test("each life path has its own sentence", () => {
 test("the pinned row sits under the page's own header", () => {
   const src = readFileSync("src/components/numerology/NumerologyReading.tsx", "utf8");
   assert.match(src, /className="nm-pin sticky [^"]*" style=\{\{ top: headerHeight \}\}/);
+});
+
+test("My life has words for every life period, karmic debt and karmic lesson", () => {
+  const sentences = /^[A-Z].*[^.]\.$/;
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 22, 33]) assert.match(CHAPTER_LINE[n], sentences, `period ${n}`);
+  for (const n of [13, 14, 16, 19]) assert.ok(DEBT_INFO[n].title && sentences.test(DEBT_INFO[n].line) && KARMIC_DEBT[n], `debt ${n}`);
+  for (let n = 1; n <= 9; n++) assert.ok(KARMIC_LESSON_INFO[n].title && sentences.test(KARMIC_LESSON_INFO[n].line) && getMeaning("karmicLesson", n) && getApplication("karmicLesson", n), `lesson ${n}`);
+  assert.equal(CHAPTER_FROM.length, 4);
+  for (const { p } of everyone) {
+    assert.equal(p.pinnacles.length, 4);
+    assert.equal(p.pinnacles.filter((x) => x.active).length, 1);
+    for (const n of p.karmicLessons) assert.ok(KARMIC_LESSON_INFO[n]);
+  }
+});
+
+test("a life period says when it is, and starts on the birthday they reach its first age", () => {
+  const birth = "1991-07-19", at = (now: Date) => computeNumerology("", birth, { now })!.pinnacles;
+  const now = at(new Date(2026, 11, 29));
+  assert.deepEqual(now.map((x) => [x.value, x.startAge, x.endAge]), [[8, 0, 35], [3, 36, 44], [11, 45, 53], [9, 54, null]]);
+  assert.deepEqual(now.map((_, i) => chapterWhen(now, i, birth)), ["You are here, through age 35", "Next, from July 2027", "From July 2036", "From July 2045"]);
+  // The day before the birthday is still the first one, and the birthday is the second.
+  assert.equal(at(new Date(2027, 6, 18)).findIndex((x) => x.active), 0);
+  assert.equal(at(new Date(2027, 6, 19)).findIndex((x) => x.active), 1);
+  const later = at(new Date(2050, 0, 1));
+  assert.deepEqual(later.map((_, i) => chapterWhen(later, i, birth)), ["Behind you, from birth to 35", "Behind you, from 36 to 44", "Behind you, from 45 to 53", "You are here"]);
 });
