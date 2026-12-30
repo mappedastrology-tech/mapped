@@ -16,6 +16,7 @@ import { SIGNS } from "../src/lib/astro/skyCalendar";
 import { skyEventsBetween, centralWhen, whoFeelsIt, weekStartCentral, type SkyEvent } from "../src/lib/weekAhead/sky";
 import { areaFor, houseOf, placedEvents, readingOf, LIFE_AREAS } from "../src/lib/blog/bySign";
 import { termSlug, STARTER_TERMS } from "../src/lib/blog/explainers";
+import type { GuideSection } from "../src/lib/blog/guides";
 
 /** Midnight Central at the start of a "YYYY-MM-DD" day. */
 export function centralMidnight(ymd: string): Date {
@@ -44,10 +45,10 @@ const BANNED: [RegExp, string][] = [
 type Draft = Record<string, unknown> & {
   kind: string; category?: string; occurs_on?: string; week_start?: string; title: string; dek: string; answer?: string; intro?: string;
   sections?: { label?: string; at?: string; heading: string; body: string; who?: string; whoSigns?: string[] }[];
-  signs?: Record<string, unknown>; explainer_sections?: { heading: string; body: string }[]; faq?: { q: string; a: string }[]; related?: string[]; events?: SkyEvent[];
+  signs?: Record<string, unknown>; explainer_sections?: GuideSection[]; faq?: { q: string; a: string }[]; related?: string[]; events?: SkyEvent[];
 };
 
-const strings = (x: unknown): string[] => typeof x === "string" ? [x] : Array.isArray(x) ? x.flatMap(strings) : x && typeof x === "object" ? Object.entries(x).filter(([k]) => !["at", "hero_image", "events", "slug"].includes(k)).flatMap(([, v]) => strings(v)) : [];
+const strings = (x: unknown): string[] => typeof x === "string" ? [x] : Array.isArray(x) ? x.flatMap(strings) : x && typeof x === "object" ? Object.entries(x).filter(([k]) => !["at", "hero_image", "events", "slug", "src", "from", "to"].includes(k)).flatMap(([, v]) => strings(v)) : [];
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 /** Fills in the computed parts and lists the problems. */
@@ -87,6 +88,19 @@ export function checkDraft(d: Draft, glossary: Set<string>): { draft: Draft; fix
   } else {
     const n = strings([d.answer, d.explainer_sections, d.faq, d.rituals]).reduce((a, s) => a + words(s), 0);
     if (n < 450) fix.push(`The post is thin (${n} words)`);
+  }
+  if (d.category === "daily") {
+    const parts = d.explainer_sections ?? [];
+    if (parts.filter((s) => s.art).length > 2) fix.push("More than two pictures besides the one at the top");
+    for (const s of parts) {
+      if (!s.heading.endsWith("?")) fix.push(`"${s.heading}" is not a question`);
+      if (!s.nav || s.nav.length > 24) fix.push(`"${s.heading}" needs a short name for the pinned links (nav, up to 24 letters)`);
+      if (!s.dates && !s.when) fix.push(`"${s.heading}" needs a date or a word beside it (when)`);
+      for (const p of s.body.split(/\n\n+/)) if (!p.startsWith("- ") && words(p) > 50) fix.push(`"${s.heading}" has a paragraph of ${words(p)} words; keep it to 50`);
+      for (const x of s.dates ?? []) if (!x.text && (!x.from || (x.to && x.to <= x.from))) fix.push(`"${x.name}" has dates in the wrong order`);
+    }
+    const pair = parts.map((s) => s.panel ?? "").join(",");
+    if (/do|wait/.test(pair) && !/(^|,)do,wait(,|$)/.test(pair)) fix.push("A do section and a wait section go next to each other, in that order");
   }
   if (d.dek.length > 155) fix.push(`The description is ${d.dek.length} letters; search results cut it at 155`);
   if (d.title.length > 65) fix.push(`The title is ${d.title.length} letters; keep it to 65`);

@@ -172,6 +172,30 @@ export const lessonSlug = (topic: string) => termSlug(`${topic} in your birth ch
 
 // ── Reading published posts ─────────────────────────────────────────────────
 
+/** One dated row on a daily post: a stretch (from and to), a single day (from), or words where the dates run past the year. */
+export interface GuideDate { from?: string; to?: string; text?: string; name: string; note?: string }
+
+/**
+ * One section of a post. Every post has heading and body. Paragraphs in body
+ * are split by an empty line, and lines that start with "- " make a list. The
+ * rest is optional and only the daily post (DailyArticle) shows it.
+ */
+export interface GuideSection {
+  heading: string;
+  body: string;
+  /** The short name on the pinned links. */
+  nav?: string;
+  /** The date, or a word or two, beside the section on the line down the page. */
+  when?: string;
+  /** A smaller line under it. */
+  sub?: string;
+  /** Two sections in a row, "do" then "wait", sit side by side. */
+  panel?: "do" | "wait";
+  /** Makes a table of dates, and a calendar when they fit in four months. */
+  dates?: GuideDate[];
+  art?: { src: string; alt: string };
+}
+
 export interface Guide {
   id: string;
   slug: string;
@@ -183,7 +207,7 @@ export interface Guide {
   title: string;
   answer: string;
   dek: string;
-  explainer_sections: { heading: string; body: string }[];
+  explainer_sections: GuideSection[];
   rituals: Ritual[];
   faq: { q: string; a: string }[];
   related: string[];
