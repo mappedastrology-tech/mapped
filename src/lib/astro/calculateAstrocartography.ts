@@ -179,9 +179,11 @@ interface Paran {
 // ---------- Core calculation ----------
 
 /** Lines share these latitudes, so where two cross can be read off step by step. */
-const LAT_STEP = 2;
-const MC_LAT = 66;
-const RISE_LAT = 60;
+const MAX_LAT = 80;
+/** Every 2 degrees, then every half degree near the poles, where rising and setting lines bend hard. */
+const LATS: number[] = [];
+for (let lat = -MAX_LAT; lat <= MAX_LAT; lat += lat < -52 || lat >= 52 ? 0.5 : 2) LATS.push(lat);
+const NEXT_LAT = new Map(LATS.map((lat, i) => [lat, LATS[i + 1]]));
 const wrap = (deg: number) => ((((deg + 540) % 360) + 360) % 360) - 180;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -210,9 +212,9 @@ function calculateLines(
       const points: [number, number][] = [];
       if (angleType === "MC" || angleType === "IC") {
         const lng = round2(wrap(ra - gst + (angleType === "IC" ? 180 : 0)));
-        for (let lat = -MC_LAT; lat <= MC_LAT; lat += LAT_STEP) points.push([lat, lng]);
+        for (const lat of LATS) points.push([lat, lng]);
       } else {
-        for (let lat = -RISE_LAT; lat <= RISE_LAT; lat += LAT_STEP) {
+        for (const lat of LATS) {
           // The hour angle at which it crosses the horizon. None where it never sets or never rises.
           const cosH = -Math.tan((lat * Math.PI) / 180) * Math.tan((dec * Math.PI) / 180);
           if (Math.abs(cosH) > 1) continue;
@@ -270,7 +272,9 @@ function findParans(lines: AstroLine[], near: [number, number] | null): Paran[] 
       const a = lines[i], b = lines[j];
       if (a.planet === b.planet) continue;
       for (const [lat, lngA] of a.points) {
-        const lngB = byLat[j].get(lat), nextA = byLat[i].get(lat + LAT_STEP), nextB = byLat[j].get(lat + LAT_STEP);
+        const next = NEXT_LAT.get(lat);
+        if (next === undefined) continue;
+        const lngB = byLat[j].get(lat), nextA = byLat[i].get(next), nextB = byLat[j].get(next);
         if (lngB === undefined || nextA === undefined || nextB === undefined) continue;
         const gap = wrap(lngA - lngB), then = wrap(nextA - nextB);
         // The gap changes side between these two latitudes, near zero and not at the far side of the world.
@@ -278,7 +282,7 @@ function findParans(lines: AstroLine[], near: [number, number] | null): Paran[] 
         const t = gap / (gap - then);
         parans.push({
           planet1: a.planet, angle1: a.angle, planet2: b.planet, angle2: b.angle,
-          lat: Math.round((lat + t * LAT_STEP) * 10) / 10,
+          lat: Math.round((lat + t * (next - lat)) * 10) / 10,
           lng: Math.round(wrap(lngA + t * wrap(nextA - lngA)) * 10) / 10,
           distance: 0, color1: a.color, color2: b.color,
         });

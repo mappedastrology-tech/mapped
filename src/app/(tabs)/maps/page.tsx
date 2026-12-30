@@ -15,7 +15,6 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "@/components/ThemeProvider";
 import { useIsDesktop } from "@/lib/useIsDesktop";
 import { supabase } from "@/lib/supabase";
-import { distanceToLine } from "@/lib/astro/lineDistance";
 import { calculateChart } from "@/lib/astro/calculateChart";
 import { birthTimeToUtcHour, isResolvedZone } from "@/lib/astro/birthTimezone";
 import { fetchBirthTimezone, fillConnectionZones } from "@/lib/chartSystemSync";
@@ -28,6 +27,8 @@ import YouPage, { type YouTab } from "./person/YouPage";
 import { leading, yourReads } from "./person/YourTransits";
 import { withoutMoon } from "./person/TransitsTab";
 import type { Asp, Body, Cusp, Person, Transit } from "./person/types";
+import PlacesView, { LinesHere, type Crossing } from "@/components/places/PlacesView";
+import type { RawLine } from "@/lib/astro/places/places";
 import { usePaywall } from "@/hooks/usePaywall";
 import { useTier } from "@/components/TierProvider";
 import { useBirthTime } from "@/components/BirthTimeProvider";
@@ -39,7 +40,6 @@ import { generateYearSummary } from "@/lib/solar-return-interpretations";
 import { getLordOfTheYear } from "@/lib/rulers";
 import ShareCard from "@/components/ShareCard";
 import ExportButton from "@/components/ExportButton";
-import { WORLD_COUNTRY_PATHS } from "@/lib/worldPaths";
 import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
 import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
 import ConnectionsLanding from "./ConnectionsLanding";
@@ -169,37 +169,6 @@ interface UserChart {
   ayanamsa?: string;
   houseSystem?: string;
   nodeType?: string;
-}
-
-interface AstroLine {
-  planet: string;
-  angle: string;
-  points: [number, number][];
-  color: string;
-  style: string;
-  keyword: string;
-  meaning: string;
-}
-
-interface NearbyLine {
-  planet: string;
-  angle: string;
-  distance: number;
-  keyword: string;
-  meaning: string;
-  color: string;
-}
-
-interface Paran {
-  planet1: string;
-  angle1: string;
-  planet2: string;
-  angle2: string;
-  lat: number;
-  lng: number;
-  distance: number;
-  color1: string;
-  color2: string;
 }
 
 interface ParentProfile {
@@ -536,49 +505,6 @@ function solarReturnWhen(sr: Record<string, unknown>): string {
 /** The same, on a 12-hour clock. */
 const returnWords = (sr: Record<string, unknown>) => solarReturnWhen(sr).replace(/ at (\d{1,2}):(\d{2})/, (_, h, m) => ` at ${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? "AM" : "PM"}`);
 
-/* ═══════════════════════════════════════════
-   Timeline — planet line synopsis per location
-   ═══════════════════════════════════════════ */
-
-/** What it means to live near a planet's line */
-const PLANET_LIVING_SYNOPSIS: Record<string, { theme: string; synopsis: string }> = {
-  Sun: { theme: "Identity & Visibility", synopsis: "This was a place where you felt most like yourself — or were pushed to figure out who that was. Your confidence, visibility, and sense of purpose were amplified here. People noticed you." },
-  Moon: { theme: "Emotional Life & Belonging", synopsis: "This place shaped your emotional landscape. It felt like home in some deep way, or it stirred up everything you needed to process about home, family, and safety. Your inner world was loud here." },
-  Mercury: { theme: "Communication & Learning", synopsis: "Your mind was active here — new ideas, new connections, new ways of thinking. This was a place of learning, conversation, and mental stimulation. Information flowed to you easily." },
-  Venus: { theme: "Love, Beauty & Pleasure", synopsis: "This was a place of attraction — you were drawn to the culture, the aesthetics, the social life. Relationships flourished here. You felt more beautiful, more connected, more alive to pleasure." },
-  Mars: { theme: "Drive, Conflict & Energy", synopsis: "This place lit a fire under you. Your ambition, competitive edge, and physical energy were all heightened. It may have also brought conflict or impatience — everything felt more urgent here." },
-  Jupiter: { theme: "Luck, Growth & Expansion", synopsis: "This was an expansive place for you. Opportunities came more easily, your worldview grew, and things felt possible. Abundance, travel, education, and optimism were all amplified." },
-  Saturn: { theme: "Discipline, Structure & Challenges", synopsis: "This place tested you and made you grow up. Hard work, responsibility, and structure were the themes. It may have felt heavy at times, but the things you built here lasted." },
-  Uranus: { theme: "Freedom, Disruption & Awakening", synopsis: "This place shook things up. Your sense of independence, your need for change, and your willingness to break from convention were all activated. Life here was unpredictable but liberating." },
-  Neptune: { theme: "Dreams, Creativity & Illusion", synopsis: "This was a dreamy, creative, and sometimes confusing place. Boundaries blurred — between work and art, between you and others, between reality and fantasy. Inspiration was high, but so was fog." },
-  Pluto: { theme: "Transformation & Power", synopsis: "This place transformed you at a deep level. Power dynamics, intensity, and the need to shed old versions of yourself were all present. You left this place a different person than when you arrived." },
-};
-
-/** Get synopsis for a location based on nearby planetary lines */
-function getLocationSynopsis(lat: number, lng: number, lines: AstroLine[]): { planet: string; angle: string; dist: number; theme: string; synopsis: string }[] {
-  const nearby: { planet: string; angle: string; dist: number; theme: string; synopsis: string }[] = [];
-
-  for (const line of lines) {
-    const dist = distanceToLine(lat, lng, line.points);
-    if (dist > 15) continue; // Only count lines within 15 degrees
-
-    const info = PLANET_LIVING_SYNOPSIS[line.planet];
-    if (!info) continue;
-
-    // Avoid duplicates — only keep the closest angle for each planet
-    const existing = nearby.find(n => n.planet === line.planet);
-    if (existing && existing.dist <= dist) continue;
-    if (existing) {
-      const idx = nearby.indexOf(existing);
-      nearby[idx] = { planet: line.planet, angle: line.angle, dist, ...info };
-    } else {
-      nearby.push({ planet: line.planet, angle: line.angle, dist, ...info });
-    }
-  }
-
-  return nearby.sort((a, b) => a.dist - b.dist);
-}
-
 /** Timeline localStorage key — scoped per user */
 const TIMELINE_LS_KEY_BASE = "mapped_timeline";
 
@@ -609,515 +535,6 @@ function familySignature(conns: Connection[]): string {
     .join("|");
 }
 type SavedFamily = { sig: string; analysis: FamilyAnalysis };
-
-/* ═══════════════════════════════════════════
-   Major Cities Database
-   ═══════════════════════════════════════════ */
-
-interface MajorCity {
-  name: string;
-  date: string; // YYYY-MM-DD founding/incorporation
-  sun: string;  // 3-letter sign abbreviation
-  lat: number;
-  lng: number;
-  country: string; // display label for filtering
-}
-
-// Sun sign derived from founding date. These are real incorporation/founding dates.
-const MAJOR_CITIES: MajorCity[] = [
-  // ── United States ──
-  { name: "New York City", date: "1898-01-01", sun: "Cap", lat: 40.7128, lng: -74.006, country: "US" },
-  { name: "Los Angeles", date: "1850-04-04", sun: "Ari", lat: 34.0522, lng: -118.2437, country: "US" },
-  { name: "Chicago", date: "1837-03-04", sun: "Pis", lat: 41.8781, lng: -87.6298, country: "US" },
-  { name: "Houston", date: "1837-06-05", sun: "Gem", lat: 29.7604, lng: -95.3698, country: "US" },
-  { name: "Phoenix", date: "1881-02-25", sun: "Pis", lat: 33.4484, lng: -112.074, country: "US" },
-  { name: "Philadelphia", date: "1701-10-25", sun: "Sco", lat: 39.9526, lng: -75.1652, country: "US" },
-  { name: "San Antonio", date: "1837-05-05", sun: "Tau", lat: 29.4241, lng: -98.4936, country: "US" },
-  { name: "San Diego", date: "1850-03-27", sun: "Ari", lat: 32.7157, lng: -117.1611, country: "US" },
-  { name: "Dallas", date: "1856-02-02", sun: "Aqu", lat: 32.7767, lng: -96.797, country: "US" },
-  { name: "San Francisco", date: "1850-04-15", sun: "Ari", lat: 37.7749, lng: -122.4194, country: "US" },
-  { name: "Austin", date: "1839-12-27", sun: "Cap", lat: 30.2672, lng: -97.7431, country: "US" },
-  { name: "Seattle", date: "1869-12-02", sun: "Sag", lat: 47.6062, lng: -122.3321, country: "US" },
-  { name: "Denver", date: "1861-11-07", sun: "Sco", lat: 39.7392, lng: -104.9903, country: "US" },
-  { name: "Nashville", date: "1806-12-29", sun: "Cap", lat: 36.1627, lng: -86.7816, country: "US" },
-  { name: "Portland", date: "1851-02-08", sun: "Aqu", lat: 45.5152, lng: -122.6784, country: "US" },
-  { name: "Miami", date: "1896-07-28", sun: "Leo", lat: 25.7617, lng: -80.1918, country: "US" },
-  { name: "Atlanta", date: "1847-12-29", sun: "Cap", lat: 33.749, lng: -84.388, country: "US" },
-  { name: "New Orleans", date: "1718-05-07", sun: "Tau", lat: 29.9511, lng: -90.0715, country: "US" },
-  { name: "Minneapolis", date: "1867-03-01", sun: "Pis", lat: 44.9778, lng: -93.265, country: "US" },
-  { name: "Boston", date: "1822-02-23", sun: "Pis", lat: 42.3601, lng: -71.0589, country: "US" },
-  { name: "Las Vegas", date: "1911-05-15", sun: "Tau", lat: 36.1699, lng: -115.1398, country: "US" },
-  { name: "Honolulu", date: "1907-04-30", sun: "Tau", lat: 21.3069, lng: -157.8583, country: "US" },
-
-  // ── Canada ──
-  { name: "Toronto", date: "1834-03-06", sun: "Pis", lat: 43.6532, lng: -79.3832, country: "Canada" },
-  { name: "Vancouver", date: "1886-04-06", sun: "Ari", lat: 49.2827, lng: -123.1207, country: "Canada" },
-  { name: "Montréal", date: "1832-06-05", sun: "Gem", lat: 45.5017, lng: -73.5673, country: "Canada" },
-
-  // ── Mexico ──
-  { name: "Mexico City", date: "1524-03-13", sun: "Pis", lat: 19.4326, lng: -99.1332, country: "Mexico" },
-
-  // ── South America ──
-  { name: "Buenos Aires", date: "1536-02-02", sun: "Aqu", lat: -34.6037, lng: -58.3816, country: "Argentina" },
-  { name: "São Paulo", date: "1554-01-25", sun: "Aqu", lat: -23.5505, lng: -46.6333, country: "Brazil" },
-  { name: "Rio de Janeiro", date: "1565-03-01", sun: "Pis", lat: -22.9068, lng: -43.1729, country: "Brazil" },
-  { name: "Lima", date: "1535-01-18", sun: "Cap", lat: -12.0464, lng: -77.0428, country: "Peru" },
-  { name: "Bogotá", date: "1538-08-06", sun: "Leo", lat: 4.711, lng: -74.0721, country: "Colombia" },
-  { name: "Santiago", date: "1541-02-12", sun: "Aqu", lat: -33.4489, lng: -70.6693, country: "Chile" },
-  { name: "Medellín", date: "1616-03-02", sun: "Pis", lat: 6.2442, lng: -75.5812, country: "Colombia" },
-  { name: "Montevideo", date: "1724-12-24", sun: "Cap", lat: -34.9011, lng: -56.1645, country: "Uruguay" },
-
-  // ── Europe ──
-  { name: "London", date: "1189-10-08", sun: "Lib", lat: 51.5074, lng: -0.1278, country: "UK" },
-  { name: "Paris", date: "0508-11-27", sun: "Sag", lat: 48.8566, lng: 2.3522, country: "France" },
-  { name: "Berlin", date: "1237-10-28", sun: "Sco", lat: 52.52, lng: 13.405, country: "Germany" },
-  { name: "Rome", date: "0753-04-21", sun: "Tau", lat: 41.9028, lng: 12.4964, country: "Italy" },
-  { name: "Barcelona", date: "1249-04-11", sun: "Ari", lat: 41.3874, lng: 2.1686, country: "Spain" },
-  { name: "Amsterdam", date: "1275-10-27", sun: "Sco", lat: 52.3676, lng: 4.9041, country: "Netherlands" },
-  { name: "Lisbon", date: "1256-06-01", sun: "Gem", lat: 38.7223, lng: -9.1393, country: "Portugal" },
-  { name: "Copenhagen", date: "1254-06-01", sun: "Gem", lat: 55.6761, lng: 12.5683, country: "Denmark" },
-  { name: "Stockholm", date: "1252-08-01", sun: "Leo", lat: 59.3293, lng: 18.0686, country: "Sweden" },
-  { name: "Vienna", date: "1221-06-01", sun: "Gem", lat: 48.2082, lng: 16.3738, country: "Austria" },
-  { name: "Prague", date: "1348-04-07", sun: "Ari", lat: 50.0755, lng: 14.4378, country: "Czech Republic" },
-  { name: "Athens", date: "1834-09-18", sun: "Vir", lat: 37.9838, lng: 23.7275, country: "Greece" },
-  { name: "Istanbul", date: "0330-05-11", sun: "Tau", lat: 41.0082, lng: 28.9784, country: "Turkey" },
-  { name: "Dublin", date: "1171-06-15", sun: "Gem", lat: 53.3498, lng: -6.2603, country: "Ireland" },
-  { name: "Edinburgh", date: "1329-05-28", sun: "Gem", lat: 55.9533, lng: -3.1883, country: "UK" },
-  { name: "Reykjavík", date: "1786-08-18", sun: "Leo", lat: 64.1466, lng: -21.9426, country: "Iceland" },
-
-  // ── Africa ──
-  { name: "Cape Town", date: "1652-04-06", sun: "Ari", lat: -33.9249, lng: 18.4241, country: "South Africa" },
-  { name: "Marrakech", date: "1070-05-01", sun: "Tau", lat: 31.6295, lng: -7.9811, country: "Morocco" },
-  { name: "Nairobi", date: "1899-07-01", sun: "Can", lat: -1.2921, lng: 36.8219, country: "Kenya" },
-  { name: "Lagos", date: "1914-01-01", sun: "Cap", lat: 6.5244, lng: 3.3792, country: "Nigeria" },
-  { name: "Cairo", date: "0969-07-06", sun: "Can", lat: 30.0444, lng: 31.2357, country: "Egypt" },
-  { name: "Accra", date: "1877-03-28", sun: "Ari", lat: 5.6037, lng: -0.187, country: "Ghana" },
-  { name: "Dar es Salaam", date: "1862-01-01", sun: "Cap", lat: -6.7924, lng: 39.2083, country: "Tanzania" },
-
-  // ── Middle East ──
-  { name: "Dubai", date: "1833-06-09", sun: "Gem", lat: 25.2048, lng: 55.2708, country: "UAE" },
-  { name: "Tel Aviv", date: "1909-04-11", sun: "Ari", lat: 32.0853, lng: 34.7818, country: "Israel" },
-  { name: "Beirut", date: "1888-01-01", sun: "Cap", lat: 33.8938, lng: 35.5018, country: "Lebanon" },
-
-  // ── South & Southeast Asia ──
-  { name: "Mumbai", date: "1661-09-21", sun: "Vir", lat: 19.076, lng: 72.8777, country: "India" },
-  { name: "Delhi", date: "1911-12-12", sun: "Sag", lat: 28.6139, lng: 77.209, country: "India" },
-  { name: "Bangalore", date: "1537-03-27", sun: "Ari", lat: 12.9716, lng: 77.5946, country: "India" },
-  { name: "Bangkok", date: "1782-04-21", sun: "Tau", lat: 13.7563, lng: 100.5018, country: "Thailand" },
-  { name: "Singapore", date: "1819-02-06", sun: "Aqu", lat: 1.3521, lng: 103.8198, country: "Singapore" },
-  { name: "Bali", date: "1906-06-27", sun: "Can", lat: -8.3405, lng: 115.092, country: "Indonesia" },
-  { name: "Hanoi", date: "1010-07-01", sun: "Can", lat: 21.0278, lng: 105.8342, country: "Vietnam" },
-  { name: "Kathmandu", date: "0723-10-01", sun: "Lib", lat: 27.7172, lng: 85.324, country: "Nepal" },
-
-  // ── East Asia ──
-  { name: "Tokyo", date: "1868-07-17", sun: "Can", lat: 35.6762, lng: 139.6503, country: "Japan" },
-  { name: "Kyoto", date: "0794-10-22", sun: "Lib", lat: 35.0116, lng: 135.7681, country: "Japan" },
-  { name: "Seoul", date: "1394-10-28", sun: "Sco", lat: 37.5665, lng: 126.978, country: "South Korea" },
-  { name: "Shanghai", date: "1927-07-07", sun: "Can", lat: 31.2304, lng: 121.4737, country: "China" },
-  { name: "Hong Kong", date: "1842-08-29", sun: "Vir", lat: 22.3193, lng: 114.1694, country: "China" },
-  { name: "Taipei", date: "1920-10-01", sun: "Lib", lat: 25.033, lng: 121.5654, country: "Taiwan" },
-
-  // ── Oceania ──
-  { name: "Sydney", date: "1842-07-20", sun: "Can", lat: -33.8688, lng: 151.2093, country: "Australia" },
-  { name: "Melbourne", date: "1847-06-12", sun: "Gem", lat: -37.8136, lng: 144.9631, country: "Australia" },
-  { name: "Auckland", date: "1871-04-24", sun: "Tau", lat: -36.8485, lng: 174.7633, country: "New Zealand" },
-];
-
-const COUNTRY_LIST = Array.from(new Set(MAJOR_CITIES.map(c => c.country))).sort();
-
-// ─── Life Areas: astrocartography scoring by life question ───
-
-type LifeAreaId = "destiny" | "love" | "money" | "healing" | "work" | "transformation" | "rest" | "adventure";
-
-interface LifeArea {
-  id: LifeAreaId;
-  label: string;
-  icon: string;
-  question: string; // what the user is actually asking
-  planets: Record<string, number>; // planet → weight (negative = penalizes)
-  angles: Record<string, number>; // angle → multiplier
-  relevantLines: { planet: string; angle: string }[]; // which lines to highlight on map
-}
-
-const LIFE_AREAS: LifeArea[] = [
-  {
-    id: "love",
-    label: "Love",
-    icon: "♀\uFE0E",
-    question: "Where will I find love?",
-    planets: { Venus: 5, Moon: 3, Mars: 2, Neptune: 1, Saturn: -1.5 },
-    angles: { AC: 1.6, DC: 1.8, IC: 1.4, MC: 0.6 },
-    relevantLines: [
-      { planet: "Venus", angle: "ASC" }, { planet: "Venus", angle: "DSC" },
-      { planet: "Venus", angle: "IC" }, { planet: "Venus", angle: "MC" },
-      { planet: "Moon", angle: "DSC" }, { planet: "Mars", angle: "DSC" },
-    ],
-  },
-  {
-    id: "destiny",
-    label: "Purpose",
-    icon: "☊\uFE0E",
-    question: "Where is my purpose?",
-    planets: { "North Node": 5, Sun: 4, Jupiter: 3, Pluto: 1.5 },
-    angles: { MC: 2.0, AC: 1.4, DC: 0.6, IC: 0.5 },
-    relevantLines: [
-      { planet: "North Node", angle: "MC" }, { planet: "North Node", angle: "ASC" },
-      { planet: "Sun", angle: "MC" }, { planet: "Jupiter", angle: "MC" },
-    ],
-  },
-  {
-    id: "money",
-    label: "Money",
-    icon: "♃\uFE0E",
-    question: "Where will I prosper?",
-    planets: { Jupiter: 5, Venus: 3, Sun: 2.5, Pluto: 2, Saturn: 1 },
-    angles: { MC: 2.0, AC: 1.4, DC: 0.5, IC: 0.4 },
-    relevantLines: [
-      { planet: "Jupiter", angle: "MC" }, { planet: "Jupiter", angle: "ASC" },
-      { planet: "Venus", angle: "MC" }, { planet: "Sun", angle: "MC" },
-      { planet: "Pluto", angle: "MC" },
-    ],
-  },
-  {
-    id: "healing",
-    label: "Healing",
-    icon: "☽\uFE0E",
-    question: "Where can I rest and recover?",
-    planets: { Moon: 5, Neptune: 3, Jupiter: 2.5, Venus: 1.5, Mars: -2, Saturn: -1 },
-    angles: { IC: 2.0, DC: 1.2, AC: 0.8, MC: 0.4 },
-    relevantLines: [
-      { planet: "Moon", angle: "IC" }, { planet: "Neptune", angle: "IC" },
-      { planet: "Jupiter", angle: "IC" }, { planet: "Venus", angle: "IC" },
-    ],
-  },
-  {
-    id: "work",
-    label: "Best Work",
-    icon: "♄\uFE0E",
-    question: "Where will I do my best work?",
-    planets: { Saturn: 5, Mercury: 4, Mars: 3, Sun: 2 },
-    angles: { MC: 2.2, AC: 1.0, IC: 0.3, DC: 0.3 },
-    relevantLines: [
-      { planet: "Saturn", angle: "MC" }, { planet: "Mercury", angle: "MC" },
-      { planet: "Mars", angle: "MC" }, { planet: "Sun", angle: "MC" },
-    ],
-  },
-  {
-    id: "transformation",
-    label: "Transformation",
-    icon: "♇\uFE0E",
-    question: "Where will I be changed?",
-    planets: { Pluto: 5, Uranus: 4, Saturn: 3, Neptune: 1.5 },
-    angles: { AC: 1.8, MC: 1.4, IC: 1.0, DC: 0.8 },
-    relevantLines: [
-      { planet: "Pluto", angle: "ASC" }, { planet: "Pluto", angle: "MC" },
-      { planet: "Uranus", angle: "ASC" }, { planet: "Saturn", angle: "MC" },
-    ],
-  },
-  {
-    id: "rest",
-    label: "Rest",
-    icon: "☾\uFE0E",
-    question: "Where can I feel at home?",
-    planets: { Moon: 5, Venus: 4, Jupiter: 3, Mars: -2, Pluto: -2 },
-    angles: { IC: 2.2, DC: 1.0, AC: 0.6, MC: 0.3 },
-    relevantLines: [
-      { planet: "Moon", angle: "IC" }, { planet: "Venus", angle: "IC" },
-      { planet: "Jupiter", angle: "IC" },
-    ],
-  },
-  {
-    id: "adventure",
-    label: "Adventure",
-    icon: "♅\uFE0E",
-    question: "Where will I feel alive?",
-    planets: { Jupiter: 4, Uranus: 5, Mars: 3.5, Sun: 2, Saturn: -1.5 },
-    angles: { AC: 2.0, MC: 1.2, DC: 0.8, IC: 0.4 },
-    relevantLines: [
-      { planet: "Jupiter", angle: "ASC" }, { planet: "Uranus", angle: "ASC" },
-      { planet: "Mars", angle: "ASC" }, { planet: "Uranus", angle: "MC" },
-    ],
-  },
-];
-
-// ─── City detail copy per life area (headline, description, reasoning, caveat) ───
-
-interface CityDetail {
-  headline: (city: string) => string;
-  description: (city: string, topLine: { planet: string; angle: string }) => string;
-  reasoning: (city: string, lines: { planet: string; angle: string; dist: number }[]) => string;
-  caveat: string;
-}
-
-const ANGLE_NAMES: Record<string, string> = { ASC: "Ascendant", DSC: "Descendant", MC: "Midheaven", IC: "Nadir" };
-
-/** Plain-English description of what each planet governs — no jargon */
-const PLANET_PLAIN: Record<string, string> = {
-  Sun: "your identity and confidence",
-  Moon: "your emotions and inner life",
-  Mercury: "your communication and thinking",
-  Venus: "love, beauty, and attraction",
-  Mars: "drive, ambition, and conflict",
-  Jupiter: "luck, growth, and opportunity",
-  Saturn: "discipline, responsibility, and hard lessons",
-  Uranus: "sudden change and independence",
-  Neptune: "creativity, intuition, and illusion",
-  Pluto: "deep transformation and power",
-  "North Node": "your sense of purpose and direction",
-};
-
-/** Specific crossing descriptions for planet pairs — keyed by sorted planet names */
-const CROSSING_DESCRIPTIONS: Record<string, string> = {
-  "Mars|Venus": "Attraction meets drive. Chemistry is strong here — passion runs hot, and romantic energy has an edge to it.",
-  "Jupiter|Venus": "Love and luck combine. Social life expands, romantic opportunities multiply, and beauty feels effortless.",
-  "Moon|Venus": "Emotional depth meets warmth. Relationships here have unusual tenderness. A place where love feels safe.",
-  "Saturn|Venus": "Love meets commitment. Partnerships that form here tend to be serious and long-lasting, not casual.",
-  "Neptune|Venus": "Romance feels dreamy and idealized. Art and creativity flow, but be careful — things may not be what they seem.",
-  "Pluto|Venus": "Intense, transformative love. Relationships here change you fundamentally. Nothing stays surface-level.",
-  "Uranus|Venus": "Love arrives unexpectedly. Relationships are exciting but unconventional — freedom matters as much as closeness.",
-  "Mercury|Venus": "Charm meets wit. You communicate with warmth here, and social connections form through conversation and ideas.",
-  "Jupiter|Sun": "Purpose meets expansion. You feel larger than life here — recognized, optimistic, and lucky.",
-  "Saturn|Sun": "Identity meets discipline. This place demands you grow up and take yourself seriously. Hard, but you earn real authority.",
-  "Pluto|Sun": "Identity meets transformation. Who you are fundamentally shifts here. You become more powerful, but it's not comfortable.",
-  "Moon|Sun": "Your inner life and outer identity align. You feel emotionally whole here — what you feel matches who you are.",
-  "Mercury|Sun": "Your mind and identity sharpen together. Communication comes naturally, and people listen when you speak.",
-  "Neptune|Sun": "Your sense of self becomes more fluid and creative. Great for artistic work, but your direction can feel foggy.",
-  "Uranus|Sun": "You reinvent yourself here. Expect sudden shifts in how you see yourself and how others see you.",
-  "Mars|Sun": "Confidence and drive amplify each other. You feel bold and competitive here, but watch for ego clashes.",
-  "Jupiter|Moon": "Emotional life expands. You feel generous, optimistic, and emotionally secure. A warm, abundant place.",
-  "Mars|Moon": "Emotions run hot. You feel things intensely and react quickly. Passionate but sometimes volatile.",
-  "Mercury|Moon": "Your feelings and your words connect easily. You understand your own emotions and can articulate them clearly.",
-  "Saturn|Moon": "Emotional life feels heavier here. Family responsibilities weigh on you, but emotional maturity deepens.",
-  "Neptune|Moon": "Intuition and emotion blur together. Deeply spiritual and empathetic, but boundaries can dissolve.",
-  "Pluto|Moon": "Emotional intensity at its peak. Hidden feelings surface, psychological depth increases. Healing, but heavy.",
-  "Uranus|Moon": "Emotional life is unpredictable. Moods shift quickly, living situations change, but you gain emotional freedom.",
-  "Jupiter|Mars": "Energy and opportunity combine. You feel driven and lucky at the same time — a good place for bold moves.",
-  "Mercury|Mars": "Sharp mind meets strong will. You argue well, think fast, and get things done. Watch for being too blunt.",
-  "Saturn|Mars": "Drive meets discipline. Progress is slow but solid. You learn patience here, sometimes the hard way.",
-  "Jupiter|Mercury": "Your mind expands. Learning, teaching, writing, and big ideas all thrive. Communication opens doors.",
-  "Jupiter|Saturn": "Growth meets structure. Success comes through patience and persistence. Slow expansion that actually lasts.",
-  "Neptune|Pluto": "Generational energy — deep spiritual and psychological undercurrents. The effect is subtle and collective.",
-  "Pluto|Uranus": "Radical transformation. Old structures break down and something entirely new emerges. Intense and disruptive.",
-  "Neptune|Uranus": "Innovation meets imagination. Boundaries dissolve in unexpected ways. Creative breakthroughs are possible.",
-  "Saturn|Uranus": "Stability and disruption clash. You oscillate between wanting security and needing freedom. Tense but productive.",
-  "Mercury|Saturn": "Thinking becomes more disciplined and serious. Good for focused study, but mental heaviness is possible.",
-  "Mercury|Uranus": "Your mind speeds up. Original ideas come fast, and you think in ways that surprise people.",
-  "Mercury|Neptune": "Imagination and communication merge. Great for creative writing and art, but clarity can suffer.",
-  "Mercury|Pluto": "Your thinking goes deep. You uncover hidden truths and communicate with intensity. Research thrives here.",
-  "Mars|Neptune": "Drive meets intuition. You pursue goals guided by feeling rather than logic. Inspiring, but sometimes directionless.",
-  "Mars|Pluto": "Willpower and transformation combine. Enormous drive to change things — you push hard and don't back down.",
-  "Mars|Uranus": "Energy is explosive and unpredictable. Sudden bursts of action, bold moves, and a need for independence.",
-  "Mars|Saturn": "Ambition meets limitation. You work harder than anywhere else, but frustration can build. Persistence wins.",
-  "Jupiter|Neptune": "Faith and optimism expand. A place for spiritual growth, creative vision, and idealism — but stay grounded.",
-  "Jupiter|Pluto": "Power and expansion combine. Ambition is enormous here. You can achieve a lot, but watch for excess.",
-  "Jupiter|Uranus": "Sudden luck and unexpected opportunities. Life takes surprising turns that tend to work out well.",
-  "Neptune|Saturn": "Dreams meet reality. You learn which visions are worth building and which are illusions. Bittersweet clarity.",
-  "Pluto|Saturn": "Power meets discipline. Transformation through hard work. You rebuild things from the ground up here.",
-  "North Node|Sun": "Your identity aligns with your life purpose. You feel like you're finally heading in the right direction.",
-  "Moon|North Node": "Your emotional instincts point toward your purpose. Home and direction feel connected.",
-  "North Node|Venus": "Love and purpose align. Relationships here push you toward who you're meant to become.",
-  "Jupiter|North Node": "Growth and purpose combine. Opportunities here can feel meaningful. Expansion serves your larger direction.",
-  "Mars|North Node": "Your drive pushes you toward your purpose. Action feels meaningful and aligned here.",
-  "Mercury|North Node": "Communication and learning serve your purpose. The ideas you encounter here can shape your path.",
-  "North Node|Saturn": "Difficult lessons that serve your growth. The hard stuff here is the point — it's building something lasting.",
-  "North Node|Pluto": "Deep transformation aligned with purpose. You can shed old versions of yourself and step into who you're becoming.",
-  "North Node|Uranus": "Your path takes unexpected turns that feel right in hindsight. Freedom and purpose merge.",
-  "Neptune|North Node": "Spiritual calling. Your intuition guides you toward your purpose, but the path isn't always clear.",
-};
-
-/** Get crossing description for a planet pair */
-function getCrossingDescription(planet1: string, planet2: string): string {
-  const key = [planet1, planet2].sort().join("|");
-  if (CROSSING_DESCRIPTIONS[key]) return CROSSING_DESCRIPTIONS[key];
-  // Fallback using plain descriptions
-  const p1Desc = PLANET_PLAIN[planet1] || planet1.toLowerCase();
-  const p2Desc = PLANET_PLAIN[planet2] || planet2.toLowerCase();
-  return `${planet1} (${p1Desc}) and ${planet2} (${p2Desc}) overlap here. Both energies are active in this location, blending into something you'd feel in daily life.`;
-}
-
-/** Which life areas a given planet+angle combo is relevant for */
-function lifeAreasForLine(planet: string, angle: string): string[] {
-  return LIFE_AREAS
-    .filter(area => area.relevantLines.some(rl => rl.planet === planet && rl.angle === angle))
-    .map(area => area.label);
-}
-const ANGLE_PLAIN: Record<string, string> = {
-  ASC: "rising over the horizon",
-  DSC: "setting below the horizon",
-  MC: "at the very top of the sky",
-  IC: "at the deepest point below",
-};
-
-const LIFE_AREA_COPY: Record<LifeAreaId, CityDetail> = {
-  love: {
-    headline: (city) => `${city} is strong for love`,
-    description: (_city, top) => {
-      if (top.planet === "Venus" && top.angle === "ASC") return "You become more magnetic here — people are drawn to you almost without reason. Expect more attention, more offers, more beauty in daily life.";
-      if (top.planet === "Venus" && top.angle === "DSC") return "Partnership energy is strong here. Connection can come more easily, and attraction can feel mutual.";
-      if (top.planet === "Venus" && top.angle === "IC") return "A place for building something together. Domesticity feels sweet here, not stifling. Good for settling down with someone.";
-      if (top.planet === "Moon" && top.angle === "DSC") return "Emotional connection comes easily here. Partnerships tend toward depth and intuition rather than surface chemistry.";
-      return "Venus energy amplifies attraction and openness. You're more receptive to love here, and it's more receptive to you.";
-    },
-    reasoning: (_city, lines) => {
-      const lineDesc = lines.slice(0, 2).map(l => `${l.planet} ${ANGLE_NAMES[l.angle] || l.angle} (${l.dist < 2 ? "very close" : l.dist < 5 ? "close" : "nearby"})`).join(" and ");
-      return `Your ${lineDesc} line${lines.length > 1 ? "s run" : " runs"} through this area. Venus governs attraction, beauty, and magnetism. The ${ANGLE_NAMES[lines[0]?.angle] || "angle"} position means the energy is ${lines[0]?.angle === "ASC" ? "projected outward — others see it in you" : lines[0]?.angle === "DSC" ? "reflected back — you encounter it in others" : lines[0]?.angle === "IC" ? "internalized — it shapes your private life" : "elevated — it becomes public and visible"}.`;
-    },
-    caveat: "Venus lines amplify attraction but don't guarantee depth. This is a place for romance and connection, not necessarily for building something lasting without effort.",
-  },
-  destiny: {
-    headline: (city) => `${city} aligns with your purpose`,
-    description: (_city, top) => {
-      if (top.planet === "North Node") return "Your sense of direction runs through here. Life can feel more on-track, like you're moving toward something rather than away.";
-      if (top.planet === "Sun" && top.angle === "MC") return "You're seen here. Your public self and your true self can align more easily.";
-      return "The energy here supports forward motion and things that matter to you.";
-    },
-    reasoning: (_city, lines) => {
-      const lineDesc = lines.slice(0, 2).map(l => `${l.planet} ${ANGLE_NAMES[l.angle] || l.angle}`).join(" and ");
-      return `Your ${lineDesc} line${lines.length > 1 ? "s pass" : " passes"} through here. Astrologers read the North Node as your direction of growth — where you're heading, not where you've been. At the Midheaven, that purpose becomes visible to others.`;
-    },
-    caveat: "Purpose lines can feel compelling and intense. Growth here isn't always comfortable, and the meaningful path isn't necessarily the easy one.",
-  },
-  money: {
-    headline: (city) => `${city} favors prosperity`,
-    description: (_city, top) => {
-      if (top.planet === "Jupiter" && top.angle === "MC") return "Expansion at the top. Opportunities come to you here — bigger roles, better pay, luckier breaks. Things tend to work out.";
-      if (top.planet === "Pluto" && top.angle === "MC") return "Power and wealth through transformation. This isn't passive abundance — it's the kind that comes from stepping into authority.";
-      return "Financial energy flows more easily here. You're more likely to be in the right place at the right time for material gain.";
-    },
-    reasoning: (_city, lines) => {
-      const lineDesc = lines.slice(0, 2).map(l => `${l.planet} ${ANGLE_NAMES[l.angle] || l.angle}`).join(" and ");
-      return `Your ${lineDesc} line${lines.length > 1 ? "s cross" : " crosses"} this location. Jupiter expands whatever it touches — at the Midheaven, that means career and public success. Venus at the MC adds charm and ease to professional dealings.`;
-    },
-    caveat: "Prosperity lines increase opportunity, not guarantee outcomes. You still have to show up. But the wind is at your back here.",
-  },
-  healing: {
-    headline: (city) => `${city} supports healing`,
-    description: (_city, top) => {
-      if (top.planet === "Moon" && top.angle === "IC") return "Emotional safety lives here. You can access feelings you've been avoiding, process old wounds, actually rest. The nervous system settles.";
-      if (top.planet === "Neptune" && top.angle === "IC") return "Spiritual dissolution in the best sense — ego quiets down, intuition gets louder, creative/healing work flows. Just watch the escapism.";
-      return "The energy here is gentle. Defenses come down naturally, not by force. Good for therapy, retreat, or just catching your breath.";
-    },
-    reasoning: (_city, lines) => {
-      const lineDesc = lines.slice(0, 2).map(l => `${l.planet} ${ANGLE_NAMES[l.angle] || l.angle}`).join(" and ");
-      return `Your ${lineDesc} line${lines.length > 1 ? "s touch" : " touches"} this area. The IC (Nadir) is the most private point in your chart — it governs home, roots, emotional foundations. Moon here deepens access to feelings; Neptune softens the boundaries that keep pain locked in.`;
-    },
-    caveat: "Healing locations can also amplify sensitivity and vulnerability. Neptune IC in particular can blur reality — pair deep inner work with grounding practices.",
-  },
-  work: {
-    headline: (city) => `${city} sharpens your work`,
-    description: (_city, top) => {
-      if (top.planet === "Saturn" && top.angle === "MC") return "Mastery lives here. The work is harder but the results last. You build things that matter — reputation, expertise, legacy.";
-      if (top.planet === "Mercury" && top.angle === "MC") return "Your ideas land here. Communication is clearer, writing is sharper, intellectual work finds its audience.";
-      if (top.planet === "Mars" && top.angle === "MC") return "Drive and ambition amplify here. You work harder, push further, and people notice the intensity. Good for competition.";
-      return "Professional focus comes more naturally here. Discipline feels less like punishment, more like flow.";
-    },
-    reasoning: (_city, lines) => {
-      const lineDesc = lines.slice(0, 2).map(l => `${l.planet} ${ANGLE_NAMES[l.angle] || l.angle}`).join(" and ");
-      return `Your ${lineDesc} line${lines.length > 1 ? "s converge" : " lands"} here. Saturn at the Midheaven is traditionally feared but actually represents mastery through sustained effort — the kind of reputation that's earned, not given. Mercury MC sharpens the mind for communication-heavy careers.`;
-    },
-    caveat: "Saturn MC is a crucible, not a shortcut. The work is real and sometimes isolating. But what you build here tends to outlast you.",
-  },
-  transformation: {
-    headline: (city) => `${city} will change you`,
-    description: (_city, top) => {
-      if (top.planet === "Pluto") return "Nothing stays the same here. Old identities dissolve, power dynamics surface, and you either transform or leave. It's not subtle.";
-      if (top.planet === "Uranus" && top.angle === "ASC") return "Awakening energy. You surprise yourself here — sudden clarity, unexpected reinvention, the feeling of finally seeing something you couldn't before.";
-      return "The energy here dismantles what isn't working. It's uncomfortable while it's happening and clarifying in retrospect.";
-    },
-    reasoning: (_city, lines) => {
-      const lineDesc = lines.slice(0, 2).map(l => `${l.planet} ${ANGLE_NAMES[l.angle] || l.angle}`).join(" and ");
-      return `Your ${lineDesc} line${lines.length > 1 ? "s intersect" : " intersects"} here. Pluto governs death-and-rebirth cycles — the destruction of what's outlived its usefulness. Uranus is the lightning bolt — sudden, irreversible shifts in perspective. Neither is gentle, but both are honest.`;
-    },
-    caveat: "Transformation locations are powerful but not recreational. Visit with intention, not avoidance. The changes that happen here tend to be permanent.",
-  },
-  rest: {
-    headline: (city) => `${city} feels like home`,
-    description: (_city, top) => {
-      if (top.planet === "Moon" && top.angle === "IC") return "Deep comfort here. Sleep improves, appetite normalizes, the constant low-grade anxiety of modern life quiets down. You can actually exhale.";
-      if (top.planet === "Venus" && top.angle === "IC") return "Beauty in private life. Your home here would be lovely — aesthetics matter, pleasure isn't guilt-inducing, leisure feels earned.";
-      return "You can stop performing here. The energy supports being rather than doing.";
-    },
-    reasoning: (_city, lines) => {
-      const lineDesc = lines.slice(0, 2).map(l => `${l.planet} ${ANGLE_NAMES[l.angle] || l.angle}`).join(" and ");
-      return `Your ${lineDesc} line${lines.length > 1 ? "s settle" : " settles"} here. The IC represents your innermost self — the version of you that exists when no one's watching. Moon at this angle deepens emotional security; Venus adds grace to daily domestic life; Jupiter makes the home feel spacious and generous.`;
-    },
-    caveat: "Rest locations can become too comfortable. Growth slows when everything feels easy. Best as a home base you return to, not a place to hide.",
-  },
-  adventure: {
-    headline: (city) => `${city} wakes you up`,
-    description: (_city, top) => {
-      if (top.planet === "Uranus" && top.angle === "ASC") return "You're unpredictable here, in the best way. Routines break, spontaneity replaces planning, and you discover versions of yourself you didn't know existed.";
-      if (top.planet === "Jupiter" && top.angle === "ASC") return "Everything feels possible here. You're luckier, bolder, more willing to say yes. The world expands when you show up.";
-      if (top.planet === "Mars" && top.angle === "ASC") return "Physical energy surges here. You want to move, compete, explore. Sitting still feels wrong. Great for athletics, physical challenges, or just walking everywhere.";
-      return "Restlessness has a direction here. You don't just want to escape — you want to discover.";
-    },
-    reasoning: (_city, lines) => {
-      const lineDesc = lines.slice(0, 2).map(l => `${l.planet} ${ANGLE_NAMES[l.angle] || l.angle}`).join(" and ");
-      return `Your ${lineDesc} line${lines.length > 1 ? "s activate" : " activates"} here. The Ascendant is your interface with the world — how you show up and what comes toward you. Jupiter on this angle expands your presence; Uranus electrifies it; Mars energizes it. All three favor bold action over careful planning.`;
-    },
-    caveat: "Adventure lines energize but don't stabilize. Great for trips, sabbaticals, and chapters of exploration. Less ideal if you need to slow down.",
-  },
-};
-
-interface CityScore {
-  city: MajorCity;
-  scores: Record<LifeAreaId, number>;
-  total: number;
-  nearbyLines: { planet: string; angle: string; dist: number }[];
-}
-
-/** Calculate distance in degrees between a point and the nearest point on a line */
-/** Convert proximity to a score: closer = higher. Max ~10 for right on the line, 0 for far away */
-function proximityScore(distDeg: number): number {
-  if (distDeg <= 2) return 10;
-  if (distDeg <= 5) return 8;
-  if (distDeg <= 10) return 6;
-  if (distDeg <= 15) return 4;
-  if (distDeg <= 25) return 2;
-  return 0;
-}
-
-const ANGLE_MAP: Record<string, string> = { ASC: "AC", DSC: "DC", MC: "MC", IC: "IC" };
-
-function scoreCitiesAstro(lines: AstroLine[], country?: string | null): CityScore[] {
-  const cities = country ? MAJOR_CITIES.filter(c => c.country === country) : MAJOR_CITIES;
-  return cities.map(city => {
-    const nearby: { planet: string; angle: string; dist: number }[] = [];
-    const scores: Record<string, number> = {};
-
-    // Initialize all area scores
-    for (const area of LIFE_AREAS) scores[area.id] = 0;
-
-    for (const line of lines) {
-      const dist = distanceToLine(city.lat, city.lng, line.points);
-      if (dist > 30) continue;
-
-      nearby.push({ planet: line.planet, angle: line.angle, dist });
-      const score = proximityScore(dist);
-      if (score === 0) continue;
-
-      // Score each life area
-      for (const area of LIFE_AREAS) {
-        const pw = area.planets[line.planet] ?? 0;
-        if (pw === 0) continue;
-        const angleMapped = ANGLE_MAP[line.angle] || line.angle;
-        const am = area.angles[angleMapped] ?? 1;
-        scores[area.id] += score * pw * am;
-      }
-    }
-
-    // Clamp negatives
-    for (const area of LIFE_AREAS) scores[area.id] = Math.max(0, scores[area.id]);
-
-    const total = Object.values(scores).reduce((sum, v) => sum + v, 0);
-    return {
-      city,
-      scores: scores as Record<LifeAreaId, number>,
-      total,
-      nearbyLines: nearby.sort((a, b) => a.dist - b.dist).slice(0, 6),
-    };
-  }).sort((a, b) => b.total - a.total);
-}
 
 /* ═══════════════════════════════════════════
    Local storage helpers (works without auth)
@@ -1455,16 +872,12 @@ export default function MapsTab() {
 
   // Astrocartography
   const [showAstroMap, setShowAstroMap] = useState(false);
-  const [astroLines, setAstroLines] = useState<AstroLine[] | null>(null);
-  const [astroNearby, setAstroNearby] = useState<NearbyLine[] | null>(null);
+  const [astroLines, setAstroLines] = useState<RawLine[] | null>(null);
   const [astroLoading, setAstroLoading] = useState(false);
   const [astroError, setAstroError] = useState(false);
-  const [selectedLifeArea, setSelectedLifeArea] = useState<LifeAreaId>("love");
-  const [expandedCity, setExpandedCity] = useState<string | null>(null);
-  const [countryFilter, setCountryFilter] = useState<string | null>(null);
-  const [advancedMode, setAdvancedMode] = useState(false);
-  const [astroParans, setAstroParans] = useState<Paran[]>([]);
-  const [expandedParan, setExpandedParan] = useState<string | null>(null);
+  const [astroNoTime, setAstroNoTime] = useState(false);
+  const [astroTry, setAstroTry] = useState(0);
+  const [astroParans, setAstroParans] = useState<Crossing[]>([]);
 
   const [loadFailed, setLoadFailed] = useState(false);
   /**
@@ -1476,7 +889,7 @@ export default function MapsTab() {
     const q = new URLSearchParams(search), view = q.get("view");
     setSelectedId(q.get("person"));
     setShowSelfView(view === "you");
-    if (view !== "places") { setShowAstroMap(false); setAstroLines(null); setAstroNearby(null); setAstroParans([]); setAdvancedMode(false); }
+    if (view !== "places") { setShowAstroMap(false); setAstroLines(null); setAstroParans([]); }
     if (view !== "patterns") setFamilyAnalysis(null);
     setShowAddForm(false); setEditingConnectionId(null); setShowCityPicker(false);
   }, []);
@@ -1517,41 +930,9 @@ export default function MapsTab() {
     return () => window.removeEventListener("nav:tab-tap", handler);
   }, []);
 
-  // Map zoom/pan state + hovered line tooltip
-  const [mapZoom, setMapZoom] = useState(1);
-  const [mapPan, setMapPan] = useState({ x: 0, y: 0 });
-  const [hoveredLine, setHoveredLine] = useState<{ planet: string; angle: string; keyword: string; meaning: string; x: number; y: number } | null>(null);
-  const dragRef = useRef<{ dragging: boolean; startX: number; startY: number; panX: number; panY: number }>({ dragging: false, startX: 0, startY: 0, panX: 0, panY: 0 });
-  const pinchRef = useRef<number | null>(null);
-  const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const wheelHandlerRef = useRef<((e: WheelEvent) => void) | null>(null);
-
-  // Callback ref: attaches non-passive wheel listener the instant the div mounts
-  const mapRefCallback = useCallback((node: HTMLDivElement | null) => {
-    // Clean up old listener
-    if (mapContainerRef.current && wheelHandlerRef.current) {
-      mapContainerRef.current.removeEventListener("wheel", wheelHandlerRef.current);
-    }
-    mapContainerRef.current = node;
-    if (!node) return;
-    const SVG_W = 800, SVG_H = 500;
-    const handler = (e: WheelEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const delta = e.deltaY > 0 ? 0.9 : 1.1;
-      setMapZoom(z => {
-        const nz = Math.max(1, Math.min(6, z * delta));
-        const vw = SVG_W / nz, vh = SVG_H / nz;
-        setMapPan(p => ({ x: Math.max(0, Math.min(SVG_W - vw, p.x)), y: Math.max(0, Math.min(SVG_H - vh, p.y)) }));
-        return nz;
-      });
-    };
-    wheelHandlerRef.current = handler;
-    node.addEventListener("wheel", handler, { passive: false });
-  }, []);
-
   // Life Timeline
   const [timelineEntries, setTimelineEntries] = useState<TimelineEntry[]>([]);
+  const livedPins = useMemo(() => timelineEntries.map((t) => ({ label: String(t.cityName || "").split(",")[0], lat: t.lat, lng: t.lng })), [timelineEntries]);
   const [showTimelineForm, setShowTimelineForm] = useState(false);
   const [tlCity, setTlCity] = useState("");
   const [tlLat, setTlLat] = useState<number | null>(null);
@@ -1603,9 +984,6 @@ export default function MapsTab() {
       setSavedFamily(raw ? (JSON.parse(raw) as SavedFamily) : null);
     } catch { setSavedFamily(null); }
   }, [userId]);
-
-  // Aspect accordion
-  const [openAspect, setOpenAspect] = useState<string | null>(null);
 
   // Transits
   const [transitData, setTransitData] = useState<TransitData | null>(null);
@@ -1676,10 +1054,10 @@ export default function MapsTab() {
   const resolvedThemeRef = useRef(resolvedTheme);
   resolvedThemeRef.current = resolvedTheme;
 
-  // Someone's page, or your own, follows the reader's own light or dark setting. The laptop
+  // Someone's page, your own and Places follow the reader's own light or dark setting. The laptop
   // shell around it is always the night one, so there it stays dark.
   const onDesktop = useIsDesktop();
-  const lightAllowed = (!!selectedId || showSelfView) && !onDesktop;
+  const lightAllowed = (!!selectedId || showSelfView || showAstroMap) && !onDesktop;
   useEffect(() => {
     const html = document.documentElement;
     if (lightAllowed) { html.setAttribute("data-theme", resolvedTheme); return; }
@@ -1892,7 +1270,7 @@ export default function MapsTab() {
 
     // Try to get birth data from userChart or fallback to sessionStorage
     let birthDate = userChart?.birthDate;
-    let birthTime = userChart?.birthTime || "12:00";
+    let birthTime = userChart?.unknownTime ? null : userChart?.birthTime;
     let birthLat = userChart?.latitude;
     let birthLng = userChart?.longitude;
     let birthZone: string | null | undefined = userChart?.timezone;
@@ -1903,19 +1281,21 @@ export default function MapsTab() {
         if (raw) {
           const parsed = JSON.parse(raw);
           birthDate = parsed.birthDate;
-          birthTime = parsed.birthTime || "12:00";
+          birthTime = parsed.unknownTime ? null : parsed.birthTime;
           birthLat = parsed.latitude;
           birthLng = parsed.longitude;
           birthZone = parsed.timezone;
           // Also update userChart state for future use
           if (birthDate && userChart) {
-            setUserChart({ ...userChart, birthDate, birthTime, latitude: birthLat, longitude: birthLng, timezone: parsed.timezone });
+            setUserChart({ ...userChart, birthDate, birthTime: birthTime ?? undefined, latitude: birthLat, longitude: birthLng, timezone: parsed.timezone });
           }
         }
       } catch { /* ignore */ }
     }
 
-    if (!birthDate) return; // truly no birth data available
+    // Every line moves about 17 miles a minute, so a stand-in time would draw someone else's map.
+    if (!birthDate || !birthTime || birthLat == null || birthLng == null) { setAstroNoTime(true); return; }
+    setAstroNoTime(false);
 
     setAstroLoading(true);
     setAstroError(false);
@@ -1934,7 +1314,7 @@ export default function MapsTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           birthYear: y, birthMonth: m, birthDay: d,
-          birthHourUtc: birthTimeToUtcHour(String(birthDate), String(birthTime || "12:00"), zone, lat, lng),
+          birthHourUtc: birthTimeToUtcHour(String(birthDate), String(birthTime), zone, lat, lng),
           birthLat: lat,
           birthLng: lng,
           targetLat: cityLat ?? birthLat ?? 30,
@@ -1949,13 +1329,12 @@ export default function MapsTab() {
       .then(data => {
         if (data) {
           setAstroLines(data.lines || []);
-          setAstroNearby(data.nearbyLines || []);
           setAstroParans(data.parans || []);
         }
       })
       .catch(() => { setAstroError(true); })
       .finally(() => setAstroLoading(false));
-  }, [showAstroMap]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [showAstroMap, astroTry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Grouped connections ───
 
@@ -2135,7 +1514,6 @@ export default function MapsTab() {
     setConnections(updated);
     if (!userId) saveLocalConnections(updated);
     leaveView();
-    setOpenAspect(null);
     setPersonTab("overview");
   }, [userId, connections, leaveView]);
 
@@ -3201,16 +2579,6 @@ export default function MapsTab() {
     }
 
     setShowCityPicker(false);
-
-    // If already in astro view, recalculate with new city location
-    if (showAstroMap) {
-      setAstroLines(null);
-      setAstroNearby(null);
-      // The useEffect watching showAstroMap won't re-fire since it's already true
-      // So we trigger it by toggling off then on
-      setShowAstroMap(false);
-      setTimeout(() => setShowAstroMap(true), 50);
-    }
   }
 
 
@@ -3232,750 +2600,19 @@ export default function MapsTab() {
     );
   }
 
-  // ─── Astrocartography View (main city experience) ───
+  // ─── Places ───
   if (showAstroMap && userChart) {
-    const svgW = 800;
-    const svgH = 500;
-    const projX = (lng: number) => ((lng + 180) / 360) * svgW;
-    const projY = (lat: number) => ((90 - lat) / 180) * svgH;
-    const planetSet = new Set((astroLines || []).map(l => l.planet));
-    const planetList = Array.from(planetSet);
-
-    // City rankings based on astrocartography line proximity
-    const scores = astroLines ? scoreCitiesAstro(astroLines, countryFilter) : [];
-    const activeArea = LIFE_AREAS.find(a => a.id === selectedLifeArea) || LIFE_AREAS[0];
-    // Sort by closest relevant line (strength badge order), then by area score as tiebreaker
-    const topForArea = scores
-      .filter(s => (s.scores[selectedLifeArea] || 0) > 0)
-      .map(s => {
-        const areaRelevant = s.nearbyLines.filter(nl =>
-          activeArea.relevantLines.some(rl => rl.planet === nl.planet && rl.angle === nl.angle)
-        );
-        const closestDist = areaRelevant.length > 0 ? Math.min(...areaRelevant.map(l => l.dist)) : 999;
-        return { ...s, closestDist };
-      })
-      .sort((a, b) => a.closestDist - b.closestDist || (b.scores[selectedLifeArea] || 0) - (a.scores[selectedLifeArea] || 0))
-      .slice(0, 10);
-
-    // Filter lines for the selected life area
-    const relevantLineSet = new Set(activeArea.relevantLines.map(l => `${l.planet}|${l.angle}`));
-    const filteredLines = (astroLines || []).filter(l => relevantLineSet.has(`${l.planet}|${l.angle}`));
-    const allLines = astroLines || [];
-
+    const born = userChart.latitude != null && userChart.longitude != null ? { lat: Number(userChart.latitude), lng: Number(userChart.longitude) } : null;
     return (
-      <main className="flex-1 flex flex-col px-5 py-6 max-w-lg mx-auto w-full overflow-y-auto">
-        <button
-          onClick={leaveView}
-          className="flex items-center gap-2 text-muted text-sm mb-6 active:text-secondary"
-        >
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-          Back to your map
-        </button>
-
-        <div className="text-center mb-6">
-          <h2 className="text-2xl text-foreground mb-1" style={{ fontFamily: "var(--font-heading)" }}>
-            Your Map
-          </h2>
-          <p className="text-muted text-sm">
-            {advancedMode ? "All your planetary lines, crossings, and details" : "Where your planetary energy lands on Earth"}
-          </p>
-          {cityName && (
-            <div className="flex items-center justify-center gap-2 mt-2">
-              <span className="text-ink text-xs">
-                Viewing from {cityName.split(",")[0]}
-              </span>
-              <button
-                onClick={() => setShowCityPicker(true)}
-                className="text-muted text-xs underline underline-offset-2 hover:text-foreground transition-colors"
-              >
-                change
-              </button>
-            </div>
-          )}
-          {!cityName && (
-            <button
-              onClick={() => setShowCityPicker(true)}
-              className="mt-2 text-ink text-xs underline underline-offset-2 hover:text-ink/70 transition-colors"
-            >
-              Set your city to see nearby lines
-            </button>
-          )}
-        </div>
-
-        {/* Advanced / Simple toggle — right below the header */}
-        {astroLines && (
-          <div className="flex items-center justify-center gap-2 mb-5">
-            <button
-              onClick={() => { setAdvancedMode(false); setExpandedParan(null); setHoveredLine(null); setMapZoom(1); setMapPan({ x: 0, y: 0 }); }}
-              className={`text-xs px-3 py-1 rounded-full transition-all ${
-                !advancedMode
-                  ? "bg-foreground/10 text-foreground font-medium"
-                  : "bg-foreground/3 text-muted"
-              }`}
-            >
-              Life Areas
-            </button>
-            <button
-              onClick={() => { setAdvancedMode(true); setExpandedCity(null); }}
-              className={`text-xs px-3 py-1 rounded-full transition-all ${
-                advancedMode
-                  ? "bg-foreground/10 text-foreground font-medium"
-                  : "bg-foreground/3 text-muted"
-              }`}
-            >
-              Full Chart
-            </button>
-          </div>
-        )}
-
-        {/* ─── No birth data ─── */}
-        {!astroLoading && !astroLines && !astroError && !userChart.birthDate && (
-          <div className="text-center py-12">
-            <p className="text-muted text-sm mb-2">Birth date and time needed</p>
-            <p className="text-muted text-xs">Astrocartography requires your exact birth data. Try recalculating your chart first.</p>
-          </div>
-        )}
-
-        {/* ─── Server-side calculation unavailable ─── */}
-        {!astroLoading && astroError && (
-          <div className="text-center py-12 px-4">
-            <p className="text-muted text-base mb-2" style={{ fontFamily: "var(--font-heading)" }}>Something went wrong</p>
-            <p className="text-muted text-sm leading-relaxed">
-              We couldn&apos;t load your astrocartography map right now. Please check your birth details and try again.
-              If the problem continues, try signing out and back in.
-            </p>
-          </div>
-        )}
-
-        {/* ─── Loading ─── */}
-        {astroLoading && (
-          <div className="text-center py-12">
-            <div className="w-8 h-8 border-2 border-ink/30 border-t-ink rounded-full animate-spin mx-auto mb-3" role="status" aria-label="Loading" />
-            <p className="text-muted text-sm">Calculating planetary lines...</p>
-            <p className="text-muted text-xs mt-1">This takes a moment</p>
-          </div>
-        )}
-
-        {astroLines && (
-          <>
-            {/* ─── SVG World Map (zoomable & pannable) ─── */}
-            <div
-              ref={mapRefCallback}
-              className="rounded-xl border border-foreground/18 bg-card/45 overflow-hidden mb-1 select-none relative cursor-grab"
-              onPointerDown={(e) => {
-                dragRef.current = { dragging: true, startX: e.clientX, startY: e.clientY, panX: mapPan.x, panY: mapPan.y };
-                (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-                setHoveredLine(null);
-              }}
-              onPointerMove={(e) => {
-                if (!dragRef.current.dragging) return;
-                const dx = (e.clientX - dragRef.current.startX) / mapZoom;
-                const dy = (e.clientY - dragRef.current.startY) / mapZoom;
-                const sc = svgW / ((e.currentTarget as HTMLElement).clientWidth || svgW);
-                const vw = svgW / mapZoom, vh = svgH / mapZoom;
-                const nx = Math.max(0, Math.min(svgW - vw, dragRef.current.panX - dx * sc));
-                const ny = Math.max(0, Math.min(svgH - vh, dragRef.current.panY - dy * sc));
-                setMapPan({ x: nx, y: ny });
-              }}
-              onPointerUp={() => { dragRef.current.dragging = false; }}
-              onPointerCancel={() => { dragRef.current.dragging = false; }}
-              onTouchStart={(e) => {
-                if (e.touches.length === 2) {
-                  const dx = e.touches[0].clientX - e.touches[1].clientX;
-                  const dy = e.touches[0].clientY - e.touches[1].clientY;
-                  pinchRef.current = Math.sqrt(dx * dx + dy * dy);
-                }
-              }}
-              onTouchMove={(e) => {
-                if (e.touches.length === 2 && pinchRef.current) {
-                  const dx = e.touches[0].clientX - e.touches[1].clientX;
-                  const dy = e.touches[0].clientY - e.touches[1].clientY;
-                  const dist = Math.sqrt(dx * dx + dy * dy);
-                  const ratio = dist / pinchRef.current;
-                  setMapZoom(z => {
-                    const nz = Math.max(1, Math.min(6, z * ratio));
-                    const vw = svgW / nz, vh = svgH / nz;
-                    setMapPan(p => ({ x: Math.max(0, Math.min(svgW - vw, p.x)), y: Math.max(0, Math.min(svgH - vh, p.y)) }));
-                    return nz;
-                  });
-                  pinchRef.current = dist;
-                }
-              }}
-              onTouchEnd={() => { pinchRef.current = null; }}
-            >
-              {/* Zoom controls — advanced mode only */}
-              {advancedMode && <div className="absolute top-2 right-2 z-10 flex flex-col gap-1">
-                <button
-                  onClick={() => {
-                    setMapZoom(z => {
-                      const nz = Math.min(6, z * 1.4);
-                      const vw = 800 / nz, vh = 500 / nz;
-                      setMapPan(p => ({ x: Math.max(0, Math.min(800 - vw, p.x)), y: Math.max(0, Math.min(500 - vh, p.y)) }));
-                      return nz;
-                    });
-                  }}
-                  className="bg-card/70 backdrop-blur-sm rounded-full w-7 h-7 min-w-[44px] min-h-[44px] flex items-center justify-center text-secondary text-sm font-bold active:bg-card/90 hover:bg-card/80 transition-colors"
-                  aria-label="Zoom in"
-                >
-                  +
-                </button>
-                <button
-                  onClick={() => {
-                    setMapZoom(z => {
-                      const nz = Math.max(1, z / 1.4);
-                      const vw = 800 / nz, vh = 500 / nz;
-                      setMapPan(p => ({ x: Math.max(0, Math.min(800 - vw, p.x)), y: Math.max(0, Math.min(500 - vh, p.y)) }));
-                      return nz;
-                    });
-                  }}
-                  className="bg-card/70 backdrop-blur-sm rounded-full w-7 h-7 min-w-[44px] min-h-[44px] flex items-center justify-center text-secondary text-sm font-bold active:bg-card/90 hover:bg-card/80 transition-colors"
-                  aria-label="Zoom out"
-                >
-                  −
-                </button>
-                {mapZoom > 1 && (
-                  <button
-                    onClick={() => { setMapZoom(1); setMapPan({ x: 0, y: 0 }); }}
-                    className="bg-card/70 backdrop-blur-sm rounded-full w-7 h-7 min-w-[44px] min-h-[44px] flex items-center justify-center text-muted text-xs active:bg-card/90 hover:bg-card/80 transition-colors"
-                    aria-label="Reset zoom"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>}
-              <svg
-                viewBox={`${mapPan.x} ${mapPan.y} ${svgW / mapZoom} ${svgH / mapZoom}`}
-                className="w-full"
-                style={{ minHeight: 220, cursor: advancedMode && mapZoom > 1 ? "grab" : "default", pointerEvents: "none" }}
-              >
-                <rect width={svgW} height={svgH} fill="#f0e6d2" />
-                {[-120, -60, 0, 60, 120].map(lng => (
-                  <line key={`g-lng-${lng}`} x1={projX(lng)} y1={0} x2={projX(lng)} y2={svgH} stroke="#2A1F18" strokeWidth="0.5" strokeOpacity={0.15} />
-                ))}
-                {[-60, -30, 0, 30, 60].map(lat => (
-                  <line key={`g-lat-${lat}`} x1={0} y1={projY(lat)} x2={svgW} y2={projY(lat)} stroke="#2A1F18" strokeWidth="0.5" strokeOpacity={0.15} />
-                ))}
-                <line x1={0} y1={projY(0)} x2={svgW} y2={projY(0)} stroke="#5a1f1a" strokeWidth="0.8" strokeOpacity={0.4} />
-
-                {/* Country outlines — Natural Earth 110m */}
-                {WORLD_COUNTRY_PATHS.map((d, i) => (
-                  <path key={`c-${i}`} d={d} fill="#2C2216" fillOpacity={0.25} stroke="#2A1F18" strokeWidth="0.3" strokeOpacity={0.3} />
-                ))}
-
-                {/* ── Country labels (always visible) ── */}
-                {[
-                  { name: "United States", lat: 40, lng: -100 },
-                  { name: "Canada", lat: 56, lng: -100 },
-                  { name: "Mexico", lat: 24, lng: -102 },
-                  { name: "Brazil", lat: -10, lng: -52 },
-                  { name: "Argentina", lat: -35, lng: -64 },
-                  { name: "Colombia", lat: 4, lng: -73 },
-                  { name: "Peru", lat: -10, lng: -76 },
-                  { name: "Chile", lat: -33, lng: -71 },
-                  { name: "UK", lat: 54, lng: -2 },
-                  { name: "France", lat: 47, lng: 2 },
-                  { name: "Spain", lat: 40, lng: -4 },
-                  { name: "Germany", lat: 51, lng: 10 },
-                  { name: "Italy", lat: 43, lng: 12 },
-                  { name: "Turkey", lat: 39, lng: 35 },
-                  { name: "Egypt", lat: 27, lng: 30 },
-                  { name: "Nigeria", lat: 9, lng: 8 },
-                  { name: "Kenya", lat: 0, lng: 38 },
-                  { name: "South Africa", lat: -30, lng: 25 },
-                  { name: "India", lat: 22, lng: 79 },
-                  { name: "China", lat: 35, lng: 103 },
-                  { name: "Japan", lat: 37, lng: 138 },
-                  { name: "Australia", lat: -25, lng: 134 },
-                  { name: "Thailand", lat: 15, lng: 101 },
-                  { name: "Indonesia", lat: -3, lng: 118 },
-                  { name: "Russia", lat: 60, lng: 90 },
-                  { name: "Morocco", lat: 32, lng: -6 },
-                  { name: "Iran", lat: 33, lng: 53 },
-                  { name: "Saudi Arabia", lat: 24, lng: 45 },
-                ].map(c => (
-                  <text key={c.name} x={projX(c.lng)} y={projY(c.lat)} textAnchor="middle"
-                    fill="#2A1F18" fontSize={mapZoom >= 2 ? "5" : "3.5"} fontWeight="600" fillOpacity={0.2}
-                    style={{ textTransform: "uppercase", letterSpacing: mapZoom >= 2 ? "1px" : "0.5px" }}>
-                    {c.name}
-                  </text>
-                ))}
-
-                {/* ── State / region labels (zoom ≥ 2) ── */}
-                {mapZoom >= 2 && [
-                  { name: "California", lat: 37, lng: -120 },
-                  { name: "Texas", lat: 31.5, lng: -99 },
-                  { name: "Florida", lat: 28, lng: -82 },
-                  { name: "New York", lat: 43, lng: -75 },
-                  { name: "Illinois", lat: 40, lng: -89 },
-                  { name: "Pennsylvania", lat: 41, lng: -77 },
-                  { name: "Georgia", lat: 33, lng: -83 },
-                  { name: "Colorado", lat: 39, lng: -105.5 },
-                  { name: "Washington", lat: 47.5, lng: -120.5 },
-                  { name: "Tennessee", lat: 36, lng: -86 },
-                  { name: "Louisiana", lat: 31, lng: -92 },
-                  { name: "Arizona", lat: 34.2, lng: -111.5 },
-                  { name: "Minnesota", lat: 46, lng: -94 },
-                  { name: "Oregon", lat: 44, lng: -120.5 },
-                  { name: "Massachusetts", lat: 42.3, lng: -71.8 },
-                  { name: "Nevada", lat: 39, lng: -116.5 },
-                  { name: "Hawaii", lat: 20, lng: -156 },
-                  { name: "Ontario", lat: 50, lng: -85 },
-                  { name: "Québec", lat: 52, lng: -72 },
-                  { name: "British Columbia", lat: 54, lng: -125 },
-                  { name: "England", lat: 52.5, lng: -1.2 },
-                  { name: "Scotland", lat: 57, lng: -4 },
-                  { name: "Bavaria", lat: 49, lng: 11.5 },
-                  { name: "Catalonia", lat: 41.8, lng: 1.5 },
-                  { name: "Tuscany", lat: 43.3, lng: 11.3 },
-                  { name: "Maharashtra", lat: 19.5, lng: 75 },
-                  { name: "Rajasthan", lat: 27, lng: 74 },
-                  { name: "Queensland", lat: -22, lng: 145 },
-                  { name: "New South Wales", lat: -33, lng: 147 },
-                  { name: "Hokkaido", lat: 43, lng: 143 },
-                ].map(s => (
-                  <text key={s.name} x={projX(s.lng)} y={projY(s.lat)} textAnchor="middle"
-                    fill="#2A1F18" fontSize="3" fontWeight="400" fillOpacity={0.15}
-                    style={{ letterSpacing: "0.3px" }}>
-                    {s.name}
-                  </text>
-                ))}
-
-                {/* ── City dots + labels (zoom ≥ 2.5) ── */}
-                {mapZoom >= 2.5 && MAJOR_CITIES.map(city => (
-                  <g key={`city-${city.name}`}>
-                    <circle cx={projX(city.lng)} cy={projY(city.lat)} r="1" fill="#2A1F18" fillOpacity={0.25} />
-                    <text x={projX(city.lng) + 2} y={projY(city.lat) + 1} fill="#2A1F18" fontSize="2.5" fillOpacity={0.3}>
-                      {city.name}
-                    </text>
-                  </g>
-                ))}
-
-                {/* Planetary lines — advanced shows all, life-area highlights relevant */}
-                {allLines.map((line, li) => {
-                  const pts = line.points;
-                  if (pts.length < 2) return null;
-                  const isRelevant = advancedMode || relevantLineSet.has(`${line.planet}|${line.angle}`);
-                  const pathD = pts.map((p, i) => `${i === 0 || Math.abs(p[1] - pts[i - 1][1]) > 180 ? "M" : "L"}${projX(p[1]).toFixed(1)},${projY(p[0]).toFixed(1)}`).join(" ");
-                  const isHovered = hoveredLine?.planet === line.planet && hoveredLine?.angle === line.angle;
-                  return (
-                    <g key={`line-${li}`}>
-                      {/* Visible line */}
-                      <path d={pathD} fill="none" stroke={isHovered ? "#fff" : isRelevant ? line.color : "#2C2216"}
-                        strokeWidth={isHovered ? "3" : isRelevant ? (advancedMode ? "1.5" : "2.2") : "0.8"}
-                        strokeOpacity={isHovered ? 1 : isRelevant ? (advancedMode ? 0.7 : 0.85) : 0.15}
-                        strokeDasharray={line.style === "dashed" ? "4 3" : undefined} />
-                      {/* Wide invisible hit area for hover — advanced mode only */}
-                      {advancedMode && <path d={pathD} fill="none" stroke="transparent" strokeWidth={Math.max(8, 12 / mapZoom)}
-                        style={{ pointerEvents: "auto", cursor: "pointer" }}
-                        onPointerEnter={(e) => {
-                          const rect = (e.currentTarget.ownerSVGElement as SVGSVGElement)?.getBoundingClientRect();
-                          setHoveredLine({
-                            planet: line.planet, angle: line.angle,
-                            keyword: line.keyword, meaning: line.meaning,
-                            x: e.clientX - (rect?.left || 0),
-                            y: e.clientY - (rect?.top || 0),
-                          });
-                        }}
-                        onPointerMove={(e) => {
-                          if (!hoveredLine || hoveredLine.planet !== line.planet || hoveredLine.angle !== line.angle) return;
-                          const rect = (e.currentTarget.ownerSVGElement as SVGSVGElement)?.getBoundingClientRect();
-                          setHoveredLine(prev => prev ? {
-                            ...prev,
-                            x: e.clientX - (rect?.left || 0),
-                            y: e.clientY - (rect?.top || 0),
-                          } : null);
-                        }}
-                        onPointerLeave={() => setHoveredLine(null)} />}
-                    </g>
-                  );
-                })}
-
-                {/* Paran markers (advanced mode) */}
-                {advancedMode && astroParans.slice(0, 20).map((p, pi) => (
-                  <g key={`paran-${pi}`}>
-                    <circle cx={projX(p.lng)} cy={projY(p.lat)} r="2" fill="none" stroke="#fff" strokeWidth="1" strokeOpacity={0.6} />
-                    <circle cx={projX(p.lng)} cy={projY(p.lat)} r="1.2" fill={p.color1} fillOpacity={0.9} />
-                  </g>
-                ))}
-
-                {/* Timeline location markers */}
-                {timelineEntries.map((entry) => (
-                  <g key={entry.id}>
-                    <circle cx={projX(entry.lng)} cy={projY(entry.lat)} r="2.5" fill="var(--sage)" stroke="#f0e6d2" strokeWidth="0.6" />
-                    <text x={projX(entry.lng)} y={projY(entry.lat) - 5} textAnchor="middle" fill="#2A1F18" fontSize="4" fontWeight="600">
-                      {String(entry.cityName || "").split(",")[0]}
-                    </text>
-                  </g>
-                ))}
-
-                {/* Birth location */}
-                {userChart.latitude != null && userChart.longitude != null && (
-                  <g>
-                    <circle cx={projX(userChart.longitude)} cy={projY(userChart.latitude)} r="3" fill="#5a1f1a" stroke="#f0e6d2" strokeWidth="0.8" />
-                    <text x={projX(userChart.longitude)} y={projY(userChart.latitude) - 6} textAnchor="middle" fill="#5a1f1a" fontSize="4" fontWeight="700">Born</text>
-                  </g>
-                )}
-              </svg>
-
-              {/* Hover tooltip for astrocartography lines (advanced mode) */}
-              {advancedMode && hoveredLine && (() => {
-                const areas = lifeAreasForLine(hoveredLine.planet, hoveredLine.angle);
-                const angleName = ANGLE_NAMES[hoveredLine.angle] || hoveredLine.angle;
-                return (
-                  <div
-                    className="absolute z-20 pointer-events-none"
-                    style={{ left: hoveredLine.x + 12, top: hoveredLine.y - 8, maxWidth: 240 }}
-                  >
-                    <div className="bg-[var(--ink)] text-[var(--cream)] rounded-xl px-3 py-2.5 shadow-lg text-xs leading-snug">
-                      <div className="font-bold mb-0.5">
-                        {hoveredLine.planet} {angleName}
-                      </div>
-                      {hoveredLine.keyword && (
-                        <div className="text-[var(--cream)]/60 text-[10px] mb-1">{hoveredLine.keyword}</div>
-                      )}
-                      <div className="text-[var(--cream)]/80 mb-1.5">{hoveredLine.meaning}</div>
-                      {areas.length > 0 && (
-                        <div className="text-[10px] text-[var(--cream)]/50 border-t border-[var(--cream)]/10 pt-1 mt-1">
-                          Relevant for: {areas.join(", ")}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-            {advancedMode && mapZoom <= 1 && (
-              <p className="text-muted text-[9px] text-center mb-2">Scroll to zoom · drag to pan · hover lines for details</p>
-            )}
-
-            {/* Legend (advanced mode only) */}
-            {advancedMode && (
-              <div className="flex flex-wrap items-center gap-2 mb-1 px-1">
-                {planetList.map(planet => {
-                  const line = astroLines.find(l => l.planet === planet);
-                  return (
-                    <div key={planet} className="flex items-center gap-1.5 text-xs">
-                      <div className="w-3 h-0.5 rounded-full" style={{ backgroundColor: line?.color || "#888" }} />
-                      <span className="text-muted">{planet}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            {advancedMode && (
-              <div className="flex items-center gap-1.5 text-xs mb-4 px-1">
-                <span className="text-muted">solid = Rising/Midheaven</span>
-                <span className="text-muted">|</span>
-                <span className="text-muted">dashed = Setting/Nadir</span>
-                <span className="text-muted">·</span>
-                <span className="text-muted">hover any line for details</span>
-              </div>
-            )}
-
-            {/* ─── Lines Near You (Advanced mode) ─── */}
-            {advancedMode && astroNearby && astroNearby.length > 0 && (
-              <div className="mb-8">
-                <h2 className="text-foreground text-base font-medium mb-2" style={{ fontFamily: "var(--font-heading)" }}>
-                  {cityName ? `Lines near ${cityName.split(",")[0]}` : "Lines near where you were born"}
-                </h2>
-                <p className="text-muted text-xs mb-4">
-                  Planetary lines within ~500 miles{cityName ? ` of ${cityName.split(",")[0]}` : " of your birthplace"}. The closer the line, the stronger you feel its energy in your daily life.
-                </p>
-                <div className="flex flex-col gap-3">
-                  {astroNearby.map((nl) => {
-                    const isOpen = openAspect === `astro-${nl.planet}-${nl.angle}`;
-                    const strengthLabel = nl.distance < 2 ? "Very Strong" : nl.distance < 4 ? "Strong" : nl.distance < 6 ? "Moderate" : "Subtle";
-                    const strengthColor = nl.distance < 2 ? "text-sage" : nl.distance < 4 ? "text-sage/70" : nl.distance < 6 ? "text-amber" : "text-muted";
-                    const angleLabel = nl.angle === "ASC" ? "Rising Line" : nl.angle === "DSC" ? "Setting Line" : nl.angle === "MC" ? "Midheaven Line" : "Nadir Line";
-                    const angleExplain = nl.angle === "ASC" ? "Shapes your identity, appearance, and how people perceive you"
-                      : nl.angle === "DSC" ? "Influences your relationships, partnerships, and who you attract"
-                      : nl.angle === "MC" ? "Governs your career, public reputation, and life direction"
-                      : "Affects your home life, emotional foundations, and sense of belonging";
-
-                    return (
-                      <button
-                        key={`${nl.planet}-${nl.angle}`}
-                        className={`rounded-xl border ${isOpen ? "border-foreground/15" : "border-foreground/15"} bg-surface/60 px-4 py-4 text-left w-full transition-colors`}
-                        onClick={() => setOpenAspect(isOpen ? null : `astro-${nl.planet}-${nl.angle}`)}
-                      >
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: nl.color, opacity: 0.8 }} />
-                            <span className="text-foreground text-sm font-medium">{nl.planet}</span>
-                            <span className="text-muted text-xs">{angleLabel}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className={`text-xs font-medium ${strengthColor}`}>{strengthLabel}</span>
-                            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                              className={`text-muted transition-transform ${isOpen ? "rotate-180" : ""}`}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </div>
-                        </div>
-                        <p className="text-ink text-xs font-medium mb-0.5">{nl.keyword}</p>
-                        <p className="text-muted text-xs">{nl.distance < 1 ? "Less than 1" : nl.distance}&deg; from this line</p>
-
-                        {isOpen && (
-                          <div className="mt-3 pt-3 border-t border-foreground/15 space-y-3">
-                            {/* Angle explanation */}
-                            <div className="rounded-lg bg-foreground/3 px-3 py-2">
-                              <p className="text-muted text-[10px] uppercase tracking-wider mb-1">{nl.angle} Line</p>
-                              <p className="text-muted text-xs leading-relaxed">{angleExplain}</p>
-                            </div>
-                            {/* Planet-specific meaning for this angle */}
-                            {nl.meaning && (
-                              <div>
-                                <p className="text-muted text-[10px] uppercase tracking-wider mb-1">What this means for you</p>
-                                <p className="text-secondary text-sm leading-relaxed">{nl.meaning}</p>
-                              </div>
-                            )}
-                            {/* Strength interpretation */}
-                            <div>
-                              <p className="text-muted text-[10px] uppercase tracking-wider mb-1">Strength</p>
-                              <p className="text-muted text-xs leading-relaxed">
-                                {nl.distance < 2
-                                  ? `At ${nl.distance < 1 ? "less than 1" : nl.distance}° away, this is one of your most powerful lines in this area. You likely feel ${nl.planet}'s energy constantly — it colors your entire experience of living here.`
-                                  : nl.distance < 4
-                                  ? `At ${nl.distance}° away, this line has a strong influence. ${nl.planet}'s energy is a consistent theme in your life here, even if you don't always notice it consciously.`
-                                  : nl.distance < 6
-                                  ? `At ${nl.distance}° away, this is a moderate influence. You may feel ${nl.planet}'s energy during certain periods or situations, but it's not the dominant theme.`
-                                  : `At ${nl.distance}° away, this is a subtle background influence. ${nl.planet}'s themes are present but not overpowering — they come out in specific circumstances.`}
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-                {/* Geographic proximity note */}
-                <div className="mt-3 rounded-lg bg-foreground/3 px-3 py-2">
-                  <p className="text-muted text-xs leading-relaxed">
-                    Astrocartography lines run across hundreds of miles, so nearby cities (within the same state or region) will often share the same lines. This is normal — it means the entire area carries similar planetary energy for you.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {advancedMode && astroNearby && astroNearby.length === 0 && (
-              <div className="rounded-xl border border-foreground/15 bg-card/45 px-4 py-4 mb-8 text-center">
-                <p className="text-muted text-sm">No major planetary lines pass near your location.</p>
-                <p className="text-muted text-xs mt-1">Your strongest planetary energy is elsewhere on the globe.</p>
-              </div>
-            )}
-
-            {/* ─── Crossings (Advanced mode) ─── */}
-            {advancedMode && astroParans.length > 0 && (
-              <div className="mb-8">
-                <h2 className="text-foreground text-base font-medium mb-1" style={{ fontFamily: "var(--font-heading)" }}>
-                  Crossings
-                </h2>
-                <p className="text-muted text-xs mb-1.5">
-                  Each line on your map represents one planet at one angle. A crossing is where two of those lines meet — meaning two different planetary energies overlap at the same place on Earth.
-                </p>
-                <p className="text-muted text-xs mb-3">
-                  That overlap creates a blend. If your Venus line crosses your Jupiter line somewhere, that spot carries both love and expansion energy — which tends to be stronger together than either one alone.
-                </p>
-                <div className="flex flex-col gap-1.5">
-                  {astroParans.slice(0, 15).map((p, pi) => {
-                    const key = `${p.planet1}-${p.planet2}-${p.lat}-${p.lng}`;
-                    const isOpen = expandedParan === key;
-                    const angleName1 = ANGLE_NAMES[p.angle1] || p.angle1;
-                    const angleName2 = ANGLE_NAMES[p.angle2] || p.angle2;
-                    // Find which life areas this crossing is relevant to
-                    const areas1 = lifeAreasForLine(p.planet1, p.angle1);
-                    const areas2 = lifeAreasForLine(p.planet2, p.angle2);
-                    const allAreas = Array.from(new Set([...areas1, ...areas2]));
-                    return (
-                      <button
-                        key={key}
-                        onClick={() => setExpandedParan(isOpen ? null : key)}
-                        className={`rounded-lg border bg-card/50 text-left w-full transition-all ${isOpen ? "border-foreground/15 px-3.5 py-2.5" : "border-foreground/8 px-3 py-2"}`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-1 shrink-0">
-                            <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color1 }} />
-                            <span className="text-muted text-[10px]">+</span>
-                            <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color2 }} />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <span className="text-foreground text-[13px] font-medium block truncate">
-                              {p.planet1} + {p.planet2}
-                            </span>
-                            <span className="text-muted text-[10px] block truncate">
-                              {PLANET_PLAIN[p.planet1] || ""} meets {PLANET_PLAIN[p.planet2] || ""}
-                            </span>
-                          </div>
-                          <span className="text-muted text-[10px] shrink-0">
-                            {Math.abs(p.lat).toFixed(0)}°{p.lat >= 0 ? "N" : "S"}, {Math.abs(p.lng).toFixed(0)}°{p.lng >= 0 ? "E" : "W"}
-                          </span>
-                          <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-                            className={`text-muted transition-transform shrink-0 ${isOpen ? "rotate-180" : ""}`}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                          </svg>
-                        </div>
-                        {isOpen && (
-                          <div className="mt-2.5 pt-2.5 border-t border-foreground/6 space-y-2">
-                            {/* What's crossing */}
-                            <div className="flex flex-wrap gap-1.5">
-                              <span className="text-[10px] bg-foreground/4 text-muted px-2 py-0.5 rounded-full">{p.planet1} {angleName1}</span>
-                              <span className="text-[10px] bg-foreground/4 text-muted px-2 py-0.5 rounded-full">{p.planet2} {angleName2}</span>
-                            </div>
-                            {/* Plain-English meaning */}
-                            <p className="text-secondary text-xs leading-relaxed">
-                              {getCrossingDescription(p.planet1, p.planet2)}
-                            </p>
-                            {/* Life area relevance */}
-                            {allAreas.length > 0 && (
-                              <p className="text-muted text-[10px]">
-                                Relevant for: {allAreas.join(", ")}
-                              </p>
-                            )}
-                            {/* How crossings work */}
-                            <div className="rounded bg-foreground/3 px-2.5 py-2">
-                              <p className="text-muted text-[10px] leading-relaxed">
-                                This crossing is where your {p.planet1} {angleName1.toLowerCase()} line meets your {p.planet2} {angleName2.toLowerCase()} line. The closer you are to it, the more tightly the two energies blend. Think of it as both planets &ldquo;speaking&rdquo; at the same time in the same place.
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* ─── Life Area Tabs + City Rankings (default view) ─── */}
-            {!advancedMode && (
-            <div className="mb-8">
-              {/* Tab strip */}
-              <div className="flex gap-1.5 overflow-x-auto pb-2 mb-2 -mx-1 px-1 scrollbar-hide">
-                {LIFE_AREAS.map(area => (
-                  <button
-                    key={area.id}
-                    onClick={() => { setSelectedLifeArea(area.id); setExpandedCity(null); }}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap transition-all ${
-                      selectedLifeArea === area.id
-                        ? "bg-foreground/10 text-foreground font-medium"
-                        : "bg-foreground/3 text-muted active:bg-foreground/8"
-                    }`}
-                  >
-                    <span className="text-xs">{area.icon}</span>
-                    {area.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Question + country filter row */}
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-muted text-xs italic">{activeArea.question}</p>
-                <select
-                  value={countryFilter || ""}
-                  aria-label="Filter by country"
-                  onChange={(e) => { setCountryFilter(e.target.value || null); setExpandedCity(null); }}
-                  className="text-[10px] text-muted bg-transparent border border-foreground/10 rounded-md px-1.5 py-0.5 outline-none cursor-pointer"
-                >
-                  <option value="">All countries</option>
-                  {COUNTRY_LIST.map(c => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* City cards for selected area */}
-              {topForArea.length === 0 && (
-                <div className="rounded-lg border border-foreground/8 bg-card/30 px-3 py-4 text-center">
-                  <p className="text-muted text-xs">No strong {activeArea.label.toLowerCase()} locations{countryFilter ? ` in ${countryFilter}` : ""}.</p>
-                </div>
-              )}
-
-              <div className="flex flex-col gap-1.5">
-                {topForArea.map((s, i) => {
-                  const isExpanded = expandedCity === `${activeArea.id}-${s.city.name}`;
-                  const copy = LIFE_AREA_COPY[activeArea.id];
-                  const areaLines = s.nearbyLines.filter(nl =>
-                    activeArea.relevantLines.some(rl => rl.planet === nl.planet && (
-                      (rl.angle === "ASC" && nl.angle === "ASC") ||
-                      (rl.angle === "DSC" && nl.angle === "DSC") ||
-                      (rl.angle === "MC" && nl.angle === "MC") ||
-                      (rl.angle === "IC" && nl.angle === "IC")
-                    ))
-                  );
-                  const topLine = areaLines[0] || s.nearbyLines[0];
-
-                  return (
-                    <button
-                      key={s.city.name}
-                      onClick={() => setExpandedCity(isExpanded ? null : `${activeArea.id}-${s.city.name}`)}
-                      className={`rounded-lg border bg-card/50 text-left w-full transition-all ${isExpanded ? "border-foreground/15 px-3.5 py-3" : "border-foreground/8 px-3 py-2"}`}
-                    >
-                      {/* Collapsed row: tight single-line */}
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted text-[10px] w-3 shrink-0 text-right">{i + 1}</span>
-                        <span className="text-foreground text-[13px] font-medium flex-1 truncate">{s.city.name}</span>
-                        <span className={`text-[9px] font-medium px-1.5 py-px rounded-full shrink-0 ${
-                          s.closestDist < 2 ? "bg-sage/15 text-sage" :
-                          s.closestDist < 5 ? "bg-amber/12 text-amber" :
-                          "bg-foreground/4 text-muted"
-                        }`}>
-                          {s.closestDist < 2 ? "Very strong" : s.closestDist < 5 ? "Strong" : "Moderate"}
-                        </span>
-                        <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-                          className={`text-muted transition-transform shrink-0 ${isExpanded ? "rotate-180" : ""}`}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </div>
-
-                      {/* Expanded detail */}
-                      {isExpanded && topLine && (
-                        <div className="mt-2.5 pt-2.5 border-t border-foreground/6 space-y-2.5">
-                          <p className="text-secondary text-xs leading-relaxed">
-                            {copy.description(s.city.name, topLine)}
-                          </p>
-
-                          <div className="rounded bg-foreground/3 px-2.5 py-2">
-                            <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Why this works</p>
-                            <p className="text-muted text-[11px] leading-relaxed">
-                              {copy.reasoning(s.city.name, areaLines.length > 0 ? areaLines : [topLine])}
-                            </p>
-                          </div>
-
-                          {areaLines.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {areaLines.slice(0, 4).map((nl, j) => (
-                                <span key={j} className="text-[9px] text-muted bg-foreground/4 px-1.5 py-px rounded-full">
-                                  {nl.planet} {nl.angle} · {nl.dist < 1 ? "<1" : Math.round(nl.dist)}°
-                                </span>
-                              ))}
-                            </div>
-                          )}
-
-                          <div className="border-l-[1.5px] border-foreground/8 pl-2.5">
-                            <p className="text-muted text-[11px] leading-relaxed italic">
-                              {copy.caveat}
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            )}
-
-            {/* ═══ LIFE TIMELINE ═══ */}
-            <div className="mb-8">
-              <h2 className="text-foreground text-base font-medium mb-2" style={{ fontFamily: "var(--font-heading)" }}>
-                Your Life Timeline
-              </h2>
-              <p className="text-muted text-xs mb-4">
-                Add places you&rsquo;ve lived to see how your planetary lines shaped each chapter.
-              </p>
-
+      <>
+        <PlacesView
+          raw={astroLines} crossings={astroParans} busy={astroLoading} failed={astroError} ready={!astroNoTime}
+          theme={onDesktop ? "dark" : resolvedTheme} born={born}
+          city={cityName && cityLat != null && cityLng != null ? { name: cityName, lat: cityLat, lng: cityLng } : null}
+          livedPins={livedPins}
+          onBack={leaveView} onCity={() => setShowCityPicker(true)} onEdit={() => router.push("/chart/new")} onRetry={() => setAstroTry((n) => n + 1)}
+          lived={(placeLines) => (
+            <div className="mt-4">
               {/* Existing entries — sorted by start date */}
               {timelineEntries.length > 0 && (
                 <div className="flex flex-col gap-3 mb-4">
@@ -3983,7 +2620,6 @@ export default function MapsTab() {
                     .sort((a, b) => String(a.startDate || "").localeCompare(String(b.startDate || "")))
                     .map((entry) => {
                       const isExpanded = expandedTimeline === entry.id;
-                      const synopsis = astroLines ? getLocationSynopsis(entry.lat, entry.lng, astroLines) : [];
                       const startYear = String(entry.startDate || "").split("-")[0];
                       const endLabel = entry.endDate === "present" ? "Present" : String(entry.endDate || "").split("-")[0];
 
@@ -4001,11 +2637,6 @@ export default function MapsTab() {
                               <p className="text-foreground text-sm font-medium truncate">{entry.cityName}</p>
                               <p className="text-muted text-xs">{startYear} &ndash; {endLabel}</p>
                             </div>
-                            {synopsis.length > 0 && (
-                              <span className="text-muted text-xs flex-shrink-0">
-                                {synopsis.length} line{synopsis.length !== 1 ? "s" : ""}
-                              </span>
-                            )}
                             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                               className={`text-muted transition-transform flex-shrink-0 ${isExpanded ? "rotate-180" : ""}`}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -4014,26 +2645,7 @@ export default function MapsTab() {
 
                           {isExpanded && (
                             <div className="px-4 pb-4 border-t border-foreground/15">
-                              {synopsis.length === 0 ? (
-                                <p className="text-muted text-xs pt-3">
-                                  No major planetary lines pass near this location. The astrological influence here was subtle — shaped more by transits and your overall chart than by geographic placement.
-                                </p>
-                              ) : (
-                                <div className="flex flex-col gap-3 pt-3">
-                                  {synopsis.map((s, i) => (
-                                    <div key={i}>
-                                      <div className="flex items-center gap-2 mb-1">
-                                        <span className="text-ink text-xs font-medium">{s.planet} {s.angle}</span>
-                                        <span className="text-muted text-[10px]">
-                                          {s.dist < 3 ? "strong effect" : s.dist < 8 ? "moderate effect" : "subtle effect"}
-                                        </span>
-                                      </div>
-                                      <p className="text-foreground text-xs font-medium mb-0.5">{s.theme}</p>
-                                      <p className="text-muted text-xs leading-relaxed">{s.synopsis}</p>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
+                              <LinesHere lat={entry.lat} lng={entry.lng} lines={placeLines} max={3} />
 
                               {/* Edit dates / Delete */}
                               {editingTimelineId === entry.id ? (
@@ -4290,14 +2902,8 @@ export default function MapsTab() {
               )}
             </div>
 
-            {/* ─── Explainer ─── */}
-            <div className="rounded-xl border border-foreground/15 bg-card/40 px-4 py-3 mb-6">
-              <p className="text-muted text-xs leading-relaxed">
-                Astrocartography maps where your planets were rising (ASC), setting (DSC), at their highest point (MC), or lowest point (IC) at your birth. Lines show where each planet&rsquo;s energy is strongest. Cities are ranked by how close your planetary lines pass — the closer a line, the stronger its influence on your life there. Your life timeline shows how each place activated different planetary energies during the time you lived there.
-              </p>
-            </div>
-          </>
-        )}
+          )}
+        />
 
         {/* City picker modal (duplicated here because this view returns early) */}
         {showCityPicker && (
@@ -4315,7 +2921,7 @@ export default function MapsTab() {
                 </button>
               </div>
               <p className="text-muted text-xs mb-4">
-                Search for a city to see which planetary lines are nearby.
+                Search for a city to see which of your lines reach it.
               </p>
               <div className="flex flex-col gap-3">
                 <CitySearch
@@ -4336,7 +2942,7 @@ export default function MapsTab() {
             </div>
           </div>
         )}
-      </main>
+      </>
     );
   }
 
