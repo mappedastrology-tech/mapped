@@ -24,7 +24,7 @@ test("matches outside charts, on the day the Sun changes sign too", () => {
 
 test("without a birth time: no rising sign, and both signs when one changed that day", () => {
   const r = bigThreeFor({ birthDate: "1991-11-22", birthTime: null, ...DALLAS })!;
-  assert.deepEqual(r, { kind: "day", sun: { sign: "Scorpio", then: "Sagittarius", at: "1:36 PM" }, moon: { sign: "Gemini" } });
+  assert.deepEqual(r, { kind: "day", sun: { sign: "Scorpio", then: "Sagittarius", at: "1:36 PM" }, moon: { sign: "Gemini" }, venus: "Libra", mars: "Scorpio" });
   assert.ok(!("rising" in r));
 });
 

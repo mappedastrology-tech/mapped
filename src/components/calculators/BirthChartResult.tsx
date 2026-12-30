@@ -4,19 +4,33 @@
 import Link from "next/link";
 import { BodyArt } from "@/components/chart/ChartSlices";
 import { SIGN_NAMES } from "@/components/ChartWheel";
-import { HOUSE_TITLE, ORDINAL, planetReading } from "@/lib/chartWheel/words";
+import { HOUSE_TITLE, ORDINAL, PLANET_JOB, planetTrait } from "@/lib/chartWheel/words";
 import { SIGN_COPY, type Sign } from "@/lib/calculators/bigThreeCopy";
 import type { BirthChart } from "@/lib/calculators/birthChart";
+import { READING_PARTS } from "@/lib/calculators/waitingCopy";
 import BirthChartWheel from "./BirthChartWheel";
+import WaitingInside from "./WaitingInside";
+import { planetCards } from "./planetCards";
 
 const name = (s: string) => SIGN_NAMES[s] ?? s;
 // A non-breaking space, so a line never ends on “a”.
 const a = (s: string) => (/^[AEIOU]/.test(s) ? `an\u00a0${s}` : `a\u00a0${s}`);
 
+const SIGNUP = "/onboarding?from=birth-chart";
+
 export default function BirthChartResult({ chart, signedIn, clockNote, onSignup }: { chart: BirthChart; signedIn: boolean; clockNote?: string | null; onSignup?: () => void }) {
   const signs = (planet: string) => chart.either[planet] ?? [chart.planets.find((p) => p.name === planet)!.sign];
   const says = (planet: string) => signs(planet).map(name).join(" or ");
   const rising = chart.rising ? name(chart.rising) : null;
+
+  /** Under a planet's short reading on the wheel: what the account adds to it. */
+  const more = (what: string) => chart.planets.some((p) => p.name === what) && (
+    <section className="hd-paper hd-panel calc-lock">
+      <h3 className="cs-title">There’s more on your {what}</h3>
+      <ul>{READING_PARTS.map((x) => <li key={x}>{x}</li>)}</ul>
+      <Link className="btn" href={SIGNUP} onClick={onSignup}>Read it free</Link>
+    </section>
+  );
 
   return (
     <div className="calc-result">
@@ -36,23 +50,21 @@ export default function BirthChartResult({ chart, signedIn, clockNote, onSignup 
       </section>
 
       <section className="calc-panel calc-wheel" id="wheel">
-        <BirthChartWheel chart={chart} />
+        <BirthChartWheel chart={chart} reading={signedIn ? undefined : more} />
       </section>
 
       <section className="calc-panel lav" id="planets-you">
         <h2>Your ten planets</h2>
         <ul className="calc-planets">
           {chart.planets.map((p) => {
-            const two = chart.either[p.name];
+            const two = chart.either[p.name], trait = planetTrait(p.name, p.sign);
             return (
               <li key={p.name}>
                 <BodyArt name={p.name} size={54} />
                 <div>
                   <h3>{p.name} in {says(p.name)}</h3>
+                  <p>{PLANET_JOB[p.name]}{two ? ". It changed signs that day, so your birth time decides which one is yours." : trait ? `: ${trait[0].toLowerCase()}${trait.slice(1)}` : "."}</p>
                   {p.house && <p className="calc-share">{ORDINAL[p.house]} house, {HOUSE_TITLE[p.house].toLowerCase()}</p>}
-                  <p>{two
-                    ? `This planet changed signs on the day you were born, so your birth time decides which one is yours.`.replace("This planet", p.name === "Sun" || p.name === "Moon" ? `The ${p.name}` : p.name)
-                    : planetReading(p.name, p.sign, name(p.sign), p.house, !!p.retrograde)}</p>
                 </div>
               </li>
             );
@@ -60,20 +72,26 @@ export default function BirthChartResult({ chart, signedIn, clockNote, onSignup 
         </ul>
       </section>
 
-      <section className="calc-panel join" id="account">
-        <div>
-          <h2>{signedIn ? "Your full reading is in your account." : "Keep this chart and read the rest for free."}</h2>
-          <p>{signedIn
-            ? "Your account has the longer reading for each planet, and shows which planets are touching your chart today."
-            : "A free Mapped account saves your chart and gives you the longer reading for each planet and your rising sign. It also has your human design, your numbers and a daily almanac."}</p>
-        </div>
-        <div>
-          {signedIn
-            ? <Link className="btn" href="/you">Open my chart</Link>
-            : <Link className="btn" href="/onboarding?from=birth-chart" onClick={onSignup}>Save my chart</Link>}
-          {!signedIn && <p className="calc-private">We’ll fill in the birthday, time and city you just gave, so you only type them once. Accounts are for people 18 and over.</p>}
-        </div>
-      </section>
+      {signedIn ? (
+        <section className="calc-panel join" id="account">
+          <div>
+            <h2>Your full reading is in your account.</h2>
+            <p>Your account has the longer reading for each planet, and shows which planets are touching your chart today.</p>
+          </div>
+          <div><Link className="btn" href="/you">Open my chart</Link></div>
+        </section>
+      ) : (
+        <WaitingInside title="There’s a lot more in your chart." intro="These come from your full reading. You can read the rest in a free account."
+          cards={planetCards(Object.fromEntries(chart.planets.filter((p) => !chart.either[p.name]).map((p) => [p.name, name(p.sign)])))}
+          heading="Read your whole chart for free." button="Read my full chart" href={SIGNUP} onSignup={onSignup}
+          inside={[
+            "Five more parts to read for each of your ten planets",
+            ...(rising ? ["Your whole rising sign reading, and how people see you"] : []),
+            "Which planets are touching your chart today",
+            "Your human design and your numbers, from the same birthday",
+          ]}
+          fine="We’ll fill in the birthday, time and city you just gave, so you only type them once. Accounts are for people 18 and over." />
+      )}
     </div>
   );
 }

@@ -15,6 +15,9 @@ export interface LifePathResult {
   day: number;
   year: number;
   personalYear: number;
+  /** Personal month and personal day, for the date it is now. */
+  month: number;
+  today: number;
 }
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -37,6 +40,8 @@ export function lifePathFor(birthDate: string, now = new Date()): LifePathResult
     day: d,
     year,
     personalYear: p.personalYear,
+    month: p.personalMonth,
+    today: p.personalDay,
   };
 }
 

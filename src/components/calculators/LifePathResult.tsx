@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { BIRTHDAY_COPY, LIFE_PATH_COPY, PERSONAL_YEAR_COPY, isMasterNumber } from "@/lib/calculators/numerologyCopy";
 import { MONTHS, sayAdding, type LifePathResult as Result } from "@/lib/calculators/numerology";
+import { opening } from "@/lib/calculators/waitingCopy";
+import { PERSONAL_DAY_APP, PERSONAL_MONTH_APP } from "@/lib/numerologyApplications.cycles";
+import WaitingInside from "./WaitingInside";
 
+const said = (text: string) => { const [reads, fades] = opening(text); return { reads, fades }; };
 export const numberArt = (n: number) => `/images/learn/num-${n}.webp`;
 const last = (x: number[]) => x[x.length - 1];
 
@@ -57,20 +61,22 @@ export default function LifePathResult({ result, signedIn, onSignup }: { result:
         </ul>
       </section>
 
-      <section className="calc-panel join" id="account">
-        <div>
-          <h2>{signedIn ? "The rest of your numbers are in your account." : "See the rest of your numbers for free."}</h2>
-          <p>{signedIn
-            ? "Your account has the numbers in your name, and the ones for this month and today."
-            : "A free Mapped account adds the numbers hidden in your name and the ones for this month and today, and reads your birth chart and your human design beside them."}</p>
-        </div>
-        <div>
-          {signedIn
-            ? <Link className="btn" href="/numerology">Open my numerology</Link>
-            : <Link className="btn" href="/onboarding?from=lifepath" onClick={onSignup}>Make my free account</Link>}
-          {!signedIn && <p className="calc-private">We’ll fill in the birthday you just gave, so you only type it once. Accounts are for people 18 and over.</p>}
-        </div>
-      </section>
+      {signedIn ? (
+        <section className="calc-panel join" id="account">
+          <div><h2>The rest of your numbers are in your account.</h2><p>Your account has the numbers in your name, and the ones for this month and today.</p></div>
+          <div><Link className="btn" href="/numerology">Open my numerology</Link></div>
+        </section>
+      ) : (
+        <WaitingInside title="There’s a number for today, too." intro="These come from your full reading. You can read the rest in a free account."
+          cards={[
+            { key: "day", art: <img src={numberArt(result.today)} alt="" width={54} height={54} />, from: `Your number today is ${result.today}`, title: "Today", ...said(PERSONAL_DAY_APP[result.today]) },
+            { key: "month", art: <img src={numberArt(result.month)} alt="" width={54} height={54} />, from: `Your number this month is ${result.month}`, title: "This month", ...said(PERSONAL_MONTH_APP[result.month]) },
+            { key: "name", from: "The numbers in your name", title: "What you want, and how people see you", reads: "Your full name at birth has numbers of its own, and they need your name to work out." },
+          ]}
+          heading="Read the rest of your numbers for free." button="Read all my numbers" href="/onboarding?from=lifepath" onSignup={onSignup}
+          inside={["Your number for today, every day", "The numbers in your full name", "Your birth chart and your human design, from the same birthday"]}
+          fine="We’ll fill in the birthday you just gave, so you only type it once. Accounts are for people 18 and over." />
+      )}
     </div>
   );
 }

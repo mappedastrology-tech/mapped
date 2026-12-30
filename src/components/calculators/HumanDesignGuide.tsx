@@ -1,6 +1,7 @@
 /** The part of /humandesign that explains the subject. Server-rendered. */
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { Questions } from "./Fold";
 import MoreCharts from "./MoreCharts";
 import { HD_QUESTIONS, HD_TYPES, TYPE_COPY } from "@/lib/calculators/humanDesignCopy";
 import { TYPE_ART } from "./HumanDesignResult";
@@ -47,12 +48,7 @@ export default function HumanDesignGuide() {
         </div>
       </section>
 
-      <section className="calc-panel paper" id="questions">
-        <h2>Common questions</h2>
-        <div className="calc-qs">
-          {HD_QUESTIONS.map((x) => <div key={x.q}><h3>{x.q}</h3><p>{x.a}</p></div>)}
-        </div>
-      </section>
+      <Questions list={HD_QUESTIONS} />
 
       <MoreCharts here="/humandesign" />
     </>

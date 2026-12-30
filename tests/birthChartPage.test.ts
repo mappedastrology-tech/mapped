@@ -9,6 +9,9 @@ import { BIRTH_CHART_ANSWER, BIRTH_CHART_QUESTIONS, DAY_CHECK, EXAMPLE_SAYS, HOU
 import { calculatorAddressFor } from "../src/lib/calculators/shortAddresses";
 import { calculateChart } from "../src/lib/astro/calculateChart";
 import { getPlanetLongitude, julday } from "../src/lib/astro/ephemeris";
+import { WAITING, opening } from "../src/lib/calculators/waitingCopy";
+import { SIGNS } from "../src/lib/calculators/bigThreeCopy";
+import { readFileSync } from "node:fs";
 import { resolveBirthOffset } from "../src/lib/astro/birthTimezone";
 
 const at = (c: ReturnType<typeof birthChartFor>, n: string) => c!.planets.find((p) => p.name === n)!;
@@ -77,4 +80,21 @@ test("other spellings of the address", () => {
   assert.equal(calculatorAddressFor("/BirthChart"), "/birth-chart");
   assert.equal(calculatorAddressFor("/birth%20chart"), "/birth-chart");
   assert.equal(calculatorAddressFor("/birth-chart"), null);
+});
+
+test("every sign has an opening for each of the four cards", () => {
+  for (const [planet, bySign] of Object.entries(WAITING)) {
+    assert.deepEqual(Object.keys(bySign).sort(), [...SIGNS].sort(), planet);
+    for (const pair of Object.values(bySign)) for (const x of pair) {
+      assert.match(x, /[.]$/);
+      assert.doesNotMatch(x, /—|--|'/);
+    }
+  }
+  assert.deepEqual(opening("One thing — here. Then it's more."), ["One thing, here.", "Then it’s more."]);
+});
+
+test("folded parts stay in the page, and a jump opens them", () => {
+  const guide = readFileSync("src/components/calculators/BirthChartGuide.tsx", "utf8");
+  for (const id of ["read", "planets", "houses", "time", "free", "how"]) assert.match(guide, new RegExp(`<Fold id="${id}"`));
+  assert.match(readFileSync("src/components/calculators/CalcShell.tsx", "utf8"), /<OpenOnJump \/>/);
 });

@@ -9,6 +9,9 @@ import { AUTHORITY_COPY, LINE_COPY, TYPE_COPY, leadingType } from "@/lib/calcula
 import type { HdPublicResult, TypeShare } from "@/lib/calculators/humanDesign";
 import { CENTER_NAMES, CENTER_ORDER, type HdType } from "@/lib/humanDesign/data";
 import type { HumanDesignProfile } from "@/lib/humanDesign/engine";
+import { CENTER_CONTENT } from "@/lib/humanDesign/content.centers";
+import { opening } from "@/lib/calculators/waitingCopy";
+import WaitingInside, { type WaitingCard } from "./WaitingInside";
 
 export const TYPE_ART: Record<HdType, string> = {
   Generator: "/images/learn/chakra-sacral.webp",
@@ -56,6 +59,21 @@ function PossibleTypes({ types }: { types: TypeShare[] }) {
       ))}
     </ul>
   );
+}
+
+/** One center that stays steady and one that picks up on other people, from the account's own readings. */
+function centerCards(p: HumanDesignProfile): WaitingCard[] {
+  // The sacral and the heart are what the type and its advice are already about.
+  const pick = (on: boolean) => {
+    const all = CENTER_ORDER.filter((c) => p.definedCenters.includes(c) === on);
+    return all.find((c) => c !== "sacral" && c !== "solarPlexus") ?? all[0];
+  };
+  return [true, false].flatMap((on) => {
+    const c = pick(on);
+    if (!c) return [];
+    const [reads, fades] = opening(CENTER_CONTENT[c][on ? "defined" : "open"]);
+    return [{ key: c, from: `Your ${CENTER_NAMES[c]} center is ${on ? "colored in" : "open"}`, title: on ? "What you can count on" : "Where other people affect you", reads, fades }];
+  });
 }
 
 export default function HumanDesignResult({ result, signedIn, clockNote, onSignup }: { result: HdPublicResult; signedIn: boolean; clockNote?: string | null; onSignup?: () => void }) {
@@ -132,22 +150,28 @@ export default function HumanDesignResult({ result, signedIn, clockNote, onSignu
         </section>
       ))}
 
-      <section className="calc-panel join" id="account">
-        <div>
-          <h2>{signedIn ? "Your whole design is in your account." : exact ? "Read the rest of your design for free." : "See your whole design when you find your birth time."}</h2>
-          <p>{signedIn
-            ? `Your account explains each of your nine centers and every gate in your chart${exact ? "" : ", once it has your birth time"}.`
-            : exact
-              ? "A free Mapped account keeps this result, explains each of your nine centers and every gate in your chart, and reads your birth chart and your numbers beside it."
+      {signedIn || !exact ? (
+        <section className="calc-panel join" id="account">
+          <div>
+            <h2>{signedIn ? "Your whole design is in your account." : "See your whole design when you find your birth time."}</h2>
+            <p>{signedIn
+              ? `Your account explains each of your nine centers and every gate in your chart${exact ? "" : ", once it has your birth time"}.`
               : "In a free Mapped account, human design needs your birth time before it shows your type, your nine centers and your gates. You can add the time whenever you find it, and your numbers don’t need one."}</p>
-        </div>
-        <div>
-          {signedIn
-            ? <Link className="btn" href="/human-design">Open my human design</Link>
-            : <Link className="btn" href="/onboarding?from=humandesign" onClick={onSignup}>Make my free account</Link>}
-          {!signedIn && <p className="calc-private">We’ll fill in the birthday, time and city you just gave, so you only type them once. Accounts are for people 18 and over.</p>}
-        </div>
-      </section>
+          </div>
+          <div>
+            {signedIn
+              ? <Link className="btn" href="/human-design">Open my human design</Link>
+              : <><Link className="btn" href="/onboarding?from=humandesign" onClick={onSignup}>Make my free account</Link>
+                <p className="calc-private">We’ll fill in the birthday, time and city you just gave, so you only type them once. Accounts are for people 18 and over.</p></>}
+          </div>
+        </section>
+      ) : (
+        <WaitingInside title="Your body chart says a lot more." intro="These come from your full reading. You can read the rest in a free account."
+          cards={centerCards(exact)}
+          heading="Read your whole design for free." button="Read my full design" href="/onboarding?from=humandesign" onSignup={onSignup}
+          inside={["What each of your nine centers does for you", `The ${exact.activeGates.length} bright numbers on your chart, one by one`, "Your birth chart and your numbers, from the same birthday"]}
+          fine="We’ll fill in the birthday, time and city you just gave, so you only type them once. Accounts are for people 18 and over." />
+      )}
     </div>
   );
 }

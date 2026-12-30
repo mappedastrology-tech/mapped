@@ -28,7 +28,6 @@ const JUMPS = [
   { href: "#read", label: "How to read it" },
   { href: "#planets", label: "Planets" },
   { href: "#houses", label: "Houses" },
-  { href: "#time", label: "No birth time" },
   { href: "#free", label: "What’s free" },
   { href: "#questions", label: "Questions" },
 ];

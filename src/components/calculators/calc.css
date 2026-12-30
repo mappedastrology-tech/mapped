@@ -229,3 +229,40 @@
   .calc-table.stack tbody td:nth-child(3){color:var(--fg2)}
   .calc-table.stack tbody td:last-child{flex-basis:100%}
 }
+
+/* Parts that open on a tap. The words are in the page either way. */
+.calc details{scroll-margin-top:76px}
+.calc summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:16px;align-items:center}
+.calc summary::-webkit-details-marker{display:none}
+.calc summary::after{content:"";width:11px;height:11px;margin:-6px 5px 0 auto;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s}
+.calc details[open]>summary::after{transform:rotate(225deg);margin-top:6px}
+.calc summary:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:8px}
+.calc-panel.calc-fold{display:block;padding:24px 34px}
+.calc-fold>summary h2{font-size:clamp(27px,2.8vw,36px)}
+.calc-fold-in{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:18px 0 10px}
+.calc-more-in{border-top:1px solid var(--line);padding-top:20px}
+.calc-more-in>summary h3{font-size:26px}
+.calc-more-in>.calc-table{margin-top:18px}
+.calc-qs{gap:0 40px}
+.calc-qs>details{border-top:1px solid var(--line);padding:17px 0}
+.calc-qs>details>summary h3{font-size:23px;line-height:1.2}
+.calc-qs>details>p{padding-top:10px}
+
+/* What is waiting in a free account. */
+.calc-planets p:not(.calc-share){font-size:16px}
+.calc-wait{display:grid;gap:12px;padding-top:10px}
+.calc-wait-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:10px}
+.calc-wait article{display:grid;grid-template-rows:auto auto 1fr auto;gap:12px;align-content:start;background:var(--c-paper);border:1px solid var(--line);border-radius:24px;padding:22px 22px 18px}
+.calc-wait .top{display:flex;gap:14px;align-items:center}
+.calc-wait .top img{width:54px;height:54px;object-fit:contain;flex:none}
+.calc-wait h3{font-size:27px;line-height:1.08}
+.calc-wait article>p{font-size:17px;line-height:1.45}
+.calc-wait .fade{max-height:3em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 -20%,transparent 92%);mask-image:linear-gradient(#000 -20%,transparent 92%);user-select:none}
+.calc-wait article>a{grid-row:4;display:inline-flex;align-items:center;gap:8px;justify-self:start;color:var(--acc);font-weight:700;font-size:16px;text-decoration:none;padding:6px 0}
+.calc-wait article>a:hover{text-decoration:underline}
+.calc-panel.join ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:9px}
+.calc-panel.join li{position:relative;padding-left:28px;font-size:17px;line-height:1.4}
+.calc-panel.join li::before{content:"";position:absolute;left:5px;top:3px;width:6px;height:12px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(42deg)}
+.calc-lock ul{list-style:none;margin:12px 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.calc-lock li{border:1px solid var(--hd-line);border-radius:999px;padding:6px 13px;font-size:14.5px}
+@media(max-width:760px){.calc-panel.calc-fold{padding:18px 20px}.calc-fold-in{padding-top:14px}}

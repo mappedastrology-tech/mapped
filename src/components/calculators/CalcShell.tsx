@@ -7,6 +7,7 @@
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import "@/components/home/home.css";
+import OpenOnJump from "./OpenOnJump";
 import "./calc.css";
 
 export default function CalcShell({ jumps, look, children }: { jumps: { href: string; label: string }[]; look?: "clay"; children: React.ReactNode }) {
@@ -19,6 +20,7 @@ export default function CalcShell({ jumps, look, children }: { jumps: { href: st
           <div className="calc-jump-in">{jumps.map((j) => <a key={j.href} href={j.href}>{j.label}</a>)}</div>
         </nav>
         <main className="w calc-main">{children}</main>
+        <OpenOnJump />
         <footer className="mh-foot">
           <div className="w">
             mapped. · <Link href="/blog">Blog</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/tarot-pull">Pull a tarot card</Link> · <Link href="/newsletter">Mapped Weekly</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>

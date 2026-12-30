@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { SIGN_COPY, type Sign } from "@/lib/calculators/bigThreeCopy";
 import type { BigThree, DaySign } from "@/lib/calculators/bigThree";
+import WaitingInside from "./WaitingInside";
+import { planetCards } from "./planetCards";
 
 export const signArt = (s: Sign) => `/images/learn/zodiac-${s.toLowerCase()}.webp`;
 // A non-breaking space, so a line never ends on “a”.
@@ -58,20 +60,23 @@ export default function BigThreeResult({ result, signedIn, clockNote, onSignup }
         {exact && <SignCard tone="paper" eyebrow="How you come across" part="rising" field="rising" value={{ sign: result.rising }} />}
       </div>
 
-      <section className="calc-panel join" id="account">
-        <div>
-          <h2>{signedIn ? "Your whole birth chart is in your account." : "See your whole birth chart for free."}</h2>
-          <p>{signedIn
-            ? "Your account shows every planet in your chart and what each one says about you."
-            : "Your Sun, Moon and rising are three parts of a full chart. A free Mapped account shows the other planets too, like how you love and how you handle conflict, and what the sky means for you today."}</p>
-        </div>
-        <div>
-          {signedIn
-            ? <Link className="btn" href="/you">Open my chart</Link>
-            : <Link className="btn" href="/onboarding?from=zodiac" onClick={onSignup}>Make my free account</Link>}
-          {!signedIn && <p className="calc-private">We’ll fill in the birthday, time and city you just gave, so you only type them once. Accounts are for people 18 and over.</p>}
-        </div>
-      </section>
+      {signedIn ? (
+        <section className="calc-panel join" id="account">
+          <div><h2>Your whole birth chart is in your account.</h2><p>Your account shows every planet in your chart and what each one says about you.</p></div>
+          <div><Link className="btn" href="/you">Open my chart</Link></div>
+        </section>
+      ) : (
+        <WaitingInside title="These are three parts of your chart." intro="Your other planets say more about you. You can read the rest in a free account."
+          cards={planetCards({ Sun: "then" in sun ? undefined : sun.sign, Moon: "then" in moon ? undefined : moon.sign, Venus: result.venus ?? undefined, Mars: result.mars ?? undefined })}
+          heading="Read your whole chart for free." button="Read my full chart" href="/onboarding?from=zodiac" onSignup={onSignup}
+          inside={[
+            "A long reading for each of your ten planets",
+            ...(exact ? ["Your whole rising sign reading, and how people see you"] : []),
+            "Which planets are touching your chart today",
+            "Your human design and your numbers, from the same birthday",
+          ]}
+          fine="We’ll fill in the birthday, time and city you just gave, so you only type them once. Accounts are for people 18 and over." />
+      )}
     </div>
   );
 }

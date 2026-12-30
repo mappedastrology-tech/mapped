@@ -21,9 +21,10 @@ export interface ZodiacBirth {
 /** One sign, or the two it moved between that day and the minute it changed. */
 export type DaySign = { sign: Sign } | { sign: Sign; then: Sign; at: string };
 
-export type BigThree =
+export type BigThree = (
   | { kind: "exact"; sun: Sign; moon: Sign; rising: Sign; risingNear: Sign | null }
-  | { kind: "day"; sun: DaySign; moon: DaySign };
+  | { kind: "day"; sun: DaySign; moon: DaySign }
+) & { /** Null when it changed sign that day and there is no birth time. */ venus: Sign | null; mars: Sign | null };
 
 const signOf = (lon: number): Sign => SIGNS[Math.floor((((lon % 360) + 360) % 360) / 30)];
 
@@ -46,7 +47,7 @@ export function bigThreeFor(b: ZodiacBirth): BigThree | null {
     const r = rising(jd);
     // Birth times are often rounded, and the rising sign changes about every two hours.
     const near = [rising(jd - 5 / 1440), rising(jd + 5 / 1440)].find((x) => x !== r) ?? null;
-    return { kind: "exact", sun: signOf(getPlanetLongitude(jd, "Sun")), moon: signOf(getPlanetLongitude(jd, "Moon")), rising: r, risingNear: near };
+    return { kind: "exact", sun: signOf(getPlanetLongitude(jd, "Sun")), moon: signOf(getPlanetLongitude(jd, "Moon")), rising: r, risingNear: near, venus: signOf(getPlanetLongitude(jd, "Venus")), mars: signOf(getPlanetLongitude(jd, "Mars")) };
   }
 
   const day = (body: "Sun" | "Moon"): DaySign => {
@@ -57,5 +58,6 @@ export function bigThreeFor(b: ZodiacBirth): BigThree | null {
     while (hi - lo > 1 / 120) { const mid = (lo + hi) / 2; if (at(mid) === first) lo = mid; else hi = mid; }
     return { sign: first, then: last, at: clock12(hi) };
   };
-  return { kind: "day", sun: day("Sun"), moon: day("Moon") };
+  const allDay = (body: "Venus" | "Mars") => { const [first, last] = [0, 23 + 59 / 60].map((h) => signOf(getPlanetLongitude(jdAt(h), body))); return first === last ? first : null; };
+  return { kind: "day", sun: day("Sun"), moon: day("Moon"), venus: allDay("Venus"), mars: allDay("Mars") };
 }

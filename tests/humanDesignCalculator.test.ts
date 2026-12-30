@@ -141,11 +141,12 @@ test("no type is called “probably” yours unless it fills more than half the 
   assert.equal(leadingType([{ type: "Projector", hours: 12.5 }]), "Projector");
 });
 
-test("an account is only said to keep the result when there is a birth time", () => {
+test("an account is only said to have the whole design when there is a birth time", () => {
   const b = { birthDate: "1991-01-09", ...HOUSTON };
-  assert.match(page(humanDesignFor({ ...b, birthTime: "09:20" })!), /keeps this result/);
+  assert.match(page(humanDesignFor({ ...b, birthTime: "09:20" })!), /Read your whole design for free/);
   const without = page(humanDesignFor({ ...b, birthTime: null })!);
-  assert.ok(!without.includes("keeps this result"));
+  assert.ok(!without.includes("Read your whole design for free"));
+  assert.ok(!without.includes("Keep reading"));
   assert.match(without, /needs your birth time before it shows your type/);
 });
 

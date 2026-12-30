@@ -1,6 +1,7 @@
 /** The part of /lifepath that explains the subject. Server-rendered. */
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { Questions } from "./Fold";
 import MoreCharts from "./MoreCharts";
 import { LIFE_PATHS, LIFE_PATH_COPY, LIFE_PATH_QUESTIONS } from "@/lib/calculators/numerologyCopy";
 import { numberArt } from "./LifePathResult";
@@ -46,12 +47,7 @@ export default function LifePathGuide() {
         </div>
       </section>
 
-      <section className="calc-panel paper" id="questions">
-        <h2>Common questions</h2>
-        <div className="calc-qs">
-          {LIFE_PATH_QUESTIONS.map((x) => <div key={x.q}><h3>{x.q}</h3><p>{x.a}</p></div>)}
-        </div>
-      </section>
+      <Questions list={LIFE_PATH_QUESTIONS} />
 
       <MoreCharts here="/lifepath" />
     </>
