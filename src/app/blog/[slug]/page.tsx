@@ -6,10 +6,10 @@
 import type { Metadata } from "next";
 import { shareAs } from "@/lib/shareImage";
 import { notFound } from "next/navigation";
-import GuideArticle from "@/components/blog/GuideArticle";
+import DailyArticle from "@/components/blog/DailyArticle";
 import SignArticle from "@/components/blog/SignArticle";
 import { publishedMonth, publishedMonths, publishedPost, publishedPosts } from "@/lib/blog/posts";
-import { publishedGuide } from "@/lib/blog/guides";
+import { publishedGuide, publishedGuides } from "@/lib/blog/guides";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +34,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${title} — Mapped`,
     description: dek,
     alternates: { canonical: `/blog/${slug}` },
+    // Lets Google show the sharing picture large and quote as much of the text as it needs.
+    robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
     ...shareAs(hit.kind, slug, title, dek, updated_at),
   };
 }
@@ -42,7 +44,12 @@ export default async function BlogPost({ params }: Params) {
   const { slug } = await params;
   const hit = await find(slug);
   if (!hit) notFound();
-  if (hit.kind === "article") return <GuideArticle g={hit.post} />;
+  if (hit.kind === "article") {
+    // Every day's post links to the newest month and week by sign and to two other days, so none of them is a dead end.
+    const [month, week, days] = await Promise.all([publishedMonths(1), publishedPosts(1), publishedGuides("article")]);
+    const more = [...month, ...week, ...days.filter((d) => d.slug !== slug).slice(0, 2)];
+    return <DailyArticle g={hit.post} more={more.map((p) => ({ href: `/blog/${p.slug}`, title: p.title }))} />;
+  }
   // A month points to the newest weeks, and a week points to its month.
   const next = hit.kind === "month" ? await publishedPosts(3) : (await publishedMonths(1));
   return <SignArticle post={hit.post} more={next.map((p) => ({ href: `/blog/${p.slug}`, title: p.title }))} />;
