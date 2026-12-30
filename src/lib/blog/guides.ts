@@ -194,13 +194,24 @@ export interface GuideSection {
   /** Makes a table of dates, and a calendar when they fit in four months. */
   dates?: GuideDate[];
   art?: { src: string; alt: string };
+  /** On a moon phase post: what the section is for, so MoonArticle knows where it goes. */
+  role?: "when" | "mean" | "ritual" | "signs";
+  /** The ritual's own name, like "Seed planting". */
+  name?: string;
+  /** The day a stop on the path is about, YYYY-MM-DD. The Moon is drawn as it looks that evening. */
+  day?: string;
+  /** On the first section of a moon phase post. */
+  moon?: MoonFacts;
 }
+
+/** What a moon phase post is about: the exact moment, the sign it is in, and whether you can see it. */
+export interface MoonFacts { at: string; sign: string; see?: string; about?: string }
 
 export interface Guide {
   id: string;
   slug: string;
   kind: "holiday" | "lesson" | "article";
-  /** For an article: "daily" for the day's post. The month by sign is read by lib/blog/posts. */
+  /** For an article: "daily" for the day's post, "moon" for a moon phase. The month by sign is read by lib/blog/posts. */
   category?: string | null;
   hero_image?: string | null;
   term: string;
