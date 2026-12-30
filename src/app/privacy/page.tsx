@@ -166,7 +166,9 @@ export default function PrivacyPage() {
         <strong>On our website only</strong> (never inside the iPhone or Android app), we use Google Analytics to
         count visits and see which pages people read and where they came from. When we run ads, we also use the
         Meta (Instagram and Facebook), TikTok and Google Ads pixels to measure whether those ads lead people to sign
-        up. These tools set cookies and send the pages you visit and sign-up events to those companies. Under some
+        up. These tools set cookies and send the pages you visit and sign-up events to those companies. Google
+        Analytics also counts which of our buttons you tap and when you make a chart or start a checkout. We never
+        send these companies your name, email, birth details, chart, journal or conversations with Dolly. Under some
         state laws, including in Texas and California, this can count as sharing your information for targeted
         advertising. You can turn the ad pixels off below, and we turn them off automatically if your browser sends a
         Global Privacy Control signal.

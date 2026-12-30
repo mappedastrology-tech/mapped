@@ -43,7 +43,7 @@ import { signInWithProvider } from "@/lib/socialSignIn";
 import { AppleIcon } from "@/components/SocialIcons";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { apiUrl } from "@/lib/apiBase";
-import { firstTouch, trackLead } from "@/lib/tracking";
+import { firstTouch, trackEvent, trackLead } from "@/lib/tracking";
 import { useIsDesktop } from "@/lib/useIsDesktop";
 import DeskSignupPanel from "@/components/onboarding/DeskSignupPanel";
 import { DAILY_TIMES } from "@/lib/notifications/catalogue";
@@ -691,6 +691,7 @@ export default function OnboardingPage() {
           sessionStorage.setItem("chartResult", JSON.stringify(result));
           sessionStorage.setItem("pendingSave", "true");
           trackLead("onboarding", "signup");
+          trackEvent("chart_created", { where: "onboarding" });
           if (wantsSundayEmail) void joinSundayEmail(email.trim());
           setAwaitingConfirm(email.trim());
           setIsSubmitting(false);
@@ -698,7 +699,7 @@ export default function OnboardingPage() {
         }
       }
 
-      if (!isReturningUser) trackLead("onboarding", "signup");
+      if (!isReturningUser) { trackLead("onboarding", "signup"); trackEvent("chart_created", { where: "onboarding" }); }
       if (wantsSundayEmail && !hasAccount) void joinSundayEmail(existingUserId ? "" : email.trim());
 
       // If returning user already completed onboarding, skip straight to the app

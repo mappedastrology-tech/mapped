@@ -227,7 +227,7 @@ export default function TopBar() {
 
   return (
     <>
-      <header data-app-header className="lg:hidden sticky top-0 z-40 bg-background/90 backdrop-blur-sm
+      <header data-app-header className="card-touch lg:hidden sticky top-0 z-40 bg-background/90 backdrop-blur-sm
                          border-b border-foreground/15">
         <div className="relative flex items-center justify-between max-w-lg mx-auto px-5 py-3">
           {/* Hamburger menu button */}
@@ -345,7 +345,7 @@ export default function TopBar() {
             </div>
 
             {/* Menu items */}
-            <nav className="tm-list" aria-label="Site navigation">
+            <nav className="card-touch tm-list" aria-label="Site navigation">
               {PANELS.map((panel) => (
                 <section key={panel.id} className={`tm-panel ${panel.tone}`} aria-labelledby={panel.id}>
                   <h2 id={panel.id} className="tm-title">{panel.title}</h2>

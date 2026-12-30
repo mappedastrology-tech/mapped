@@ -19,7 +19,7 @@ export default function BlogShell({ children }: { children: React.ReactNode }) {
       <SiteHeader />
       {children}
       <footer className="mw-foot mt-16 py-8 px-5 text-center text-[13px]">
-        <Link href="/blog" className="underline underline-offset-2">Weekly outlook</Link> · <Link href="/holidays" className="underline underline-offset-2">Holidays and rituals</Link> · <Link href="/astrology" className="underline underline-offset-2">Learn your chart</Link> · <Link href="/glossary" className="underline underline-offset-2">Glossary</Link> · <Link href="/tarot-pull" className="underline underline-offset-2">Free tarot pull</Link> · <Link href="/newsletter" className="underline underline-offset-2">Mapped Weekly</Link> · <Link href="/privacy" className="underline underline-offset-2">Privacy</Link> · <Link href="/terms" className="underline underline-offset-2">Terms</Link>
+        <Link href="/blog" className="underline underline-offset-2">Blog</Link> · <Link href="/holidays" className="underline underline-offset-2">Holidays and rituals</Link> · <Link href="/astrology" className="underline underline-offset-2">Learn your chart</Link> · <Link href="/glossary" className="underline underline-offset-2">Glossary</Link> · <Link href="/tarot-pull" className="underline underline-offset-2">Free tarot pull</Link> · <Link href="/newsletter" className="underline underline-offset-2">Mapped Weekly</Link> · <Link href="/privacy" className="underline underline-offset-2">Privacy</Link> · <Link href="/terms" className="underline underline-offset-2">Terms</Link>
       </footer>
     </div>
   );

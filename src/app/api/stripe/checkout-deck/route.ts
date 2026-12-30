@@ -91,6 +91,11 @@ async function handlePOST(request: Request) {
         supabase_user_id: user.id,
         deck_id: deck.id,
       },
+      // The same on the payment itself, so a refund can tell whether another
+      // payment for this deck still stands (lib/deckRefund.ts).
+      payment_intent_data: {
+        metadata: { supabase_user_id: user.id, deck_id: deck.id },
+      },
     };
     if (profile?.stripe_customer_id) {
       sessionParams.customer = profile.stripe_customer_id;

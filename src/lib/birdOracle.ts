@@ -329,7 +329,7 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       reversed: "In reverse, the roadrunner refuses to fly even when a coyote is closing in. If your way has stopped working, try the usual way once before you decide it isn't for you.",
       question: "What are you doing differently that is actually working?",
       suit: "The Tricksters",
-      image: "/oracle/bird/18.webp?v=2",
+      image: "/oracle/bird/18.webp?v=3",
       media: {
         book: "Bossypants by Tina Fey",
         film: "Moneyball (2011)",
@@ -964,12 +964,12 @@ export const BIRD_ORACLE: BirdOracleDeckInfo = {
       keyword: "teaching",
       keywords: ["teaching"],
       message: "Teach what you know on purpose",
-      onCard: "A tall white crane with a red cap and black on its neck and tail stands at the edge of a marsh.",
+      onCard: "A tall white crane with a red cap, a black face and black legs stands at the edge of a marsh.",
       meaning: "By 1941 fewer than two dozen whooping cranes were left in the wild. Young cranes learn their migration route by following their parents, so for years a project called Operation Migration taught captive-raised chicks the way south by leading them behind ultralight aircraft. Some knowledge dies out unless someone teaches it on purpose, like a family recipe, how your grandfather ran the farm or the way your team actually gets things done. Pick one thing you know and teach it to someone who will need it.",
       reversed: "Upside down, the crane is flying ahead and never looking back to see who follows. If you are teaching faster than anyone can keep up, slow down and let them try it themselves.",
       question: "What do you know that would be lost if you didn't teach it?",
       suit: "The Wayfarers",
-      image: "/oracle/bird/47.webp?v=2",
+      image: "/oracle/bird/47.webp?v=3",
       media: {
         book: "Tuesdays with Morrie by Mitch Albom",
         film: "Fly Away Home (1996)",

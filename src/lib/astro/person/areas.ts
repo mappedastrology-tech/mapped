@@ -7,6 +7,7 @@ import { BODY_MEANS, linkMeaning, pairKey } from "../connectionCopy";
 import { chartLinkAstrology } from "./chartLinks";
 import type { ReadingLink, Relationship } from "../connectionReading";
 import { isPoint, linkStrength, toneOf } from "../linkRules";
+import { ELEMENT_SHARED } from "./fuller";
 import { SIGN_KEYS, type SignKey } from "./signs";
 
 export type AreaId = "love" | "feelings" | "talking" | "everyday" | "conflict";
@@ -123,7 +124,7 @@ export function inTwoLines(areas: { id: AreaId; verdict: Verdict }[], rel: Relat
   else if (!hard.length && !easy.length) out.push("The rest is a mix.");
   return out.join(" ");
 }
-export const ALL_AREA_COPY = { BY_SIGN };
+
 
 /** What the row says when it opens. The same two planets the other way around don't get the whole text twice. */
 export function linkText(l: ReadingLink, before: ReadingLink[], other: string, rel: Relationship): string {
@@ -143,3 +144,56 @@ export function linkSky(l: ReadingLink, explained?: string, noTime = false): str
   else what.push(chartLinkAstrology(l));
   return what.join(" ");
 }
+
+/** "Trine, 1.2° from exact", for the small line under a link's name. */
+export function linkAngle(l: { aspect: string; orb?: number; orbit?: number }, noTime = false): string {
+  const off = l.orb ?? l.orbit, name = l.aspect.charAt(0).toUpperCase() + l.aspect.slice(1);
+  if (off == null || !isFinite(off)) return name;
+  return noTime ? `${name}, within about ${Math.floor(off) + 1}°` : off < 0.1 ? `${name}, exact` : `${name}, ${off.toFixed(1)}° from exact`;
+}
+/** "You have 14 easy links between you, 6 that are a bit of both and 9 that take care." */
+export function linkCounts(all: ReadingLink[]): string {
+  const c = [0, 0, 0];
+  for (const l of all) c[toneOf(l)]++;
+  const parts = ([[c[0], "easy", "easy"], [c[1], "that is a bit of both", "that are a bit of both"], [c[2], "that takes care", "that take care"]] as const).filter((x) => x[0]);
+  if (!parts.length) return "";
+  const said = parts.map(([n, one, many], i) => {
+    const links = n === 1 ? "link" : "links";
+    return i ? `${n} ${n === 1 ? one : many}` : one === "easy" ? `${n} easy ${links} between you` : `${n} ${links} between you ${n === 1 ? one : many}`;
+  });
+  return `You have ${list(said)}.`;
+}
+/** How strongly a theme shows, in one word. */
+export const themeStrength = (score: number): string => (score >= 80 ? "Defining" : score >= 65 ? "Strong" : score >= 50 ? "Present" : score >= 35 ? "Subtle" : "Faint");
+/**
+ * What each theme says about the pair as a whole. The link behind it is
+ * explained under its part of life, so nothing here repeats that. Themes saved
+ * before version 10 carry no link, so the planets are listed here too.
+ */
+const THEMES: Record<string, [a: string, b: string, text: string]> = {
+  "Natural Understanding": ["Sun", "Moon", "You tend to get each other without a long explanation, and being understood is a big part of why this works."],
+  "Push and Pull Dynamic": ["Sun", "Moon", "What one of you wants and what the other one needs can pull in different directions, and you keep finding your way back."],
+  "Physical Chemistry": ["Venus", "Mars", "There's attraction here, and it tends to show in how you flirt, tease and make plans."],
+  "Frustrated Desire": ["Venus", "Mars", "There's attraction here, and the timing doesn't always match, so say what you want out loud."],
+  "Shared Values": ["Venus", "Venus", "You care about many of the same things, and that shows in how you spend time and money."],
+  "Shared Love Language": ["Venus", "Venus", "You show affection in similar ways, so it's usually received the way it was meant."],
+  "Different Love Languages": ["Venus", "Venus", "You both show that you care, and not always in a way the other one notices. It's worth asking what counts."],
+  "Emotional Safety": ["Moon", "Moon", "You feel safe around each other, and hard days are easier to share."],
+  "Emotional Resonance": ["Moon", "Moon", "Your moods tend to move together, and you often know when to step in and when to wait."],
+  "Emotional Awareness": ["Moon", "Moon", "You care how the other one is doing, and reading it correctly takes some practice."],
+  "Emotional Friction": ["Moon", "Moon", "What calms one of you can unsettle the other, so comfort works best when you ask first."],
+  "Emotional Tension": ["Moon", "Moon", "What calms one of you can unsettle the other, so comfort works best when you ask first."],
+  "Mirror Energy": ["Sun", "Sun", "You're alike in the ways that matter most, and you may see your own habits in each other, good and bad."],
+  "Easy Communication": ["Mercury", "Mercury", "Talking is one of your strengths, and you rarely need to repeat yourselves."],
+  "Communication Style": ["Mercury", "Mercury", "You can talk well together, and it takes a little more effort than it does for some."],
+  "Communication Gaps": ["Mercury", "Mercury", "You take in and explain things differently, so check that you both heard the same thing."],
+  "Authority Dynamic": ["Saturn", "Sun", "One of you can end up in charge and the other one can feel judged. It gets easier when you both have a say."],
+};
+export interface ThemeText { text: string; /** The part of life that explains the link behind it. */ under: AreaId | null }
+export function themeText(title: string): ThemeText | null {
+  const shared = ELEMENT_SHARED[title.match(/^Shared (\w+) Energy$/)?.[1] ?? ""];
+  if (shared) return { text: shared, under: null };
+  const t = THEMES[title];
+  return t ? { text: t[2], under: areaOf({ p1Name: t[0], p2Name: t[1], aspect: "" }) } : null;
+}
+export const ALL_AREA_COPY = { BY_SIGN, THEMES };

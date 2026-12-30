@@ -157,6 +157,60 @@ export const CHAPTER_LESSON: Record<number, string> = {
   8: "handle money and power with balance.",
 };
 
+/** A life period in a sentence or two, for the page. The whole reading is the pinnacle's. */
+export const CHAPTER_LINE: Record<number, string> = {
+  1: "You learn to trust yourself, start things and stand on your own two feet.",
+  2: "You grow through the people you are close to. Listening and patience get you further than pushing.",
+  3: "Your voice and your imagination come into their own, and your social life grows.",
+  4: "You build something that lasts, like a career or a home. Steady work pays off here.",
+  5: "Life speeds up and brings travel, variety and surprises. You grow by trying things.",
+  6: "Love, family and the people you look after come first, and you feel where you belong.",
+  7: "Life gets quieter, and you go deep into something you want to understand.",
+  8: "You are called to build and lead, and to handle money well. Your ambition gets somewhere here.",
+  9: "You live for more than your own gain, and you learn to give and to let go.",
+  11: "You sense more than usual, and you are called to inspire people with what you see.",
+  22: "You can turn a very big idea into something real that helps a lot of people.",
+  33: "You are called to teach, heal and look after people far beyond your own circle.",
+};
+
+/** How each of the four life periods is worked out, first to last. */
+export const CHAPTER_FROM = [
+  "This one is your birth month and your birth day added together.",
+  "This one is your birth day and your birth year added together.",
+  "This one is the numbers of your first two life periods added together.",
+  "This one is your birth month and your birth year added together.",
+];
+
+/** When a life period is, seen from the one they are in now. `at` is its place in the list. */
+export function chapterWhen(periods: NumerologyProfile["pinnacles"], at: number, birthDate: string): string {
+  const now = periods.findIndex((p) => p.active), p = periods[at];
+  if (at === now) return p.endAge === null ? "You are here" : `You are here, through age ${p.endAge}`;
+  if (at < now) return p.startAge === 0 ? `Behind you, from birth to ${p.endAge}` : `Behind you, from ${p.startAge} to ${p.endAge}`;
+  const [year, month] = birthDate.split("-").map(Number);
+  return `${at === now + 1 ? "Next, from" : "From"} ${MONTHS[month - 1]} ${year + p.startAge}`;
+}
+
+/** Each karmic debt: what it is about, and what it asks for in two sentences. */
+export const DEBT_INFO: Record<number, { title: string; line: string }> = {
+  13: { title: "Hard work", line: "Numerology says you once looked for the shortcut. Now you learn to see the work through, and to enjoy it." },
+  14: { title: "Freedom", line: "Numerology says you once took freedom too far. Now you learn to enjoy change without letting it run your life." },
+  16: { title: "Love", line: "Numerology says pride once got in the way of love. Now you learn to be humble and let people see the real you." },
+  19: { title: "Independence", line: "Numerology says you once kept your strength to yourself. Now you learn to stand on your own and still ask for help." },
+};
+
+/** Each karmic lesson: the skill it is about, and how it shows up. */
+export const KARMIC_LESSON_INFO: Record<number, { title: string; line: string }> = {
+  1: { title: "Trusting yourself", line: "You may hold back when you could lead. You learn to start things without waiting for permission." },
+  2: { title: "Patience", line: "Being patient with people is a skill you build. You may push when a pause would work better." },
+  3: { title: "Sharing yourself", line: "You may keep what you feel to yourself. You learn to say it, make it and share it, even when it isn't perfect." },
+  4: { title: "Following through", line: "Routine doesn't come easily to you. You learn to keep at things until they are done." },
+  5: { title: "Welcoming change", line: "Change may unsettle you. You learn to be flexible and say yes to something new." },
+  6: { title: "Showing up for people", line: "Being responsible for others is something you grow into. You learn to be there for the people who lean on you." },
+  7: { title: "Going deeper", line: "You may stay on the surface of things. You learn to spend quiet time alone and look further in." },
+  8: { title: "Money and power", line: "You learn to be at ease with money and being in charge, and to ask to be paid what you are worth." },
+  9: { title: "Caring widely", line: "You learn to give without expecting something back, and to forgive." },
+};
+
 /** Adding down, in words: 39 is "3 + 9 is 12, and 1 + 2 is 3". Empty when there is nothing to add. */
 export function addingDown(total: number, keepMasters = true): string {
   const down = reduceNumber(total, keepMasters);

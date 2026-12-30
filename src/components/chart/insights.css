@@ -28,6 +28,8 @@
 .ci-what { flex: 1; min-width: 0; }
 .ci-what b { display: block; font: 400 22px/1.12 var(--font-display); }
 .ci-what small { display: block; margin-top: 3px; font-size: 14.5px; line-height: 1.4; }
+.ci-about { margin: -2px 0 14px; font-size: 15px; line-height: 1.5; }
+.ci-about p + p { margin-top: 6px; }
 .ci .cs-l-turn { color: var(--hd-accent); }
 .ci-open { padding: 0 0 18px; animation: cs-in .2s ease-out; }
 .ci-open h5 { margin: 12px 0 3px; font-size: 14px; font-weight: 600; color: var(--hd-accent); }
@@ -40,6 +42,8 @@
 .ci-bars li { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 14.5px; }
 .ci-open .ci-bars { margin-top: 0; }
 .ci-open .ci-bars li { min-height: 34px; }
+.ci-bars .ci-is { flex-wrap: wrap; row-gap: 0; padding-bottom: 8px; }
+.ci-is small { flex: 0 0 100%; padding-left: 54px; margin-top: -8px; font-size: 14px; line-height: 1.35; }
 .ci-bar-name { width: 76px; text-transform: capitalize; }
 .ci-bar { flex: 1; height: 9px; border-radius: 9px; background: var(--hd-line); overflow: hidden; }
 .ci-bar i { display: block; height: 100%; border-radius: 9px; background: var(--hd-accent); }

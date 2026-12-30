@@ -66,6 +66,7 @@ import { restoreStorePurchases, storeBillingAvailable, storeManagementUrl, store
 import PasswordInput from "@/components/PasswordInput";
 import { authLinkMessage, readAuthLink, type AuthLinkResult } from "@/lib/authLink";
 import { friendlyAuthError } from "@/lib/authErrors";
+import { trackEvent } from "@/lib/tracking";
 
 export default function AccountPageWrapper() {
   return (
@@ -1484,6 +1485,7 @@ function SubscriptionSection() {
         return;
       }
 
+      trackEvent("begin_checkout", { item_category: "plan", item_id: "account-page" });
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {

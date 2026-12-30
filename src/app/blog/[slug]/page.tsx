@@ -8,7 +8,7 @@
  * then one card per event with who feels it most.
  */
 import type { Metadata } from "next";
-import { SHARE_IMAGE } from "@/lib/shareImage";
+import { shareAs } from "@/lib/shareImage";
 import { notFound } from "next/navigation";
 import BlogShell from "@/components/blog/BlogShell";
 import SignPicker from "@/components/blog/SignPicker";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${post.title} — Mapped`,
     description: post.dek,
     alternates: { canonical: `/blog/${post.slug}` },
-    openGraph: { title: post.title, description: post.dek, type: "article", images: [post.hero_image || SHARE_IMAGE] },
+    ...shareAs("week", post.slug, post.title, post.dek, post.updated_at),
   };
 }
 
@@ -67,7 +67,7 @@ export default async function BlogPost({ params }: Params) {
         <header className="mw-hero">
           <div className="mw-hero-in" style={{ gridTemplateColumns: "1fr 190px" }}>
             <div>
-              <nav className="mw-crumbs"><Link href="/blog">Weekly outlook</Link></nav>
+              <nav className="mw-crumbs"><Link href="/blog">Blog</Link></nav>
               <h1>{post.title}</h1>
               <p className="mw-dek">{post.dek}</p>
               <p className="mt-4 text-[13px] mw-crumbs">Updated {updated} · By Mapped · Times are Central</p>

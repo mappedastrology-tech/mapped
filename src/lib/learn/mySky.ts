@@ -11,7 +11,7 @@ export interface MySky {
 }
 
 interface SavedChart {
-  big_three?: { sun?: string | null; rising?: string | null } | null;
+  big_three?: { sun?: string | null; moon?: string | null; rising?: string | null } | null;
   planets?: { name?: string; absPosition?: number }[] | null;
   unknown_time?: boolean | null;
 }
@@ -28,8 +28,19 @@ export function skyFromChart(chart: SavedChart | null | undefined): MySky | null
   return { sun, rising: rising >= 0 ? rising : null };
 }
 
-/** The signed-in learner's sun and rising, or null when there is no saved chart to use. */
-export async function loadMySky(): Promise<MySky | null> {
+const FULL = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+
+export interface MySign { sign: string; role: string }
+
+/** Sun, Moon and rising signs by name, for the Library's "from your chart" row. */
+export function signsFromChart(chart: SavedChart | null | undefined): MySign[] {
+  const big = chart?.big_three;
+  return ([["Your Sun sign", big?.sun], ["Your Moon sign", big?.moon], ["Your rising sign", chart?.unknown_time ? null : big?.rising]] as const)
+    .map(([role, name]): MySign => ({ role, sign: FULL[signOf(name)] ?? "" }))
+    .filter((x) => x.sign);
+}
+
+async function loadSavedChart(): Promise<SavedChart | null> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return null;
@@ -40,8 +51,18 @@ export async function loadMySky(): Promise<MySky | null> {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    return skyFromChart(data as SavedChart | null);
+    return data as SavedChart | null;
   } catch {
     return null;
   }
+}
+
+/** The signed-in learner's sun and rising, or null when there is no saved chart to use. */
+export async function loadMySky(): Promise<MySky | null> {
+  return skyFromChart(await loadSavedChart());
+}
+
+/** Their Sun, Moon and rising signs. Empty when signed out or without a chart. */
+export async function loadMySigns(): Promise<MySign[]> {
+  return signsFromChart(await loadSavedChart());
 }

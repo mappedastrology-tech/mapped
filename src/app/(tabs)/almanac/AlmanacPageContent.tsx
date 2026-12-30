@@ -50,7 +50,7 @@ import HeavyDay from "@/components/almanac/HeavyDay";
 import WeekView from "@/components/almanac/WeekView";
 import MonthView from "@/components/almanac/MonthView";
 import "@/components/almanac/almanacPanels.css";
-import type { OnThisDayEvent } from "@/lib/onThisDay";
+import OnThisDay from "@/components/almanac/OnThisDay";
 // weatherLore removed — kept in celestialCalendar only
 import { getFishingForecast, getUniversalBiteForecast, searchWaterBodies } from "@/lib/fishingForecast";
 import { getBodyTiming } from "@/lib/bodyTiming";
@@ -736,21 +736,18 @@ function AlmanacDrawer({
   title,
   icon,
   preview,
-  onOpen,
   children,
 }: {
   title: string;
   icon?: React.ReactNode;
   preview?: string;
-  /** Called the first time the row opens, to load what it shows. */
-  onOpen?: () => void;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ borderBottom: "0.5px solid var(--border-card)" }}>
       <button
-        onClick={() => { if (!open) onOpen?.(); setOpen(!open); }}
+        onClick={() => setOpen(!open)}
         className="w-full flex items-center gap-[14px] px-4 py-4 text-left"
         aria-expanded={open}
       >
@@ -798,7 +795,6 @@ const ALMANAC_ICONS: Record<string, React.ReactNode> = {
   water: (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /><path d="M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /></svg>),
   body: (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l2-6 4 12 2-6h4" /></svg>),
   visible: (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l2.2 6.6H21l-5.4 4 2 6.6L12 16.2 6.4 20.2l2-6.6L3 9.6h6.8z" /></svg>),
-  history: (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h13a2 2 0 0 1 2 2v13H6a2 2 0 0 1-2-2z" /><path d="M8 9h7M8 13h5" /></svg>),
   upcoming: (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 9h18M8 3v4M16 3v4" /></svg>),
 };
 
@@ -1017,15 +1013,6 @@ export default function AlmanacPageContent() {
     else setTimeout(() => setSettled(true), 300);
   }, []);
   const sabianSymbol = useMemo(() => getSabianSymbolForDate(today), [today]);
-  // "On this day" is a large list of events; it loads when its row is opened.
-  const [onThisDay, setOnThisDay] = useState<OnThisDayEvent[] | null>(null);
-  const [onThisDayWanted, setOnThisDayWanted] = useState(false);
-  useEffect(() => {
-    if (!onThisDayWanted) return;
-    let cancelled = false;
-    import("@/lib/onThisDay").then((m) => { if (!cancelled) setOnThisDay(m.getOnThisDay(today)); });
-    return () => { cancelled = true; };
-  }, [onThisDayWanted, today]);
   // weatherLore drawer removed
   const moonPlace = useMemo(() => ({ ...coords, timeZone: placeZone ?? null }), [coords, placeZone]);
   const fishingForecast = useMemo(() => getFishingForecast(today, fishingLocation || undefined, moonPlace), [today, fishingLocation, moonPlace]);
@@ -1634,6 +1621,8 @@ export default function AlmanacPageContent() {
 
         </div>
         </div>{/* end the two laptop columns */}
+
+        <OnThisDay date={today} />
 
         {/* Divider */}
         <div className="flex items-center gap-3 py-1">
@@ -2512,52 +2501,6 @@ export default function AlmanacPageContent() {
             {sabianSymbol.keynote}
           </p>
         </div>
-        </AlmanacDrawer>
-
-        {/* On This Day — loads when opened */}
-        <AlmanacDrawer
-          title="On this day"
-          icon={ALMANAC_ICONS.history}
-          preview="What happened on this date in history"
-          onOpen={() => setOnThisDayWanted(true)}
-        >
-          <div>
-            <p className="text-[12px] leading-relaxed mb-3" style={{ color: "var(--foreground-muted)" }}>
-              Things that happened on this date in past years, with where the planets were at the time.
-            </p>
-            {onThisDay === null ? (
-              <p className="text-[12px] py-2" style={{ color: "var(--foreground-on-card-faint)" }}>Loading…</p>
-            ) : onThisDay.length === 0 ? (
-              <p className="text-[12px] py-2" style={{ color: "var(--foreground-on-card-faint)" }}>Nothing is recorded for this date yet.</p>
-            ) : (
-              <div className="flex flex-col gap-0">
-                {onThisDay.map((evt, i) => (
-                  <div
-                    key={i}
-                    className="flex gap-3 py-2.5"
-                    style={{ borderBottom: i < onThisDay.length - 1 ? "1px solid color-mix(in srgb, var(--foreground-muted) 10%, transparent)" : "none" }}
-                  >
-                    <div className="flex flex-col items-start shrink-0 w-12">
-                      <span className="text-[12px] font-bold tabular-nums" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>
-                        {evt.year < 0 ? `${-evt.year} BC` : evt.year < 1000 ? `AD ${evt.year}` : evt.year}
-                      </span>
-                      <span className="text-[12px] mt-0.5 uppercase" style={{ letterSpacing: "0.06em", color: "var(--foreground-on-card-faint)" }}>
-                        {evt.category}
-                      </span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>
-                        {evt.event}
-                      </p>
-                      <p className="text-[12px] mt-0.5 italic" style={{ color: "var(--foreground-on-card-faint)" }}>
-                        {evt.astroNote}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </AlmanacDrawer>
 
         {/* Coming Up */}

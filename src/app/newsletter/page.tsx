@@ -106,7 +106,7 @@ function NewsletterPage() {
   return (
     <main className="min-h-dvh px-5 py-10" style={{ background: "var(--background)" }}>
       <div className="max-w-md mx-auto">
-        <Link href="/blog" className="text-[13px] underline underline-offset-2" style={{ color: "var(--foreground-muted)" }}>← The weekly outlook</Link>
+        <Link href="/blog" className="text-[13px] underline underline-offset-2" style={{ color: "var(--foreground-muted)" }}>← Blog</Link>
         <h1 className="mt-5 text-[40px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>{title}</h1>
         <p className="mt-2 text-[16px]" style={{ color: "var(--foreground-secondary)" }}>{sub}</p>
 

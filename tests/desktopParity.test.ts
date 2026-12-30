@@ -94,7 +94,7 @@ test("desktop Learn has Jump back in and opens one-course topics directly", () =
   const src = code(`${WEB}/WebLibrary.tsx`);
   assert.match(src, /Jump back in/);
   assert.match(src, /inProgress/);
-  assert.match(src, /n === 1 \? `\/library\/\$\{courses\[0\]\.id\}`/);
+  assert.match(src, /const href = `\/library\/\$\{courses\[0\]\.id\}`/);
 });
 
 test("Your chart is in the laptop top menu, as Chart is a phone tab", () => {

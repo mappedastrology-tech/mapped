@@ -42,6 +42,15 @@ body:has(.nm-page) .web-sky { background: #14110e url("/backgrounds/dark-felt.we
 .nm-year { border: 1px solid var(--hd-line); border-radius: 14px; }
 .nm-year[aria-current] { background: var(--hd-accent); color: var(--hd-on); border-color: var(--hd-accent); }
 
+/* The line of four life periods. The one being read is filled and bigger. */
+.nm-line { position: relative; }
+.nm-line::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 35px; height: 3px; border-radius: 2px; background: var(--hd-line); }
+.nm-dot { display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid var(--hd-line); background: var(--hd-bg); color: var(--nm-lead); font-size: 32px; line-height: 1; transition: background 0.15s ease; }
+.nm-stop[aria-pressed="true"] .nm-dot { width: 72px; height: 72px; background: #f3c3ae; border-color: #f3c3ae; color: #5c2412; font-size: 46px; }
+.nm-stop[aria-pressed="true"] { font-weight: 700; }
+.nm-stop:focus-visible { outline: 2px solid var(--nm-lead); outline-offset: 1px; border-radius: 14px; }
+@media (max-width: 350px) { .nm-stop[aria-pressed="true"] .nm-dot { width: 64px; height: 64px; font-size: 40px; } .nm-dot { width: 48px; height: 48px; } }
+
 /* The reading that slides up. */
 .nm-shade { background: rgba(15, 10, 25, 0.55); animation: nm-fade 0.2s ease; }
 .nm-sheet { display: flex; flex-direction: column; max-height: 88dvh; border-radius: 26px 26px 0 0; background: #fbf5ea; animation: nm-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); padding-bottom: env(safe-area-inset-bottom); }

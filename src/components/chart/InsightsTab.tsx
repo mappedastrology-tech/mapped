@@ -6,6 +6,7 @@
  * its answer. Tap one and it opens in place (a mix of two looks, chosen, Dec 26
  * 2026). The words come from ChartInsightsPanel.
  */
+import { planetsInShort } from "@/lib/chartWheel/themes";
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import InfoTip from "@/components/InfoTip";
 import {
@@ -39,7 +40,7 @@ function Bodies({ names }: { names: string[] }) {
 }
 
 /** A finding you can open: its picture, its name and its answer, with the full text under it. */
-function Row({ art, title, line, children }: { art?: ReactNode; title: string; line?: string; children: ReactNode }) {
+function Row({ art, title, line, about, children }: { art?: ReactNode; title: string; line?: string; /** What the planets or houses in it stand for. Always in view. */ about?: string; children: ReactNode }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   return (
@@ -51,6 +52,7 @@ function Row({ art, title, line, children }: { art?: ReactNode; title: string; l
           <span aria-hidden="true" className="cs-l-turn">›</span>
         </button>
       </h4>
+      {about && <div className="ci-about">{about.split("\n").map((t) => <p key={t}>{t}</p>)}</div>}
       {open && <div id={id} className="ci-open">{children}</div>}
     </li>
   );
@@ -67,7 +69,7 @@ const Words = ({ parts }: { parts: Finding["parts"] }) => (
 );
 const Rows = ({ list, children }: { list: Finding[]; children?: ReactNode }) => (
   <ul className="ci-rows">
-    {list.map((f) => <Row key={f.key} art={f.bodies ? <Bodies names={f.bodies} /> : undefined} title={f.title} line={f.line}><Words parts={f.parts} /></Row>)}
+    {list.map((f) => <Row key={f.key} art={f.bodies ? <Bodies names={f.bodies} /> : undefined} title={f.title} line={f.line} about={f.about}><Words parts={f.parts} /></Row>)}
     {children}
   </ul>
 );
@@ -84,8 +86,8 @@ const Head = ({ kicker, title, tip }: { kicker: string; title: string; tip?: Tip
     <h3 className="cs-title">{title}</h3>
   </div>
 );
-const Bar = ({ label, count, most, art }: { label: string; count: number; most: number; art?: ReactNode }) => (
-  <li>{art}<span className="ci-bar-name">{label}</span><span className="ci-bar" aria-hidden="true"><i style={{ width: `${(count / (most + 1)) * 100}%` }} /></span><b>{count}</b></li>
+const Bar = ({ label, count, most, art, is }: { label: string; count: number; most: number; art?: ReactNode; /** What it stands for. */ is?: string }) => (
+  <li className={is ? "ci-is" : undefined}>{art}<span className="ci-bar-name">{label}</span><span className="ci-bar" aria-hidden="true"><i style={{ width: `${(count / (most + 1)) * 100}%` }} /></span><b>{count}</b>{is && <small>{is[0].toUpperCase() + is.slice(1)}</small>}</li>
 );
 
 /** Every link between planets, sorted by how strong it is. */
@@ -149,7 +151,7 @@ export default function InsightsTab({ analysis, planets, houses, tensions, stell
     <>
       <Pair names={pulls[0].bodies as string[]} />
       <Head kicker={pulls.length > 1 ? "Your tensions" : "Your tension"} title={pulls[0].title} tip={tips.tensions} />
-      <Lead text={pulls[0].parts[0].text} />
+      <Lead text={`${planetsInShort(pulls[0].bodies ?? [])}\n\n${pulls[0].parts[0].text}`} />
       {pulls.length > 1 && <Rows list={pulls.slice(1)} />}
     </>
   ) });
@@ -157,7 +159,7 @@ export default function InsightsTab({ analysis, planets, houses, tensions, stell
     <>
       {strongest && <Pair names={strongest.bodies as string[]} />}
       <Head kicker={strongest ? "Your strongest link" : "Your links"} title={strongest ? strongest.together : "How your planets get along"} tip={tips.aspects} />
-      {strongest && <Lead text={strongest.parts[0].text} />}
+      {strongest && <Lead text={`${strongest.about}\n\n${strongest.parts[0].text}`} />}
       <Rows list={[...links.slice(1), ...more]}>
         {aspects.length > 0 && (
           <Row title={`All ${aspects.length} links`} line={`${count("strong")} strong, ${count("medium")} medium, ${count("mild")} mild${noTime ? ". These held all day" : ""}`}>
@@ -173,10 +175,10 @@ export default function InsightsTab({ analysis, planets, houses, tensions, stell
   sections.push({ id: "balance", label: "Balance", tone: "lilac", body: (
     <>
       <Head kicker="Your chart balance" title={mix.headline} />
-      <ul className="ci-bars">{mix.elements.map((e) => <Bar key={e.name} label={e.name} count={e.count} most={Math.max(...mix.elements.map((x) => x.count))} art={<Art name={e.name} size={42} />} />)}</ul>
+      <ul className="ci-bars">{mix.elements.map((e) => <Bar key={e.name} label={e.name} is={mix.elementIs[e.name]} count={e.count} most={Math.max(...mix.elements.map((x) => x.count))} art={<Art name={e.name} size={42} />} />)}</ul>
       <ul className="ci-rows">
-        <Row art={<span className="ci-bodies"><Art name={mix.lead ? (mix.lead as "fire") : "spirit"} size={52} /></span>} title={mix.mix.title} line={mix.mix.line}><Words parts={mix.mix.parts} /></Row>
-        <Row art={<span className="ci-bodies"><Art name="growth" size={50} /></span>} title={mix.mode.title} line={mix.mode.line}>
+        <Row art={<span className="ci-bodies"><Art name={mix.lead ? (mix.lead as "fire") : "spirit"} size={52} /></span>} title={mix.mix.title} line={mix.mix.line} about={mix.mix.about}><Words parts={mix.mix.parts} /></Row>
+        <Row art={<span className="ci-bodies"><Art name="growth" size={50} /></span>} title={mix.mode.title} line={mix.mode.line} about={mix.mode.about}>
           <ul className="ci-bars">{mix.modes.map(([label, n]) => <Bar key={label} label={label} count={n} most={Math.max(...mix.modes.map((x) => x[1]))} />)}</ul>
           <Words parts={mix.mode.parts} />
         </Row>
@@ -188,7 +190,7 @@ export default function InsightsTab({ analysis, planets, houses, tensions, stell
       <div className="ci-side"><HouseRing lit={home.lit} size={112} /><Head kicker="Your houses" title={home.headline} /></div>
       <ul className="ci-rows">
         {home.rows.map((f) => (
-          <Row key={f.key} title={f.title} line={f.line} art={f.bodies ? <Bodies names={f.bodies} /> : <span className="ci-bodies"><HouseRing lit={home.lit} size={48} /></span>}><Words parts={f.parts} /></Row>
+          <Row key={f.key} title={f.title} line={f.line} about={f.about} art={f.bodies ? <Bodies names={f.bodies} /> : <span className="ci-bodies"><HouseRing lit={home.lit} size={48} /></span>}><Words parts={f.parts} /></Row>
         ))}
       </ul>
     </>

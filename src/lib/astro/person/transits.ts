@@ -9,7 +9,7 @@
  * T[transiting planet][planet in their chart] = easy title, easy line, harder
  * title, harder line. {n} is the person's first name.
  */
-import { angleWords, isEasyChartLink, withName } from "./chartLinks";
+import { angleWords, isEasyChartLink, partOf, withName } from "./chartLinks";
 import { SIGN_FULL } from "@/lib/knowledge";
 
 type Line = [easyTitle: string, easy: string, hardTitle: string, hard: string];
@@ -169,8 +169,17 @@ export function transitAstrology(t: TransitLink & { transitSign?: string; natalS
   const what = /^(?:one|an?) /.test(kind) ? `, ${kind}` : t.aspect === "conjunction" ? ", so the two share nearly the same spot in the zodiac" : ", so the two sit across the zodiac and work best with balance";
   return `${theBody(t.transitPlanet)}${sign(t.transitSign)} makes ${angle} with ${name}'s ${t.natalPlanet}${sign(t.natalSign)}${what}.`;
 }
+/** What the visiting planet stands for, next to the part of them it touches. */
+const STANDS_FOR: Record<string, string> = {
+  Sun: "attention and energy", Mercury: "talk and thinking", Venus: "affection and pleasure", Mars: "drive and impatience",
+  Jupiter: "growth and optimism", Saturn: "patience, limits and effort", Uranus: "change and surprise", Neptune: "dreams and uncertainty", Pluto: "slow, deep change",
+};
+export function transitMeans(t: TransitLink, name: string): string {
+  const part = partOf(t.natalPlanet, name);
+  return STANDS_FOR[t.transitPlanet] && part ? `${theBody(t.transitPlanet)} stands for ${STANDS_FOR[t.transitPlanet]}, and ${name}'s ${t.natalPlanet} shows ${part}.` : "";
+}
 export const theBody = (b: string) => (b === "Sun" || b === "Moon" ? `The ${b}` : b);
 
 export const SLOW = new Set(["Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
 /** For the tests, which read every line. */
-export const ALL_TRANSIT_COPY = { T, IDEA };
+export const ALL_TRANSIT_COPY = { T, IDEA, STANDS_FOR };

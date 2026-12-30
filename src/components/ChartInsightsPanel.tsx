@@ -3,6 +3,7 @@
  * answer and the longer text behind it. components/chart/InsightsTab draws them.
  */
 
+import { ELEMENT_MISSING, ELEMENT_THEMES, GROUP_MEANS, HOUSE_THEMES, PLANET_THEMES, SIGN_THEMES, calledAs, planetThemes, planetsInShort } from "@/lib/chartWheel/themes";
 import {
   type ChartAnalysis,
   type ChartPattern,
@@ -724,7 +725,7 @@ function personalizePattern(pattern: ChartPattern, planets: Planet[]): string {
 }
 
 /** The four halves of the chart, as the end of "your only planet …". */
-const HALF: Record<string, string> = { above: "above the horizon", below: "below the horizon", east: "in the eastern half, around the Ascendant", west: "in the western half, around the Descendant" };
+const HALF: Record<string, string> = { above: "in the top half of your chart", below: "in the bottom half of your chart", east: "in the left half of your chart", west: "in the right half of your chart" };
 
 /** Which angular house is this planet in? Returns readable label. */
 const ANGULAR_HOUSE_ROLE: Record<number, string> = {
@@ -751,6 +752,8 @@ export interface Finding {
   title: string;
   /** The answer, in a line. */
   line: string;
+  /** What the planets, signs or houses it names stand for, then what that means here, a paragraph to a line. It shows without a tap. */
+  about: string;
   /** The longer text, one part to a heading. */
   parts: { label?: string; text: string }[];
 }
@@ -778,8 +781,15 @@ export const TENSION_LINE: Record<string, string> = {
 /** "Self vs. Others" as "Self and others". */
 const themeName = (theme: string) => { const [a, b] = theme.split(" vs. "); return b ? `${a} and ${b === "Big Picture" ? "the big picture" : b.toLowerCase()}` : theme; };
 
+/** "One wants closeness, one wants space" said about the two planets themselves: the line keeps their order. */
+const bothSides = (c: Contradiction) => {
+  const [a, b] = (TENSION_LINE[c.theme] ?? "").split(", one ").map((x) => x.replace(/^One /, ""));
+  const side = (p: string, sign: string, does?: string) => `${calledAs(p)} stands for ${PLANET_THEMES[p]?.short ?? "a part of you"}, and yours is in ${signName(sign)}${does ? `, so that side of you ${does}` : ""}.`;
+  return `${side(c.planet1, c.sign1, a)} ${side(c.planet2, c.sign2, b)}`;
+};
 export const tensionFindings = (list: Contradiction[]): Finding[] => list.map((c, i) => ({
   key: `tension-${i}`, bodies: [c.planet1, c.planet2], title: themeName(c.theme),
+  about: bothSides(c),
   line: TENSION_LINE[c.theme] ?? `${c.planet1} in ${signName(c.sign1)}, ${c.planet2} in ${signName(c.sign2)}`,
   parts: [{ label: `${c.planet1} in ${signName(c.sign1)} and ${c.planet2} in ${signName(c.sign2)}`, text: c.summary }],
 }));
@@ -800,63 +810,92 @@ export function linkFindings(analysis: ChartAnalysis): (Finding & { together: st
   return [...analysis.tightAspects].sort((a, b) => Math.max(point(a.p1), point(a.p2)) - Math.max(point(b.p1), point(b.p2)) || a.orb - b.orb).map((t) => {
     const [how, does] = LINK[t.aspect.toLowerCase()] ?? [t.aspect, "They color each other"];
     return {
-      key: `link-${t.p1}-${t.p2}`, bodies: [t.p1, t.p2], title: `${t.p1} and ${t.p2}`, together: `${t.p1} and ${t.p2}, ${how}`, line: does,
+      key: `link-${t.p1}-${t.p2}`, bodies: [t.p1, t.p2], title: `${t.p1} and ${t.p2}`, together: `${t.p1} and ${t.p2}, ${how}`, line: does, about: planetsInShort([t.p1, t.p2]),
       parts: [{ label: `${capitalize(how)}, ${t.orb.toFixed(1)}° from exact`, text: pairDescription(t.p1, t.p2, t.aspect) }],
     };
   });
 }
 
+/** What each kind of standout degree means for the themes just named. */
+const DEGREE_MEANS: Record<string, string> = {
+  "last call": "Yours is at the very end of its sign, so you may feel in a hurry about these.",
+  "fresh start": "Yours has only just entered its sign, so you may feel like a beginner with these, and keen to learn.",
+  "turning point": "Astrologers link this degree with first steps, so starting something here can feel like a big moment.",
+  "power degree": "Astrologers link this degree with staying power, so once you commit to something here, you tend to stick with it.",
+  "crossroads": "Astrologers link this degree with choices, so you may often have to pick between two good options here.",
+};
+const SUN_MEANS: Record<string, string> = {
+  cazimi: "Yours is almost exactly where the Sun is, which astrologers count as a quiet strength.",
+  combust: "Yours is so close to the Sun that this can feel like just who you are, and you may not notice it until someone points it out.",
+};
 /** What else is particular to this chart. */
 export function chartFindings(analysis: ChartAnalysis, planets: Planet[], stelliums: Stellium[]): Finding[] {
   const out: Finding[] = [];
+  // The full meaning the first time a planet comes up, and a short one after that.
+  const told = new Set<string>(), lone = new Set<string>();
+  const themes = (p: string) => { const again = told.has(p); told.add(p); return again ? planetsInShort([p]) : planetThemes(p); };
+  // A planet that stands alone says its full meaning on its own card, whatever came before.
+  const aloneThemes = (p: string) => { const again = lone.has(p); lone.add(p); told.add(p); return again ? planetsInShort([p]) : planetThemes(p); };
+  const signThemes = (sign: string) => (SIGN_THEMES[sign] ? `${signName(sign)}'s themes are ${SIGN_THEMES[sign].is}. They show up ${SIGN_THEMES[sign].day}.` : "");
   for (const m of analysis.mutualReceptions) {
     const t = getMutualReceptionInterpretation(m.planet1, signName(m.sign1), m.planet2, signName(m.sign2));
-    out.push({ key: `mr-${m.planet1}-${m.planet2}`, bodies: [m.planet1, m.planet2], title: `${m.planet1} and ${m.planet2}`, line: "They help each other, from each other's signs", parts: [{ label: "Mutual reception", text: t.summary }] });
+    out.push({ key: `mr-${m.planet1}-${m.planet2}`, bodies: [m.planet1, m.planet2], title: `${m.planet1} and ${m.planet2}`, line: "They help each other, from each other's signs", about: planetsInShort([m.planet1, m.planet2]), parts: [{ label: "Mutual reception", text: t.summary }] });
   }
   for (const s of stelliums) {
-    out.push({ key: `sign-${s.sign}`, bodies: s.planets.slice(0, 3), title: `${COUNT[s.planets.length]} in ${signName(s.sign)}`, line: `${andList(s.planets)}, a stellium`, parts: [{ text: s.summary }] });
+    out.push({ key: `sign-${s.sign}`, bodies: s.planets.slice(0, 3), title: `${COUNT[s.planets.length]} in ${signName(s.sign)}`, line: andList(s.planets), about: `A group of three or more like this is called a stellium.\n${signThemes(s.sign)}`, parts: [{ text: s.summary }] });
   }
   analysis.patterns.forEach((p, i) => {
     const t = getPatternInterpretation(p.type), detail = personalizePattern(p, planets), names = andList(p.planets);
     const house = p.type === "stellium" && p.details.locationType !== "sign" ? parseInt(p.details.location.replace(/\D/g, ""), 10) || 0 : 0;
     const kind = p.type === "stellium" ? "Concentration" : HARD_PATTERNS.has(p.type) ? "Hard pattern" : FLOWING_PATTERNS.has(p.type) ? "Flowing pattern" : "Pattern";
     const title = p.type === "stellium" ? `${COUNT[p.planets.length]} ${house ? `in your ${ordinalHouse(house)} house` : `in ${signName(p.details.location)}`}` : t?.title || p.type;
+    const apex = p.details.apex, element = p.details.element?.toLowerCase();
+    const about = p.type === "stellium" ? (house && HOUSE_THEMES[house] ? `This house is about ${HOUSE_THEMES[house].is}. It shows up ${HOUSE_THEMES[house].day}.` : signThemes(p.details.location))
+      : apex ? `${themes(apex)}\nThe other two are what push on it. ${planetsInShort(p.planets.filter((x) => x !== apex))}`
+      : element && ELEMENT_THEMES[element] ? `${GROUP_MEANS[element]} Those things tend to come easily to you.\n${planetsInShort(p.planets)}`
+      : planetsInShort(p.planets);
     out.push({
-      key: `pattern-${i}`, bodies: (p.details.apex ? [p.details.apex, ...p.planets.filter((x) => x !== p.details.apex)] : p.planets).slice(0, 3), title,
+      key: `pattern-${i}`, about, bodies: (p.details.apex ? [p.details.apex, ...p.planets.filter((x) => x !== p.details.apex)] : p.planets).slice(0, 3), title,
       line: p.type === "t-square" ? `${names}, with the pressure on ${p.details.apex}` : p.type === "grand-trine" ? `${names}, all in ${p.details.element} signs` : names,
       parts: [...(t?.summary ? [{ label: kind, text: t.summary }] : []), { text: detail }],
     });
   });
   if (analysis.finalDispositor) {
     const t = getFinalDispositorInterpretation(analysis.finalDispositor);
-    out.push({ key: "dispositor", bodies: [analysis.finalDispositor], title: t.title, line: `${analysis.finalDispositor} has the last word`, parts: [{ label: "Final dispositor", text: t.summary }] });
+    out.push({ key: "dispositor", bodies: [analysis.finalDispositor], title: t.title, line: `${analysis.finalDispositor} has the last word`, about: themes(analysis.finalDispositor), parts: [{ label: "Final dispositor", text: t.summary }] });
   }
   analysis.singletons.forEach((s, i) => {
     const t = getSingletonInterpretation(s.planet, s.type);
-    out.push({ key: `single-${i}`, bodies: [s.planet], title: t.title, line: `${s.planet} is your only planet ${s.type === "hemisphere" ? HALF[s.value] : `in ${/^[aeiou]/.test(s.value) ? "an" : "a"} ${s.value} sign`}`, parts: [{ label: "Singleton", text: t.summary }] });
+    const kind = ({ cardinal: "starter", fixed: "sustainer", mutable: "adapter" } as Record<string, string>)[s.value.toLowerCase()] ?? s.value;
+    out.push({ key: `single-${i}`, bodies: [s.planet], title: t.title, line: `${s.planet} is your only planet ${s.type === "hemisphere" ? HALF[s.value] : `in ${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind} sign`}`, about: `${aloneThemes(s.planet)}\n${analysis.singletons.findIndex((x) => x.planet === s.planet) === i ? `${GROUP_MEANS[kind.toLowerCase()] ?? ""} ${calledAs(s.planet)} is the only one you have there, so it counts for more.\n${PLANET_THEMES[s.planet]?.extra ?? ""}` : `${GROUP_MEANS[kind.toLowerCase()] ?? ""} It counts for more here too.`}`.trim(), parts: [{ label: "Singleton", text: t.summary }] });
   });
   for (const p of analysis.unaspectedPlanets) {
     const t = getUnaspectedInterpretation(p);
-    out.push({ key: `alone-${p}`, bodies: [p], title: t.title, line: `${p} has no close links`, parts: [{ label: "Unaspected", text: t.summary }] });
+    out.push({ key: `alone-${p}`, bodies: [p], title: t.title, line: `${p} has no close links`, about: `${aloneThemes(p)}\nOn its own, it works separately from your other planets. ${PLANET_THEMES[p]?.alone ?? ""}`.trim(), parts: [{ label: "Unaspected", text: t.summary }] });
   }
   for (const c of analysis.combustPlanets) {
-    const line = c.type === "cazimi" ? "At the heart of the Sun, which makes it strong" : c.type === "combust" ? `So close that ${c.planet} feels like part of who you are` : `Close enough that the Sun outshines ${c.planet}`;
+    const line = c.type === "cazimi" ? "At the heart of the Sun, which makes it strong" : c.type === "combust" ? `So close that your ${c.planet} feels like part of who you are` : `Close enough that the Sun outshines your ${c.planet}`;
     const name = c.type === "cazimi" ? "Cazimi" : c.type === "combust" ? "Combust" : "Under the beams";
-    out.push({ key: `sun-${c.planet}`, bodies: [c.planet, "Sun"], title: `${c.planet} and the Sun`, line, parts: [{ label: `${name}, ${c.distanceFromSun.toFixed(1)}° from the Sun`, text: `${c.planet} is ${planetInfo(planets, c.planet).planetMeaning}. ${getCriticalDegreeInterpretation(c.type, c.planet, "").summary}` }] });
+    out.push({ key: `sun-${c.planet}`, bodies: [c.planet, "Sun"], title: `${c.planet} and the Sun`, line, about: `${planetsInShort([c.planet])} ${SUN_MEANS[c.type] ?? "Yours is close to the Sun, so it can take some effort to get this across to people."}`, parts: [{ label: `${name}, ${c.distanceFromSun.toFixed(1)}° from the Sun`, text: `${c.planet} is ${planetInfo(planets, c.planet).planetMeaning}. ${getCriticalDegreeInterpretation(c.type, c.planet, "").summary}` }] });
   }
   for (const c of analysis.criticalDegrees) {
     const t = getCriticalDegreeInterpretation(c.type, c.planet, signName(c.sign)), info = planetInfo(planets, c.planet);
     // One planet can stand out for two reasons, such as 0° of Cancer.
     const same = out.find((f) => f.key === `degree-${c.planet}`);
-    if (same) { same.line += ` and ${t.title.toLowerCase()}`; same.parts.push({ label: t.title, text: t.summary }); continue; }
+    if (same) { same.line += ` and ${t.title.toLowerCase()}`; same.about += ` ${DEGREE_MEANS[t.title.toLowerCase()] ?? ""}`; same.parts.push({ label: t.title, text: t.summary }); continue; }
     out.push({
-      key: `degree-${c.planet}`, bodies: [c.planet], title: `${c.planet} at ${degreeInSign(c.position)}° ${signName(c.sign)}`, line: `A degree that stands out: ${t.title.toLowerCase()}`,
+      key: `degree-${c.planet}`, bodies: [c.planet], title: `${c.planet} at ${degreeInSign(c.position)}° ${signName(c.sign)}`, line: `A degree that stands out: ${t.title.toLowerCase()}`, about: `${themes(c.planet)}\n${DEGREE_MEANS[t.title.toLowerCase()] ?? ""}`.trim(),
       parts: [{ text: `${c.planet} is ${info.planetMeaning}.${info.house ? ` It sits in your ${ordinalHouse(info.house)} house${info.houseMeaning ? ` (${info.houseMeaning})` : ""}.` : ""}` }, { label: t.title, text: t.summary }],
     });
   }
   return out;
 }
 
+/** What a planet's strength means for the themes just named. */
+const STRENGTH_MEANS: Record<string, string> = {
+  domicile: "Yours come naturally, and other people may ask you for help with them.", exaltation: "Yours are among your best strengths, so trust yourself with them.",
+  detriment: "Yours take more effort, and you often end up finding your own way of doing them.", fall: "Yours can feel harder than they look for other people, and practice makes a real difference.",
+};
 const BEST_FIRST = ["domicile", "exaltation", "detriment", "fall"];
 export function strengthFindings(analysis: ChartAnalysis, planets: Planet[]): { headline: string; rows: Finding[] } {
   const notable = analysis.dignities.filter((d) => d.dignity !== "peregrine").sort((a, b) => BEST_FIRST.indexOf(a.dignity) - BEST_FIRST.indexOf(b.dignity));
@@ -870,7 +909,7 @@ export function strengthFindings(analysis: ChartAnalysis, planets: Planet[]): { 
     rows: notable.map((d) => {
       const info = planetInfo(planets, d.planet), t = getDignityInterpretation(d.planet, d.dignity, signName(d.sign));
       return {
-        key: `dignity-${d.planet}`, bodies: [d.planet], title: `${d.planet} in ${signName(d.sign)}`, line: `${DIGNITY_NAME[d.dignity]}: ${DIGNITY_MEANS[d.dignity]}`,
+        key: `dignity-${d.planet}`, bodies: [d.planet], title: `${d.planet} in ${signName(d.sign)}`, line: `${DIGNITY_NAME[d.dignity]}: ${DIGNITY_MEANS[d.dignity]}`, about: `${planetThemes(d.planet)}\n${STRENGTH_MEANS[d.dignity] ?? ""}`.trim(),
         parts: [{ text: `${d.planet} is ${info.planetMeaning}. Yours is in ${signName(d.sign)}${info.signMeaning ? `, with ${info.signMeaning}` : ""}${info.house ? `. It sits in your ${ordinalHouse(info.house)} house${info.houseMeaning ? ` (${info.houseMeaning})` : ""}` : ""}.` }, { text: t.summary }],
       };
     }),
@@ -886,10 +925,12 @@ export function balanceFindings({ elementBalance: el, modalityBalance: mo }: Cha
   return {
     headline: lead.length ? `${capitalize(andList(lead))} ${lead.length > 1 ? "lead" : "leads"}` : "An even mix",
     elements: (["fire", "air", "earth", "water"] as const).map((name) => ({ name, count: el[name] })),
-    mix: { key: "mix", title: "What the mix means", line: capitalize([lead.map((e) => ELEMENT_WAY[e]).join(", "), missing && (lead.length ? missing.replace(/^N/, "n") : missing)].filter(Boolean).join(", ")) || "No one element runs the show", parts: [{ text: getElementBalanceInterpretation(el).summary }] } as Finding,
+    mix: { key: "mix", title: "What the mix means", line: capitalize([lead.map((e) => ELEMENT_WAY[e]).join(", "), missing && (lead.length ? missing.replace(/^N/, "n") : missing)].filter(Boolean).join(", ")) || "No one element runs the show", about: el.lacking.map((e) => ELEMENT_MISSING[e]).filter(Boolean).join(" ") || "You have at least one planet in every element, so you can call on all four.", parts: [{ text: getElementBalanceInterpretation(el).summary }] } as Finding,
+    /** What each bar stands for. */
+    elementIs: ELEMENT_THEMES,
     lead: lead[0] ?? null,
     modes: [["Starters", mo.cardinal], ["Sustainers", mo.fixed], ["Adapters", mo.mutable]] as [string, number][],
-    mode: { key: "mode", title: "Starters, sustainers, adapters", line: `${mode}: ${mo.cardinal}, ${mo.fixed} and ${mo.mutable}`, parts: [{ text: getModalityBalanceInterpretation(mo).summary }] } as Finding,
+    mode: { key: "mode", title: "Starters, sustainers, adapters", line: `${mode}: ${mo.cardinal}, ${mo.fixed} and ${mo.mutable}`, about: [GROUP_MEANS.starter, GROUP_MEANS.sustainer, GROUP_MEANS.adapter].join("\n"), parts: [{ text: getModalityBalanceInterpretation(mo).summary }] } as Finding,
   };
 }
 
@@ -901,22 +942,23 @@ export function houseFindings(analysis: ChartAnalysis, planets: Planet[], houses
     return { label: `${p}${info.house ? ` in ${(roles[info.house] || `your ${ordinalHouse(info.house)} house`).replace(" — ", ", ")}` : ""}`, text: `${info.planetMeaning ? `${p} represents ${info.planetMeaning}. ` : ""}${then}` };
   });
   if (analysis.angularPlanets.length) rows.push({
-    key: "front", bodies: analysis.angularPlanets.slice(0, 3), title: "Front and center", line: `${andList(analysis.angularPlanets)}, easy for others to notice`,
+    key: "front", bodies: analysis.angularPlanets.slice(0, 3), title: "Front and center", line: `${andList(analysis.angularPlanets)}, easy for others to notice`, about: planetsInShort(analysis.angularPlanets),
     parts: [{ label: "Angular planets", text: "These planets sit at the four most powerful positions in any chart — the angles. Think of these as the four corners of your life: identity, home, relationships, and career. Planets here are loud. Other people notice them in you right away." },
       ...each(analysis.angularPlanets, ANGULAR_HOUSE_ROLE, "Because it's at an angle, this part of you is immediately visible to everyone around you — it shapes first impressions and can't be hidden.")],
   });
   if (analysis.cadentPlanets.length) rows.push({
-    key: "behind", bodies: analysis.cadentPlanets.slice(0, 3), title: "Behind the scenes", line: `${andList(analysis.cadentPlanets)}, felt more than seen`,
+    key: "behind", bodies: analysis.cadentPlanets.slice(0, 3), title: "Behind the scenes", line: `${andList(analysis.cadentPlanets)}, felt more than seen`, about: planetsInShort(analysis.cadentPlanets),
     parts: [{ label: "Cadent planets", text: "Cadent houses (3rd, 6th, 9th, 12th) are the quieter corners of your chart. Planets here work internally — shaping your thoughts, habits, beliefs, and subconscious patterns rather than being obvious to the outside world." },
       ...each(analysis.cadentPlanets, CADENT_HOUSE_ROLE, "You experience this more privately — it influences how you think and process rather than how others perceive you.")],
   });
   if (analysis.houseEmphasis.length) rows.push({
-    key: "crowded", bodies: analysis.houseEmphasis[0].planets.slice(0, 3), title: "Crowded houses", line: `Your ${andList(analysis.houseEmphasis.map((h) => ordinalHouse(h.house)))} ${analysis.houseEmphasis.length > 1 ? "houses take" : "house takes"} a lot of your attention`,
-    parts: [{ text: "When multiple planets pile into the same house, that area of life gets extra attention, complexity, and energy. It becomes a central theme you can't ignore." },
+    key: "crowded", bodies: analysis.houseEmphasis[0].planets.slice(0, 3), title: "Crowded houses", line: `Your ${andList(analysis.houseEmphasis.map((h) => ordinalHouse(h.house)))} ${analysis.houseEmphasis.length > 1 ? "houses take" : "house takes"} a lot of your attention`, about: analysis.houseEmphasis.filter((h) => HOUSE_THEMES[h.house]).map((h) => `Your ${ordinalHouse(h.house)} house covers ${HOUSE_THEMES[h.house].is}.`).join("\n"),
+    parts: [{ text: "When several planets share a house, you tend to spend a lot of your time and thoughts on that part of life." },
       ...analysis.houseEmphasis.map((h) => ({ label: `${ordinalHouse(h.house)} house: ${andList(h.planets)}`, text: getHouseEmphasisInterpretation(h.house).summary }))],
   });
   if (empty.length) rows.push({
     key: "empty", title: "Empty houses", line: andList(empty.map((r) => ordinalHouse(r.house))),
+    about: `${empty.map((r) => `Your ${ordinalHouse(r.house)} house covers ${HOUSE_THEMES[r.house].is}.`).join("\n")}\n${empty.length === 1 ? "It has" : "They have"} no planets, which usually means less worry there.`,
     parts: [{ text: EMPTY_HOUSES_INTRO.join("\n\n") }, ...empty.map((r) => ({ label: `${ordinalHouse(r.house)} house`, text: r.text }))],
   });
   const lit = houses.length === 12 ? houses.map((h) => h.number).filter((h) => !empty.some((r) => r.house === h)) : [];
@@ -928,12 +970,12 @@ export function skyFindings(analysis: ChartAnalysis, birthPhases?: { name: strin
   const read = (name: string, or: string) => { const t = getMoonPhaseInterpretation(name); return { label: t?.title, text: t?.summary || or }; };
   if (analysis.sect) {
     const day = analysis.sect.isDayChart;
-    rows.push({ key: "sect", bodies: [day ? "Sun" : "Moon"], title: day ? "Born in daylight" : "Born at night", line: `${analysis.sect.benefic} is your luckiest planet`, parts: [{ label: day ? "A day chart" : "A night chart", text: getSectInterpretation(day).summary }] });
+    rows.push({ key: "sect", bodies: [day ? "Sun" : "Moon"], title: day ? "Born in daylight" : "Born at night", line: `${analysis.sect.benefic} is your luckiest planet`, about: `${planetThemes(analysis.sect.benefic)}\n${planetsInShort([analysis.sect.malefic])} It asks the most of you, and it gets easier with practice.`, parts: [{ label: day ? "A day chart" : "A night chart", text: getSectInterpretation(day).summary }] });
   }
   const back = analysis.retrogradePlanets;
   if (back.length) rows.push({
-    key: "retrograde", bodies: back.slice(0, 3).map((r) => r.planet), title: back.length > 1 ? "Retrograde planets" : "A retrograde planet", line: andList(back.map((r) => r.planet)),
-    parts: [{ text: "These planets appeared to move backward when you were born. Their energy turns inward — you experience their themes more privately and on your own terms." },
+    key: "retrograde", bodies: back.slice(0, 3).map((r) => r.planet), title: back.length > 1 ? "Retrograde planets" : "A retrograde planet", line: andList(back.map((r) => r.planet)), about: `You tend to work these out in private first. ${planetsInShort(back.map((r) => r.planet))}`,
+    parts: [{ text: "These planets appeared to move backward when you were born. You tend to work through what they stand for in private, and in your own time." },
       ...back.map((r) => ({ label: r.isPersonal ? `${r.planet}, strongly felt` : r.planet, text: getRetrogradeInterpretation(r.planet).summary }))],
   });
   return {

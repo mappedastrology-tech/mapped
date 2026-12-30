@@ -5,13 +5,14 @@
  * DefinedTerm and BreadcrumbList data that matches what is on screen.
  */
 import type { Metadata } from "next";
-import { SHARE_IMAGE } from "@/lib/shareImage";
+import { shareAs } from "@/lib/shareImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BlogShell from "@/components/blog/BlogShell";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
 import DraftBanner from "@/components/blog/DraftBanner";
 import JumpSpy from "@/components/blog/JumpSpy";
+import { wordArt } from "@/lib/blog/wordArt";
 import { CATEGORY_NAMES, publishedExplainer, publishedExplainers, termSlug } from "@/lib/blog/explainers";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${e.title} — Mapped`,
     description: e.dek || e.answer.slice(0, 155),
     alternates: { canonical: `/glossary/${e.slug}` },
-    openGraph: { title: e.title, description: e.dek || e.answer, type: "article", images: [SHARE_IMAGE] },
+    ...shareAs("word", e.slug, e.title, e.dek || e.answer, e.updated_at),
   };
 }
 
@@ -82,7 +83,7 @@ export default async function ExplainerPage({ params }: Params) {
               <p className="mt-3 text-[13px]">Updated {updated} · By Mapped</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={termArt(e.term, e.category)} alt="" width={200} height={200} className="mw-band-art mw-art-glow w-[200px] h-auto" />
+            <img src={wordArt(e.slug, e.term, e.category)} alt="" width={200} height={200} className="mw-band-art mw-art-glow w-[200px] h-auto aspect-square object-cover" />
           </div>
         </header>
 
@@ -138,21 +139,4 @@ export default async function ExplainerPage({ params }: Params) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </BlogShell>
   );
-}
-
-const PLANETS: [RegExp, string][] = [
-  [/venus/i, "/planets/venus.webp"], [/mars/i, "/planets/mars.webp"], [/mercury/i, "/planets/mercury.webp"],
-  [/saturn/i, "/planets/saturn.webp"], [/jupiter/i, "/planets/jupiter.webp"],
-  [/new moon|void/i, "/moons/new-moon.webp"], [/full moon|eclipse/i, "/moons/full-moon.webp"],
-  [/moon|node/i, "/images/learn/almanac-monday-moon.webp"], [/sun|solar|birth chart|big three/i, "/images/learn/almanac-sunday-sun.webp"],
-];
-const BY_CATEGORY: Record<string, string> = {
-  "signs-and-houses": "/signs/sign.libra.webp", planets: "/planets/jupiter.webp", timing: "/moons/waxing-crescent.webp",
-  relationships: "/planets/venus.webp", "other-systems": "/signs/sign.pisces.webp", basics: "/images/learn/almanac-sunday-sun.webp",
-};
-
-/** The app's painting for a glossary term: its planet or Moon phase where it has one, otherwise one for its group. */
-function termArt(term: string, category?: string | null): string {
-  const hit = PLANETS.find(([re]) => re.test(term));
-  return hit ? hit[1] : BY_CATEGORY[category ?? ""] ?? "/images/learn/almanac-sunday-sun.webp";
 }
