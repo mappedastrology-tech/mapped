@@ -7,6 +7,7 @@
  * offering an account. Website only: parked out of the app build.
  */
 import type { Metadata } from "next";
+import { shareAs } from "@/lib/shareImage";
 import CalcShell from "@/components/calculators/CalcShell";
 import HumanDesignCalculator from "@/components/calculators/HumanDesignCalculator";
 import HumanDesignGuide, { HumanDesignIntro } from "@/components/calculators/HumanDesignGuide";
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/humandesign" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/humandesign", type: "website" },
+  ...shareAs("page", "humandesign", "Find your human design type", DESCRIPTION),
 };
 
 const JUMPS = [

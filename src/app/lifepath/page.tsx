@@ -6,6 +6,7 @@
  * app instead of offering an account. Website only: parked out of the app build.
  */
 import type { Metadata } from "next";
+import { shareAs } from "@/lib/shareImage";
 import CalcShell from "@/components/calculators/CalcShell";
 import LifePathCalculator from "@/components/calculators/LifePathCalculator";
 import LifePathGuide, { LifePathIntro } from "@/components/calculators/LifePathGuide";
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/lifepath" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/lifepath", type: "website" },
+  ...shareAs("page", "lifepath", "Find your life path number", DESCRIPTION),
 };
 
 const JUMPS = [

@@ -1,6 +1,7 @@
 /** The part of /zodiac that explains the subject. Server-rendered. */
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import MoreCharts from "./MoreCharts";
 import { BIG_THREE_QUESTIONS, SIGNS, SIGN_COPY } from "@/lib/calculators/bigThreeCopy";
 import { signArt } from "./BigThreeResult";
 
@@ -53,6 +54,8 @@ export default function BigThreeGuide() {
           {BIG_THREE_QUESTIONS.map((x) => <div key={x.q}><h3>{x.q}</h3><p>{x.a}</p></div>)}
         </div>
       </section>
+
+      <MoreCharts here="/zodiac" />
     </>
   );
 }

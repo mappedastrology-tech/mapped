@@ -122,7 +122,7 @@ function countPageEvents(pathname: string) {
  * The website's main buttons, counted wherever they sit: Make your free chart,
  * Sign in and Mapped Weekly. Only the button and the page section are sent.
  */
-const CTA: [RegExp, string][] = [[/^\/onboarding/, "make_free_chart"], [/^\/welcome\?mode=signin/, "sign_in"], [/^\/newsletter/, "mapped_weekly"], [/^\/(humandesign|lifepath|zodiac)$/, "calculator"]];
+const CTA: [RegExp, string][] = [[/^\/onboarding/, "make_free_chart"], [/^\/welcome\?mode=signin/, "sign_in"], [/^\/newsletter/, "mapped_weekly"], [/^\/(birth-chart|humandesign|lifepath|zodiac)$/, "calculator"]];
 
 function onClick(e: MouseEvent) {
   try {

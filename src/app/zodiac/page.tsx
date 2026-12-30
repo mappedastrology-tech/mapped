@@ -4,6 +4,7 @@
  * opens their own chart. Website only: parked out of the app build.
  */
 import type { Metadata } from "next";
+import { shareAs } from "@/lib/shareImage";
 import CalcShell from "@/components/calculators/CalcShell";
 import BigThreeCalculator from "@/components/calculators/BigThreeCalculator";
 import BigThreeGuide, { BigThreeIntro } from "@/components/calculators/BigThreeGuide";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/zodiac" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/zodiac", type: "website" },
+  ...shareAs("page", "zodiac", "Find your Sun, Moon and rising signs", DESCRIPTION),
 };
 
 const JUMPS = [

@@ -94,3 +94,19 @@
   from = "/ZODIAC"
   to = "/zodiac"
   status = 301
+[[redirects]]
+  from = "/birthchart"
+  to = "/birth-chart"
+  status = 301
+[[redirects]]
+  from = "/BirthChart"
+  to = "/birth-chart"
+  status = 301
+[[redirects]]
+  from = "/Birth-Chart"
+  to = "/birth-chart"
+  status = 301
+[[redirects]]
+  from = "/natal-chart"
+  to = "/birth-chart"
+  status = 301

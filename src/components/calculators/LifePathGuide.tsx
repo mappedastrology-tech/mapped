@@ -1,6 +1,7 @@
 /** The part of /lifepath that explains the subject. Server-rendered. */
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import MoreCharts from "./MoreCharts";
 import { LIFE_PATHS, LIFE_PATH_COPY, LIFE_PATH_QUESTIONS } from "@/lib/calculators/numerologyCopy";
 import { numberArt } from "./LifePathResult";
 
@@ -51,6 +52,8 @@ export default function LifePathGuide() {
           {LIFE_PATH_QUESTIONS.map((x) => <div key={x.q}><h3>{x.q}</h3><p>{x.a}</p></div>)}
         </div>
       </section>
+
+      <MoreCharts here="/lifepath" />
     </>
   );
 }

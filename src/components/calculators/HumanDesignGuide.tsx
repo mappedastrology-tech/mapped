@@ -1,6 +1,7 @@
 /** The part of /humandesign that explains the subject. Server-rendered. */
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import MoreCharts from "./MoreCharts";
 import { HD_QUESTIONS, HD_TYPES, TYPE_COPY } from "@/lib/calculators/humanDesignCopy";
 import { TYPE_ART } from "./HumanDesignResult";
 
@@ -52,6 +53,8 @@ export default function HumanDesignGuide() {
           {HD_QUESTIONS.map((x) => <div key={x.q}><h3>{x.q}</h3><p>{x.a}</p></div>)}
         </div>
       </section>
+
+      <MoreCharts here="/humandesign" />
     </>
   );
 }
