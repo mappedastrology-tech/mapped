@@ -1,3 +1,5 @@
+import type { CenterId } from "@/lib/humanDesign/data";
+
 /**
  * The openings shown after a free chart, from the longer readings a free
  * account opens (kb_planet_in_sign, read Dec 30, 2026). Each pair is the
@@ -72,6 +74,46 @@ export const WAITING: Record<WaitingPlanet, Record<string, Pair>> = {
     Capricorn: ["You’re the person who makes five-year plans and actually follows them.", "Your energy is channeled into what matters most."],
     Aquarius: ["Your energy comes in bursts rather than steady flame.", "You’re a strategist who thinks several moves ahead; your actions serve a larger vision."],
     Pisces: ["You’re most energized by meaningful work, creative projects, and causes you believe in.", "Your anger is rare but devastating, erupting when boundaries are violated."],
+  },
+};
+
+/** The same for human design centers, from CENTER_CONTENT, said without the system's own terms. */
+export const CENTER_WAITING: Record<CenterId, Record<"defined" | "open", Pair>> = {
+  head: {
+    defined: ["You wonder about the same kinds of questions again and again, and they keep your mind moving.", "The urge to make sense of things never fully switches off."],
+    open: ["You soak up other people’s questions, which makes you curious and open-minded.", "You can feel pressure to answer questions that were never yours."],
+  },
+  ajna: {
+    defined: ["You think in a steady, consistent way, and people can depend on it.", "Your conclusions can feel more settled than the moment calls for."],
+    open: ["Your mind can hold many points of view at once, so you learn easily.", "You may act certain about something because it feels safer."],
+  },
+  throat: {
+    defined: ["You have a reliable way of saying what you mean, and you can speak up on your own timing.", "Sometimes you talk because the urge to speak has built up."],
+    open: ["You can change how you speak to suit the room, and you speak well for other people.", "You may talk to get noticed when you’d do better to wait until you’re asked."],
+  },
+  g: {
+    defined: ["You know who you are and where you’re headed, even when things around you change.", "Other people often feel calmer near you because of it."],
+    open: ["You can be many different people in many different places.", "You may worry that you’re lost when you haven’t picked a direction yet."],
+  },
+  heart: {
+    defined: ["You have steady willpower, and you can make a promise and keep it.", "The urge to prove yourself can push you too far."],
+    open: ["You have nothing to prove, and you can tell how sure of themselves other people are.", "You may promise too much to win approval you didn’t need to earn."],
+  },
+  sacral: {
+    defined: ["You have deep energy that comes back when the work is right for you.", "Your gut tells you clearly what you want to do."],
+    open: ["You take in the energy around you and make it bigger.", "It can be hard to tell when you’ve had enough, so you keep going until you’re worn out."],
+  },
+  solarPlexus: {
+    defined: ["Your feelings rise and fall on their own rhythm.", "You see a choice more clearly after you’ve felt a few different ways about it."],
+    open: ["You feel things deeply because you pick up what other people are feeling.", "You may keep quiet about the truth to keep the peace."],
+  },
+  spleen: {
+    defined: ["You have good instincts, and they speak up quietly to keep you safe and well.", "People tend to trust you quickly."],
+    open: ["You notice what keeps people well, because you pick up on how they feel.", "You may hold on to things, people and habits that are bad for you because letting go feels unsafe."],
+  },
+  root: {
+    defined: ["You handle pressure in a steady way, and it gives you the fuel to get started.", "You may always feel that you should be doing something."],
+    open: ["You can get a great deal done under pressure, though the pressure comes and goes.", "You may rush through things because you want the stress to be over."],
   },
 };
 

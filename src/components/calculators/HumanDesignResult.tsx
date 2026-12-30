@@ -9,8 +9,7 @@ import { AUTHORITY_COPY, LINE_COPY, TYPE_COPY, leadingType } from "@/lib/calcula
 import type { HdPublicResult, TypeShare } from "@/lib/calculators/humanDesign";
 import { CENTER_NAMES, CENTER_ORDER, type HdType } from "@/lib/humanDesign/data";
 import type { HumanDesignProfile } from "@/lib/humanDesign/engine";
-import { CENTER_CONTENT } from "@/lib/humanDesign/content.centers";
-import { opening } from "@/lib/calculators/waitingCopy";
+import { CENTER_WAITING } from "@/lib/calculators/waitingCopy";
 import WaitingInside, { type WaitingCard } from "./WaitingInside";
 
 export const TYPE_ART: Record<HdType, string> = {
@@ -71,7 +70,7 @@ function centerCards(p: HumanDesignProfile): WaitingCard[] {
   return [true, false].flatMap((on) => {
     const c = pick(on);
     if (!c) return [];
-    const [reads, fades] = opening(CENTER_CONTENT[c][on ? "defined" : "open"]);
+    const [reads, fades] = CENTER_WAITING[c][on ? "defined" : "open"];
     return [{ key: c, from: `Your ${CENTER_NAMES[c]} center is ${on ? "colored in" : "open"}`, title: on ? "What you can count on" : "Where other people affect you", reads, fades }];
   });
 }
