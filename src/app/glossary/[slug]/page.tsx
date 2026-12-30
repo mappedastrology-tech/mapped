@@ -82,7 +82,7 @@ export default async function ExplainerPage({ params }: Params) {
               <p className="mt-3 text-[13px]">Updated {updated} · By Mapped</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={termArt(e.slug, e.term, e.category)} alt="" width={200} height={200} className="mw-band-art mw-art-glow w-[200px] h-[200px] object-cover" />
+            <img src={termArt(e.slug, e.term, e.category)} alt="" width={200} height={200} className="mw-band-art mw-art-glow w-[200px] h-auto aspect-square object-cover" />
           </div>
         </header>
 
