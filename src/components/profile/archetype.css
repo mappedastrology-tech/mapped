@@ -1,0 +1,22 @@
+/*
+ * The archetype page (Taylor's pick, Dec 29 2026). Panels and colors come from
+ * humanDesign.css and numerology.css; this is the big name and the tree.
+ */
+.ar-name { container-type: inline-size; }
+.ar-big { display: block; margin-top: 2px; font-family: var(--font-heading); font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1; white-space: nowrap; font-size: min(54px, calc(97cqw / var(--ar-width))); }
+
+.ar-branches { display: block; width: calc(100% + 16px); height: 52px; margin: 8px -8px 0; fill: none; stroke: var(--nm-lead); stroke-opacity: 0.6; stroke-width: 1.6; }
+.ar-dot { display: flex; align-items: center; justify-content: center; width: 70px; height: 70px; border-radius: 50%; background: #f6d3bd; border: 1.5px solid #e3ae90; }
+[data-theme="dark"] .ar-dot { background: #3a241a; border-color: #5d3c2c; }
+.ar-match[aria-pressed="true"] .ar-dot { background: #f3c3ae; border-color: var(--nm-lead); box-shadow: 0 0 0 1px var(--nm-lead); }
+[data-theme="dark"] .ar-match[aria-pressed="true"] .ar-dot { background: #5a3524; }
+.ar-match:focus-visible { border-radius: 14px; }
+@media (max-width: 350px) { .ar-dot { width: 60px; height: 60px; } .ar-dot img { width: 46px !important; height: 46px !important; } }
+
+.ar-bar { height: 7px; margin: 6px 0; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--hd-ink) 14%, transparent); }
+.ar-bar i { display: block; height: 100%; border-radius: 5px; background: var(--nm-lead); }
+.ar-weights { display: flex; gap: 2px; height: 14px; margin: 14px 0 12px; border-radius: 8px; overflow: hidden; }
+.ar-key { width: 12px; height: 12px; border-radius: 50%; }
+.ar-weights i, .ar-key { background: #c9a961; }
+.ar-weights [data-system="astrology"], .ar-key[data-system="astrology"] { background: #7f68c4; }
+.ar-weights [data-system="humanDesign"], .ar-key[data-system="humanDesign"] { background: #d98f72; }
