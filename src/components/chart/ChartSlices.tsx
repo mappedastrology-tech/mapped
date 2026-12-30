@@ -137,7 +137,7 @@ export function dignityOf(name: string, absPosition: number): string | null {
   return DIGNITY_NAME[d] ? d : null;
 }
 
-export default function ChartSlices({ ref, planets, houses, ascendant, points, aspects, either = {}, someoneElse = false, showPoints = false, pin = false, tabs, tab = "chart", onTab, header, footer, lead, reading, children }: {
+export default function ChartSlices({ ref, planets, houses, ascendant, points, aspects, either = {}, someoneElse = false, showPoints = false, pin = false, tabs, tab = "chart", onTab, header, footer, lead, reading, instead, children }: {
   ref?: Ref<ChartHandle>;
   planets: WheelBody[];
   /** Twelve cusps, or empty when the birth time is unknown. */
@@ -166,6 +166,8 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
   lead?: ReactNode;
   /** The longer reading for a planet or point, where the page has one. */
   reading?: (name: string, /** Opens another planet's reading. */ go: (name: string) => void) => ReactNode;
+  /** The free chart page: shown under a planet’s short reading in place of the longer one and how it gets along with the others. */
+  instead?: (name: string) => ReactNode;
   /** What the open tab holds. */
   children?: ReactNode;
 }) {
@@ -482,7 +484,7 @@ export default function ChartSlices({ ref, planets, houses, ascendant, points, a
     );
   };
   /** The longer reading, and how the planet gets along with the others. */
-  const rest = (name: string, go = openBody) => (
+  const rest = (name: string, go = openBody) => (instead ? instead(name) :
     <>
       {reading?.(name, go)}
       {PLANET_ART[name] && <PlanetLinks name={name} links={linksFor(name, aspects || [])} art={(planet) => <BodyArt name={planet} size={44} />} go={go} />}

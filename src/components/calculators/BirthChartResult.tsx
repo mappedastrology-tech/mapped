@@ -7,6 +7,7 @@ import { SIGN_NAMES } from "@/components/ChartWheel";
 import { HOUSE_TITLE, ORDINAL, PLANET_JOB, planetTrait } from "@/lib/chartWheel/words";
 import { SIGN_COPY, type Sign } from "@/lib/calculators/bigThreeCopy";
 import type { BirthChart } from "@/lib/calculators/birthChart";
+import { linksFor } from "@/lib/chartWheel/links";
 import { READING_PARTS } from "@/lib/calculators/waitingCopy";
 import BirthChartWheel from "./BirthChartWheel";
 import WaitingInside from "./WaitingInside";
@@ -24,13 +25,20 @@ export default function BirthChartResult({ chart, signedIn, clockNote, onSignup 
   const rising = chart.rising ? name(chart.rising) : null;
 
   /** Under a planet's short reading on the wheel: what the account adds to it. */
-  const more = (what: string) => chart.planets.some((p) => p.name === what) && (
+  const more = (what: string) => {
+    if (!chart.planets.some((p) => p.name === what)) return null;
+    const others = linksFor(what, chart.aspects).map((l) => (l.other === "Sun" || l.other === "Moon" ? `the ${l.other}` : l.other));
+    return (
     <section className="hd-paper hd-panel calc-lock">
       <h3 className="cs-title">There’s more on your {what}</h3>
-      <ul>{READING_PARTS.map((x) => <li key={x}>{x}</li>)}</ul>
+      <ul>
+        {others.length > 0 && <li>How it gets along with {others.length > 1 ? `${others.slice(0, -1).join(", ")} and ${others[others.length - 1]}` : others[0]}</li>}
+        {READING_PARTS.map((x) => <li key={x}>{x}</li>)}
+      </ul>
       <Link className="btn" href={SIGNUP} onClick={onSignup}>Read it free</Link>
     </section>
-  );
+    );
+  };
 
   return (
     <div className="calc-result">
@@ -50,7 +58,7 @@ export default function BirthChartResult({ chart, signedIn, clockNote, onSignup 
       </section>
 
       <section className="calc-panel calc-wheel" id="wheel">
-        <BirthChartWheel chart={chart} reading={signedIn ? undefined : more} />
+        <BirthChartWheel chart={chart} instead={signedIn ? undefined : more} />
       </section>
 
       <section className="calc-panel lav" id="planets-you">
@@ -87,6 +95,7 @@ export default function BirthChartResult({ chart, signedIn, clockNote, onSignup 
           inside={[
             "Five more parts to read for each of your ten planets",
             ...(rising ? ["Your whole rising sign reading, and how people see you"] : []),
+            "What it means when two of your planets get along, or pull against each other",
             "Which planets are touching your chart today",
             "Your human design and your numbers, from the same birthday",
           ]}
