@@ -1,5 +1,5 @@
 /**
- * One holiday post or chart lesson. Both open with the short answer and keep
+ * One holiday post or chart lesson (the daily post is DailyArticle). Both open with the short answer and keep
  * the question-shaped headings, jump links, common questions and glossary
  * links that search engines and AI assistants quote, and carry Article,
  * FAQPage and BreadcrumbList data matching what is on screen (HowTo for each
@@ -96,14 +96,14 @@ export default async function GuideArticle({ g }: { g: Guide }) {
   );
   const signup = <div className="mt-12"><SubscribeForm tone="dark" source={`${g.kind}:${g.slug}`} /></div>;
 
-  if (g.kind === "lesson" || g.kind === "article") {
-    const topic = g.kind === "article" ? undefined : LESSON_TOPICS.find((t) => t.topic.toLowerCase() === g.term.toLowerCase());
+  if (g.kind === "lesson") {
+    const topic = LESSON_TOPICS.find((t) => t.topic.toLowerCase() === g.term.toLowerCase());
     const sections = g.explainer_sections ?? [];
     return (
       <BlogShell>
         <DraftBanner status={g.status} />
         <JumpSpy />
-        <article className={g.kind === "article" ? "mw-lesson mw-daily" : "mw-lesson"}>
+        <article className="mw-lesson">
           <header className="mw-band">
             <div className="mw-band-in">
               <div>
@@ -112,9 +112,9 @@ export default async function GuideArticle({ g }: { g: Guide }) {
                 {g.dek ? <p className="mt-3 text-[19px] leading-relaxed">{g.dek}</p> : null}
                 <p className="mt-3 text-[13px]">{updated}</p>
               </div>
-              {topic || g.hero_image ? (
+              {topic ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={topic?.art ?? g.hero_image!} alt="" width={220} height={220} className="mw-band-art mw-art-glow w-[220px] h-auto" />
+                <img src={topic.art} alt="" width={220} height={220} className="mw-band-art mw-art-glow w-[220px] h-auto" />
               ) : null}
             </div>
           </header>
