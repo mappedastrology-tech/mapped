@@ -1035,6 +1035,19 @@ html.hold-still [contenteditable="true"] {
 .dl input[type="search"]::-webkit-search-cancel-button { display: none; }
 .ln-search::placeholder { color: var(--dl-soft); opacity: 1; }
 
+/* Palmistry: the hand is the map (components/palm). */
+.palm-line { transition: opacity .2s ease; }
+.palm-pin { position: relative; height: 32px; gap: 7px; padding: 0 12px; border-radius: 16px; font: 600 13px var(--font-ui); color: #2b2440; box-shadow: 0 0 0 1px rgba(90, 70, 140, .28); }
+.palm-pin::after { content: ""; position: absolute; inset: -4px -6px; }
+.palm-kick { font: 600 13px/1.4 var(--font-ui); margin: 0; }
+.palm-head { font-family: var(--font-serif); font-weight: 400; font-size: 25px; line-height: 1.1; margin: 5px 0 6px; }
+.palm-text { font: 400 14.5px/1.45 var(--font-ui); margin: 0; }
+.palm-tag { font: 500 12.5px/27px var(--font-ui); padding: 0 12px; border-radius: 14px; background: rgba(255, 255, 255, .12); box-shadow: 0 0 0 1px var(--ln-edge); }
+[data-theme="light"] .palm-tag { background: rgba(255, 250, 240, .75); }
+.palm-small { font: 400 13px/1.45 var(--font-ui); margin: 12px 0 0; padding-top: 11px; border-top: 1px solid var(--ln-edge); }
+.palm-small p + p { margin-top: 6px; }
+.palm-small b { font-weight: 600; }
+
 /* Behind everything: the night sky, or the page's own parchment by day. */
 .dl-sky {
   position: absolute;
