@@ -11,7 +11,7 @@ import { shareAs } from "@/lib/shareImage";
 import Link from "next/link";
 import PaperShell from "@/components/blog/PaperShell";
 import PaperSearch, { type SearchItem } from "@/components/blog/PaperSearch";
-import { publishedPosts } from "@/lib/blog/posts";
+import { publishedMonths, publishedPosts, ymdCentral } from "@/lib/blog/posts";
 import { publishedGuides, holidayFromSlug, holidayArt } from "@/lib/blog/guides";
 import { publishedExplainers } from "@/lib/blog/explainers";
 import { groupOf, termLabel, tornEdge, SIGNS, signGlyph } from "@/lib/blog/paper";
@@ -47,15 +47,17 @@ const MOON_WORDS = ["full-moon", "new-moon", "eclipse", "void-of-course-moon"];
 const SIGN_WORDS = ["sun-sign", "moon-sign", "rising-sign", "big-three", "elements", "modalities"];
 
 export default async function BlogIndex() {
-  const [weeks, holidays, lessons, words] = await Promise.all([
-    publishedPosts(), publishedGuides("holiday"), publishedGuides("lesson"), publishedExplainers(),
+  const [weeks, holidays, lessons, words, months, articles] = await Promise.all([
+    publishedPosts(), publishedGuides("holiday"), publishedGuides("lesson"), publishedExplainers(), publishedMonths(), publishedGuides("article"),
   ]);
-  const latest = weeks[0];
+  // The sign tiles open whichever by-sign post went up last, the week's or the month's.
+  const latest = [...weeks.slice(0, 1), ...months.slice(0, 1)].sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))[0];
   const count = (slugs: string[]) => words.filter((w) => slugs.includes(w.slug)).length;
   const inGroup = (k: ReturnType<typeof groupOf>) => words.filter((w) => groupOf(w) === k).length;
 
   const topics = [
-    { name: "This week's sky", art: "/moons/full-moon.webp", href: latest ? `/blog/${latest.slug}` : "#newest", n: weeks.length },
+    { name: "The month by sign", art: "/moons/new-moon.webp", href: months[0] ? `/blog/${months[0].slug}` : "#newest", n: months.length },
+    { name: "This week's sky", art: "/moons/full-moon.webp", href: weeks[0] ? `/blog/${weeks[0].slug}` : "#newest", n: weeks.length },
     { name: "Holidays and rituals", art: "/images/learn/almanac-yule.webp", href: "/holidays", n: holidays.length },
     { name: "Chart lessons", art: "/images/learn/num-7.webp", href: "/astrology", n: lessons.length },
     { name: "Moon phases", art: "/moons/waxing-crescent.webp", href: "/glossary#group-sky", n: count(MOON_WORDS) },
@@ -66,7 +68,11 @@ export default async function BlogIndex() {
 
   // Today's date in Central time, as YYYY-MM-DD, to compare with a holiday's day.
   const todayCentral = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  /** Only the post that went up today is called "Today's post"; the ones before it are daily posts. */
+  const isToday = (iso: string) => ymdCentral(new Date(iso)) === todayCentral;
   const newest = [
+    ...months.map((p) => ({ key: p.id, kind: "Month by sign", href: `/blog/${p.slug}`, title: p.title, dek: p.dek, art: p.hero_image || "/moons/new-moon.webp", tone: "#1E2740", at: p.published_at ?? p.updated_at, past: false })),
+    ...articles.map((g) => ({ key: g.id, kind: isToday(g.published_at ?? g.updated_at) ? "Today's post" : "Daily post", href: `/blog/${g.slug}`, title: g.title, dek: g.dek, art: g.hero_image || "/images/learn/almanac-sunday-sun.webp", tone: "#4A5C8C", at: g.published_at ?? g.updated_at, past: false })),
     ...weeks.map((p) => ({ key: p.id, kind: "This week's sky", href: `/blog/${p.slug}`, title: p.title, dek: p.dek, art: p.hero_image || "/moons/full-moon.webp", tone: "#6e4a3c", at: p.published_at ?? p.updated_at, past: false })),
     ...holidays.map((g) => {
       const h = holidayFromSlug(g.slug);
@@ -93,7 +99,7 @@ export default async function BlogIndex() {
       <p className="pp-side-note">Tap your Sun or Rising sign.</p>
       <div className="pp-signs">
         {SIGNS.map((s, i) => (
-          <Link key={s} href={`/blog/${latest.slug}?sign=${s}#signs`}><i aria-hidden="true">{signGlyph(i)}</i>{s}</Link>
+          <Link key={s} href={`/blog/${latest.slug}#${s.toLowerCase()}`}><i aria-hidden="true">{signGlyph(i)}</i>{s}</Link>
         ))}
       </div>
     </>

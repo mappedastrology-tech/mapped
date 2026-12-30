@@ -15,6 +15,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createMessageResilient } from "@/lib/aiModel";
 import { SIGNS } from "@/lib/astro/skyCalendar";
+import { areaFor } from "@/lib/blog/bySign";
 import { centralWhen, weekLabel, whoFeelsIt, type SkyEvent } from "@/lib/weekAhead/sky";
 
 export type SignName = (typeof SIGNS)[number];
@@ -60,7 +61,7 @@ Rules you must follow:
 7. No medical, legal or financial advice, and no claims about anyone's health, money or relationships ending or starting.
 8. No em dashes. Use commas or full stops.
 9. Use only the events, dates and times you are given. Do not add planets, aspects or dates that are not in the list. Times are Central.
-10. Sign paragraphs use whole-sign houses counted from that sign as the 1st house, and name the life area in everyday words ("your work and reputation"), not the house number.
+10. Each event comes with the part of life it lands in for every sign. Use exactly that part of life in the sign's paragraph, in everyday words ("your work and reputation"), and never work it out yourself or give a house number.
 11. Never use the phrases "plain words" or "plain language" in what you write.
 `.trim();
 
@@ -112,6 +113,15 @@ function eventLines(events: SkyEvent[]): string {
   }).join("\n");
 }
 
+/**
+ * Which part of life each event lands in, sign by sign. Worked out here
+ * because the drafts of Dec 19 and 26, 2026 had the model count the houses
+ * and it put the Full Moon in the wrong one for half the signs.
+ */
+export function areaLines(events: SkyEvent[]): string {
+  return SIGNS.map((s) => `- ${s}: ${events.map((e) => `${e.label} = ${e.signs.map((x) => areaFor(s, x)).join(" and ")}`).join("; ")}`).join("\n");
+}
+
 export async function writeWeekAhead(monday: Date, events: SkyEvent[]): Promise<WeekAheadDraft> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
@@ -125,7 +135,7 @@ export async function writeWeekAhead(monday: Date, events: SkyEvent[]): Promise<
     tool_choice: { type: "tool", name: SAVE_TOOL.name },
     messages: [{
       role: "user",
-      content: `Write the week-ahead post for ${range}.\n\nThe week's sky (computed, in order):\n${eventLines(events)}\n\nSave it with the save_week_ahead tool.`,
+      content: `Write the week-ahead post for ${range}.\n\nThe week's sky (computed, in order):\n${eventLines(events)}\n\nThe part of life each event lands in, for each sign:\n${areaLines(events)}\n\nSave it with the save_week_ahead tool.`,
     }],
   });
 

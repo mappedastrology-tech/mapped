@@ -7,10 +7,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { publishedExplainer } from "@/lib/blog/explainers";
 import { publishedGuide } from "@/lib/blog/guides";
-import { publishedPost } from "@/lib/blog/posts";
+import { publishedMonth, publishedPost } from "@/lib/blog/posts";
 import { termLabel } from "@/lib/blog/paper";
 import { drawShare } from "@/lib/share/draw";
-import { holidayPlate, lessonPlate, weekPlate, wordPlate, type Plate } from "@/lib/share/plates";
+import { articlePlate, holidayPlate, lessonPlate, weekPlate, wordPlate, type Plate } from "@/lib/share/plates";
 import { SHARE_PAGES } from "@/lib/share/pages";
 import { SHARE_IMAGE } from "@/lib/shareImage";
 
@@ -32,6 +32,14 @@ async function find(kind: string, slug: string): Promise<Share | null> {
   if (kind === "week") {
     const p = await publishedPost(slug);
     return p && { title: p.title, plate: weekPlate(p.hero_image), draft: p.status === "draft" };
+  }
+  if (kind === "month") {
+    const p = await publishedMonth(slug);
+    return p && { title: p.title, subject: p.term ?? undefined, plate: weekPlate(p.hero_image), draft: p.status === "draft" };
+  }
+  if (kind === "article") {
+    const g = await publishedGuide("article", slug);
+    return g && { title: g.title, subject: g.term, plate: articlePlate(g.hero_image ?? null), draft: g.status === "draft" };
   }
   return null;
 }

@@ -18,6 +18,8 @@ import { webRitualId } from "@/lib/savedRituals";
 import { SaveRitualButton, SavedCount } from "@/components/blog/SaveRitualButton";
 import DraftBanner from "@/components/blog/DraftBanner";
 import JumpSpy from "@/components/blog/JumpSpy";
+import { abs, jsonLdText } from "@/lib/blog/structured";
+import { termLinker } from "@/lib/blog/linkTerms";
 
 /** Navy and brass accents (Taylor's pick for holidays), one for each ritual in a holiday plan. */
 const BRAND_RING = ["#c9a961", "#B4BDD8", "#9AA6C8", "#d4b878"];
@@ -25,6 +27,7 @@ const BRAND_RING = ["#c9a961", "#B4BDD8", "#9AA6C8", "#d4b878"];
 export const GUIDE_HOME = {
   holiday: { path: "/holidays", name: "Holidays and rituals" },
   lesson: { path: "/astrology", name: "Learn your chart" },
+  article: { path: "/blog", name: "Blog" },
 } as const;
 
 /** "Monday, December 21, 2026" for a "YYYY-MM-DD" calendar date. */
@@ -40,12 +43,13 @@ export default async function GuideArticle({ g }: { g: Guide }) {
   const bySlug = new Map(all.map((x) => [x.slug, x]));
   const related = (g.related ?? []).map((t) => bySlug.get(termSlug(t))).filter((x): x is NonNullable<typeof x> => !!x);
   const url = `${home.path}/${g.slug}`;
+  const link = termLinker(all);
 
   const jsonLd: Record<string, unknown>[] = [
     {
       "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.dek || g.answer,
-      datePublished: g.published_at, dateModified: g.updated_at, mainEntityOfPage: url,
-      author: { "@type": "Organization", name: "Mapped" }, publisher: { "@type": "Organization", name: "Mapped" },
+      datePublished: g.published_at, dateModified: g.updated_at, mainEntityOfPage: abs(url), url: abs(url), image: abs(`/share/${g.kind}/${g.slug}`),
+      author: { "@type": "Organization", name: "Mapped", url: abs("/") }, publisher: { "@type": "Organization", name: "Mapped", url: abs("/") },
     },
     {
       "@context": "https://schema.org", "@type": "FAQPage",
@@ -54,8 +58,8 @@ export default async function GuideArticle({ g }: { g: Guide }) {
     {
       "@context": "https://schema.org", "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: home.name, item: home.path },
-        { "@type": "ListItem", position: 2, name: g.term, item: url },
+        { "@type": "ListItem", position: 1, name: home.name, item: abs(home.path) },
+        { "@type": "ListItem", position: 2, name: g.term, item: abs(url) },
       ],
     },
     ...(g.rituals ?? []).map((r) => ({
@@ -65,7 +69,7 @@ export default async function GuideArticle({ g }: { g: Guide }) {
     })),
   ];
 
-  const jsonLdScript = <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />;
+  const jsonLdScript = <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />;
   const anchor = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const updated = `Updated ${new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" }).format(new Date(g.updated_at))} · By Mapped`;
 
@@ -92,14 +96,14 @@ export default async function GuideArticle({ g }: { g: Guide }) {
   );
   const signup = <div className="mt-12"><SubscribeForm tone="dark" source={`${g.kind}:${g.slug}`} /></div>;
 
-  if (g.kind === "lesson") {
-    const topic = LESSON_TOPICS.find((t) => t.topic.toLowerCase() === g.term.toLowerCase());
+  if (g.kind === "lesson" || g.kind === "article") {
+    const topic = g.kind === "article" ? undefined : LESSON_TOPICS.find((t) => t.topic.toLowerCase() === g.term.toLowerCase());
     const sections = g.explainer_sections ?? [];
     return (
       <BlogShell>
         <DraftBanner status={g.status} />
         <JumpSpy />
-        <article className="mw-lesson">
+        <article className={g.kind === "article" ? "mw-lesson mw-daily" : "mw-lesson"}>
           <header className="mw-band">
             <div className="mw-band-in">
               <div>
@@ -108,9 +112,9 @@ export default async function GuideArticle({ g }: { g: Guide }) {
                 {g.dek ? <p className="mt-3 text-[19px] leading-relaxed">{g.dek}</p> : null}
                 <p className="mt-3 text-[13px]">{updated}</p>
               </div>
-              {topic ? (
+              {topic || g.hero_image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={topic.art} alt="" width={220} height={220} className="mw-band-art mw-art-glow w-[220px] h-auto" />
+                <img src={topic?.art ?? g.hero_image!} alt="" width={220} height={220} className="mw-band-art mw-art-glow w-[220px] h-auto" />
               ) : null}
             </div>
           </header>
@@ -145,10 +149,10 @@ export default async function GuideArticle({ g }: { g: Guide }) {
                   <h2>{s.heading}</h2>
                   {i === 0 && topic?.house ? (
                     <div className="mw-split">
-                      <p>{s.body}</p>
+                      <p>{link(s.body)}</p>
                       <ChartWheel house={topic.house} />
                     </div>
-                  ) : <p>{s.body}</p>}
+                  ) : s.body.split(/\n\n+/).map((p) => <p key={p}>{link(p)}</p>)}
                 </section>
               ))}
               {faq}

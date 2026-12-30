@@ -3,7 +3,7 @@
  * llms.txt convention: what Mapped is, and links to every page worth citing.
  * Website only (parked out of the app build).
  */
-import { publishedPosts } from "@/lib/blog/posts";
+import { publishedMonths, publishedPosts } from "@/lib/blog/posts";
 import { publishedExplainers } from "@/lib/blog/explainers";
 import { publishedGuides } from "@/lib/blog/guides";
 
@@ -12,7 +12,9 @@ export const dynamic = "force-dynamic";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://mapped-astrology.netlify.app";
 
 export async function GET() {
-  const [posts, terms, holidays, lessons] = await Promise.all([publishedPosts(12), publishedExplainers(), publishedGuides("holiday"), publishedGuides("lesson")]);
+  const [posts, terms, holidays, lessons, months, articles] = await Promise.all([
+    publishedPosts(12), publishedExplainers(), publishedGuides("holiday"), publishedGuides("lesson"), publishedMonths(12), publishedGuides("article"),
+  ]);
   const lines = [
     "# Mapped",
     "",
@@ -21,6 +23,12 @@ export async function GET() {
     "## Weekly outlook",
     `- [All weekly outlooks](${SITE_URL}/blog): the week's sky and what it means, published each week`,
     ...posts.map((p) => `- [${p.title}](${SITE_URL}/blog/${p.slug}): ${p.dek}`),
+    "",
+    "## The month by sign",
+    ...months.map((p) => `- [${p.title}](${SITE_URL}/blog/${p.slug}): ${p.answer || p.dek}`),
+    "",
+    "## Daily posts",
+    ...articles.slice(0, 60).map((p) => `- [${p.title}](${SITE_URL}/blog/${p.slug}): ${p.answer || p.dek}`),
     "",
     "## Glossary",
     `- [Astrology glossary](${SITE_URL}/glossary): beginner explanations of astrology terms`,
