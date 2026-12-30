@@ -82,7 +82,7 @@ export default async function ExplainerPage({ params }: Params) {
               <p className="mt-3 text-[13px]">Updated {updated} · By Mapped</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={termArt(e.term, e.category)} alt="" width={200} height={200} className="mw-band-art mw-art-glow w-[200px] h-auto" />
+            <img src={termArt(e.slug, e.term, e.category)} alt="" width={200} height={200} className="mw-band-art mw-art-glow w-[200px] h-auto aspect-square object-cover" />
           </div>
         </header>
 
@@ -151,8 +151,26 @@ const BY_CATEGORY: Record<string, string> = {
   relationships: "/planets/venus.webp", "other-systems": "/signs/sign.pisces.webp", basics: "/images/learn/almanac-sunday-sun.webp",
 };
 
-/** The app's painting for a glossary term: its planet or Moon phase where it has one, otherwise one for its group. */
-function termArt(term: string, category?: string | null): string {
+/**
+ * Words whose planet or group picture would be wrong (Chiron and the aspect
+ * words showed Jupiter, Human Design showed Pisces). Each gets a painting that
+ * fits: the Moon phase that matches the aspect (new Moon is the Sun and Moon
+ * together, first quarter a square, full Moon an opposition), the dark
+ * crescent for Lilith, a sunset for the Descendant.
+ */
+const BY_SLUG: Record<string, string> = {
+  conjunction: "/moons/new-moon.webp", square: "/moons/first-quarter.webp", opposition: "/moons/full-moon.webp",
+  trine: "/moons/waxing-gibbous.webp", aspects: "/images/cosmic-eye.webp", stellium: "/images/parchment-stars-pair.webp",
+  "born-on-the-cusp": "/images/zodiac-wheel-fragment-1.webp", descendant: "/images/cloud-sunset-pink.webp",
+  chiron: "/images/learn/chiron-centaur.webp", "black-moon-lilith": "/moons/waning-crescent.webp",
+  "human-design": "/images/learn/chakra-crown.webp", "vedic-astrology": "/images/learn/chakra-third-eye.webp",
+  "life-path-number": "/images/learn/num-7.webp", "personal-year-number": "/images/learn/num-1.webp",
+  "chinese-zodiac": "/images/crystal-ball.webp", retrograde: "/images/learn/almanac-wednesday-mercury.webp",
+};
+
+/** The app's painting for a glossary term: its own where it has one, then its planet or Moon phase, otherwise one for its group. */
+function termArt(slug: string, term: string, category?: string | null): string {
+  if (BY_SLUG[slug]) return BY_SLUG[slug];
   const hit = PLANETS.find(([re]) => re.test(term));
   return hit ? hit[1] : BY_CATEGORY[category ?? ""] ?? "/images/learn/almanac-sunday-sun.webp";
 }
