@@ -36,6 +36,7 @@ const nextConfig: NextConfig = isAppBuild
       // traced into the routes that use it.
       serverExternalPackages: ["geo-tz"],
       outputFileTracingIncludes: {
+        "/share/**": ["./assets/share/**"],
         "/api/geocode": ["./src/data/cities.tsv.gz"],
         "/api/timezone": ["./node_modules/geo-tz/data/timezones.geojson.*"],
         "/api/chart/calculate": ["./node_modules/geo-tz/data/timezones.geojson.*"],

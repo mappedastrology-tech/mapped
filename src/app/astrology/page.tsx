@@ -3,6 +3,7 @@
  * love, marriage, career, fame, creativity and the rest. Public, website only.
  */
 import type { Metadata } from "next";
+import { shareAs } from "@/lib/shareImage";
 import Link from "next/link";
 import BlogShell from "@/components/blog/BlogShell";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
   title: "Learn to read your birth chart — Mapped",
   description: "Where to look in your birth chart for love, marriage, career, money, creativity and more, explained step by step for beginners.",
   alternates: { canonical: "/astrology" },
+  ...shareAs("page", "astrology", "Learn to read your birth chart", "Where to look in your birth chart for love, marriage, career, money, creativity and more, explained step by step for beginners."),
 };
 
 export default async function LessonsIndex() {
