@@ -15,7 +15,7 @@ import HomeLink from "@/components/HomeLink";
 export type SiteNavKey = "blog" | "glossary" | "tarot";
 
 const NAV: { key: SiteNavKey; label: string; href: string }[] = [
-  { key: "blog", label: "Weekly outlook", href: "/blog" },
+  { key: "blog", label: "Blog", href: "/blog" },
   { key: "glossary", label: "Glossary", href: "/glossary" },
   { key: "tarot", label: "Pull a tarot card", href: "/tarot-pull" },
 ];
