@@ -11,6 +11,7 @@
  * A post is only as good as its sky, so no date, sign or house in one is
  * taken from memory: the draft names the event, and this looks it up.
  */
+import { listOf, signLines } from "../src/lib/blog/moon";
 import { readFileSync, writeFileSync } from "node:fs";
 import { SIGNS } from "../src/lib/astro/skyCalendar";
 import { skyEventsBetween, centralWhen, whoFeelsIt, weekStartCentral, type SkyEvent } from "../src/lib/weekAhead/sky";
@@ -89,7 +90,15 @@ export function checkDraft(d: Draft, glossary: Set<string>): { draft: Draft; fix
     const n = strings([d.answer, d.explainer_sections, d.faq, d.rituals]).reduce((a, s) => a + words(s), 0);
     if (n < 450) fix.push(`The post is thin (${n} words)`);
   }
-  if (d.category === "daily") {
+  if (d.category === "moon") {
+    const parts = d.explainer_sections ?? [], role = (r: string) => parts.find((s) => s.role === r);
+    if (!parts[0]?.moon?.at || !parts[0].moon.sign) fix.push("The first section needs moon: {at, sign}");
+    for (const r of ["when", "mean", "ritual", "signs"]) if (!role(r)) fix.push(`No section has the role "${r}"`);
+    if (role("ritual") && !role("ritual")!.name) fix.push("The ritual needs its name");
+    if (role("ritual") && listOf(role("ritual")!.body).length < 3) fix.push("The ritual needs its steps as a list");
+    if (role("signs") && signLines(role("signs")).length !== 12) fix.push("The signs section needs all twelve signs, one line each");
+  }
+  if (d.category === "daily" || d.category === "moon") {
     const parts = d.explainer_sections ?? [];
     if (parts.filter((s) => s.art).length > 2) fix.push("More than two pictures besides the one at the top");
     for (const s of parts) {

@@ -19,7 +19,7 @@ import { publishedExplainers, termSlug } from "@/lib/blog/explainers";
 import { artAlt, calendarMonths, ymdParts } from "@/lib/blog/daily";
 import type { Guide, GuideDate, GuideSection } from "@/lib/blog/guides";
 import { termLinker } from "@/lib/blog/linkTerms";
-import { abs, jsonLdText } from "@/lib/blog/structured";
+import { articleData, jsonLdText } from "@/lib/blog/structured";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const spoken = (ymd: string) => { const [, m, d] = ymdParts(ymd); return `${MONTHS[m - 1]} ${d}`; };
@@ -30,30 +30,10 @@ export default async function DailyArticle({ g, more }: { g: Guide; more: { href
   const bySlug = new Map(all.map((x) => [x.slug, x]));
   const related = (g.related ?? []).map((t) => bySlug.get(termSlug(t))).filter((x): x is NonNullable<typeof x> => !!x);
   const link = termLinker(all);
-  const url = `/blog/${g.slug}`;
   const sections = g.explainer_sections ?? [];
   const faq = g.faq ?? [];
 
-  const org = { "@type": "Organization", name: "Mapped", url: abs("/") };
-  const jsonLd = [
-    {
-      "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.dek || g.answer, abstract: g.answer,
-      datePublished: g.published_at, dateModified: g.updated_at, mainEntityOfPage: abs(url), url: abs(url), inLanguage: "en-US", isAccessibleForFree: true,
-      image: [abs(`/share/article/${g.slug}`), ...(g.hero_image ? [abs(g.hero_image)] : [])], author: org, publisher: { ...org, logo: { "@type": "ImageObject", url: abs("/icon-512.png") } },
-      about: related.map((r) => ({ "@type": "DefinedTerm", name: r.term, url: abs(`/glossary/${r.slug}`) })),
-    },
-    {
-      "@context": "https://schema.org", "@type": "FAQPage",
-      mainEntity: [{ q: g.title, a: g.answer }, ...faq].map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-    },
-    {
-      "@context": "https://schema.org", "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Blog", item: abs("/blog") },
-        { "@type": "ListItem", position: 2, name: g.term, item: abs(url) },
-      ],
-    },
-  ];
+  const jsonLd = articleData(g, related);
   const updated = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" }).format(new Date(g.updated_at));
 
   // Neighbours of the same shape share a block: the line down the page, or the do and wait pair.
