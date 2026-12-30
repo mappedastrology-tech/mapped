@@ -7,6 +7,7 @@
  * rendered on request so a post shows up the moment it is published.
  */
 import type { Metadata } from "next";
+import { shareAs } from "@/lib/shareImage";
 import Link from "next/link";
 import PaperShell from "@/components/blog/PaperShell";
 import PaperSearch, { type SearchItem } from "@/components/blog/PaperSearch";
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
   title: "The Mapped Blog: the week ahead, holidays and chart lessons — Mapped",
   description: "Read what the sky is doing this week, learn the old holidays, and find out how to read your own chart.",
   alternates: { canonical: "/blog" },
+  ...shareAs("page", "blog", "The Mapped Blog: the week ahead, holidays and chart lessons", "Read what the sky is doing this week, learn the old holidays, and find out how to read your own chart."),
 };
 
 function Paper({ seed, className, children }: { seed: number; className?: string; children: React.ReactNode }) {

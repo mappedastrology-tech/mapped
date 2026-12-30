@@ -3,6 +3,7 @@
  * one as it comes round. Public, no account needed, website only.
  */
 import type { Metadata } from "next";
+import { shareAs } from "@/lib/shareImage";
 import Link from "next/link";
 import BlogShell from "@/components/blog/BlogShell";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
   title: "The witch's holidays and rituals to try — Mapped",
   description: "The eight sabbats of the Wheel of the Year: when each one falls, what people traditionally do, and simple rituals you can do at home.",
   alternates: { canonical: "/holidays" },
+  ...shareAs("page", "holidays", "The witch's holidays and rituals to try", "The eight sabbats of the Wheel of the Year: when each one falls, what people traditionally do, and simple rituals you can do at home."),
 };
 
 const line = "1px solid color-mix(in srgb, var(--foreground) 12%, transparent)";
