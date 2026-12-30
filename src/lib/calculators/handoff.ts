@@ -9,7 +9,8 @@
 export const CALCULATOR_BIRTH_KEY = "mapped:calculatorBirth";
 
 export interface CalculatorBirth {
-  from: "birth-chart" | "human-design" | "numerology" | "zodiac";
+  from: "birth-chart" | "human-design" | "numerology" | "zodiac" | "chinese-zodiac" | "astrocartography" | "compatibility-chart" | "composite-chart"
+    | "vedic-birth-chart" | "solar-return" | "transit-chart" | "birth-moon-phase" | "find-birth-time";
   name?: string;
   /** YYYY-MM-DD */
   birthDate: string;

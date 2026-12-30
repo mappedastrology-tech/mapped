@@ -88,7 +88,7 @@ export function inAppBrowser(): "tiktok" | "instagram" | "facebook" | undefined 
 const KEEP_PARAMS = /^(utm_(source|medium|campaign|content|term)|gclid|fbclid|ttclid)$/;
 
 /** Pages anyone can read. Anywhere else, Google gets the path only and the title "Mapped app". */
-const PUBLIC_PATHS = /^\/($|blog|glossary|holidays|astrology|newsletter|tarot-pull|privacy|terms|delete-account|birth-chart|humandesign|lifepath|zodiac)/;
+const PUBLIC_PATHS = /^\/($|blog|glossary|holidays|astrology|newsletter|tarot-pull|privacy|terms|delete-account|birth-chart|humandesign|lifepath|zodiac|chinese-zodiac|compatibility-chart|composite-chart|vedic-birth-chart|solar-return|transit-chart|astrocartography|numerology-chart|birth-moon-phase|find-birth-time)/;
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.test(pathname);

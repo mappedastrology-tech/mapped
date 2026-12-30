@@ -66,7 +66,7 @@ export function returnUrl(origin: string | null | undefined, path: string): stri
 }
 
 /** Pages the app sends to the website: its own legal pages, and what the app build leaves out (/share is the pictures for shared links). */
-const SITE_PAGES = /^\/(terms|privacy|blog|glossary|holidays|astrology|tarot-pull|share|birth-chart|humandesign|lifepath|zodiac)(\/|$)/;
+const SITE_PAGES = /^\/(terms|privacy|blog|glossary|holidays|astrology|tarot-pull|share|birth-chart|humandesign|lifepath|zodiac|chinese-zodiac|compatibility-chart|composite-chart|vedic-birth-chart|solar-return|transit-chart|astrocartography|numerology-chart|birth-moon-phase|find-birth-time)(\/|$)/;
 
 /** Where on the website a link tapped inside the app should open, or null if it is one of the app's own screens. */
 export function sitePageFor(url: URL): string | null {

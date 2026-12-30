@@ -281,7 +281,7 @@ export default function OnboardingPage() {
     }
   }, []);
 
-  /* The free calculators (/humandesign, /lifepath, /zodiac) pass along the
+  /* The free chart pages (/birth-chart, /lifepath and the rest) pass along the
      birthday someone just typed, so they don't type it twice. Runs after the
      restore: a half-finished chart from an earlier visit gives way to it. */
   useEffect(() => {
@@ -291,8 +291,8 @@ export default function OnboardingPage() {
     if (b.birthTime) {
       setBirthTime(b.birthTime);
       setTimePrecision("exact");
-    } else if (b.from !== "numerology") {
-      // They ticked "I don't know my birth time". Numerology never asks.
+    } else if (b.from !== "numerology" && b.from !== "chinese-zodiac") {
+      // They ticked "I don't know my birth time". Those two never ask.
       setBirthTime("12:00");
       setTimePrecision("unknown");
       setUnknownTime(true);
