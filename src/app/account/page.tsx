@@ -2787,6 +2787,7 @@ function AccountPage() {
            ═══  SIGNED IN VIEW  ═══
            ═══════════════════════════════════════════ */
         // On a laptop the sections flow into two columns; each one stays whole.
+        // Those columns don't stretch what's in them, so a bare button here needs w-full.
         <div className="flex flex-col gap-4 lg:block lg:columns-2 lg:gap-6 lg:[&>*]:mb-4 lg:[&>*]:break-inside-avoid">
 
           {/* Password reset banner */}
@@ -3010,7 +3011,7 @@ function AccountPage() {
           {/* ─── Sign out ─── */}
           <button
             onClick={handleSignOut}
-            className="mt-4 py-3 rounded-full border border-foreground/18 text-muted
+            className="w-full mt-4 py-3 rounded-full border border-foreground/18 text-muted
                        text-sm hover:border-foreground/20 hover:text-foreground transition-all"
           >
             Sign out
@@ -3035,7 +3036,7 @@ function AccountPage() {
           />
           <button
             onClick={() => setShowDeleteConfirm(true)}
-            className="py-3 rounded-full text-sm font-semibold transition-all"
+            className="w-full py-3 rounded-full text-sm font-semibold transition-all"
             style={{
               color: "var(--danger-text)",
               // A real border, so the most consequential control on the screen
