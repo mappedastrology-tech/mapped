@@ -1,25 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import sharp from "sharp";
 
-const py = (code: string) => execFileSync("python3", ["-c", code], { encoding: "utf8" }).trim();
+const IOS_ICON = "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png";
 
-test("the iPhone icon is 1024 square with no transparency (App Store rule)", () => {
-  assert.equal(py(`from PIL import Image;i=Image.open('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png');print(i.size, i.mode)`), "(1024, 1024) RGB");
+/** Every pixel as red, green, blue, alpha. */
+async function pixels(file: string) {
+  const { data, info } = await sharp(file).toColourspace("srgb").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { data, at: (x: number, y: number) => [...data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4)] };
+}
+
+test("the iPhone icon is 1024 square with no transparency (App Store rule)", async () => {
+  const { width, height, channels, hasAlpha, space } = await sharp(IOS_ICON).metadata();
+  assert.deepEqual({ width, height, channels, hasAlpha, space }, { width: 1024, height: 1024, channels: 3, hasAlpha: false, space: "srgb" });
 });
 
-test("every icon is the favicon on black, so the beta and the store build match", () => {
-  for (const f of ["public/apple-touch-icon.png", "public/icon-192.png", "public/icon-512.png", "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png", "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"]) {
+test("every icon is the favicon on black, so the beta and the store build match", async () => {
+  for (const f of ["public/apple-touch-icon.png", "public/icon-192.png", "public/icon-512.png", IOS_ICON, "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"]) {
     // corners are black and opaque; the centre holds the light paper of the cut-out m
-    const out = py(`from PIL import Image;i=Image.open('${f}').convert('RGBA');w,h=i.size;print(i.getpixel((1,1)), max(i.convert('L').getdata()))`);
-    assert.match(out, /^\(0, 0, 0, 255\) (2[0-9]{2})$/, f + " " + out);
+    const { data, at } = await pixels(f);
+    assert.deepEqual(at(1, 1), [0, 0, 0, 255], f);
+    let lightest = 0;
+    for (let i = 0; i < data.length; i += 4) lightest = Math.max(lightest, 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+    assert.ok(lightest >= 200, `${f} ${lightest}`);
   }
 });
 
-test("the launch screens are warm ink, not the framework placeholder", () => {
+test("the launch screens are warm ink, not the framework placeholder", async () => {
   for (const f of ["ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png", "android/app/src/main/res/drawable-port-xxhdpi/splash.png"]) {
-    assert.equal(py(`from PIL import Image;i=Image.open('${f}').convert('RGB');print(i.getpixel((2,2)))`), "(20, 17, 14)", f);
+    assert.deepEqual((await pixels(f)).at(2, 2).slice(0, 3), [20, 17, 14], f);
   }
 });
 
