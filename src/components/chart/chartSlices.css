@@ -127,6 +127,18 @@
 .cs-tile p { grid-column: 1 / -1; font-size: 15.5px; line-height: 1.55; }
 /* The other panels with a picture sit the same way, so a reading scrolls as one piece. */
 .cs-l-read .cs-arted + *, .cs-sheet .cs-arted + * { margin-top: 8px; }
+/* A planet named inside a reading: its picture, what it is, what it means for you, and a small link to its own reading. */
+.cs-links > h4 { font: 400 26px/1.1 var(--font-display); text-wrap: balance; }
+.cs-links > p { margin-top: 6px; font-size: 14.5px; line-height: 1.45; opacity: .88; }
+.cs.cs .cs-links ul { margin-top: 14px; border-bottom: 0; }
+.cs.cs .cs-links li { border-top: 1px solid var(--hd-line); }
+.cs-links li, .cs-singled { padding: 16px 0 6px; }
+.cs-singled { margin-top: 16px; border-top: 1px solid var(--hd-line); }
+.cs-links h5, .cs-singled-name { font: 400 22px/1.15 var(--font-display); }
+.cs-job { margin-top: 2px; font-size: 13.5px; line-height: 1.3; opacity: .85; }
+.cs-singled h4 { font-size: 14px; font-weight: 600; margin-bottom: 1px; }
+.cs-links li > p, .cs-singled > p { margin-top: 9px; font-size: 15.5px; line-height: 1.55; }
+.cs-links li button, .cs-singled button { min-height: 44px; font-size: 14px; font-weight: 600; color: var(--hd-accent); }
 @media (min-width: 1024px) {
   .cs-tiles:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cs-tile { align-content: start; padding: 16px; }

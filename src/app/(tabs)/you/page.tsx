@@ -23,6 +23,7 @@ import ChartList, { PointsSwitch, type ListGroup, type ListItem } from "@/compon
 import { Panel, Part, PlanetPanels } from "@/components/chart/PlacementPanels";
 import { Art, HouseRing, Tiles } from "@/components/chart/ReadingTiles";
 import { HOUSE_WORD } from "@/lib/chartWheel/words";
+import { asksTheMost, helpsYouMost } from "@/lib/chartWheel/links";
 import { EXTRA_POINT_TEXT, houseLine, type SignAbbr } from "@/lib/astro/extraPointText";
 import ShareCard from "@/components/ShareCard";
 import { getGlossaryEntry } from "@/lib/glossary";
@@ -1655,8 +1656,24 @@ export default function YouTab() {
       { tone: "lilac", art: <Art name="growth" />, title: "Where you grow", text: grow },
     ]} />
   );
+  /** One of the two planets a day or night chart singles out, with where it is and why. */
+  const sectPart = (label: string, name: string, says: typeof helpsYouMost, go: (planet: string) => void) => {
+    const p = planets.find((x) => x.name === name);
+    if (!p || !sectLight) return null;
+    const house = houseToNum(p.house);
+    return (
+      <div className="cs-singled">
+        <div className="cs-arted">
+          <BodyArt name={name} size={44} />
+          <div><h4 className="hd-label">{label}</h4><p className="cs-singled-name">{name} in {signLabel(name, p.sign)}</p></div>
+        </div>
+        <p>{says(name, sectLight.sect === "day", { sign: p.sign, signName: SIGN_FULL[p.sign] || p.sign, house, unsure: !!either[name] })}</p>
+        <button type="button" onClick={() => go(name)}>Read about {name} <span aria-hidden="true">›</span></button>
+      </div>
+    );
+  };
   /** The full reading for whatever is open on the wheel. */
-  const reading = (what: string) => {
+  const reading = (what: string, go: (planet: string) => void) => {
     const planet = planets.find((p) => p.name === what);
     if (planet && either[what]) {
       return either[what].map((s) => (
@@ -1675,8 +1692,8 @@ export default function YouTab() {
           {!unknownTime && sectLight?.sectLight === what && (
             <Panel tone="lilac" kicker={`${sectLight.sect === "day" ? "Day" : "Night"} chart`} title="Your sect light" tip={CHART_TIPS.sect}>
               <Part>{sectLight.summary}</Part>
-              <Part label="Helps you most">{sectLight.benefic}</Part>
-              <Part label="Asks the most of you">{sectLight.malefic}</Part>
+              {sectPart("Helps you most", sectLight.benefic, helpsYouMost, go)}
+              {sectPart("Asks the most of you", sectLight.malefic, asksTheMost, go)}
             </Panel>
           )}
           {!unknownTime && lordOfTheYear?.lordPlanet === what && (

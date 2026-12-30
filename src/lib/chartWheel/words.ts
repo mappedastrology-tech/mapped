@@ -13,7 +13,7 @@ export const HOUSE_TITLE: Record<number, string> = {
 };
 export const ORDINAL = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
 
-const PLANET_IS: Record<string, string> = {
+export const PLANET_IS: Record<string, string> = {
   Sun: "The Sun is who you are at heart.",
   Moon: "The Moon is how you feel and what comforts you.",
   Mercury: "Mercury is how you think and talk.",
@@ -31,7 +31,7 @@ export const PLANET_JOB: Record<string, string> = {
   Jupiter: "Where life opens up", Saturn: "What you take seriously", Uranus: "Where you break the rules", Neptune: "What you dream about", Pluto: "Where you change the most",
   Rising: "How people first see you", Midheaven: "What you're known for",
 };
-const SIGN_WAY: Record<string, string> = {
+export const SIGN_WAY: Record<string, string> = {
   Ari: "bold, quick and direct", Tau: "steady, patient and fond of comfort", Gem: "curious, quick and talkative",
   Can: "caring, private and protective", Leo: "warm, proud and easy to notice", Vir: "careful, practical and exact",
   Lib: "fair, charming and drawn to company", Sco: "intense, private and loyal", Sag: "open, honest and restless",
