@@ -24,7 +24,7 @@ import { tarotMeanings } from "./tarotMeanings";
 import { ORACLE_DECKS, getOracleDeck } from "./oracleDecks";
 
 /** How many readings stay on the device. It was 50, which quietly dropped old ones. */
-export const TAROT_HISTORY_LIMIT = 1000;
+export const TAROT_HISTORY_LIMIT = 5000;
 
 /** Fired on window whenever the saved readings change, so open screens refresh. */
 export const JOURNAL_CHANGED_EVENT = "mapped:tarot-journal-changed";
@@ -104,6 +104,18 @@ export function normalizeReading(raw: unknown): JournalReading | null {
     spreadName: typeof r.spreadName === "string" ? r.spreadName : "Reading",
     cards,
   };
+  // Pulls saved from Home used other names for the deck and the note, so they
+  // showed as "Your own deck", with no picture, and the note never appeared.
+  const old = r as { notes?: unknown };
+  if (typeof old.notes === "string" && old.notes.trim() && !out.note) {
+    out.note = old.notes.trim();
+    out.updatedAt ??= r.date;
+  }
+  delete (out as { notes?: unknown }).notes;
+  if (out.deck === "rider-waite") out.deck = "classic-tarot";
+  if (out.deck === "animal-oracle" || out.deck === "stitched-animal-oracle") {
+    out.deck = ORACLE_DECKS.find((d) => cards.length > 0 && cards.every((c) => d.cards.some((x) => x.animal === c.name)))?.id ?? "stitched-animal";
+  }
   if (out.tags && !Array.isArray(out.tags)) delete out.tags;
   if (Array.isArray(out.tags)) out.tags = out.tags.filter((t) => typeof t === "string" && t.length > 0);
   if (out.mood && !(MOODS as readonly string[]).includes(out.mood)) delete out.mood;

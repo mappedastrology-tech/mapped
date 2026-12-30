@@ -59,7 +59,7 @@ export default function LessonComplete({
     >
       {showConfetti && <Confetti />}
 
-      <p className="relative text-[11px] uppercase tracking-[0.18em] text-center" style={{ color: "var(--foreground-muted)" }}>
+      <p className="relative text-[14px] font-semibold text-center" style={{ color: "var(--foreground-muted)" }}>
         Lesson complete
       </p>
 
@@ -100,7 +100,7 @@ export default function LessonComplete({
       {/* Daily goal — the bar visibly moves from where it was */}
       <div className="relative mt-5">
         <div className="flex justify-between items-baseline mb-1.5">
-          <span className="text-[10px] uppercase tracking-[0.16em] font-semibold" style={{ color: "var(--foreground-muted)" }}>
+          <span className="text-[13px] font-semibold" style={{ color: "var(--foreground-muted)" }}>
             Today&rsquo;s goal
           </span>
           <span className="text-[11.5px] font-semibold" style={{ color: summary.goalProgressAfter >= summary.goalXp ? "var(--correct)" : "var(--foreground-secondary)" }}>
@@ -147,7 +147,7 @@ export default function LessonComplete({
         <div key={a.id} className="relative flex items-center gap-3 mt-3 rounded-xl px-3.5 py-3" style={{ background: "rgba(201,169,97,0.10)", border: "0.5px solid var(--brass)" }}>
           <span className="text-[22px]" aria-hidden="true">{a.icon}</span>
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.16em] font-bold" style={{ color: "var(--brass)" }}>Achievement unlocked</p>
+            <p className="text-[14px] font-bold" style={{ color: "var(--brass)" }}>Achievement unlocked</p>
             <p className="text-[13.5px] font-semibold mt-0.5" style={{ color: "var(--foreground)" }}>{a.title}</p>
             <p className="text-[11.5px]" style={{ color: "var(--foreground-muted)" }}>{a.description}</p>
           </div>

@@ -6,6 +6,7 @@
  * sentence of its answer. Public, no account needed, website only.
  */
 import type { Metadata } from "next";
+import { shareAs } from "@/lib/shareImage";
 import Link from "next/link";
 import PaperShell from "@/components/blog/PaperShell";
 import PaperSearch from "@/components/blog/PaperSearch";
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
   title: "Astrology glossary for beginners — Mapped",
   description: "Short answers to the astrology questions beginners ask most: rising signs, houses, transits, retrogrades and more.",
   alternates: { canonical: "/glossary" },
+  ...shareAs("page", "glossary", "Astrology glossary for beginners", "Short answers to the astrology questions beginners ask most: rising signs, houses, transits, retrogrades and more."),
 };
 
 const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");

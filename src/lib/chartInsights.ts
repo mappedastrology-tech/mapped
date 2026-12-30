@@ -5,6 +5,8 @@
  * in plain language. No astro-jargon without explanation.
  */
 
+import { HOUSE_THEMES, PLANET_THEMES, calledAs, calledMid, themesOf } from "./chartWheel/themes";
+
 /* ─── Types ─── */
 
 export interface PatternInterpretation {
@@ -126,48 +128,49 @@ export function getCriticalDegreeInterpretation(
   planet: string,
   sign: string
 ): CriticalDegreeInterpretation {
+  const The = calledAs(planet), the = calledMid(planet), is = PLANET_THEMES[planet]?.is ?? `what ${the} stands for`;
   switch (type.toLowerCase()) {
     case "anaretic":
       return {
         title: "Last call",
-        summary: `${planet} at the final degree of ${sign}. There's urgency here — like finishing an exam as the clock runs out. You're completing a deep lesson around ${planet}'s themes, and there's a sense of mastery tinged with exhaustion. This degree carries the weight of everything you've learned in this sign.`,
+        summary: `${The} was at the very last degree of ${sign} when you were born, about to change signs. You may feel in a hurry about ${is}, a bit like the last few minutes of a test. You may also find that you already know more about them than you think.`,
       };
     case "zero":
     case "zero-degree":
       return {
         title: "Fresh start",
-        summary: `${planet} at the very beginning of ${sign}. Raw, unformed, pure expression. You're learning this energy from scratch, with beginner's mind. There's excitement and awkwardness here — like the first day at a new job. The potential is enormous, the confidence is still building.`,
+        summary: `${The} had only just moved into ${sign} when you were born. With ${is}, you may feel like it's your first day at a new job: keen, a little awkward, and learning as you go. That beginner's feeling keeps you curious.`,
       };
     case "critical":
     case "critical-cardinal":
       return {
         title: "Turning point",
-        summary: `${planet} sits at a critical degree in a starter sign. Cardinal critical degrees (0°, 13°, 26°) are associated with fate and new beginnings. Events connected to ${planet} tend to feel pivotal — like the universe is pushing you to make a move, start something, or take charge.`,
+        summary: `Each sign has 30 degrees, and older astrology books mark a few of them as standing out. ${The} sits at one in a starter sign, a sign that likes to begin things. When something new starts in your life, it often has to do with ${is}.`,
       };
     case "critical-fixed":
       return {
         title: "Power degree",
-        summary: `${planet} sits at a critical degree in a sustainer sign. Fixed critical degrees (8–9°, 21–22°) are associated with stubborn determination and deep focus. Events connected to ${planet} tend to feel immovable and intensely important — once you commit, there's no turning back.`,
+        summary: `Each sign has 30 degrees, and older astrology books mark a few of them as standing out. ${The} sits at one in a sustainer sign, a sign that keeps going. You tend to stay with your choices about ${is}, so take your time before you say yes.`,
       };
     case "critical-mutable":
       return {
         title: "Crossroads",
-        summary: `${planet} sits at a critical degree in an adapter sign. Mutable critical degrees (4°, 17°) are associated with pivotal choices and sudden shifts. Events connected to ${planet} tend to arrive as crossroads moments — a fork in the road where you have to choose a direction.`,
+        summary: `Each sign has 30 degrees, and older astrology books mark a few of them as standing out. ${The} sits at one in an adapter sign, a sign that likes to keep its options open. Your bigger choices often have to do with ${is}, and it's fine to change your mind.`,
       };
     case "cazimi":
       return {
         title: "Hidden gift",
-        summary: `${planet} is so close to the Sun it's literally in its heart. Instead of being burned, it's purified. This is a rare and powerful placement — a gift you carry that most people never develop. ${planet}'s energy is fused with your core identity in a way that makes it effortless and potent.`,
+        summary: `${The} was almost exactly where the Sun was when you were born, which is rare. Astrologers usually read a planet near the Sun as harder to notice, but one this close counts as a strength. ${The}'s themes are ${is}, and you may be better at them than you realize.`,
       };
     case "combust":
       return {
         title: "Overshadowed",
-        summary: `${planet} is too close to the Sun — its energy gets absorbed into your identity. You might struggle to access ${planet}'s themes independently; they're always tangled up with ego. Other people might not see this planet's expression in you clearly, even though you feel it intensely.`,
+        summary: `${The} was very close to the Sun in the sky when you were born. The Sun is so bright that nobody could have seen it. The Sun stands for who you are, so ${is} can feel like just who you are. You may not notice them until someone else points them out.`,
       };
     case "under-the-beams":
       return {
         title: "In the Sun's shadow",
-        summary: `${planet} is weakened by proximity to the Sun. Its energy is present but muted — like a voice you can hear but can't quite make out. You know ${planet}'s themes matter to you, but expressing them clearly takes more effort than it should.`,
+        summary: `${The} was near enough to the Sun that it was hard to see when you were born. ${The}'s themes are ${is}. They matter to you, and it can take some effort to get them across to other people.`,
       };
     default:
       return {
@@ -201,13 +204,13 @@ export function getDignityInterpretation(
       return {
         label: "Working against the grain",
         emoji: "🔧",
-        summary: `${planet} in ${sign} is in uncomfortable territory — the opposite of where it's strongest. It still works, but it has to work harder. The friction creates character. You might express this planet's energy in unconventional ways, or feel like you're doing things the hard way. That's not failure — it's originality forged under pressure.`,
+        summary: `${planet} in ${sign} is in uncomfortable territory — the opposite of where it's strongest. It still works, but it has to work harder. The friction creates character. You might handle ${PLANET_THEMES[planet]?.is ?? "it"} in your own way, or feel like you're doing them the hard way. That's not failure — it's originality forged under pressure.`,
       };
     case "fall":
       return {
         label: "Struggling",
         emoji: "🪨",
-        summary: `${planet} in ${sign} is at its lowest conventional power. The energy is present but it expresses awkwardly or gets blocked. This is where your chart asks you to grow through difficulty. The planet's lessons come harder here — but what you earn through effort, nobody can take from you.`,
+        summary: `${planet} in ${sign} is at its lowest conventional power. It covers ${PLANET_THEMES[planet]?.is ?? "part of your life"}, and these can take you longer to feel good at than they take other people. What you learn by practicing, nobody can take from you.`,
       };
     default:
       return {
@@ -284,17 +287,23 @@ export function getSectInterpretation(isDayChart: boolean): SectInterpretation {
     return {
       title: "Day chart",
       summary:
-        "You were born during the day, so the Sun is your guide. Jupiter is your luckiest planet — your best source of opportunities and growth. Saturn is where your toughest lessons show up. You thrive when things are clear, visible, and out in the open. Conscious effort works better for you than intuition alone.",
+        "You were born during the day, so the Sun is your guide. Jupiter is your luckiest planet — your best source of opportunities and growth. Mars is the planet that asks the most of you, so anger, rushing and conflict are where the hard lessons show up. Saturn is steadier for you than for people born at night. You thrive when things are clear, visible, and out in the open. Conscious effort works better for you than intuition alone.",
     };
   }
   return {
     title: "Night chart",
     summary:
-      "You were born at night, so the Moon is your guide. Venus is your luckiest planet — your best source of pleasure, connection, and grace. Mars is where your biggest challenges and frustrations live. You thrive on intuition, subtlety, and emotional intelligence. You read between the lines better than most.",
+      "You were born at night, so the Moon is your guide. Venus is your luckiest planet — your best source of pleasure, connection, and grace. Saturn is the planet that asks the most of you, so limits, delays and self-doubt are where the hard lessons show up. Mars is easier for you to use well than for people born during the day. You thrive on intuition, subtlety, and emotional intelligence. You read between the lines better than most.",
   };
 }
 
 /* ─── 6. Balance Interpretations ─── */
+
+/** Two that are equally strong. Naming only one of them told nearly 3 in 10 people half the story. */
+const tied = (what: string, keys: string[], text: Record<string, string>) =>
+  `Your two strongest ${what} are tied: ${keys.join(" and ")}.\n\n${keys.map((k) => text[k]).join("\n\n")}`;
+/** The words the bars beside this text use. */
+const MODE_NAME: Record<string, string> = { cardinal: "starter", fixed: "sustainer", mutable: "adapter" };
 
 const ELEMENT_DOMINANT: Record<string, string> = {
   fire:
@@ -319,22 +328,16 @@ const ELEMENT_LACKING: Record<string, string> = {
 };
 
 export function getElementBalanceInterpretation(balance: {
-  dominant?: string;
-  lacking?: string;
+  /** The strongest element, or every one that ties for it. */
+  dominant: string[];
+  lacking: string[];
 }): BalanceInterpretation {
   const parts: string[] = [];
+  if (balance.dominant.length === 1) parts.push(ELEMENT_DOMINANT[balance.dominant[0]]);
+  if (balance.dominant.length === 2) parts.push(tied("elements", balance.dominant, ELEMENT_DOMINANT));
+  parts.push(...balance.lacking.map((key) => `You have no planets in ${key} signs. ${ELEMENT_LACKING[key]}`));
 
-  if (balance.dominant) {
-    const key = balance.dominant.toLowerCase();
-    if (ELEMENT_DOMINANT[key]) parts.push(ELEMENT_DOMINANT[key]);
-  }
-
-  if (balance.lacking) {
-    const key = balance.lacking.toLowerCase();
-    if (ELEMENT_LACKING[key]) parts.push(ELEMENT_LACKING[key]);
-  }
-
-  return { summary: parts.join(" ") || "Your elemental balance is relatively even — no single element dominates or is noticeably absent." };
+  return { summary: parts.filter(Boolean).join("\n\n") || "Your elemental balance is relatively even — no single element dominates or is noticeably absent." };
 }
 
 const MODALITY_DOMINANT: Record<string, string> = {
@@ -347,36 +350,34 @@ const MODALITY_DOMINANT: Record<string, string> = {
 };
 
 export function getModalityBalanceInterpretation(balance: {
-  dominant?: string;
+  dominant: string[];
 }): BalanceInterpretation {
-  if (balance.dominant) {
-    const key = balance.dominant.toLowerCase();
-    if (MODALITY_DOMINANT[key]) return { summary: MODALITY_DOMINANT[key] };
-  }
+  if (balance.dominant.length === 1) return { summary: MODALITY_DOMINANT[balance.dominant[0]] };
+  if (balance.dominant.length === 2) return { summary: tied("modes", balance.dominant.map((m) => MODE_NAME[m]), Object.fromEntries(balance.dominant.map((m) => [MODE_NAME[m], MODALITY_DOMINANT[m]]))) };
   return { summary: "Your modality balance is relatively even — you can initiate, sustain, and adapt with roughly equal facility." };
 }
 
 /* ─── 7. House Marker Interpretations ─── */
 
-const HOUSE_EMPHASIS: Record<number, string> = {
-  1: "Your chart emphasizes identity and self-expression. Life keeps asking: who are you, really? Your appearance, body, and first impressions carry unusual weight.",
-  2: "Your chart emphasizes resources and values. What you own, earn, and find worthy — these themes dominate. Self-worth and material security are central storylines.",
-  3: "Your chart emphasizes communication and immediate environment. Siblings, neighbors, daily movement, learning, writing — you're wired to connect and exchange information constantly.",
-  4: "Your chart emphasizes home, roots, and emotional foundations. Family of origin, private life, and where you feel safe — these are your defining themes.",
-  5: "Your chart emphasizes creativity, romance, and self-expression. Joy, play, children, art, risk-taking — you need outlets for your creative fire or you wilt.",
-  6: "Your chart emphasizes daily work and health. Routines, service, craftsmanship, and wellness — you find meaning in the details and the discipline of showing up every day.",
-  7: "Your chart emphasizes partnership and one-on-one relationships. You discover who you are through others. Marriage, business partnerships, and open enemies all teach you.",
-  8: "Your chart emphasizes transformation, shared resources, and intimacy. Sex, death, other people's money, psychological depth — you're drawn to what most people avoid.",
-  9: "Your chart emphasizes meaning, travel, and higher learning. Philosophy, foreign cultures, publishing, law — you need a big-picture framework to make sense of life.",
-  10: "Your chart emphasizes career, reputation, and public role. What you're known for matters enormously. Legacy, ambition, and authority are central themes.",
-  11: "Your chart emphasizes community, friendship, and collective vision. Groups, networks, hopes for the future — you thrive when you're part of something bigger than yourself.",
-  12: "Your chart emphasizes the unconscious, solitude, and transcendence. What's hidden, what's spiritual, what's sacrificed — your inner life is richer (and more demanding) than most.",
+/** What it's like to have several planets in one house. */
+const HOUSE_CROWDED: Record<number, string> = {
+  1: "You may think a lot about who you are and how you come across, and people tend to remember meeting you.",
+  2: "Earning your own way may matter a great deal to you, and money can feel tied to how you feel about yourself.",
+  3: "You may always be in the middle of a conversation, a book or an errand, and you learn by talking.",
+  4: "What happens at home can decide how everything else feels, so a calm home is worth the effort.",
+  5: "You need time to play, make things and be romantic, and life feels dull to you without it.",
+  6: "You may feel best when you're useful, so remember that rest belongs on the list too.",
+  7: "You learn a lot about yourself through other people, and big decisions feel better when you talk them over with someone.",
+  8: "You may be drawn to serious subjects that other people avoid, and trust means a lot to you.",
+  9: "You may always be planning the next trip or class, and you need your life to mean something.",
+  10: "What you do for work may matter a lot to you, and so does being respected for it.",
+  11: "You're often at your best in a group, and your friends can feel like family.",
+  12: "You need more quiet than most people, and a lot goes on in your head that nobody sees.",
 };
 
 export function getHouseEmphasisInterpretation(house: number): HouseInterpretation {
-  return {
-    summary: HOUSE_EMPHASIS[house] || `House ${house} is emphasized in your chart, drawing extra focus to its life themes.`,
-  };
+  const t = HOUSE_THEMES[house];
+  return { summary: t ? `This house is about ${t.is}. It shows up ${t.day}. ${HOUSE_CROWDED[house]}` : "This part of your chart gets a lot of your attention." };
 }
 
 export function getAngularPlanetInterpretation(
@@ -385,11 +386,11 @@ export function getAngularPlanetInterpretation(
 ): AngularInterpretation {
   if (type === "angular") {
     return {
-      summary: `${planet} sits at one of the four most powerful points in your chart — the spots that govern your identity, relationships, career, and private life. This makes ${planet}'s themes highly visible. Other people notice them in you immediately. You can't hide what this planet represents even if you try.`,
+      summary: `${planet} sits at one of the four most powerful points in your chart — the spots that govern your identity, relationships, career, and private life. This makes ${themesOf(planet)} easy to see in you. Other people tend to notice them soon after they meet you.`,
     };
   }
   return {
-    summary: `${planet} works behind the scenes in your chart. Its energy is more internal and subtle — shaping your thoughts, daily routines, beliefs, or unconscious patterns. It's not less important than other planets, just less visible to others. You feel it more than people see it.`,
+    summary: `${calledAs(planet)} works behind the scenes in your chart. You tend to feel ${themesOf(planet)} more than other people see them. It matters as much as your other planets do.`,
   };
 }
 
@@ -413,48 +414,39 @@ export function getRetrogradeInterpretation(
 ): RetrogradeInterpretation {
   const key = planet.toLowerCase();
   return {
-    summary: RETROGRADES[key] || `${planet} retrograde in your natal chart means its energy turns inward. You experience ${planet}'s themes in a more reflective, internalized way than most — revisiting, revising, and developing a personal relationship with that energy over time.`,
+    summary: RETROGRADES[key] || `${calledAs(planet)} looked like it was moving backward when you were born. You tend to work through ${themesOf(planet)} privately, and go back over them more than once, before other people see it.`,
   };
 }
 
 /* ─── 9. Other Markers ─── */
 
-export function getMutualReceptionInterpretation(
-  planet1: string,
-  sign1: string,
-  planet2: string,
-  sign2: string
-): { title: string; summary: string } {
+export function getMutualReceptionInterpretation(planet1: string, sign1: string, planet2: string, sign2: string): { title: string; summary: string } {
   return {
     title: "Planets helping each other",
-    summary: `${planet1} is in the sign that ${planet2} rules, and ${planet2} is in the sign that ${planet1} rules — so they're in each other's "home." It's like two friends house-sitting for each other: each one has access to the other's resources. This gives both planets extra strength. In your life, the themes of ${planet1} (${planet1 === "Venus" ? "love, values" : planet1 === "Mars" ? "drive, action" : planet1 === "Mercury" ? "thinking, communication" : planet1 === "Moon" ? "emotions, needs" : planet1 === "Sun" ? "identity, purpose" : planet1 === "Jupiter" ? "growth, luck" : planet1 === "Saturn" ? "discipline, lessons" : "its core themes"}) and ${planet2} (${planet2 === "Venus" ? "love, values" : planet2 === "Mars" ? "drive, action" : planet2 === "Mercury" ? "thinking, communication" : planet2 === "Moon" ? "emotions, needs" : planet2 === "Sun" ? "identity, purpose" : planet2 === "Jupiter" ? "growth, luck" : planet2 === "Saturn" ? "discipline, lessons" : "its core themes"}) naturally support each other.`,
+    summary: `Every sign has a planet that looks after it. ${calledAs(planet1)} is in ${sign1}, which ${calledMid(planet2)} looks after, and ${calledMid(planet2)} is in ${sign2}, which ${calledMid(planet1)} looks after. It's like two friends who have keys to each other's homes. ${calledAs(planet1)} stands for ${PLANET_THEMES[planet1]?.short}. ${calledAs(planet2)} stands for ${PLANET_THEMES[planet2]?.short}. When one of these is going badly in your life, time spent on the other often helps.`,
   };
 }
 
-export function getFinalDispositorInterpretation(
-  planet: string
-): { title: string; summary: string } {
+export function getFinalDispositorInterpretation(planet: string): { title: string; summary: string } {
   return {
     title: "Your chart's boss",
-    summary: `${planet} is the one planet that all the others ultimately answer to through a chain of sign rulership. Think of it as the CEO of your psyche — its themes color everything. When ${planet} is doing well (when you're honoring what it represents), your whole life feels more aligned. When it's stressed, everything else feels harder too. This is rare — most charts don't have a single planet in charge.`,
+    summary: `Every sign has a planet that looks after it. If you follow that trail from each of your planets, you always end up at ${calledMid(planet)}, so ${calledMid(planet)} has a say in everything. When you make time for ${PLANET_THEMES[planet]?.is ?? `what ${planet} stands for`}, the rest of your life tends to run better. When you neglect them, other things can feel harder too. About one chart in five has a single planet in charge like this.`,
   };
 }
 
-export function getSingletonInterpretation(
-  planet: string,
-  type: string
-): { title: string; summary: string } {
+export function getSingletonInterpretation(planet: string, type: string): { title: string; summary: string } {
+  const group = type === "element" ? "Each sign belongs to one of four groups called elements: fire, earth, air and water. Your other planets are all in the other three"
+    : type === "modality" ? "Each sign is a starter, a sustainer or an adapter. Your other planets are all in the other two groups"
+    : "Your other planets are all on the other side of your chart";
   return {
     title: "The odd one out",
-    summary: `${planet} stands alone in your chart — it's the only planet in its ${type === "element" ? "element (fire, earth, air, or water)" : type === "modality" ? "mode (starter, sustainer, or adapter)" : type === "hemisphere" ? "half of the chart" : type}. Like being the only introvert at a party, it sticks out. Because it's the exception, ${planet}'s themes carry extra weight in your life. You might identify strongly with it or feel like it's the part of you that doesn't quite fit the rest — either way, it demands attention.`,
+    summary: `${group}, and ${calledMid(planet)} is alone in its own. Astrologers read a planet like that as carrying extra weight, because it does that whole job by itself. You may lean on it a lot, or feel that this part of you doesn't quite match the rest. Both are normal.`,
   };
 }
 
-export function getUnaspectedInterpretation(
-  planet: string
-): { title: string; summary: string } {
+export function getUnaspectedInterpretation(planet: string): { title: string; summary: string } {
   return {
-    title: "Lone wolf planet",
-    summary: `${planet} doesn't connect to any other planet in your chart — it operates solo. This makes it a wildcard: sometimes brilliantly powerful, sometimes hard to access. Without links to the rest of your chart, ${planet}'s energy comes in unpredictable bursts rather than flowing naturally with everything else. You might feel like this part of you is on its own schedule, unrelated to your other traits — showing up intensely and then going quiet.`,
+    title: "A planet on its own",
+    summary: `Most planets sit at angles that link them to other planets, so the parts of you they stand for work together. ${calledAs(planet)} has none of the main links in your chart, so it works separately. That doesn't make it weak. It tends to be fully on or fully off, because nothing else in your chart steadies it or sets it going. Some people build a real strength out of a planet like this, because it isn't mixed with anything else.`,
   };
 }

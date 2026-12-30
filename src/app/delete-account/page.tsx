@@ -23,6 +23,7 @@ import DeleteAccountPanel from "./DeleteAccountPanel";
 export const metadata: Metadata = {
   title: "Delete your Mapped account",
   description: "How to delete your Mapped account and everything in it, with or without the app.",
+  alternates: { canonical: "/delete-account" },
 };
 
 export default function DeleteAccountPage() {

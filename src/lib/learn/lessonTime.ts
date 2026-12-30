@@ -49,7 +49,9 @@ export function blockWords(b: LessonBlock): number {
     case "sort":
       return words(b.prompt) + words(b.instructions);
     case "flip":
-      return words(b.prompt) + b.cards.reduce((n, c) => n + words(c.name) + words(c.caption), 0);
+      return words(b.prompt) + b.cards.reduce((n, c) => n + words(c.name) + words(c.title) + words(c.caption), 0);
+    case "name":
+      return words(b.prompt) + b.views.reduce((n, v) => n + words(v.title) + words(v.text), 0);
     case "match":
       return words(b.prompt) + b.pairs.reduce((n, p) => n + words(p.match), 0);
     case "explore":
@@ -63,7 +65,7 @@ export function blockWords(b: LessonBlock): number {
   }
 }
 
-const ACTIVITY_KINDS = new Set(["sort", "flip", "match", "explore", "annotated"]);
+const ACTIVITY_KINDS = new Set(["sort", "flip", "match", "explore", "annotated", "name"]);
 
 /** Estimated seconds for one lesson: reading, its activities, and its quiz. */
 export function lessonSeconds(lesson: Lesson): number {

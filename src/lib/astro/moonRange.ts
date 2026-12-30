@@ -20,7 +20,7 @@
 
 import { getUtcOffsetHours } from "./calculateChart";
 import { SIGN_NAMES } from "./constants";
-import { getPlanetLongitude, julday } from "./ephemeris";
+import { getPlanetLongitude, julday, type PlanetName } from "./ephemeris";
 import { ayanamsaDegrees, type AyanamsaName } from "./vedic/ayanamsa";
 import { birthPhaseForAngle, norm360, type BirthMoonPhase } from "./birthMoonPhase";
 
@@ -30,6 +30,9 @@ export interface MoonRangeInput {
   longitude: number;
   zodiacSystem?: "tropical" | "sidereal" | string | null;
   ayanamsa?: AyanamsaName | null;
+  /** The birthplace's stored zone. Without it the day's edges are estimated,
+   *  and a sign change near midnight could be missed or invented. */
+  timezone?: string | null;
 }
 
 export interface MoonRange {
@@ -41,10 +44,10 @@ export interface MoonRange {
   changesSign: boolean;
 }
 
-function moonSignAt(year: number, month: number, day: number, localHour: number, input: MoonRangeInput): string {
-  const offset = getUtcOffsetHours(input.latitude, input.longitude, year, month, day, localHour);
+function signAt(body: PlanetName, year: number, month: number, day: number, localHour: number, input: MoonRangeInput): string {
+  const offset = getUtcOffsetHours(input.latitude, input.longitude, year, month, day, localHour, input.timezone);
   const jd = julday(year, month, day, localHour - offset);
-  let lon = getPlanetLongitude(jd, "Moon");
+  let lon = getPlanetLongitude(jd, body);
   if (input.zodiacSystem === "sidereal") {
     lon = (((lon - ayanamsaDegrees(jd, input.ayanamsa ?? "lahiri")) % 360) + 360) % 360;
   }
@@ -52,12 +55,28 @@ function moonSignAt(year: number, month: number, day: number, localHour: number,
 }
 
 export function moonSignRange(input: MoonRangeInput): MoonRange | null {
+  return signRange("Moon", input);
+}
+
+/**
+ * The same check for a slower planet. The Sun changes sign on about 1 date in
+ * 30, so without a birth time even a Sun sign can be one of two.
+ */
+export function signRange(body: PlanetName, input: MoonRangeInput): MoonRange | null {
   const [year, month, day] = String(input.birthDate || "").split("-").map(Number);
   if (!year || !month || !day) return null;
   if (!Number.isFinite(input.latitude) || !Number.isFinite(input.longitude)) return null;
-  const start = moonSignAt(year, month, day, 0, input);
-  const end = moonSignAt(year, month, day, 23 + 59 / 60, input);
+  const start = signAt(body, year, month, day, 0, input);
+  const end = signAt(body, year, month, day, 23 + 59 / 60, input);
   return { start, end, changesSign: start !== end };
+}
+
+/**
+ * The same check for the Sun. It changes sign on about 12 days a year, and on
+ * those days a chart with no birth time can't say which side someone is on.
+ */
+export function sunSignRange(input: MoonRangeInput): MoonRange | null {
+  return signRange("Sun", input);
 }
 
 // ─── Moon phase across the birth date ──────────────────────────────────────────
@@ -71,6 +90,7 @@ export interface MoonPhaseRangeInput {
   birthDate: string; // "YYYY-MM-DD"
   latitude: number;
   longitude: number;
+  timezone?: string | null;
 }
 
 export interface MoonPhaseRange {
@@ -82,7 +102,7 @@ export interface MoonPhaseRange {
 }
 
 function elongationAt(year: number, month: number, day: number, localHour: number, input: MoonPhaseRangeInput): number {
-  const offset = getUtcOffsetHours(input.latitude, input.longitude, year, month, day, localHour);
+  const offset = getUtcOffsetHours(input.latitude, input.longitude, year, month, day, localHour, input.timezone);
   const jd = julday(year, month, day, localHour - offset);
   // Moon minus Sun is the same in tropical and sidereal (the ayanamsa cancels).
   return norm360(getPlanetLongitude(jd, "Moon") - getPlanetLongitude(jd, "Sun"));

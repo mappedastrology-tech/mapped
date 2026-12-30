@@ -30,7 +30,7 @@ export const HOUSE_AREA: Record<number, string> = {
 };
 
 /** Short form of each house's area, to join two houses in one sentence. */
-const HOUSE_SHORT: Record<number, string> = {
+export const HOUSE_SHORT: Record<number, string> = {
   1: "how you come across", 2: "your money and belongings", 3: "everyday talk and learning",
   4: "home and family", 5: "fun, romance and creativity", 6: "your daily routines and work",
   7: "your close partnerships", 8: "shared money and big changes", 9: "travel, study and your beliefs",
@@ -40,7 +40,7 @@ const HOUSE_SHORT: Record<number, string> = {
 const ORD = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
 
 export const EMPTY_HOUSES_INTRO = [
-  "Your chart is split into 12 parts called houses, and each one stands for an area of your life, like money, home or friendships. On your chart wheel, they're the 12 numbered slices.",
+  "Your chart is split into 12 parts called houses, and each one stands for an area of your life, like money, home or friendships. On your chart wheel, they're the 12 slices.",
   "An empty house is an area of life where none of your planets landed when you were born. Everyone has a few. That area still matters in your life, and it usually takes less effort and pulls less of your attention than the areas that have planets in them.",
   "Each empty house is still tied to another area of your life, and the list below says which one.",
 ];

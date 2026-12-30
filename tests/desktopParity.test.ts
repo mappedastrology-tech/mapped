@@ -94,7 +94,7 @@ test("desktop Learn has Jump back in and opens one-course topics directly", () =
   const src = code(`${WEB}/WebLibrary.tsx`);
   assert.match(src, /Jump back in/);
   assert.match(src, /inProgress/);
-  assert.match(src, /n === 1 \? `\/library\/\$\{courses\[0\]\.id\}`/);
+  assert.match(src, /const href = `\/library\/\$\{courses\[0\]\.id\}`/);
 });
 
 test("Your chart is in the laptop top menu, as Chart is a phone tab", () => {
@@ -166,7 +166,7 @@ test("laptop Today: details pop out, the pulled card shows its meaning, headline
 
 test("laptop Today: a month calendar sits under the quote and the retrograde note is a slim bar", () => {
   const home = read("src/app/(tabs)/home/page.tsx");
-  assert.match(home, /<DeskMonthCalendar today=\{today\} className="hidden lg:block" \/>/);
+  assert.match(home, /<DeskMonthCalendar today=\{today\} className="hidden lg:block" [^>]*onSelectDay=/);
   assert.match(home, /className="desk-sky relative/);
   const cal = read("src/components/home/DeskMonthCalendar.tsx");
   assert.match(cal, /getCelestialEvents\(year\)/);
@@ -175,7 +175,7 @@ test("laptop Today: a month calendar sits under the quote and the retrograde not
 
 test("laptop Today: a colored calendar date opens a window that says what happens that day", () => {
   const cal = read("src/components/home/DeskMonthCalendar.tsx");
-  assert.match(cal, /onClick=\{\(\) => setOpenDay\(d\)\}/);
+  assert.match(cal, /onSelectDay \? onSelectDay\(new Date\(year, month, d\), dayEvents\) : setOpenDay\(d\)/);
   assert.match(cal, /<FolderPop/);
   assert.match(read("src/app/globals.css"), /\.desk-cal-day\.tint-fest \{/);
 });

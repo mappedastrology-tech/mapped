@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import type { ReferenceEntry } from "@/lib/learn/types";
 import { domainAccent } from "@/lib/learn/registry";
 import { findEntryByName } from "@/lib/learn/reference";
+import { entryArt } from "@/lib/learn/librarySections";
+import { artZoom } from "@/lib/learn/lessonArt";
 
 const SAFETY_TONE = "var(--oxblood-light)";
 
@@ -22,6 +24,7 @@ export default function ReferenceSheet({ entry, onClose, onOpenEntry }: { entry:
 
   if (!entry) return null;
   const accent = domainAccent(entry.domain);
+  const art = entryArt(entry);
   const statFields = entry.fields.slice(0, 3);
   const restFields = entry.fields.slice(3);
 
@@ -62,9 +65,9 @@ export default function ReferenceSheet({ entry, onClose, onOpenEntry }: { entry:
           <div className="text-center pt-1">
             <div className="relative mx-auto" style={{ width: 96, height: 96 }}>
               <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: `radial-gradient(circle at 42% 36%, ${accent}66, ${accent}33 60%, rgba(16,13,10,0) 84%)` }} />
-              {entry.image ? (
+              {art ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={entry.image} alt="" aria-hidden="true" loading="lazy" style={{ position: "absolute", inset: 18, width: 60, height: 60, objectFit: "contain", filter: "drop-shadow(0 4px 9px rgba(0,0,0,0.5))" }} />
+                <img src={art} alt="" aria-hidden="true" loading="lazy" style={{ position: "absolute", inset: 18, width: 60, height: 60, objectFit: "contain", transform: `scale(${artZoom(art)})`, filter: "drop-shadow(0 4px 9px rgba(0,0,0,0.5))" }} />
               ) : (
                 <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 40, color: "var(--foreground)", fontFamily: "var(--font-serif-lib)" }} aria-hidden="true">{entry.name[0]}</span>
               )}

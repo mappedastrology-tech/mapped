@@ -133,7 +133,7 @@ test("the route reads through the caller's session, never the service key", () =
 // ── What she gets ────────────────────────────────────────────────────────────
 
 test("numerology reaches her, with the same numbers the Numerology tab shows", async () => {
-  const out = await buildDollyUserData(rows(), { now: NOW, lookups: noLookups });
+  const out = await buildDollyUserData(rows({ numerologyName: CHART.name }), { now: NOW, lookups: noLookups });
   const n = computeNumerology(CHART.name, CHART.birth_date, { now: NOW })!;
   assert.match(out.stable, new RegExp(`Life Path: ${n.lifePath.value}\\b`));
   assert.match(out.stable, new RegExp(`Expression \\(Destiny\\): ${n.expression.value}\\b`));
@@ -141,6 +141,13 @@ test("numerology reaches her, with the same numbers the Numerology tab shows", a
   // The day's cycle moves, so it lives in the volatile half.
   assert.ok(out.volatile.some((v) => v.includes(`Personal Day ${n.personalDay}`)));
   assert.doesNotMatch(out.stable, /Personal Day/);
+});
+
+test("without the full birth name she is given no name numbers, as on the page", async () => {
+  const out = await buildDollyUserData(rows(), { now: NOW, lookups: noLookups });
+  assert.match(out.stable, /Life Path: \d/);
+  assert.doesNotMatch(out.stable, /Expression \(Destiny\)|Soul Urge \(Heart|Hidden Passion: \d|Karmic Lessons \(/);
+  assert.match(out.stable, /not known\. They need the full birth name/);
 });
 
 test("their saved numerology name wins over the chart name", async () => {

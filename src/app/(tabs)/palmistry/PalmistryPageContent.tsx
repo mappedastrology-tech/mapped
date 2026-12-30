@@ -17,7 +17,15 @@ import { chosenNameOf } from "@/lib/chosenName";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { authedFetch } from "@/lib/authedFetch";
-import { sharePalmReadingAsImage } from "@/lib/shareCard";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import AiConsentScreen from "@/components/AiConsentScreen";
+import { readAiConsent } from "@/lib/aiConsent";
+import { SHARE_SAID, sharePalmReadingAsImage } from "@/lib/shareCard";
+import PalmHand from "@/components/palm/PalmHand";
+import PalmMap from "@/components/palm/PalmMap";
+import { Alert, MainButton, PalmBar, PalmSmallPrint, QuietButton, StepPanel, TextButton } from "@/components/palm/palmUi";
+import { SERIF, SectionTitle, UI, toneStyle, type Tone } from "@/components/learn/learnUi";
+import { LINES } from "@/lib/palmLines";
 import {
   SECTION_ORDER,
   type Hand,
@@ -27,12 +35,14 @@ import {
 
 type View =
   | "people" | "person" | "addPerson"
-  | "handoff" | "camera" | "preview" | "loading" | "unreadable";
+  | "handoff" | "camera" | "preview" | "loading" | "consent" | "unreadable";
 
 interface Palm {
   hand: Hand;
   reading: PalmReading;
   savedAt: string;
+  /** True once the account holds this reading; missing or false means this device may be the only copy. */
+  synced?: boolean;
 }
 interface Person {
   id: string;
@@ -44,37 +54,12 @@ interface Person {
 const SELF_ID = "self";
 const storageKey = (uid: string | null) => `mapped:palmPeople:${uid || "anon"}`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const handMeaning = (h: Hand) =>
-  h === "right" ? "Active, present self" : "Inner, inherited self";
+const handMeaning = (h: Hand, self = true) => {
+  const who = self ? "you" : "they";
+  return h === "right" ? `Who ${who} are now, and what ${who}’re building` : `What ${who} were born with`;
+};
 const newId = () =>
   (globalThis.crypto?.randomUUID?.() as string | undefined) || `p${Date.now()}`;
-
-// Theme-aware accent per reading section (CSS vars adapt to dark/light).
-const SECTION_COLOR: Record<string, string> = {
-  handShape: "--brass",
-  heartLine: "--terracotta",
-  headLine: "--lavender",
-  lifeLine: "--sage",
-  fateLine: "--terracotta",
-  mounts: "--lavender",
-};
-const colorFor = (key: string) => SECTION_COLOR[key] || "--brass";
-
-// Theme-aware tints (color-mix keeps the accent but adapts to dark/light bg).
-const tint = (cssVar: string, pct: number) => `color-mix(in srgb, var(${cssVar}) ${pct}%, transparent)`;
-const handColor = (h: Hand) => (h === "right" ? "--terracotta" : "--lavender");
-const PERSON_COLORS = ["--terracotta", "--sage", "--lavender", "--brass"];
-const personColor = (i: number) => PERSON_COLORS[i % PERSON_COLORS.length];
-
-// Top-insight derivation
-const INSIGHT_KEYS = ["heartLine", "headLine", "lifeLine", "fateLine"];
-const SHORT_LABEL: Record<string, string> = {
-  heartLine: "Heart", headLine: "Mind", lifeLine: "Vitality", fateLine: "Path",
-};
-function firstSentence(t: string): string {
-  const m = t.match(/^[^.!?]*[.!?]/);
-  return (m ? m[0] : t).trim();
-}
 
 function orderedSections(r: PalmReading): ReadingSection[] {
   const byKey = new Map(r.sections.map((s) => [s.key, s]));
@@ -106,13 +91,27 @@ function statusText(p: Person): string {
   return "Not read yet";
 }
 
+/** Puts one reading in the account. False when it didn't get there; the next visit tries again. */
+async function savePalm(userId: string, person: { id: string; name: string; isSelf: boolean }, palm: Palm): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("palm_readings").upsert(
+      {
+        user_id: userId, person_id: person.id, person_name: person.name,
+        is_self: person.isSelf, hand: palm.hand, reading: palm.reading, updated_at: palm.savedAt,
+      },
+      { onConflict: "user_id,person_id,hand" },
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export default function PalmistryTab() {
   const [view, setView] = useState<View>("person");
   const [people, setPeople] = useState<Person[]>([]);
   const [selectedPersonId, setSelectedPersonId] = useState<string>(SELF_ID);
-  const [activeHand, setActiveHand] = useState<Hand>("right"); // dashboard hero hand
-  const [openSections, setOpenSections] = useState<string[]>([]); // accordion: which sections are open
-  const [focusKey, setFocusKey] = useState<string | null>(null); // section to scroll to
+  const [activeHand, setActiveHand] = useState<Hand>("right"); // the hand being read
 
   // Scan session
   const [scanPersonId, setScanPersonId] = useState<string>(SELF_ID);
@@ -126,12 +125,15 @@ export default function PalmistryTab() {
   const [unreadableReason, setUnreadableReason] = useState<string>("");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [shareSaid, setShareSaid] = useState("");
 
   const [userId, setUserId] = useState<string | null>(null);
   const [userName, setUserName] = useState<string>("");
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  // Counts camera starts and stops, so one that opens after you've left is shut again.
+  const cameraRun = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   /* ─── Auth / name ─── */
@@ -189,7 +191,16 @@ export default function PalmistryTab() {
           .eq("user_id", userId);
         if (error || !data || cancelled) return;
         const map = new Map<string, Person>();
-        for (const p of local) map.set(p.id, { ...p, hands: { ...p.hands } });
+        for (const p of local) {
+          const hands = { ...p.hands };
+          // The account had it and no longer does: removed on another device.
+          // It used to come back from this one's copy.
+          for (const h of ["right", "left"] as const) {
+            if (hands[h]?.synced && !data.some((d) => d.person_id === p.id && d.hand === h)) hands[h] = null;
+          }
+          if (!p.isSelf && (p.hands.right || p.hands.left) && !hands.right && !hands.left) continue;
+          map.set(p.id, { ...p, hands });
+        }
         for (const row of data as {
           person_id: string; person_name: string; is_self: boolean;
           hand: string; reading: PalmReading; updated_at: string;
@@ -202,7 +213,17 @@ export default function PalmistryTab() {
           person.name = row.person_name || person.name;
           person.isSelf = row.is_self ?? person.isSelf;
           if (row.hand === "right" || row.hand === "left") {
-            person.hands[row.hand] = { hand: row.hand, reading: row.reading, savedAt: row.updated_at };
+            // A newer reading that never reached the account stays: the older
+            // one used to replace it on the next visit.
+            const here = person.hands[row.hand];
+            const keep = here && !here.synced && Date.parse(here.savedAt) > Date.parse(row.updated_at);
+            if (!keep) person.hands[row.hand] = { hand: row.hand, reading: row.reading, savedAt: row.updated_at, synced: true };
+          }
+        }
+        for (const p of map.values()) {
+          for (const h of ["right", "left"] as const) {
+            const palm = p.hands[h];
+            if (palm && !palm.synced) palm.synced = await savePalm(userId, p, palm);
           }
         }
         const merged = sortPeople(ensureSelf(Array.from(map.values()), userName));
@@ -216,38 +237,12 @@ export default function PalmistryTab() {
     return () => { cancelled = true; };
   }, [userId, userName, persistPeople]);
 
-  const saveToCloud = useCallback(
-    async (person: { id: string; name: string; isSelf: boolean }, h: Hand, reading: PalmReading) => {
-      if (!userId) return;
-      try {
-        await supabase.from("palm_readings").upsert(
-          {
-            user_id: userId, person_id: person.id, person_name: person.name,
-            is_self: person.isSelf, hand: h, reading, updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id,person_id,hand" },
-        );
-      } catch {
-        /* local holds it */
-      }
-    },
-    [userId],
-  );
-
-  const deletePersonCloud = useCallback(
-    async (personId: string) => {
-      if (!userId) return;
-      try {
-        await supabase.from("palm_readings").delete().eq("user_id", userId).eq("person_id", personId);
-      } catch {
-        /* ignore */
-      }
-    },
-    [userId],
-  );
+  // Each step starts at its top; they used to open wherever the last one was scrolled to.
+  useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
   /* ─── Camera ─── */
   const stopCamera = useCallback(() => {
+    cameraRun.current++;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -261,11 +256,13 @@ export default function PalmistryTab() {
       setCameraError("unsupported");
       return;
     }
+    const run = cameraRun.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: mode, width: { ideal: 1280 }, height: { ideal: 1280 } },
         audio: false,
       });
+      if (run !== cameraRun.current) { stream.getTracks().forEach((t) => t.stop()); return; }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -280,18 +277,11 @@ export default function PalmistryTab() {
   }, [stopCamera]);
 
   useEffect(() => {
-    if (view !== "camera") stopCamera();
+    // Only on the way out of the camera. Stopping on the way in would shut the
+    // one that is just opening.
+    if (view !== "camera") return;
     return () => stopCamera();
   }, [view, stopCamera]);
-
-  // When a quadrant opens a section, scroll it into view.
-  useEffect(() => {
-    if (!focusKey) return;
-    const t = setTimeout(() => {
-      document.querySelector(`[data-section="${focusKey}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 140);
-    return () => clearTimeout(t);
-  }, [focusKey]);
 
   const openCamera = useCallback(() => {
     setError(null);
@@ -342,8 +332,11 @@ export default function PalmistryTab() {
           const dataUrl = downscaleToDataUrl(img, img.naturalWidth, img.naturalHeight);
           if (dataUrl) { setPhoto(dataUrl); setView("preview"); }
         };
+        img.onerror = () => setError("That file didn't open as a photo. Try a JPG or PNG, or take one with the camera.");
         img.src = reader.result as string;
       };
+      reader.onerror = () => setError("That photo couldn't be read. Try another one.");
+      setError(null);
       reader.readAsDataURL(file);
       e.target.value = "";
     },
@@ -358,19 +351,29 @@ export default function PalmistryTab() {
     const person = people.find((p) => p.id === scanPersonId);
     const personName = person?.name || (scanPersonId === SELF_ID ? userName || "You" : "Friend");
     try {
+      // Ask before the photo leaves this device, not after.
+      if ((await readAiConsent()) !== "granted") {
+        setView("consent");
+        return;
+      }
       const res = await authedFetch("/api/palmistry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image: photo, hand: scanHand, userName: personName }),
       });
       const data = await res.json().catch(() => null);
+      // The server is the one that decides. If it says permission is missing,
+      // ask for it, the way Dolly's page does; the photo is kept for a yes.
+      if (res.status === 403 && data?.code === "ai_consent_required") {
+        setView("consent");
+        return;
+      }
       if (!res.ok) {
         const msg =
           res.status === 401
             ? "Please sign in again to get a reading."
             : data?.error || `Something went wrong (${res.status}). Please try again.`;
-        if (data?.detail) console.error("[palmistry] server detail:", data.detail);
-        setError(data?.detail ? `${msg} (${data.detail})` : msg);
+        setError(msg);
         setView("preview");
         return;
       }
@@ -383,16 +386,14 @@ export default function PalmistryTab() {
       const leftDone = !!person?.hands.left;
       const meta = { id: scanPersonId, name: personName, isSelf: !!person?.isSelf };
 
-      setPeople((prev) => {
-        const next = prev.map((p) =>
-          p.id === scanPersonId
-            ? { ...p, hands: { ...p.hands, [scanHand]: { hand: scanHand, reading: newReading, savedAt: new Date().toISOString() } } }
-            : p,
-        );
+      const palm: Palm = { hand: scanHand, reading: newReading, savedAt: new Date().toISOString() };
+      const put = (kept: Palm) => setPeople((prev) => {
+        const next = prev.map((p) => (p.id === scanPersonId ? { ...p, hands: { ...p.hands, [kept.hand]: kept } } : p));
         persistPeople(next);
         return next;
       });
-      void saveToCloud(meta, scanHand, newReading);
+      put(palm);
+      if (userId) void savePalm(userId, meta, palm).then((synced) => { if (synced) put({ ...palm, synced }); });
       setPhoto(null);
 
       if (guided && scanHand === "right" && !leftDone) {
@@ -402,20 +403,17 @@ export default function PalmistryTab() {
         setGuided(false);
         setSelectedPersonId(scanPersonId);
         setActiveHand("right");
-        setOpenSections([]);
         setView("person");
       } else {
         setSelectedPersonId(scanPersonId);
         setActiveHand(scanHand);
-        setOpenSections([]);
-        setFocusKey(null);
         setView("person");
       }
     } catch {
       setError("Network error. Please try again.");
       setView("preview");
     }
-  }, [photo, scanHand, scanPersonId, people, userName, guided, persistPeople, saveToCloud]);
+  }, [photo, scanHand, scanPersonId, people, userName, guided, persistPeople, userId]);
 
   /* ─── Navigation ─── */
   const goPeople = useCallback(() => {
@@ -428,24 +426,11 @@ export default function PalmistryTab() {
     const p = people.find((x) => x.id === id);
     setActiveHand(p && !p.hands.right && p.hands.left ? "left" : "right");
     setSelectedPersonId(id);
-    setOpenSections([]);
-    setFocusKey(null);
     setView("person");
   }, [people]);
 
-  // Accordion: toggle a section open/closed in place.
-  const toggleSection = useCallback((key: string) => {
-    setOpenSections((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
-  }, []);
-  // Open a specific section (e.g. tapping a quadrant) and scroll to it.
-  const openSectionKey = useCallback((key: string) => {
-    setOpenSections((prev) => (prev.includes(key) ? prev : [...prev, key]));
-    setFocusKey(key);
-  }, []);
   const switchHand = useCallback((h: Hand) => {
     setActiveHand(h);
-    setOpenSections([]);
-    setFocusKey(null);
   }, []);
 
   const startGuidedFor = useCallback((p: Person) => {
@@ -470,31 +455,45 @@ export default function PalmistryTab() {
     startGuidedFor(person);
   }, [newPersonName, persistPeople, startGuidedFor]);
 
-  const deletePerson = useCallback((p: Person) => {
+  const [removing, setRemoving] = useState<Person | null>(null);
+  const [removeError, setRemoveError] = useState("");
+  const keepPerson = useCallback(() => setRemoving(null), []);
+  const deletePerson = useCallback(async (p: Person) => {
+    // The account first. It used to be removed here either way, and came back
+    // on the next visit when the account hadn't heard.
+    if (userId) {
+      const { error } = await supabase.from("palm_readings").delete().eq("user_id", userId).eq("person_id", p.id);
+      if (error) { setRemoveError("That didn't go through, so nothing was removed. Check your internet and try again."); return; }
+    }
+    setRemoving(null);
     setPeople((prev) => {
       const next = prev.filter((x) => x.id !== p.id);
       persistPeople(next);
       return next;
     });
-    void deletePersonCloud(p.id);
     setView("people");
-  }, [persistPeople, deletePersonCloud]);
+  }, [persistPeople, userId]);
 
   const doShare = useCallback(async (person: Person, palm: Palm) => {
     setSharing(true);
+    setShareSaid("");
     try {
       const highlights = orderedSections(palm.reading).slice(0, 3).map((s) => ({ title: s.title, text: s.meaning }));
       const who = person.isSelf ? (person.name && person.name !== "You" ? person.name : "My") : `${person.name}'s`;
       const fallback = `${who} ${palm.hand} hand palm reading — ${palm.reading.summary} (via Mapped)`;
-      await sharePalmReadingAsImage(
+      const said = await sharePalmReadingAsImage(
         {
           personName: person.isSelf && (!person.name || person.name === "You") ? "Your palm" : person.name,
-          handLabel: `${cap(palm.hand)} hand · ${handMeaning(palm.hand)}`,
+          handLabel: `${cap(palm.hand)} hand · ${handMeaning(palm.hand, person.isSelf)}`,
           summary: palm.reading.summary,
           highlights,
         },
         fallback,
       );
+      if (said !== "cancelled") {
+        setShareSaid(SHARE_SAID[said]);
+        setTimeout(() => setShareSaid(""), 2500);
+      }
     } finally {
       setSharing(false);
     }
@@ -504,307 +503,196 @@ export default function PalmistryTab() {
   const scanPerson = people.find((p) => p.id === scanPersonId) || null;
   const scanName = scanPerson?.isSelf ? "your" : (scanPerson?.name ? `${scanPerson.name}’s` : "their");
   const stepLabel = guided ? (scanHand === "right" ? "Step 1 of 2" : "Step 2 of 2") : null;
-
-  // Dashboard: the active hand drives the hero + top insights.
   const activePalm = selectedPerson ? selectedPerson.hands[activeHand] : null;
-  const insights = activePalm
-    ? orderedSections(activePalm.reading)
-        .filter((s) => INSIGHT_KEYS.includes(s.key))
-        .map((s) => ({
-          key: s.key,
-          label: SHORT_LABEL[s.key] || s.title,
-          // Only true short adjective tags become chips; long phrases are dropped.
-          adjectives: (s.keywords || [])
-            .map((k) => k.trim())
-            .filter((k) => k && k.length <= 16 && k.split(/\s+/).length <= 2)
-            .slice(0, 3),
-          headline: s.headline || firstSentence(s.meaning),
-          hand: activeHand,
-        }))
-    : [];
   const personHasReading = !!selectedPerson && (!!selectedPerson.hands.right || !!selectedPerson.hands.left);
+  const pickFile = () => fileInputRef.current?.click();
+  // Straight to a saved photo from the first page. The right hand goes first, as it does with the camera.
+  const uploadFirst = (p: Person) => {
+    setScanPersonId(p.id); setGuided(true); setScanHand("right"); setError(null);
+    pickFile();
+  };
+  const askRemove = (p: Person) => { setRemoveError(""); setRemoving(p); };
+
+  const bar =
+    view === "people" ? <PalmBar title="Everyone’s palms" onBack={() => openPerson(SELF_ID)} backLabel="Back to your palms" />
+    : view === "addPerson" ? <PalmBar title="Add a palm" onBack={goPeople} />
+    : view === "person" && selectedPerson && !selectedPerson.isSelf ? <PalmBar title={selectedPerson.name} onBack={() => setView("people")} backLabel="Back to everyone’s palms" />
+    : view === "person" ? <PalmBar title="Palmistry" onPeople={() => setView("people")} />
+    : <PalmBar title={`${cap(scanHand)} hand`} />;
 
   /* ════════════════ RENDER ════════════════ */
   return (
-    <div className="max-w-lg lg:max-w-2xl mx-auto px-5 py-6 lg:pt-8 pb-28">
-      {/* ─── PEOPLE (friends list) ─── */}
+    <div className="relative min-h-screen ln dl">
+      <div aria-hidden="true" className="ln-sky" />
+      <div className="relative max-w-lg mx-auto">
+      {bar}
+      <div style={{ padding: "0 14px 110px" }}>
+      {/* ─── AI PERMISSION ─── */}
+      {view === "consent" && (
+        <AiConsentScreen
+          onGranted={() => { void submit(); }}
+          onDeclined={() => {
+            setError("Dolly reads palms, and she's switched off. Your photo wasn't sent to the AI service.");
+            setView("preview");
+          }}
+        />
+      )}
+
+      {/* ─── PEOPLE ─── */}
       {view === "people" && (
-        <div className="space-y-3">
-          <button onClick={() => openPerson(SELF_ID)} className="flex items-center gap-1.5 text-secondary text-[14px] -ml-1 mb-2">
-            <span className="text-lg leading-none">‹</span> Your palms
-          </button>
-          <h1 className="text-foreground text-[24px] font-semibold mb-1" style={{ fontFamily: "var(--font-serif)" }}>Palms</h1>
+        <div className="flex flex-col" style={{ gap: 10, paddingTop: 2 }}>
           {people.map((p, i) => (
-            <PersonCard key={p.id} person={p} accent={personColor(i)} onOpen={() => openPerson(p.id)} />
+            <PersonCard key={p.id} person={p} tone={(["lav", "peach", "cream"] as const)[i % 3]} onOpen={() => openPerson(p.id)} />
           ))}
-          <button
-            onClick={() => setView("addPerson")}
-            className="w-full py-3.5 rounded-2xl border-2 border-dashed border-foreground/25 text-secondary text-[15px] font-medium hover:bg-foreground/5 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
-          >
-            <span className="text-[18px] leading-none">+</span> Add a person&apos;s palm
-          </button>
-          <p className="text-muted text-[11px] text-center leading-relaxed pt-2">
-            For reflection &amp; entertainment. Photos are never saved — only the reading text.
-          </p>
+          <MainButton onClick={() => setView("addPerson")}>Add someone’s palm</MainButton>
+          <PalmSmallPrint />
         </div>
       )}
 
       {/* ─── ADD PERSON ─── */}
       {view === "addPerson" && (
-        <div className="space-y-5">
-          <div className="rounded-2xl border border-foreground/15 bg-card/60 p-5">
-            <p className="text-foreground text-[15px] font-medium mb-1">Add someone&apos;s palm</p>
-            <p className="text-secondary text-[13px] leading-relaxed">
-              Read a friend or family member&apos;s palms and keep their reading here too.
-            </p>
-          </div>
-          <div>
-            <p className="text-secondary text-[13px] mb-2">Their name</p>
-            <input
-              type="text"
-              value={newPersonName}
-              onChange={(e) => setNewPersonName(e.target.value)}
-              placeholder="e.g. Alex"
-              maxLength={40}
-              className="w-full px-4 py-3 rounded-xl border border-foreground/15 bg-card/60 text-foreground text-[14px] placeholder:text-muted focus:outline-none focus:border-terracotta/60"
-            />
-          </div>
-          <div className="space-y-2">
-            <button
-              onClick={createPersonAndScan}
-              className="w-full py-3.5 rounded-2xl bg-terracotta text-white font-medium text-[15px] active:scale-[0.98] transition-transform"
-            >
-              Continue — scan both hands
-            </button>
-            <button onClick={goPeople} className="w-full py-2 text-muted text-[13px]">Cancel</button>
-          </div>
+        <div className="flex flex-col" style={{ gap: 12, paddingTop: 2 }}>
+          <section style={{ ...toneStyle("lav"), borderRadius: 26, padding: "17px 18px 19px" }}>
+            <h2 style={{ fontFamily: SERIF, fontWeight: 400, fontSize: 24, lineHeight: 1.12, margin: "0 0 6px" }}>Whose palm is it?</h2>
+            <p style={{ fontFamily: UI, fontSize: 14, lineHeight: 1.45, margin: "0 0 13px" }}>Read a friend’s or family member’s palms, and keep their reading here too.</p>
+            <label>
+              <span className="sr-only">Their name</span>
+              <input
+                type="text" value={newPersonName} onChange={(e) => setNewPersonName(e.target.value)} placeholder="Their name, like Alex" maxLength={40}
+                className="w-full outline-none dl-field-text"
+                style={{ height: 50, borderRadius: 25, padding: "0 18px", background: "var(--dl-field)", color: "var(--dl-field-ink)", boxShadow: "0 0 0 1px var(--dl-edge)", fontFamily: UI, fontSize: 16 }}
+              />
+            </label>
+          </section>
+          <MainButton onClick={createPersonAndScan} arrow>Scan both hands</MainButton>
+          <TextButton soft onClick={goPeople}>Cancel</TextButton>
         </div>
       )}
 
-      {/* ─── PERSON (dashboard) ─── */}
+      {/* ─── PERSON ─── */}
       {view === "person" && selectedPerson && (
-        <div className="space-y-5">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            {selectedPerson.isSelf ? (
-              <h1 className="text-[21px] font-semibold text-foreground flex items-center gap-2" style={{ fontFamily: "var(--font-serif)" }}>
-                <PalmIcon />
-                {selectedPerson.name && selectedPerson.name !== "You" ? selectedPerson.name : "Your palms"}
-              </h1>
-            ) : (
-              <button onClick={() => setView("people")} className="flex items-center gap-1.5 text-foreground text-[21px] font-semibold" style={{ fontFamily: "var(--font-serif)" }}>
-                <span className="text-xl leading-none text-secondary">‹</span> {selectedPerson.name}
-              </button>
-            )}
-            <button
-              onClick={() => setView("people")}
-              aria-label="All palms"
-              className="w-9 h-9 rounded-full bg-foreground/8 flex items-center justify-center active:scale-95 transition-transform"
-            >
-              <PeopleIcon />
-            </button>
-          </div>
-
+        <>
           {personHasReading ? (
             <>
-              {/* Hand toggle */}
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-foreground/5">
+              <div role="group" aria-label="Which hand" className="grid grid-cols-2" style={{ gap: 4, padding: 4, borderRadius: 24, marginTop: 2, background: "var(--dl-card)", boxShadow: "0 0 0 1px var(--dl-edge)" }}>
                 {(["left", "right"] as Hand[]).map((h) => {
                   const on = activeHand === h;
                   return (
-                    <button
-                      key={h}
-                      onClick={() => switchHand(h)}
-                      className="py-2 rounded-xl text-[14px] font-medium transition-colors"
-                      style={on ? { background: tint(handColor(h), 22), color: `var(${handColor(h)})` } : { color: "var(--muted, #999)" }}
-                    >
+                    <button key={h} type="button" aria-pressed={on} onClick={() => switchHand(h)}
+                      style={{ minHeight: 44, borderRadius: 22, fontFamily: UI, fontSize: 14, fontWeight: on ? 600 : 500, lineHeight: 1.2, background: on ? "#ddd0f3" : "transparent", color: on ? "#2b2440" : "var(--dl-ink)" }}>
                       {cap(h)} hand
                     </button>
                   );
                 })}
               </div>
+              <p className="text-center" style={{ fontFamily: UI, fontSize: 13, color: "var(--dl-soft)", margin: "8px 0 0" }}>{handMeaning(activeHand, selectedPerson.isSelf)}</p>
 
-              {/* Hero: the hand image */}
-              <div
-                className="rounded-3xl border p-4 pb-4"
-                style={{ background: tint(handColor(activeHand), 10), borderColor: tint(handColor(activeHand), 26) }}
-              >
-                <p className="text-center text-[12px] mb-1" style={{ color: `var(${handColor(activeHand)})` }}>
-                  {handMeaning(activeHand)}
-                </p>
-                {activePalm ? (
-                  <PalmImage hand={activeHand} />
-                ) : (
-                  <div className="text-center">
-                    <PalmImage hand={activeHand} dim />
-                    <button
-                      onClick={() => startSingle(selectedPerson, activeHand)}
-                      className="mt-2 px-5 py-2.5 rounded-xl bg-terracotta text-white font-medium text-[14px]"
-                    >
-                      Scan {activeHand} hand
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Top insights — tapping opens that section in the accordion below */}
-              {insights.length > 0 && (
-                <div>
-                  <p className="text-secondary text-[13px] font-medium mb-2">Top insights</p>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {insights.map((ins) => {
-                      const v = colorFor(ins.key);
-                      const c = `var(${v})`;
-                      return (
-                        <button
-                          key={ins.key}
-                          onClick={() => openSectionKey(ins.key)}
-                          className="rounded-2xl p-3.5 text-left active:scale-[0.98] transition-transform"
-                          style={{ background: tint(v, 12), border: `1px solid ${tint(v, 28)}` }}
-                        >
-                          <div className="w-8 h-8 rounded-full flex items-center justify-center mb-2" style={{ background: tint(v, 24) }}>
-                            <SectionIcon k={ins.key} color={c} />
-                          </div>
-                          <p className="text-[12px] font-semibold mb-1.5" style={{ color: c }}>{ins.label}</p>
-                          {ins.adjectives.length > 0 ? (
-                            <div className="flex flex-wrap gap-1">
-                              {ins.adjectives.map((adj) => (
-                                <span key={adj} className="text-[11px] px-2 py-0.5 rounded-full capitalize" style={{ background: tint(v, 22), color: c }}>
-                                  {adj}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="text-[12px] font-medium" style={{ color: c }}>Tap to read ›</p>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* The full reading, inline as an accordion (no page change) */}
-              {activePalm && (
-                <ReadingPanel
-                  palm={activePalm}
-                  openSections={openSections}
-                  onToggle={toggleSection}
+              {activePalm ? (
+                <PalmMap
+                  key={`${selectedPerson.id}-${activeHand}-${activePalm.savedAt}`}
+                  hand={activeHand}
+                  reading={activePalm.reading}
                   sharing={sharing}
+                  shareSaid={shareSaid}
                   onShare={() => doShare(selectedPerson, activePalm)}
                   onRescan={() => startSingle(selectedPerson, activeHand)}
                 />
-              )}
-
-              {!selectedPerson.isSelf && (
-                <button
-                  onClick={() => deletePerson(selectedPerson)}
-                  className="w-full py-3 rounded-2xl border border-foreground/15 text-muted text-[13px] hover:bg-foreground/5"
-                >
-                  Remove {selectedPerson.name}
-                </button>
+              ) : (
+                <section className="text-center" style={{ ...toneStyle("cream"), borderRadius: 26, marginTop: 10, padding: "14px 18px 18px" }}>
+                  <div className="mx-auto" style={{ width: 190 }}><PalmHand hand={activeHand} faded /></div>
+                  <h2 className="palm-head" style={{ marginTop: 12 }}>This hand hasn’t been read yet</h2>
+                  <p className="palm-text" style={{ marginBottom: 14 }}>{activeHand === "left" ? "The left hand is read as what someone was born with." : "The right hand is read as who someone is now."}</p>
+                  <MainButton onClick={() => startSingle(selectedPerson, activeHand)} arrow>Scan the {activeHand} hand</MainButton>
+                </section>
               )}
             </>
           ) : (
-            /* No readings yet — guided intro */
-            <div className="space-y-5">
-              <div className="rounded-2xl border border-foreground/15 bg-card/60 p-5">
-                <p className="text-foreground text-[15px] font-medium mb-2">
-                  {selectedPerson.isSelf ? "Read your palms" : `Read ${selectedPerson.name}'s palms`}
-                </p>
-                <p className="text-secondary text-[14px] leading-relaxed">
-                  We&apos;ll scan both hands once and build the reading. The{" "}
-                  <span className="text-foreground">right hand</span> shows the active,
-                  present self; the <span className="text-foreground">left</span> reveals
-                  the inner, inherited self.
-                </p>
-              </div>
-              <button
-                onClick={() => startGuidedFor(selectedPerson)}
-                className="w-full py-3.5 rounded-2xl bg-terracotta text-white font-medium text-[15px] active:scale-[0.98] transition-transform"
-              >
-                Scan both hands
-              </button>
-              {!selectedPerson.isSelf && (
-                <button
-                  onClick={() => deletePerson(selectedPerson)}
-                  className="w-full py-3 rounded-2xl border border-foreground/15 text-muted text-[13px] hover:bg-foreground/5"
-                >
-                  Remove {selectedPerson.name}
-                </button>
-              )}
-            </div>
+            /* No readings yet */
+            <>
+              <section className="text-center" style={{ ...toneStyle("lav"), borderRadius: 26, marginTop: 2, padding: "16px 18px 8px" }}>
+                <div className="mx-auto" style={{ width: "min(62%, 236px)" }}><PalmHand hand="right" /></div>
+                <h2 className="palm-head" style={{ marginTop: 11 }}>{selectedPerson.isSelf ? "See what your hands say" : `See what ${selectedPerson.name}’s hands say`}</h2>
+                <p className="palm-text" style={{ margin: "0 8px 15px" }}>Take a photo of each palm, and Dolly reads the lines.</p>
+                <MainButton onClick={() => startGuidedFor(selectedPerson)} arrow>Scan {selectedPerson.isSelf ? "my" : "their"} right hand</MainButton>
+                <TextButton onClick={() => uploadFirst(selectedPerson)}>Use a photo I already have</TextButton>
+              </section>
+              {error && <div style={{ marginTop: 12 }}><Alert>{error}</Alert></div>}
+              <SectionTitle>What you’ll see</SectionTitle>
+              <ul className="grid grid-cols-2" style={{ gap: 9, margin: 0, padding: 0, listStyle: "none" }}>
+                {(["heartLine", "headLine", "lifeLine", "fateLine"] as const).map((k) => (
+                  <li key={k} className="flex items-center" style={{ ...toneStyle("cream"), borderRadius: 18, padding: "12px 13px", gap: 11 }}>
+                    <i aria-hidden="true" className="shrink-0" style={{ width: 12, height: 12, borderRadius: 6, background: LINES[k].color, boxShadow: "0 0 0 2px #fffaf0" }} />
+                    <span className="min-w-0">
+                      <span className="block" style={{ fontFamily: SERIF, fontSize: 18, lineHeight: 1.1 }}>{LINES[k].name}</span>
+                      <span className="block" style={{ fontFamily: UI, fontSize: 12.5, color: "var(--dl-soft)", marginTop: 2 }}>{LINES[k].about}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
-        </div>
+          <PalmSmallPrint drawn={!!activePalm} />
+          {!selectedPerson.isSelf && (
+            <div style={{ marginTop: 6 }}><TextButton soft onClick={() => askRemove(selectedPerson)}>Remove {selectedPerson.name}</TextButton></div>
+          )}
+        </>
       )}
 
       {/* ─── HANDOFF ─── */}
       {view === "handoff" && (
-        <div className="space-y-5">
-          {stepLabel && (
-            <div className="flex items-center gap-2">
-              <div className="h-1.5 flex-1 rounded-full bg-terracotta" />
-              <div className={`h-1.5 flex-1 rounded-full ${scanHand === "left" ? "bg-terracotta" : "bg-foreground/15"}`} />
-            </div>
-          )}
-          <div className="rounded-2xl border border-foreground/15 bg-card/60 p-6 text-center">
-            <div className="flex justify-center mb-3"><HandGlyph hand={scanHand} size={44} /></div>
-            {stepLabel && <p className="text-terracotta text-[11px] uppercase tracking-widest mb-1">{stepLabel}</p>}
-            <p className="text-foreground text-[18px] font-semibold mb-1" style={{ fontFamily: "var(--font-serif)" }}>
-              {guided && scanHand === "right" ? `First, ${scanName} right hand`
-                : guided && scanHand === "left" ? `Now ${scanName} left hand`
-                : `Scan ${scanName} ${scanHand} hand`}
-            </p>
-            <p className="text-muted text-[13px] leading-relaxed">
-              {handMeaning(scanHand)}. Hold it flat, palm to the camera, in good light.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <button onClick={openCamera} className="w-full py-3.5 rounded-2xl bg-terracotta text-white font-medium text-[15px] active:scale-[0.98] transition-transform">Open camera</button>
-            <button onClick={() => fileInputRef.current?.click()} className="w-full py-3 rounded-2xl border border-foreground/15 text-secondary text-[14px] hover:bg-foreground/5">Upload a photo instead</button>
-            <button onClick={() => openPerson(scanPersonId)} className="w-full py-2 text-muted text-[13px]">Cancel</button>
-          </div>
+        <div className="flex flex-col" style={{ gap: 11, paddingTop: 2 }}>
+          <StepPanel
+            kicker={stepLabel}
+            title={guided && scanHand === "right" ? `First, ${scanName} right hand`
+              : guided && scanHand === "left" ? `Now ${scanName} left hand`
+              : `Scan ${scanName} ${scanHand} hand`}
+            art={<div className="mx-auto" style={{ width: 176, marginBottom: 12 }}><PalmHand hand={scanHand} /></div>}
+          >
+            {handMeaning(scanHand, scanPerson?.isSelf ?? true)}. Hold it flat, palm to the camera, in good light.
+          </StepPanel>
+          <MainButton onClick={openCamera}>Open the camera</MainButton>
+          <QuietButton onClick={pickFile}>Use a photo instead</QuietButton>
+          {error && <Alert>{error}</Alert>}
+          <TextButton soft onClick={() => openPerson(scanPersonId)}>Cancel</TextButton>
         </div>
       )}
 
       {/* ─── CAMERA ─── */}
       {view === "camera" && (
-        <div className="space-y-4">
+        <div className="flex flex-col" style={{ gap: 11, paddingTop: 2 }}>
           {cameraError ? (
-            <div className="rounded-2xl border border-foreground/15 bg-card/60 p-5 text-center">
-              <p className="text-foreground text-[14px] font-medium mb-1">
-                {cameraError === "denied" ? "Camera access blocked"
-                  : cameraError === "notfound" ? "No camera found"
-                  : cameraError === "unsupported" ? "Camera not available"
-                  : "Couldn't start the camera"}
-              </p>
-              <p className="text-muted text-[12px] mb-4">
+            <>
+              <StepPanel title={cameraError === "denied" ? "The camera is blocked"
+                : cameraError === "notfound" ? "No camera found"
+                : cameraError === "unsupported" ? "The camera isn’t available"
+                : "The camera didn’t start"}>
                 {cameraError === "denied"
-                  ? "Allow camera access in your browser settings, or upload a photo instead."
-                  : "You can upload a photo of the palm instead."}
-              </p>
-              <button onClick={() => fileInputRef.current?.click()} className="w-full py-3 rounded-xl bg-terracotta text-white text-[14px] font-medium">Upload a photo</button>
-            </div>
+                  ? "Allow the camera in your settings, or use a photo instead."
+                  : "You can use a photo of the palm instead."}
+              </StepPanel>
+              <MainButton onClick={pickFile}>Use a photo</MainButton>
+              {error && <Alert>{error}</Alert>}
+              <TextButton soft onClick={() => setView("handoff")}>Back</TextButton>
+            </>
           ) : (
             <>
-              <p className="text-secondary text-[13px] text-center capitalize">{scanHand} hand</p>
-              <div className="relative rounded-2xl overflow-hidden bg-black aspect-[3/4]">
+              <div className="relative overflow-hidden bg-black aspect-[3/4]" style={{ borderRadius: 26 }}>
                 <video ref={videoRef} playsInline muted className="w-full h-full object-cover"
                   style={{ transform: facingMode === "user" ? "scaleX(-1)" : undefined }} />
                 <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                  <div className="w-3/5 h-3/4 border-2 border-white/50 rounded-[40%] border-dashed" />
+                  <div className="w-3/5 h-3/4 border-2 border-white/60 rounded-[40%] border-dashed" />
                 </div>
-                <button onClick={flipCamera} aria-label="Flip camera"
-                  className="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/45 backdrop-blur-sm flex items-center justify-center active:scale-90 transition-transform">
+                <button type="button" onClick={flipCamera} aria-label="Flip camera"
+                  className="absolute top-3 right-3 w-11 h-11 rounded-full bg-black/45 backdrop-blur-sm flex items-center justify-center active:scale-90 transition-transform">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M11 4H7a2 2 0 0 0-2 2v9" /><path d="m8 7-3-3-3 3" />
                     <path d="M13 20h4a2 2 0 0 0 2-2V9" /><path d="m16 17 3 3 3-3" />
                   </svg>
                 </button>
-                <p className="absolute bottom-3 inset-x-0 text-center text-white/90 text-[12px] px-4">Center the palm in the outline</p>
+                <p className="absolute bottom-3 inset-x-0 text-center text-white px-4" style={{ fontFamily: UI, fontSize: 13 }}>Center the palm in the outline</p>
               </div>
-              <button onClick={capture} className="w-full py-3.5 rounded-2xl bg-terracotta text-white font-medium text-[15px] active:scale-[0.98] transition-transform">Capture</button>
-              <button onClick={() => setView("handoff")} className="w-full py-2 text-muted text-[13px]">Cancel</button>
+              <MainButton onClick={capture}>Take the photo</MainButton>
+              <TextButton soft onClick={() => setView("handoff")}>Cancel</TextButton>
             </>
           )}
         </div>
@@ -812,42 +700,36 @@ export default function PalmistryTab() {
 
       {/* ─── PREVIEW ─── */}
       {view === "preview" && photo && (
-        <div className="space-y-4">
+        <div className="flex flex-col" style={{ gap: 11, paddingTop: 2 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo} alt="Palm" className="w-full rounded-2xl border border-foreground/15" />
-          {error && <p className="text-[13px] text-center" style={{ color: "var(--terracotta)" }}>{error}</p>}
-          <button onClick={submit} className="w-full py-3.5 rounded-2xl bg-terracotta text-white font-medium text-[15px] active:scale-[0.98] transition-transform">Read this palm</button>
-          <button onClick={openCamera} className="w-full py-3 rounded-2xl border border-foreground/15 text-secondary text-[14px] hover:bg-foreground/5">Retake</button>
+          <img src={photo} alt={`Your photo of the ${scanHand} palm`} className="w-full" style={{ borderRadius: 26, boxShadow: "0 0 0 1px var(--dl-edge)" }} />
+          {error && <Alert>{error}</Alert>}
+          <MainButton onClick={submit}>Read this palm</MainButton>
+          <QuietButton onClick={openCamera}>Take it again</QuietButton>
+          <TextButton soft onClick={() => { setPhoto(null); setError(null); openPerson(scanPersonId); }}>Cancel</TextButton>
         </div>
       )}
 
       {/* ─── LOADING ─── */}
       {view === "loading" && (
-        <div className="space-y-4">
+        <div role="status" style={{ paddingTop: 2 }}>
           {photo ? (
-            <div className="relative rounded-2xl overflow-hidden border border-foreground/15 aspect-[3/4] bg-black">
+            <div className="relative overflow-hidden aspect-[3/4] bg-black" style={{ borderRadius: 26 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo} alt="Scanning palm" className="w-full h-full object-cover opacity-90" />
-              <div className="absolute top-4 left-4 w-7 h-7 border-t-2 border-l-2 border-white/70 rounded-tl-md" />
-              <div className="absolute top-4 right-4 w-7 h-7 border-t-2 border-r-2 border-white/70 rounded-tr-md" />
-              <div className="absolute bottom-16 left-4 w-7 h-7 border-b-2 border-l-2 border-white/70 rounded-bl-md" />
-              <div className="absolute bottom-16 right-4 w-7 h-7 border-b-2 border-r-2 border-white/70 rounded-br-md" />
+              <img src={photo} alt="" className="w-full h-full object-cover opacity-90" />
               <div className="palm-scan-bar" />
-              <div className="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/70 to-transparent text-center">
-                <p className="text-white text-[14px] font-medium">Reading the {scanHand} hand…</p>
-                <p className="text-white/70 text-[12px] mt-0.5">Tracing the heart, head, life &amp; fate lines.</p>
+              <div className="absolute bottom-0 inset-x-0 p-5 bg-gradient-to-t from-black/75 to-transparent text-center text-white">
+                <p style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 1.15, margin: 0 }}>Reading the {scanHand} hand</p>
+                <p style={{ fontFamily: UI, fontSize: 13, margin: "4px 0 0" }}>Dolly is following the heart, head, life and fate lines.</p>
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-10 h-10 rounded-full border-2 border-terracotta/30 border-t-terracotta animate-spin mb-4" />
-              <p className="text-secondary text-[14px]">Reading the lines…</p>
-            </div>
+            <StepPanel title="Reading the lines" />
           )}
           <style>{`
-            .palm-scan-bar { position:absolute; left:0; right:0; height:2px;
-              background: linear-gradient(90deg, transparent, var(--terracotta, #c96f4c), transparent);
-              box-shadow: 0 0 14px 2px var(--terracotta, #c96f4c);
+            .palm-scan-bar { position:absolute; left:0; right:0; height:3px;
+              background: linear-gradient(90deg, transparent, #f3c3ae, transparent);
+              box-shadow: 0 0 16px 3px #f3c3ae;
               animation: palmScan 2.2s ease-in-out infinite; }
             @keyframes palmScan { 0%{top:4%} 50%{top:94%} 100%{top:4%} }
             @media (prefers-reduced-motion: reduce) { .palm-scan-bar { animation:none; top:50%; } }
@@ -857,238 +739,46 @@ export default function PalmistryTab() {
 
       {/* ─── UNREADABLE ─── */}
       {view === "unreadable" && (
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-foreground/15 bg-card/60 p-5 text-center">
-            <p className="text-foreground text-[15px] font-medium mb-1">Couldn&apos;t quite read that one</p>
-            <p className="text-muted text-[13px]">{unreadableReason}</p>
-          </div>
-          <button onClick={openCamera} className="w-full py-3.5 rounded-2xl bg-terracotta text-white font-medium text-[15px]">Try again</button>
-          <button onClick={() => openPerson(scanPersonId)} className="w-full py-3 rounded-2xl border border-foreground/15 text-secondary text-[14px] hover:bg-foreground/5">Back</button>
+        <div className="flex flex-col" style={{ gap: 11, paddingTop: 2 }}>
+          <StepPanel title="That photo was hard to read">{unreadableReason}</StepPanel>
+          <MainButton onClick={openCamera}>Try again</MainButton>
+          <QuietButton onClick={pickFile}>Use a photo instead</QuietButton>
+          {error && <Alert>{error}</Alert>}
+          <TextButton soft onClick={() => openPerson(scanPersonId)}>Back</TextButton>
         </div>
       )}
+      </div>
+      </div>
 
-      <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={onFilePicked} className="hidden" />
+      {removing && (
+        <ConfirmDialog
+          title={`Remove ${removing.name}?`}
+          message="Their palm readings are deleted from your account and can't be brought back."
+          confirmLabel="Remove"
+          confirmDestructive
+          error={removeError}
+          onConfirm={() => void deletePerson(removing)}
+          onCancel={keepPerson}
+        />
+      )}
+
+      <input ref={fileInputRef} type="file" accept="image/*" onChange={onFilePicked} className="hidden" aria-label="Choose a palm photo" />
     </div>
   );
 }
 
-/* ─── Inline reading: summary + rare markings + an accordion of sections ─── */
-function ReadingPanel({
-  palm, openSections, onToggle, sharing, onShare, onRescan,
-}: {
-  palm: Palm;
-  openSections: string[];
-  onToggle: (key: string) => void;
-  sharing: boolean;
-  onShare: () => void;
-  onRescan: () => void;
-}) {
-  const markings = palm.reading.notableMarkings || [];
+/* ─── One person in the list ─── */
+function PersonCard({ person, tone, onOpen }: { person: Person; tone: Tone; onOpen: () => void }) {
+  const title = person.isSelf ? (person.name && person.name !== "You" ? person.name : "You") : person.name;
+  const letter = (title || "?").trim().charAt(0).toUpperCase();
   return (
-    <div className="space-y-2.5">
-      {/* Summary */}
-      <div className="rounded-2xl border border-brass/30 bg-brass/5 p-4">
-        <p className="text-foreground/90 text-[14px] leading-relaxed">{palm.reading.summary}</p>
-      </div>
-
-      {/* Rare / notable markings */}
-      {markings.length > 0 && (
-        <div className="rounded-2xl p-4" style={{ background: tint("--brass", 14), border: `1px solid ${tint("--brass", 34)}` }}>
-          <div className="flex items-center gap-2 mb-2">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brass)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" />
-            </svg>
-            <p className="text-[12px] uppercase tracking-wide font-semibold" style={{ color: "var(--brass)" }}>Rare &amp; notable markings</p>
-          </div>
-          <div className="space-y-2">
-            {markings.map((m, i) => (
-              <div key={i}>
-                <p className="text-foreground text-[14px] font-medium">{m.name}</p>
-                <p className="text-secondary text-[12px] leading-relaxed">{m.meaning}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <p className="text-secondary text-[13px] font-medium pt-1">The lines</p>
-
-      {/* Accordion of sections — open/close in place */}
-      {orderedSections(palm.reading).map((s) => {
-        const v = colorFor(s.key);
-        const c = `var(${v})`;
-        const open = openSections.includes(s.key);
-        return (
-          <div
-            key={s.key}
-            data-section={s.key}
-            className="rounded-2xl overflow-hidden"
-            style={{ background: tint(v, 12), border: `1px solid ${tint(v, open ? 45 : 26)}` }}
-          >
-            <button
-              onClick={() => onToggle(s.key)}
-              className="w-full flex items-center gap-2.5 p-3.5 text-left"
-            >
-              <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: tint(v, 24) }}>
-                <SectionIcon k={s.key} color={c} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[11px] uppercase tracking-wide font-semibold" style={{ color: c }}>{s.title}</p>
-                {s.headline && <p className="text-foreground text-[14px] font-medium leading-snug truncate">{s.headline}</p>}
-              </div>
-              <span className="flex-shrink-0 transition-transform" style={{ color: c, transform: open ? "rotate(90deg)" : undefined }}>›</span>
-            </button>
-            {open && (
-              <div className="px-3.5 pb-4 -mt-0.5">
-                {s.keywords && s.keywords.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mb-2.5">
-                    {s.keywords.map((kw) => (
-                      <span key={kw} className="text-[11px] px-2.5 py-1 rounded-full" style={{ background: tint(v, 20), color: c }}>{kw}</span>
-                    ))}
-                  </div>
-                )}
-                <p className="text-secondary text-[13px] leading-relaxed">{s.meaning}</p>
-                {s.observed && (
-                  <p className="text-muted text-[12px] leading-relaxed mt-2 pt-2 border-t" style={{ borderColor: tint(v, 20) }}>
-                    <span className="font-medium" style={{ color: c }}>In this hand: </span>{s.observed}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
-
-      {palm.reading.closing && (
-        <div className="rounded-2xl border border-foreground/15 bg-card/60 p-4">
-          <p className="text-secondary text-[13px] leading-relaxed italic">{palm.reading.closing}</p>
-        </div>
-      )}
-
-      <p className="text-muted text-[11px] text-center leading-relaxed">
-        Palmistry is a traditional practice shared for reflection and entertainment — not fact, prediction, or professional advice.
-      </p>
-
-      <button
-        onClick={onShare}
-        disabled={sharing}
-        className="w-full py-3.5 rounded-2xl bg-terracotta text-white font-medium text-[15px] disabled:opacity-60 active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
-      >
-        <ShareIcon /> {sharing ? "Preparing…" : "Share reading"}
-      </button>
-      <button onClick={onRescan} className="w-full py-3 rounded-2xl border border-foreground/15 text-secondary text-[14px] hover:bg-foreground/5">Re-scan this hand</button>
-    </div>
-  );
-}
-
-/* ─── Person card (home) ─── */
-function PersonCard({ person, accent, onOpen }: { person: Person; accent: string; onOpen: () => void }) {
-  const title = person.isSelf
-    ? person.name && person.name !== "You" ? person.name : "You"
-    : person.name;
-  return (
-    <button
-      onClick={onOpen}
-      className="w-full flex items-center gap-3.5 rounded-2xl p-4 text-left active:scale-[0.99] transition-transform"
-      style={{ background: tint(accent, 12), border: `1px solid ${tint(accent, 28)}` }}
-    >
-      <Avatar person={person} accent={accent} />
-      <div className="flex-1 min-w-0">
-        <p className="text-foreground text-[15px] font-medium truncate">
-          {title} {person.isSelf && <span className="text-muted text-[11px] font-normal">· you</span>}
-        </p>
-        <p className="text-muted text-[12px]">{statusText(person)}</p>
-      </div>
-      <span className="text-lg flex-shrink-0 self-center" style={{ color: `var(${accent})` }}>›</span>
+    <button type="button" onClick={onOpen} className="w-full flex items-center text-left transition-transform active:scale-[0.99]" style={{ ...toneStyle(tone), borderRadius: 22, padding: "13px 15px", gap: 14 }}>
+      <span aria-hidden="true" className="shrink-0 flex items-center justify-center" style={{ width: 46, height: 46, borderRadius: 23, background: "#fffaf0", color: "#2b2440", boxShadow: "0 0 0 1px var(--ln-edge)", fontFamily: SERIF, fontSize: 21 }}>{letter}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block truncate" style={{ fontFamily: SERIF, fontSize: 20, lineHeight: 1.15 }}>{title}{person.isSelf && title !== "You" ? " (you)" : ""}</span>
+        <span className="block" style={{ fontFamily: UI, fontSize: 13, marginTop: 2 }}>{statusText(person)}</span>
+      </span>
+      <span aria-hidden="true" style={{ fontSize: 20 }}>›</span>
     </button>
-  );
-}
-
-/* ─── Avatar: initial in a tinted circle ─── */
-function Avatar({ person, accent = "--terracotta" }: { person: Person; accent?: string }) {
-  const letter = (person.isSelf ? (person.name && person.name !== "You" ? person.name : "Y") : person.name || "?")
-    .trim().charAt(0).toUpperCase();
-  return (
-    <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: tint(accent, 22) }}>
-      <span className="text-[16px] font-semibold" style={{ color: `var(${accent})` }}>{letter}</span>
-    </div>
-  );
-}
-
-/* ─── Hand glyph (mirrors for the left hand) ─── */
-function HandGlyph({ hand, size = 24 }: { hand: Hand; size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--brass)"
-      strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-      style={{ transform: hand === "left" ? "scaleX(-1)" : undefined }}>
-      <path d="M18 11V6a1.5 1.5 0 0 0-3 0M15 6V4.5a1.5 1.5 0 0 0-3 0V6M12 6V5a1.5 1.5 0 0 0-3 0v7" />
-      <path d="M9 12V8.5a1.5 1.5 0 0 0-3 0V14c0 3.5 2.5 6.5 6 6.5s6-2.8 6-6.5v-3" />
-    </svg>
-  );
-}
-
-/* ─── Per-section icon for the colorful reading tiles ─── */
-function SectionIcon({ k, color }: { k: string; color: string }) {
-  const p = {
-    width: 18, height: 18, viewBox: "0 0 24 24", fill: "none",
-    stroke: color, strokeWidth: 1.7, strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const, "aria-hidden": true,
-  };
-  switch (k) {
-    case "heartLine":
-      return (<svg {...p}><path d="M19 14c1.5-1.5 3-3.2 3-5.5A3.5 3.5 0 0 0 12 6 3.5 3.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z" /></svg>);
-    case "headLine":
-      return (<svg {...p}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M8 8c2 2 6 2 8 0M8 16c2-2 6-2 8 0" /></svg>);
-    case "lifeLine":
-      return (<svg {...p}><path d="M12 22s-6-4-6-10a6 6 0 0 1 12 0c0 6-6 10-6 10Z" /><path d="M12 11v0" /></svg>);
-    case "fateLine":
-      return (<svg {...p}><circle cx="12" cy="12" r="9" /><path d="m15 9-4 1.5L9.5 15 13.5 13.5 15 9Z" /></svg>);
-    case "mounts":
-      return (<svg {...p}><path d="m3 18 5-8 4 5 3-4 6 7Z" /></svg>);
-    default: // handShape
-      return (<svg {...p}><path d="M18 11V6a1.5 1.5 0 0 0-3 0M15 6V4.5a1.5 1.5 0 0 0-3 0V6M12 6V5a1.5 1.5 0 0 0-3 0v7" /><path d="M9 12V8.5a1.5 1.5 0 0 0-3 0V14c0 3.5 2.5 6.5 6 6.5s6-2.8 6-6.5v-3" /></svg>);
-  }
-}
-
-/* ─── Real hand image (mirrors for the left hand) ─── */
-function PalmImage({ hand, dim = false }: { hand: Hand; dim?: boolean }) {
-  return (
-    <div className="relative mx-auto" style={{ maxWidth: 230, transform: hand === "left" ? "scaleX(-1)" : undefined }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-              width={1254}
-              height={1254} src="/images/hand-cutout.webp" alt="" draggable={false} className="w-full h-auto select-none" style={{ opacity: dim ? 0.4 : 1 }} />
-    </div>
-  );
-}
-
-/* ─── People icon ─── */
-function PeopleIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--foreground)"
-      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ opacity: 0.7 }}>
-      <circle cx="9" cy="8" r="3" /><path d="M3.5 20a5.5 5.5 0 0 1 11 0" />
-      <path d="M16 5.5a3 3 0 0 1 0 5.5M17 20a5.5 5.5 0 0 0-3-4.9" />
-    </svg>
-  );
-}
-
-function ShareIcon() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-      <path d="M16 6l-4-4-4 4" /><path d="M12 2v14" />
-    </svg>
-  );
-}
-
-function PalmIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--terracotta)"
-      strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 11V6a1.5 1.5 0 0 0-3 0M15 6V4.5a1.5 1.5 0 0 0-3 0V6M12 6V5a1.5 1.5 0 0 0-3 0v7" />
-      <path d="M9 12V8.5a1.5 1.5 0 0 0-3 0V14c0 3.5 2.5 6.5 6 6.5s6-2.8 6-6.5v-3" />
-    </svg>
   );
 }

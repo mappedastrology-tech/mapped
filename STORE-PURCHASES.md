@@ -1,19 +1,32 @@
 # In-app purchase (App Store and Google Play)
 
-The web sells plans and decks through Stripe. The iOS and Android apps sell
-them through the App Store and Google Play, using RevenueCat in front of both
-stores. Apple (Guideline 3.1.1) and Google Play (Payments policy) require their
-own billing for digital goods in every storefront outside the US, so this is
-what makes a worldwide launch possible.
+The web sells plans and decks through Stripe. The apps sell them like this:
 
-Nothing here is live until the keys below are set. Without them the app falls
-back to a link out to Stripe in the system browser, which Apple allows only on
-the US App Store storefront and Google Play only for apps enrolled in its
-link-out program. So in a build without the keys, the Stripe buttons show
-only on iOS with a US storefront, read from StoreKit; everywhere else the
-screens say "Plans can't be bought in the app here yet." and show no prices.
-See `src/lib/checkoutPolicy.ts` (the rule) and `src/lib/checkoutAvailability.ts`
-with the `Storefront` plugin in `ios/App/App/SceneDelegate.swift` (the lookup).
+| Where | First | Second |
+|---|---|---|
+| iPhone, US App Store account | Stripe, in the browser | App Store |
+| iPhone, any other country | App Store | nothing |
+| Android | Google Play | nothing |
+
+- **iPhone, US:** Apple's Guideline 3.1.1(a) allows a button to our own
+  checkout with no application, and the same guidelines still ask for plans
+  to be sold as in-app purchase. So both are there. The country comes from
+  StoreKit, through the `Storefront` plugin in
+  `ios/App/App/SceneDelegate.swift`.
+- **Android:** Google allows an outside checkout in the US only for apps
+  enrolled in its external content links program, which also needs a native
+  hand-off (Play Billing Library 8.2.1 or later) and a report of every sale.
+  Until then `ANDROID_LINK_OUT_ENROLLED` in `src/lib/checkoutPolicy.ts` stays
+  false.
+
+The App Store and Google Play go through RevenueCat. Nothing is sold there
+until the keys below are set. A US iPhone build without the keys shows Stripe
+only, and any other build without them says "Plans can't be bought in the app
+here yet." and shows no prices.
+
+See `src/lib/payOptions.ts` (what is offered, in which order),
+`src/lib/checkoutPolicy.ts` (where Stripe is allowed) and
+`src/lib/checkoutAvailability.ts` (asking the phone).
 
 ## How it works
 
@@ -38,9 +51,11 @@ the store plan, so a lapse on one side never downgrades a plan paid for on the
 other. A tier granted by hand (a comp, a tester) is never touched unless the
 stores have granted something to that account at some point.
 
-Inside the apps, someone with a web (Stripe) plan sees it but is not sold a
-second one; the screen says to change it on the website. Someone with a store
-plan manages it in the store.
+A plan is changed only where it is billed. Someone with a Stripe plan is never
+sold a store plan as well: where the app may link to Stripe they change it
+there, and elsewhere the screen says to use the website. Someone with a store
+plan manages it in the store. The App Store button also asks Stripe for a live
+plan just before it charges, in case they paid in the browser a moment ago.
 
 Deleting an account cancels a Stripe plan and deletes the RevenueCat customer.
 A store subscription can only be cancelled by its owner, and the delete dialog

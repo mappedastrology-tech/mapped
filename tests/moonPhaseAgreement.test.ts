@@ -33,7 +33,7 @@ test("every moon-phase source on the Almanac agrees with the ephemeris", () => {
 
     const sky = getMoonPhaseLabel(date).toLowerCase();
     const body = getBodyTiming(date).moonPhase.toLowerCase();
-    const fishing = (getFishingForecast(date, "Lake Travis")?.moonPhaseLabel ?? "").toLowerCase();
+    const fishing = (getFishingForecast(date, "Lake Travis", { lat: 30.4, lng: -97.9 })?.moonPhaseLabel ?? "").toLowerCase();
 
     assert.ok(sky.includes(kind), `${iso}: ephemeris says "${sky}", expected a ${kind} moon`);
     assert.ok(body.includes(kind), `${iso}: body timing says "${body}", ephemeris says "${sky}"`);

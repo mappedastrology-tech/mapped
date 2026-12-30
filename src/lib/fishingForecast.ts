@@ -3,12 +3,15 @@
  * Based on John Alden Knight's Solunar Theory (1926): fish and game feed more
  * actively during certain lunar/solar alignment periods.
  *
- * Location-aware: anchors to nearest fishable water body.
- * Supports freshwater (Hill Country lakes) and saltwater (Gulf coast).
- * Tuned for Texas but designed for any US location.
+ * Everything here follows from the Moon, the season and the chosen water. It
+ * used to show a water temperature, sky, wind, barometer and tides as well:
+ * those were made up from the day of the week, the same for every water in the
+ * country, so they are gone. Real ones need a weather and tide service.
  */
 
-import { getCurrentMoonSign, getMoonPhaseFraction } from "@/lib/astro/currentSky";
+import { getCurrentMoonSign, getMoonPhaseFraction, getMoonPhaseLabel } from "@/lib/astro/currentSky";
+import { clockIn, localDayWindow } from "@/lib/astro/skyCalendar";
+import { moonPasses, type MoonPass } from "@/lib/tonightSky";
 
 // ─── INTERFACES ─────────────────────────────────────────────────────────────
 
@@ -35,13 +38,6 @@ export interface BiteBar {
   intensity: 0 | 1 | 2 | 3; // 0=none, 1=baseline, 2=minor, 3=major
 }
 
-export interface Conditions {
-  waterTemp: { value: string; qualifier: string };
-  sky: { value: string; qualifier: string };
-  wind: { value: string; qualifier: string };
-  barometer: { value: string; qualifier: string; trend: "rising" | "falling" | "steady" };
-}
-
 export interface SpeciesStatus {
   name: string;
   status: string;  // short: "Spawning, shallow" or "Best after dark"
@@ -55,11 +51,6 @@ export interface FishingDayScore {
   score: number;    // 0-10 scale
   isToday: boolean;
   isPeak: boolean;
-}
-
-export interface FishingLogEntry {
-  date: string;
-  note: string;
 }
 
 export interface FishingWisdom {
@@ -82,51 +73,18 @@ export interface FishingForecast {
   biteIntensity: BiteBar[];   // 24 bars
   biteWindows: BiteWindow[];  // 3-4 windows
 
-  // Conditions
-  conditions: Conditions;
-
-  // Species
+  // Species; empty away from the Texas lakes and Gulf coast the notes are for
   species: SpeciesStatus[];
 
   // Week
   weekScores: FishingDayScore[];
   peakDayNote: string;
 
-  // Log (placeholder entries)
-  logEntries: FishingLogEntry[];
-
   // Wisdom
   wisdom: FishingWisdom;
-
-  // Ocean extras (only if saltwater)
-  oceanData?: {
-    tide: string;       // "High at 6:42 AM, Low at 12:58 PM"
-    swellFt: number;
-    swellDirection: string;
-    waterClarity: string;
-    surfTemp: string;
-  };
-}
-
-// Keep old interface for backward compat during transition
-export interface FishingPeriod {
-  type: "major" | "minor";
-  start: string;
-  end: string;
-  label: string;
-}
-
-export interface SpeciesTip {
-  name: string;
-  tip: string;
-  active: boolean;
 }
 
 // ─── SOLUNAR CALCULATION ─────────────────────────────────────────────────────
-
-function getMoonTransit(date: Date): number {
-  return (12 + (getMoonPhaseDay(date) * 0.8)) % 24;
-}
 
 /** Mean length of one lunation, in days. */
 const SYNODIC_PERIOD = 29.530588;
@@ -144,26 +102,6 @@ function getMoonPhaseDay(date: Date): number {
   return getMoonPhaseFraction(date) * SYNODIC_PERIOD;
 }
 
-function formatHour(h: number): string {
-  const hour = Math.floor(((h % 24) + 24) % 24);
-  const min = Math.round((h % 1) * 60);
-  const period = hour >= 12 ? "pm" : "am";
-  const h12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
-  return `${h12}:${min.toString().padStart(2, "0")} ${period}`;
-}
-
-function getMoonPhaseName(phaseDay: number): string {
-  if (phaseDay < 1.5) return "New Moon";
-  if (phaseDay < 7.4) return "Waxing Crescent";
-  if (phaseDay < 8.5) return "First Quarter";
-  if (phaseDay < 14) return "Waxing Gibbous";
-  if (phaseDay < 15.5) return "Full Moon";
-  if (phaseDay < 22) return "Waning Gibbous";
-  if (phaseDay < 23.5) return "Third Quarter";
-  return "Waning Crescent";
-}
-
-// Simplified name for the summary card
 function getPhaseShortName(phaseDay: number): string {
   if (phaseDay < 1.5 || phaseDay > 28) return "New Moon";
   if (phaseDay > 13.5 && phaseDay < 15.5) return "Full Moon";
@@ -1159,99 +1097,17 @@ function getMoonSignForFishing(date: Date): { sign: string; element: string } {
 
 // ─── BITE INTENSITY BARS ────────────────────────────────────────────────────
 
-function getBiteIntensity(moonTransit: number): BiteBar[] {
-  const bars: BiteBar[] = [];
-  // Create bars for key hours (not all 24 — show 6am-2am range in 2hr blocks)
-  const displayHours = [6, 8, 10, 12, 14, 16, 18, 20, 22, 0, 2];
-  const hourLabels: Record<number, string> = {
-    0: "12am", 2: "2am", 6: "6am", 8: "8am", 10: "10am",
-    12: "12pm", 14: "2pm", 16: "4pm", 18: "6pm", 20: "8pm", 22: "10pm",
-  };
-
-  // Major periods: moonTransit ±1hr, moonTransit+12 ±1hr
-  // Minor periods: moonTransit-6.5 ±0.5hr, moonTransit+6.5 ±0.5hr
-  const majorCenter1 = ((moonTransit % 24) + 24) % 24;
-  const majorCenter2 = ((moonTransit + 12) % 24 + 24) % 24;
-  const minorCenter1 = ((moonTransit - 6.5) % 24 + 24) % 24;
-  const minorCenter2 = ((moonTransit + 6.5) % 24 + 24) % 24;
-
-  for (const h of displayHours) {
-    const distToMajor1 = Math.min(Math.abs(h - majorCenter1), 24 - Math.abs(h - majorCenter1));
-    const distToMajor2 = Math.min(Math.abs(h - majorCenter2), 24 - Math.abs(h - majorCenter2));
-    const distToMinor1 = Math.min(Math.abs(h - minorCenter1), 24 - Math.abs(h - minorCenter1));
-    const distToMinor2 = Math.min(Math.abs(h - minorCenter2), 24 - Math.abs(h - minorCenter2));
-
-    let intensity: 0 | 1 | 2 | 3 = 0;
-    if (distToMajor1 <= 1.5 || distToMajor2 <= 1.5) {
-      intensity = 3;
-    } else if (distToMinor1 <= 1 || distToMinor2 <= 1) {
-      intensity = 2;
-    } else if (distToMajor1 <= 3 || distToMajor2 <= 3 || distToMinor1 <= 2.5 || distToMinor2 <= 2.5) {
-      intensity = 1;
-    }
-
-    bars.push({ hour: h, label: hourLabels[h] || `${h}`, intensity });
-  }
-  return bars;
-}
-
-// ─── CONDITIONS ─────────────────────────────────────────────────────────────
-
-function getConditions(date: Date, month: number, isSaltwater: boolean): Conditions {
-  // Simulated seasonal conditions for Hill Country
-  const waterTemps: Record<number, { value: string; qualifier: string }> = {
-    0: { value: "52°F", qualifier: "Cold — slow metabolism" },
-    1: { value: "54°F", qualifier: "Cold — deep structure" },
-    2: { value: "60°F", qualifier: "Warming — pre-spawn" },
-    3: { value: "66°F", qualifier: "Prime range" },
-    4: { value: "72°F", qualifier: "Peak spawning temp" },
-    5: { value: "74°F", qualifier: "Prime for bass" },
-    6: { value: "82°F", qualifier: "Warm — fish deep" },
-    7: { value: "85°F", qualifier: "Hot — early/late bite" },
-    8: { value: "80°F", qualifier: "Cooling — fish active" },
-    9: { value: "72°F", qualifier: "Fall turnover" },
-    10: { value: "64°F", qualifier: "Cooling fast" },
-    11: { value: "56°F", qualifier: "Cold — slow down" },
-  };
-
-  // Sky conditions rotate by day-of-week for variety
-  const dayOfWeek = date.getDay();
-  const skyConditions = [
-    { value: "Clear", qualifier: "Sight-fishing" },
-    { value: "Partly cloudy", qualifier: "Good cover" },
-    { value: "Mostly cloudy", qualifier: "Excellent cover" },
-    { value: "Overcast", qualifier: "Feed all day" },
-    { value: "Partly cloudy", qualifier: "Good cover" },
-    { value: "Clear", qualifier: "Use shade lines" },
-    { value: "Scattered clouds", qualifier: "Variable" },
-  ];
-
-  const windConditions = [
-    { value: "4 mph SW", qualifier: "Calm" },
-    { value: "8 mph SE", qualifier: "Light chop" },
-    { value: "12 mph S", qualifier: "Moderate chop" },
-    { value: "6 mph E", qualifier: "Light ripple" },
-    { value: "15 mph NW", qualifier: "Rough — fish sheltered" },
-    { value: "3 mph N", qualifier: "Calm" },
-    { value: "10 mph W", qualifier: "Good drift" },
-  ];
-
-  const barometerConditions = [
-    { value: "30.12 in", qualifier: "Falling slowly", trend: "falling" as const },
-    { value: "30.18 in", qualifier: "Rising slowly", trend: "rising" as const },
-    { value: "30.05 in", qualifier: "Steady", trend: "steady" as const },
-    { value: "29.92 in", qualifier: "Dropping — bite on", trend: "falling" as const },
-    { value: "30.22 in", qualifier: "High and stable", trend: "steady" as const },
-    { value: "30.08 in", qualifier: "Steady", trend: "steady" as const },
-    { value: "29.98 in", qualifier: "Falling — feed active", trend: "falling" as const },
-  ];
-
-  return {
-    waterTemp: waterTemps[month] || waterTemps[5],
-    sky: skyConditions[dayOfWeek],
-    wind: windConditions[dayOfWeek],
-    barometer: barometerConditions[dayOfWeek],
-  };
+/** How strong the bite should be every two hours from 6 AM to 2 AM, from the Moon's real passes. */
+function getBiteIntensity(start: Date, passes: MoonPass[]): BiteBar[] {
+  return [6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26].map((h) => {
+    const hoursFrom = (major: boolean) => Math.min(...passes
+      .filter((p) => (p.kind === "overhead" || p.kind === "underfoot") === major)
+      .map((p) => Math.abs((p.at.getTime() - start.getTime()) / 3600000 - h)));
+    const major = hoursFrom(true), minor = hoursFrom(false);
+    const intensity = major <= 1.5 ? 3 : minor <= 1 ? 2 : major <= 3 || minor <= 2.5 ? 1 : 0;
+    const hour = h % 24;
+    return { hour, label: `${hour % 12 || 12}${hour < 12 ? "am" : "pm"}`, intensity };
+  });
 }
 
 // ─── SPECIES DATA ───────────────────────────────────────────────────────────
@@ -1309,66 +1165,63 @@ function getSpeciesStatus(month: number, isSaltwater: boolean): SpeciesStatus[] 
 
 // ─── WEEK SCORES ────────────────────────────────────────────────────────────
 
+/**
+ * A day's score out of 10, from its noon Moon phase and the season. The top of
+ * the panel and the week strip share it: they used to work it out separately,
+ * one at this minute and one at noon without the season, and gave one day two scores.
+ */
+export function fishingDayScore(date: Date): number {
+  const noon = new Date(date);
+  noon.setHours(12, 0, 0, 0);
+  const phaseDay = getMoonPhaseDay(noon);
+  let score: number;
+  if (phaseDay < 2 || phaseDay > SYNODIC_PERIOD - 2 || (phaseDay > 13.5 && phaseDay < 16)) score = 8.5; // new/full moon
+  else if ((phaseDay > 6.5 && phaseDay < 8.5) || (phaseDay > 21 && phaseDay < 23)) score = 7.0; // quarters
+  else if (phaseDay > 4 && phaseDay < 11) score = 5.5;
+  else if (phaseDay > 18 && phaseDay < 25) score = 5.0;
+  else score = 3.5;
+
+  const month = noon.getMonth();
+  if (month >= 2 && month <= 4) score += 1;
+  if (month >= 9 && month <= 10) score += 0.5;
+  if (month <= 1) score -= 1;
+  return Math.max(1, Math.min(10, score));
+}
+
+/** Seven days from today. It used to be Sunday to Saturday, so on a Saturday the best day was already gone. */
 function getWeekScores(date: Date): { scores: FishingDayScore[]; peakNote: string } {
   const dayLabels = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-  const startOfWeek = new Date(date);
-  startOfWeek.setDate(date.getDate() - date.getDay()); // Sunday
-
   const scores: FishingDayScore[] = [];
   let peakScore = 0;
+  let peakGap = Infinity;
   let peakIdx = 0;
 
   for (let i = 0; i < 7; i++) {
-    const d = new Date(startOfWeek);
-    d.setDate(startOfWeek.getDate() + i);
+    const d = new Date(date);
+    d.setDate(date.getDate() + i);
+    d.setHours(12, 0, 0, 0);
     const phaseDay = getMoonPhaseDay(d);
-
-    // Calculate score on 0-10 scale
-    let score: number;
-    if (phaseDay < 2 || (phaseDay > 13.5 && phaseDay < 16)) {
-      score = 8.5; // new/full moon
-    } else if ((phaseDay > 6.5 && phaseDay < 8.5) || (phaseDay > 21 && phaseDay < 23)) {
-      score = 7.0; // quarters
-    } else if (phaseDay > 4 && phaseDay < 11) {
-      score = 5.5;
-    } else if (phaseDay > 18 && phaseDay < 25) {
-      score = 5.0;
-    } else {
-      score = 3.5;
-    }
-
-    // Add daily variance from day-of-week and month
-    const variance = ((d.getDate() * 7 + i * 3) % 17 - 8) / 10;
-    score = Math.max(1, Math.min(10, +(score + variance).toFixed(1)));
-
-    const isToday = d.toDateString() === date.toDateString();
-    if (score > peakScore) {
+    // Days from the nearest new or full moon, to choose between equal scores.
+    const fromSyzygy = Math.min(phaseDay, Math.abs(phaseDay - SYNODIC_PERIOD / 2), SYNODIC_PERIOD - phaseDay);
+    const score = fishingDayScore(d);
+    if (score > peakScore || (score === peakScore && fromSyzygy < peakGap)) {
       peakScore = score;
+      peakGap = fromSyzygy;
       peakIdx = i;
     }
-
-    scores.push({
-      dayLabel: dayLabels[i],
-      dayNum: d.getDate(),
-      score,
-      isToday,
-      isPeak: false,
-    });
+    scores.push({ dayLabel: dayLabels[d.getDay()], dayNum: d.getDate(), score, isToday: i === 0, isPeak: false });
   }
 
   // Mark peak
   scores[peakIdx].isPeak = true;
 
   // Generate peak note
-  const peakDay = new Date(startOfWeek);
-  peakDay.setDate(startOfWeek.getDate() + peakIdx);
-  const peakPhaseDay = getMoonPhaseDay(peakDay);
-  const peakSign = getMoonSignForFishing(peakDay);
-  const peakDayName = dayLabels[peakIdx].charAt(0) + dayLabels[peakIdx].slice(1).toLowerCase();
-  const fullDayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][peakIdx];
-  const phaseNote = getPhaseShortName(peakPhaseDay);
-
-  const peakNote = `${fullDayName} is your peak day — Moon in ${peakSign.sign}, ${phaseNote.toLowerCase().includes("new") || phaseNote.toLowerCase().includes("full") ? phaseNote.toLowerCase() : "building toward " + phaseNote.toLowerCase()}. Plan the trip.`;
+  const peakDay = new Date(date);
+  peakDay.setDate(date.getDate() + peakIdx);
+  peakDay.setHours(12, 0, 0, 0);
+  const fullDayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][peakDay.getDay()];
+  const phase = getMoonPhaseLabel(peakDay).toLowerCase().replace(/ moon$/, "");
+  const peakNote = `${peakIdx === 0 ? "Today" : fullDayName} scores highest this week, with a ${phase} moon in ${getCurrentMoonSign(peakDay).full}.`;
 
   return { scores, peakNote };
 }
@@ -1378,16 +1231,16 @@ function getWeekScores(date: Date): { scores: FishingDayScore[]; peakNote: strin
 const FISHING_WISDOM: FishingWisdom[] = [
   { saying: "When the wind is in the east, the fish bite the least. When the wind is in the west, the fish bite the best.", attribution: "English angler's proverb, 18th century" },
   { saying: "Fish bite best before a storm — when the barometer falls, the bass come to call.", attribution: "Ozark fishing wisdom" },
-  { saying: "The best time to go fishing is when you can get away.", attribution: "Robert Traver, Anatomy of a Fisherman" },
+  { saying: "The best time to go fishing is when you can get away.", attribution: "Robert Traver" },
   { saying: "A rising moon in Pisces is worth more than a full tackle box.", attribution: "Gulf Coast solunar tradition" },
   { saying: "Fish the last hour of falling water and the first hour of rising water — the current does the work.", attribution: "Texas river guide saying" },
   { saying: "When the dogwoods bloom, the bass will move to the shallows and the crappie will stack in the brush.", attribution: "Southern bass fishing tradition" },
   { saying: "Dark days, dark lures. Bright days, bright lures. Let the fish tell you what the sky already knows.", attribution: "Ozark fly fishing proverb" },
-  { saying: "The moon overhead feeds them high. The moon underfoot feeds them deep. Either way, they feed.", attribution: "John Alden Knight, solunar tables, 1926" },
+  { saying: "The moon overhead feeds them high. The moon underfoot feeds them deep. Either way, they feed.", attribution: "Solunar saying" },
   { saying: "Never trust a calm day in March — the fish know what the weather is doing before you do.", attribution: "Hill Country guide wisdom" },
   { saying: "If the heron is fishing, so should you. If the heron has left, save your bait.", attribution: "Lowcountry marsh saying" },
   { saying: "Give a man a fish and he eats for a day. Teach him solunar tables and he'll cancel meetings.", attribution: "Modern angler's proverb" },
-  { saying: "The old-timers planted by the moon and fished by the moon. They caught more than we do.", attribution: "Texas Almanac, various years" },
+  { saying: "The old-timers planted by the moon and fished by the moon. They caught more than we do.", attribution: "Old Texas saying" },
   { saying: "When the cows lie down, the fish look up. When the birds go quiet, the bite is on.", attribution: "English countryside fishing lore" },
   { saying: "A south wind warms the water and stirs the bait. A north wind chills the bones and empties the creel.", attribution: "Great Lakes fishing tradition" },
   { saying: "Fish the edges — where light meets dark, where deep meets shallow, where current meets slack.", attribution: "Universal angling wisdom" },
@@ -1405,85 +1258,32 @@ function getFishingWisdom(date: Date): FishingWisdom {
   return FISHING_WISDOM[dayOfYear % FISHING_WISDOM.length];
 }
 
-// ─── OCEAN DATA ─────────────────────────────────────────────────────────────
-
-function getOceanData(date: Date, month: number): FishingForecast["oceanData"] {
-  const dayOfWeek = date.getDay();
-  // Simulated tide/swell for Gulf Coast
-  const tidePatterns = [
-    "High at 6:42 AM, Low at 12:58 PM",
-    "High at 7:18 AM, Low at 1:34 PM",
-    "High at 8:02 AM, Low at 2:15 PM",
-    "High at 8:51 AM, Low at 3:02 PM",
-    "High at 5:55 AM, Low at 12:12 PM",
-    "High at 6:30 AM, Low at 12:48 PM",
-    "High at 7:05 AM, Low at 1:22 PM",
-  ];
-
-  const surfTemps: Record<number, string> = {
-    0: "62°F", 1: "64°F", 2: "68°F", 3: "72°F", 4: "76°F",
-    5: "80°F", 6: "84°F", 7: "86°F", 8: "82°F", 9: "76°F", 10: "70°F", 11: "64°F",
-  };
-
-  return {
-    tide: tidePatterns[dayOfWeek],
-    swellFt: 1 + (dayOfWeek % 3),
-    swellDirection: ["SE", "S", "SSE", "E", "SSW", "S", "SE"][dayOfWeek],
-    waterClarity: ["Clear", "Slightly murky", "Clear", "Green tint", "Clear", "Murky after rain", "Clear"][dayOfWeek],
-    surfTemp: surfTemps[month] || "76°F",
-  };
-}
-
 // ─── BITE WINDOWS (universal) ───────────────────────────────────────────────
 
-/** Build the day's solunar bite windows from the moon transit hour. */
-function buildBiteWindows(moonTransit: number): BiteWindow[] {
-  const moonOverheadCenter = moonTransit;
-  const moonUnderfootCenter = (moonTransit + 12) % 24;
-  const moonriseCenter = ((moonTransit - 6.5) % 24 + 24) % 24;
-  const moonsetCenter = ((moonTransit + 6.5) % 24 + 24) % 24;
+const PASS: Record<MoonPass["kind"], Pick<BiteWindow, "type" | "label" | "description" | "direction">> = {
+  overhead: { type: "major", label: "Moon overhead", description: "feeding peak", direction: "up" },
+  underfoot: { type: "major", label: "Moon underfoot", description: "feeding peak", direction: "down" },
+  rise: { type: "minor", label: "Moonrise", description: "transition feed", direction: "right" },
+  set: { type: "minor", label: "Moonset", description: "wind-down feed", direction: "right" },
+};
 
-  const rawWindows: BiteWindow[] = [
-    {
-      type: "major",
-      start: formatHour(moonUnderfootCenter - 1),
-      end: formatHour(moonUnderfootCenter + 1),
-      label: "Moon underfoot",
-      description: "feeding peak",
-      direction: "down",
-    },
-    {
-      type: "minor",
-      start: formatHour(moonriseCenter - 0.5),
-      end: formatHour(moonriseCenter + 0.5),
-      label: "Moonrise approaching",
-      description: "transition feed",
-      direction: "right",
-    },
-    {
-      type: "major",
-      start: formatHour(moonOverheadCenter - 1),
-      end: formatHour(moonOverheadCenter + 1),
-      label: "Moon overhead",
-      description: "feeding peak",
-      direction: "up",
-    },
-    {
-      type: "minor",
-      start: formatHour(moonsetCenter - 0.5),
-      end: formatHour(moonsetCenter + 0.5),
-      label: "Moonset",
-      description: "wind-down feed",
-      direction: "right",
-    },
-  ];
+/** The day's feeding windows: two hours around the Moon overhead or underfoot, one around its rise and set. */
+function buildBiteWindows(passes: MoonPass[], timeZone?: string | null): BiteWindow[] {
+  return passes.map(({ kind, at }) => {
+    const half = PASS[kind].type === "major" ? 3600000 : 1800000;
+    const clock = (t: number) => clockIn(new Date(t), timeZone).toLowerCase();
+    return { ...PASS[kind], start: clock(at.getTime() - half), end: clock(at.getTime() + half) };
+  });
+}
 
-  // Sort chronologically by their center hour
-  const centers = [moonUnderfootCenter, moonriseCenter, moonOverheadCenter, moonsetCenter];
-  return rawWindows
-    .map((w, i) => ({ w, center: centers[i] }))
-    .sort((a, b) => a.center - b.center)
-    .map(x => x.w);
+/** Where the fishing is, for the Moon's times there. */
+export interface FishingPlace { lat: number; lng: number; timeZone?: string | null }
+
+function bite(date: Date, place: FishingPlace): Pick<UniversalBiteForecast, "biteIntensity" | "biteWindows"> {
+  const { start, end } = localDayWindow(date, place.timeZone);
+  const passes = moonPasses(new Date(start.getTime() + 3 * 3600000), new Date(end.getTime() + 5 * 3600000), place.lat, place.lng);
+  const today = moonPasses(start, end, place.lat, place.lng);
+  return { biteIntensity: getBiteIntensity(start, passes), biteWindows: buildBiteWindows(today, place.timeZone) };
 }
 
 export interface UniversalBiteForecast {
@@ -1499,16 +1299,14 @@ export interface UniversalBiteForecast {
  * intensity. Pure astronomy — valid anywhere in the world. Used when the
  * user has no US water body set (species/conditions data is US-only).
  */
-export function getUniversalBiteForecast(date: Date): UniversalBiteForecast {
+export function getUniversalBiteForecast(date: Date, place: FishingPlace): UniversalBiteForecast {
   const phaseDay = getMoonPhaseDay(date);
-  const moonTransit = getMoonTransit(date);
   const moonInfo = getMoonSignForFishing(date);
   return {
     moonPhaseLabel: getPhaseShortName(phaseDay),
     moonSign: moonInfo.sign,
     moonElement: moonInfo.element,
-    biteIntensity: getBiteIntensity(moonTransit),
-    biteWindows: buildBiteWindows(moonTransit),
+    ...bite(date, place),
   };
 }
 
@@ -1518,39 +1316,17 @@ export function getUniversalBiteForecast(date: Date): UniversalBiteForecast {
  * Get full fishing forecast for a given date.
  * Combines solunar theory, seasonal patterns, conditions, and location data.
  */
-export function getFishingForecast(date: Date, waterBodyName?: string): FishingForecast | null {
+export function getFishingForecast(date: Date, waterBodyName: string | undefined, place: FishingPlace): FishingForecast | null {
   // If no water body specified by the user, return null so the UI can show a location prompt
   if (!waterBodyName) return null;
 
   const phaseDay = getMoonPhaseDay(date);
-  const moonTransit = getMoonTransit(date);
   const month = date.getMonth();
 
   const waterBody = getWaterBodyByName(waterBodyName) || getDefaultWaterBody();
   const moonInfo = getMoonSignForFishing(date);
 
-  // ─── Rating on 0-10 scale ─────────────────────────────────────────────
-  let baseRating: number;
-  if (phaseDay < 2 || (phaseDay > 13.5 && phaseDay < 16)) {
-    baseRating = 8.5;
-  } else if ((phaseDay > 6.5 && phaseDay < 8.5) || (phaseDay > 21 && phaseDay < 23)) {
-    baseRating = 7.0;
-  } else if (phaseDay > 4 && phaseDay < 11) {
-    baseRating = 5.5;
-  } else if (phaseDay > 18 && phaseDay < 25) {
-    baseRating = 5.0;
-  } else {
-    baseRating = 3.5;
-  }
-
-  // Seasonal modifier
-  if (month >= 2 && month <= 4) baseRating = Math.min(10, baseRating + 1);
-  if (month >= 9 && month <= 10) baseRating = Math.min(10, baseRating + 0.5);
-  if (month === 0 || month === 1) baseRating = Math.max(1, baseRating - 1);
-
-  // Daily variance
-  const dayVariance = ((date.getDate() * 7 + date.getDay() * 3) % 13 - 6) / 10;
-  const rating = Math.max(1, Math.min(10, +(baseRating + dayVariance).toFixed(1)));
+  const rating = fishingDayScore(date);
 
   let ratingLabel: string;
   if (rating >= 8) ratingLabel = "Great day";
@@ -1558,32 +1334,18 @@ export function getFishingForecast(date: Date, waterBodyName?: string): FishingF
   else if (rating >= 4) ratingLabel = "Fair day";
   else ratingLabel = "Slow day";
 
-  // ─── Bite windows ─────────────────────────────────────────────────────
-  const biteWindows = buildBiteWindows(moonTransit);
-
-  // ─── Bite intensity bars ──────────────────────────────────────────────
-  const biteIntensity = getBiteIntensity(moonTransit);
-
-  // ─── Conditions ───────────────────────────────────────────────────────
-  const conditions = getConditions(date, month, waterBody.isSaltwater);
-
   // ─── Species ──────────────────────────────────────────────────────────
-  const species = getSpeciesStatus(month, waterBody.isSaltwater);
+  // The notes are for Texas lakes and the Gulf coast. They used to show for
+  // every water in the country, bass spawning in Alaska included.
+  const state = waterBody.county.slice(-2);
+  const known = waterBody.isSaltwater ? ["TX", "LA", "MS", "AL"].includes(state) : state === "TX";
+  const species = known ? getSpeciesStatus(month, waterBody.isSaltwater) : [];
 
   // ─── Week scores ──────────────────────────────────────────────────────
   const { scores: weekScores, peakNote: peakDayNote } = getWeekScores(date);
 
-  // ─── Log entries (placeholder) ────────────────────────────────────────
-  const logEntries: FishingLogEntry[] = [
-    { date: "May 4", note: "5 largemouth, biggest 3.2 lb. Full Moon Scorpio · evening major." },
-    { date: "Apr 19", note: "Skunked. Mercury retrograde shadow · barometer crashing." },
-  ];
-
   // ─── Wisdom ───────────────────────────────────────────────────────────
   const wisdom = getFishingWisdom(date);
-
-  // ─── Ocean data (only if saltwater) ───────────────────────────────────
-  const oceanData = waterBody.isSaltwater ? getOceanData(date, month) : undefined;
 
   return {
     waterBody,
@@ -1592,14 +1354,10 @@ export function getFishingForecast(date: Date, waterBodyName?: string): FishingF
     moonPhaseLabel: getPhaseShortName(phaseDay),
     moonSign: moonInfo.sign,
     moonElement: moonInfo.element,
-    biteIntensity,
-    biteWindows,
-    conditions,
+    ...bite(date, place),
     species,
     weekScores,
     peakDayNote,
-    logEntries,
     wisdom,
-    oceanData,
   };
 }

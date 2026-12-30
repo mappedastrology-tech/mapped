@@ -15,11 +15,12 @@ import AdTrackingChoice from "@/components/AdTrackingChoice";
 export const metadata: Metadata = {
   title: "Privacy Policy — Mapped",
   description: "How Mapped collects, uses, and protects your data.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {
   return (
-    <LegalShell title="Privacy Policy" updated="December 14, 2026">
+    <LegalShell title="Privacy Policy" updated="December 27, 2026">
       <p>
         This Privacy Policy explains how Mapped (&ldquo;Mapped,&rdquo; &ldquo;we,&rdquo; &ldquo;us&rdquo;) collects,
         uses, and protects your information when you use our astrology app and website (the &ldquo;Service&rdquo;).
@@ -51,8 +52,8 @@ export default function PrivacyPage() {
       </p>
       <p>
         <strong>Payment information.</strong> On the web, subscriptions and decks are processed by Stripe. In the
-        iPhone and Android apps they are processed by Apple (App Store) or Google (Google Play), and RevenueCat
-        confirms those purchases for us. We never see or store your full card number — these companies handle
+        iPhone and Android apps they are processed by Apple (App Store) or Google (Google Play), or by Stripe if
+        the app offers it and you choose it. RevenueCat confirms the App Store and Google Play purchases for us. We never see or store your full card number — these companies handle
         payment details directly and share only limited information (such as what you bought and whether a
         subscription is active) with us.
       </p>
@@ -71,7 +72,8 @@ export default function PrivacyPage() {
         <strong>The weekly email.</strong> If you sign up for the week ahead, we keep your email address, the
         Sun, Moon and Rising signs you choose, and your first name if you give it. We use them only to write and send
         that email, which you can stop at any time with the unsubscribe link in every issue. We keep a record of which
-        weeks we emailed you so nobody gets the same email twice.
+        weeks we emailed you so nobody gets the same email twice. We also note how you found the sign-up box: the page
+        you were on and first arrived at, the site that sent you, and the label on the link you followed, if it had one.
       </p>
 
       <LegalH2>How we use your information</LegalH2>
@@ -138,11 +140,11 @@ export default function PrivacyPage() {
       <p>
         &bull; <strong>Supabase</strong> — database, authentication, and file storage.<br />
         &bull; <strong>Anthropic</strong> — AI generation of readings, as described above.<br />
-        &bull; <strong>Stripe</strong> — subscription and payment processing on the web.<br />
+        &bull; <strong>Stripe</strong> — subscription and payment processing on the web, and in the apps when you choose to pay with it.<br />
         &bull; <strong>Apple and Google</strong> — payment processing for purchases made in the iPhone and Android apps.<br />
         &bull; <strong>RevenueCat</strong> — confirming in-app purchases and keeping them linked to your account.<br />
         &bull; <strong>Netlify</strong> — application hosting and content delivery.<br />
-        &bull; <strong>OpenStreetMap / Nominatim</strong> — converting a city name you search into coordinates.<br />
+        &bull; <strong>OpenStreetMap / Nominatim</strong> — finding a birthplace that isn&rsquo;t in our own city list. The name goes to them only when you press &ldquo;Search a bigger list&rdquo;.<br />
         &bull; <strong>Resend</strong> — sending email, including the weekly email if you sign up for it.<br />
         &bull; <strong>Google, Meta and TikTok</strong> — website analytics and measuring our ads, on the website only,
         as described under Cookies and local storage.<br />
@@ -164,7 +166,9 @@ export default function PrivacyPage() {
         <strong>On our website only</strong> (never inside the iPhone or Android app), we use Google Analytics to
         count visits and see which pages people read and where they came from. When we run ads, we also use the
         Meta (Instagram and Facebook), TikTok and Google Ads pixels to measure whether those ads lead people to sign
-        up. These tools set cookies and send the pages you visit and sign-up events to those companies. Under some
+        up. These tools set cookies and send the pages you visit and sign-up events to those companies. Google
+        Analytics also counts which of our buttons you tap and when you make a chart or start a checkout. We never
+        send these companies your name, email, birth details, chart, journal or conversations with Dolly. Under some
         state laws, including in Texas and California, this can count as sharing your information for targeted
         advertising. You can turn the ad pixels off below, and we turn them off automatically if your browser sends a
         Global Privacy Control signal.

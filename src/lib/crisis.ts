@@ -60,7 +60,7 @@ const CRISIS_PHRASES: readonly string[] = [
   // Self-harm
   "hurt myself", "hurting myself", "harm myself", "harming myself",
   "self harm", "self-harm", "cut myself", "cutting myself",
-  "overdose", "od on",
+  "overdose",
   // Being harmed by someone else
   "hurting me", "hits me", "beats me", "abusing me", "being abused",
   "afraid of him", "afraid of her", "afraid of them", "scared to go home",
@@ -113,6 +113,10 @@ const CRISIS_PHRASES: readonly string[] = [
  * threat spelled several ways.
  */
 const CRISIS_PATTERNS: readonly RegExp[] = [
+  // "OD on". As a bare phrase it also sat inside "stood on", "food on",
+  // "good on", "mood on" and "period on", so "I stood on the porch" in a
+  // journal brought up the support card. Found Dec 29 2026.
+  /\bo ?d[ -]?(?:'?d|'?ed|'?ing)? on\b/,
   /\bhaven'?t eaten (?:anything )?(?:in|for) (?:\d+|two|three|four|five|six|seven|a few|several) days\b/,
   /\b(?:he|she|they)(?:'d| would| will|'ll| said (?:he|she|they)'d) kill me\b/,
   // Someone named hurting them: "I'm 15 and my mom hurts me". A person has
@@ -155,6 +159,12 @@ const FIGURES_OF_SPEECH: readonly RegExp[] = [
   /\bto die for\b/,
   /\bkill(?:ing)? (?:it|time|for a)\b/,
   /\bkill myself laughing\b/,
+  // Kilometres, only where the words around it are plainly about distance. A
+  // number alone isn't enough: "I'm 15 kms" has to open the card.
+  /\b(?:ran|run|running|jog|jogged|walk|walked|walking|hike|hiked|hiking|bike|biked|biking|cycled|drive|drove|driving|swam)(?: (?:about|around|almost|nearly|over|only|just|another|at least))? \d+(?: \d+)? ?kms\b/,
+  /\b\d+(?: \d+)? ?kms (?:away|per hour|an hour|north|south|east|west)\b/,
+  // "Mars hits Mercury" is a transit, not "hits me".
+  /\bmercury\b/,
   /\bdead (?:tired|serious|set|wrong|right)\b/,
   /\bdrop dead gorgeous\b/,
   /\bdying of (?:laughter|boredom|embarrassment)\b/,

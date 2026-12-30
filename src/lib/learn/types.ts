@@ -52,23 +52,26 @@ export type LessonBlock =
       kind: "sort";
       prompt: string;
       instructions?: string;
-      groups: { name: string; accent?: string; items: string[] }[];
+      /** `img` is a card to put on the table for the group, like the Ace of a suit. */
+      groups: { name: string; accent?: string; img?: string; items: string[] }[];
     }
   /** Flip a grid of cards to reveal art + a caption. */
   | {
       kind: "flip";
       prompt: string;
       instructions?: string;
-      /** Face-down artwork. Omit for the generic ornate back. */
+      /** Face-down artwork. Leave out for the full moon. */
       back?: string;
-      cards: { img: string; name: string; caption?: string }[];
+      /** `reversed` lands the card upside down, for the lesson on reversals. */
+      cards: { img: string; name: string; label?: string; title?: string; caption?: string; reversed?: boolean }[];
     }
   /** Tap a cue (image or glyph), then tap its meaning. Self-checking recall. */
   | {
       kind: "match";
       prompt: string;
       instructions?: string;
-      pairs: { cue: string; img?: string; match: string }[];
+      /** `alt` describes a picture that carries the answer, for people who can't see it. */
+      pairs: { cue: string; img?: string; alt?: string; match: string }[];
     }
   /** Tap glyph nodes arranged around a wheel to reveal each one's detail. */
   | {
@@ -76,7 +79,8 @@ export type LessonBlock =
       prompt: string;
       instructions?: string;
       image?: string;
-      items: { glyph: string; name: string; meta?: string; blurb: string; accent?: string }[];
+      /** `img` is shown in place of the glyph where Mapped has art for it. */
+      items: { glyph: string; img?: string; name: string; meta?: string; blurb: string; accent?: string }[];
     }
   /** A teaching diagram with numbered pins; tap each to reveal its annotation. */
   | {
@@ -86,6 +90,14 @@ export type LessonBlock =
       image: string;
       /** Pin positions as percentages (0–100) of the diagram box. */
       pins: { x: number; y: number; title: string; body: string }[];
+    }
+  /** A name in letter tiles, with one number for each way of picking its letters. */
+  | {
+      kind: "name";
+      name: string;
+      prompt: string;
+      /** The number itself is worked out from the letters, never typed in. */
+      views: { tab: string; letters: "vowels" | "consonants" | "all"; label: string; title: string; text: string }[];
     }
   /** A lesson told as a small mystery to solve. The story lives in CaseBlock. */
   | {
@@ -110,6 +122,8 @@ export interface QuizQuestion {
   id: string;
   type: QuizQuestionType;
   prompt: string;
+  /** Cards to lay out above the question. `alt` describes them without the answer. */
+  cards?: { img: string; alt: string }[];
   /** For mcq/true-false: the choices. For recall, leave empty. */
   options: QuizOption[];
   /** Recall (type-the-answer): the canonical answer. */

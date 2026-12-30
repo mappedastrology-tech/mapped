@@ -231,7 +231,7 @@ export default function WebShell({
       {theme === "day" ? (
         <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundImage: "var(--felt)", backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" }} />
       ) : (
-        <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundColor: "#05070d", backgroundImage: "url('/night-sky.webp')", backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" }} />
+        <div className="web-sky" aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", backgroundColor: "#05070d", backgroundImage: "url('/night-sky.webp')", backgroundSize: "cover", backgroundPosition: "center top", backgroundRepeat: "no-repeat" }} />
       )}
 
       {/* Keep account actions visible when a desktop window narrows after load. */}

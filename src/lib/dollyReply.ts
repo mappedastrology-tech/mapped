@@ -120,6 +120,13 @@ function sanitize(raw: unknown): DollyMeta | null {
  * Safe to call on every streamed token.
  */
 export function parseDollyReply(raw: string): ParsedReply {
+  const reply = splitReply(raw);
+  // The chat shows plain text, so bold marks would appear as stars. Removing
+  // every pair of stars also covers a reply that is still arriving.
+  return { ...reply, body: reply.body.replace(/\*\*/g, "") };
+}
+
+function splitReply(raw: string): ParsedReply {
   const lead = raw.trimStart();
 
   // Not JSON: it's prose, and we know that from the first character. The

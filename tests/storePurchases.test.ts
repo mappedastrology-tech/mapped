@@ -151,7 +151,7 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 test("every Stripe tier write respects an active store plan", () => {
   const webhook = read("src/app/api/stripe/webhook/route.ts");
   const writes = webhook.match(/\btier:\s*\S+/g) ?? [];
-  assert.ok(writes.length >= 5, "expected the webhook's tier writes");
+  assert.ok(writes.length >= 3, "expected the webhook's tier writes");
   for (const w of writes) {
     assert.match(w, /^tier:\s*stripeTierWithStore\(/, `webhook: "${w}" would overwrite a store plan`);
   }

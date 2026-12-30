@@ -17,6 +17,9 @@
 import crypto from "node:crypto";
 import http2 from "node:http2";
 
+/** A phone company that doesn't answer must not hold up everybody else's. */
+const SEND_TIMEOUT_MS = 8000;
+
 const APNS_PREFIX = "apns:";
 const PRODUCTION_HOST = "api.push.apple.com";
 const SANDBOX_HOST = "api.sandbox.push.apple.com";
@@ -28,7 +31,7 @@ export interface PushRow {
 }
 
 interface WebPush {
-  sendNotification: (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string) => Promise<unknown>;
+  sendNotification: (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string, options?: { timeout?: number }) => Promise<unknown>;
 }
 
 class PushError extends Error {
@@ -42,6 +45,7 @@ export async function sendPush(webpush: WebPush, sub: PushRow, payload: string):
     await webpush.sendNotification(
       { endpoint: sub.endpoint, keys: { p256dh: sub.keys_p256dh, auth: sub.keys_auth } },
       payload,
+      { timeout: SEND_TIMEOUT_MS },
     );
     return;
   }
@@ -89,6 +93,7 @@ function post(host: string, deviceToken: string, body: string, tag?: string): Pr
   return new Promise((resolve, reject) => {
     const client = http2.connect(`https://${host}`);
     client.on("error", reject);
+    client.setTimeout(SEND_TIMEOUT_MS, () => { client.destroy(); reject(new PushError("APNs didn't answer", 504)); });
     const req = client.request({
       ":method": "POST",
       ":path": `/3/device/${deviceToken}`,

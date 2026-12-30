@@ -57,7 +57,7 @@ export const STORE_DECKS: StoreDeck[] = [
     stripePriceEnv: "STRIPE_PRICE_DECK_STITCHED_ANIMAL",
     stripePriceLive: "price_1UZyrxRdq07zsKMQ1iPjhBYt",
     stripePriceTest: "price_1U6waTRdq07zsKMQbdKZfs3n",
-    coverImage: "/oracle/stitched-animal/1.webp",
+    coverImage: "/oracle/stitched-animal/1.webp?v=2",
     status: "available",
   },
   {
@@ -71,7 +71,7 @@ export const STORE_DECKS: StoreDeck[] = [
     stripePriceEnv: "STRIPE_PRICE_DECK_BIRD",
     stripePriceLive: "price_1UZyrxRdq07zsKMQanOqd4fg",
     stripePriceTest: "price_1U6wbBRdq07zsKMQRmUcFfjW",
-    coverImage: "/oracle/bird/1.webp",
+    coverImage: "/oracle/bird/1.webp?v=2",
     status: "available",
   },
   {

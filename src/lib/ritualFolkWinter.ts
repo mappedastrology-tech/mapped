@@ -111,7 +111,7 @@ export const WINTER_FOLK_RITUALS: CatalogRitual[] = [
     title: "Little Clay Gifts for Saturnalia",
     description: "On the last day of Saturnalia, Romans gave each other sigillaria, small clay figures, along with wax candles. Make a few tiny figures of your own to give away.",
     steps: [
-      "Mix salt dough (two parts flour, one part salt, about one part water) or open a pack of air-dry clay.",
+      "Mix salt dough (two parts flour, one part salt, about one part water) or open a pack of air-dry clay. Keep salt dough away from dogs and cats, raw or baked: that much salt can poison them.",
       "Make small shapes that mean something to the people you'll give them to, like a star, a little animal or a heart. Thumb-sized is plenty.",
       "Press a pattern or a first letter into each one with a fork or a toothpick.",
       "Let them dry overnight, or bake salt dough low and slow until hard.",

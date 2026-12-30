@@ -17,8 +17,9 @@
  * opens the part of the app they belong to; see lib/onboardingSteps.
  */
 
+import { takeStartEmail } from "@/lib/startEmail";
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { ageOn, latestAdultBirthDate, MIN_AGE } from "@/lib/age";
+import { latestAdultBirthDate, signupAgeError } from "@/lib/age";
 import { useRouter } from "next/navigation";
 import { clearOnSignOut } from "@/lib/accountIsolation";
 import { invalidateProfile } from "@/lib/profileCache";
@@ -27,13 +28,14 @@ import { takeBirthForSignup } from "@/lib/calculators/handoff";
 import SignPlate from "@/components/SignPlate";
 import { supabase } from "@/lib/supabase";
 import { saveChart } from "@/lib/saveChart";
-import { moonSignRange, type MoonRange } from "@/lib/astro/moonRange";
+import { roughTime } from "@/lib/astro/roughTime";
+import { moonSignRange, sunSignRange, type MoonRange } from "@/lib/astro/moonRange";
 import { SIGN_FULL } from "@/lib/knowledge";
 import { getSectLight, getLordOfTheYear } from "@/lib/rulers";
 import { TRIAL_DAYS } from "@/lib/tier";
 import { getChartRuler } from "@/lib/chartRuler";
 import Logo from "@/components/Logo";
-import { composeBigThreeReading } from "@/lib/bigThreeReading";
+import { composeBigThreeReading, composeEitherReading } from "@/lib/bigThreeReading";
 import { localDaylightNote } from "@/lib/astro/localDaylightTime";
 import LocalDaylightNote from "@/components/LocalDaylightNote";
 import { ONBOARDING_STEP_KEY, LEGACY_ONBOARDING_STEP_KEY, STEP, TOTAL_STEPS, readSavedStep } from "@/lib/onboardingSteps";
@@ -42,7 +44,7 @@ import { signInWithProvider } from "@/lib/socialSignIn";
 import { AppleIcon } from "@/components/SocialIcons";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { apiUrl } from "@/lib/apiBase";
-import { firstTouch, trackLead } from "@/lib/tracking";
+import { firstTouch, trackEvent, trackLead } from "@/lib/tracking";
 import { useIsDesktop } from "@/lib/useIsDesktop";
 import DeskSignupPanel from "@/components/onboarding/DeskSignupPanel";
 import { DAILY_TIMES } from "@/lib/notifications/catalogue";
@@ -68,6 +70,12 @@ const AMBER = "var(--amber)";
 const SAGE = "var(--sage)";
 const CREAM = "var(--cream)";
 
+const DRAFT_KEY = "mapped:birthDraft";
+
+function signOrNone(s?: string | null): string | undefined {
+  return s ? fullSign(s) : undefined;
+}
+
 function fullSign(s?: string | null): string {
   if (!s) return "?";
   return SIGN_FULL[s] || s;
@@ -85,6 +93,7 @@ interface ChartHouse {
 }
 interface ChartData {
   previewMoon?: MoonRange | null;
+  previewSun?: MoonRange | null;
   planets: ChartPlanet[];
   houses: ChartHouse[];
   bigThree?: { sun?: string; moon?: string; rising?: string };
@@ -127,6 +136,41 @@ export default function OnboardingPage() {
   const [location, setLocation] = useState<LocationResult | null>(null);
   const [zodiacSystem, setZodiacSystem] = useState<"tropical" | "sidereal">("tropical");
   const [ayanamsa, setAyanamsa] = useState<"lahiri" | "krishnamurti" | "raman">("lahiri");
+
+  /**
+   * What they typed, kept for this tab.
+   *
+   * A refresh emptied every field, and after the chart was built it also lost
+   * how sure they were of their birth time, so the account was saved with
+   * nothing there and the app could no longer hedge a rough time.
+   */
+  const draftRead = useRef(false);
+  useEffect(() => {
+    try {
+      const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
+      if (d) {
+        if (d.name) setName(d.name);
+        if (d.birthDate) setBirthDate(d.birthDate);
+        if (d.birthTime) setBirthTime(d.birthTime);
+        if (d.timePrecision) { setTimePrecision(d.timePrecision); setUnknownTime(d.timePrecision === "unknown"); }
+        if (d.timeWindow) setTimeWindow(d.timeWindow);
+        setDayNightKnown(!!d.dayNightKnown);
+        setIsDaytime(d.isDaytime ?? null);
+        if (d.location) { setLocation(d.location); setCityQuery(d.location.display_name); }
+        if (d.zodiacSystem) setZodiacSystem(d.zodiacSystem);
+        if (d.ayanamsa) setAyanamsa(d.ayanamsa);
+      }
+    } catch { /* a broken draft is no draft */ }
+    draftRead.current = true;
+  }, []);
+  useEffect(() => {
+    if (!draftRead.current || (!name && !birthDate && !location && !timePrecision)) return;
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
+        name, birthDate, birthTime, timePrecision, timeWindow, dayNightKnown, isDaytime, location, zodiacSystem, ayanamsa,
+      }));
+    } catch { /* full or blocked: typing still works */ }
+  }, [name, birthDate, birthTime, timePrecision, timeWindow, dayNightKnown, isDaytime, location, zodiacSystem, ayanamsa]);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   /* ── account fields ── */
@@ -144,8 +188,8 @@ export default function OnboardingPage() {
   /* The homepage's "Make your free chart" box passes the address along, so they don't type it twice. */
   useEffect(() => {
     try {
-      const fromHome = new URLSearchParams(window.location.search).get("email");
-      if (fromHome) setEmail((cur) => cur || fromHome.trim().slice(0, 254));
+      const fromHome = takeStartEmail();
+      if (fromHome) setEmail((cur) => cur || fromHome);
     } catch { /* no address to carry over */ }
   }, []);
 
@@ -326,7 +370,7 @@ export default function OnboardingPage() {
           const userName = session.user.user_metadata?.name ||
                            session.user.user_metadata?.full_name || "";
           setExistingUserName(userName);
-          if (userName && !name) setName(userName);
+          if (userName) setName((typed) => typed || userName);
         }
       } catch { /* not blocking */ }
     }
@@ -390,20 +434,37 @@ export default function OnboardingPage() {
     const deltaY = Math.abs(e.changedTouches[0].clientY - touchStartY.current);
     // Only navigate if swipe was mostly horizontal (not a scroll gesture)
     if (Math.abs(touchDeltaX.current) > 50 && Math.abs(touchDeltaX.current) > deltaY * 1.5) {
-      if (touchDeltaX.current < 0 && step < TOTAL_STEPS - 1) goNext();
+      // Swiping on skips a screen, so it can't be the way past the two that
+      // collect something: birth data, and the account that keeps the chart.
+      if (touchDeltaX.current < 0 && step < TOTAL_STEPS - 1 && step !== STEP.birth && step !== STEP.account) goNext();
       else if (touchDeltaX.current > 0 && step > 0) goPrev();
     }
   }
 
   /* ── finish onboarding ── */
+  const [finishing, setFinishing] = useState(false);
   async function finishOnboarding() {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user) {
-      await supabase
-        .from("profiles")
-        .update({ onboarding_completed: true })
-        .eq("id", session.user.id);
+    if (finishing) return;
+    setFinishing(true);
+    setError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        const { error: err } = await supabase
+          .from("profiles")
+          .update({ onboarding_completed: true })
+          .eq("id", session.user.id);
+        if (err) throw err;
+      }
+    } catch {
+      // Going on to Home regardless sent them straight back to the first
+      // screen, with their place lost and nothing said: Home asks the account
+      // whether this is finished, and it was not.
+      setError("We couldn\u2019t save that just now. Your chart is safe. Check your connection and try again.");
+      setFinishing(false);
+      return;
     }
+    sessionStorage.removeItem(DRAFT_KEY);
     localStorage.removeItem(LS_KEY);
     localStorage.removeItem(LEGACY_ONBOARDING_STEP_KEY);
     // Home, not the chart: the old last screen was a map of where everything
@@ -468,9 +529,9 @@ export default function OnboardingPage() {
 
     // Mapped is 18+. Say so at the door, kindly, rather than letting someone
     // build a chart and an account the terms then say they can't have.
-    const age = ageOn(birthDate);
-    if (age !== null && age < MIN_AGE) {
-      setError(`Mapped is made for adults ${MIN_AGE} and over, so we can\u2019t set up an account with this birth date. If the date is a typo, fix it and try again.`);
+    const ageProblem = signupAgeError(birthDate);
+    if (ageProblem) {
+      setError(ageProblem);
       requestAnimationFrame(() => { document.getElementById("signup-birthdate")?.focus(); });
       return;
     }
@@ -512,9 +573,13 @@ export default function OnboardingPage() {
         try {
           result.previewMoon = moonSignRange({
             birthDate, latitude: Number(location!.lat), longitude: Number(location!.lon),
-            zodiacSystem, ayanamsa,
+            zodiacSystem, ayanamsa, timezone: result.timezone,
           });
-        } catch { result.previewMoon = null; }
+          result.previewSun = sunSignRange({
+            birthDate, latitude: Number(location!.lat), longitude: Number(location!.lon),
+            zodiacSystem, ayanamsa, timezone: result.timezone,
+          });
+        } catch { result.previewMoon ??= null; result.previewSun ??= null; }
       }
       setChartData(result as ChartData);
       sessionStorage.setItem("mapped:chartData", JSON.stringify(result));
@@ -568,7 +633,9 @@ export default function OnboardingPage() {
         body: JSON.stringify({
           email: addr, source: "signup", website: "", touch: firstTouch(),
           first_name: name.trim() || undefined,
-          sun: chartData?.bigThree?.sun, moon: chartData?.bigThree?.moon, rising: chartData?.bigThree?.rising,
+          // The list keeps whole names; the chart says "Gem". Sent short, every
+          // sign was refused and the weekly email could never be about theirs.
+          sun: signOrNone(chartData?.bigThree?.sun), moon: signOrNone(chartData?.bigThree?.moon), rising: oneRising ? signOrNone(chartData?.bigThree?.rising) : null,
         }),
       });
     } catch { /* the account matters more than the email list */ }
@@ -652,6 +719,7 @@ export default function OnboardingPage() {
           sessionStorage.setItem("chartResult", JSON.stringify(result));
           sessionStorage.setItem("pendingSave", "true");
           trackLead("onboarding", "signup");
+          trackEvent("chart_created", { where: "onboarding" });
           if (wantsSundayEmail) void joinSundayEmail(email.trim());
           setAwaitingConfirm(email.trim());
           setIsSubmitting(false);
@@ -659,7 +727,7 @@ export default function OnboardingPage() {
         }
       }
 
-      if (!isReturningUser) trackLead("onboarding", "signup");
+      if (!isReturningUser) { trackLead("onboarding", "signup"); trackEvent("chart_created", { where: "onboarding" }); }
       if (wantsSundayEmail && !hasAccount) void joinSundayEmail(existingUserId ? "" : email.trim());
 
       // If returning user already completed onboarding, skip straight to the app
@@ -729,13 +797,25 @@ export default function OnboardingPage() {
   }
 
   /* ── computed chart insights ── */
-  const sectInfo = chartData
-    ? getSectLight(chartData.planets, chartData.houses)
+  // Only a rough time: the rising sign can be any of two or three, and what
+  // comes from it waits for an exact time.
+  const rough = useMemo(() => {
+    if (!chartData || timePrecision !== "approximate") return null;
+    try {
+      return roughTime(timeWindow, {
+        name: "", birthDate, latitude: Number(chartData.latitude), longitude: Number(chartData.longitude), cityName: "",
+        timezone: (chartData.timezone as string | null | undefined) ?? null, zodiacSystem, ayanamsa,
+      });
+    } catch { return null; }
+  }, [chartData, timePrecision, timeWindow, birthDate, zodiacSystem, ayanamsa]);
+  const oneRising = !rough || rough.risings.length < 2;
+  const sectInfo = chartData && rough?.day !== null
+    ? getSectLight(chartData.planets, chartData.houses, (chartData.ascendant as { absPosition?: number } | null | undefined)?.absPosition)
     : null;
-  const chartRulerInfo = chartData
+  const chartRulerInfo = chartData && oneRising
     ? getChartRuler(chartData.planets, chartData.houses, chartData.bigThree?.rising)
     : null;
-  const lordInfo = chartData && birthDate
+  const lordInfo = chartData && birthDate && oneRising
     ? getLordOfTheYear(birthDate, chartData.planets, chartData.houses)
     : null;
 
@@ -746,6 +826,8 @@ export default function OnboardingPage() {
    * built, with the same check the You tab uses.
    */
   const range = chartData?.previewMoon ?? null;
+  // The Sun changes sign on about 12 days a year. Null on every other day.
+  const sunRange = chartData?.unknownTime && chartData.previewSun?.changesSign ? chartData.previewSun : null;
 
   /**
    * Births before 1970 that were read on daylight time only because the time
@@ -803,15 +885,16 @@ export default function OnboardingPage() {
     const sun = chartData?.bigThree?.sun;
     const moon = range?.start ?? chartData?.bigThree?.moon;
     if (!chartData?.unknownTime || !sun || !moon) return null;
-    const first = composeBigThreeReading({ sun, moon });
+    const first = composeBigThreeReading({ sun: sunRange?.start ?? sun, moon });
+    const alsoSun = sunRange ? composeEitherReading("sun", [sunRange.start, sunRange.end])[1] : null;
     let alsoMoon: string | null = null;
     if (range?.changesSign) {
       const second = composeBigThreeReading({ sun, moon: range.end }).moon;
       const at = second.indexOf("With your Moon in");
       alsoMoon = at >= 0 ? second.slice(at) : second;
     }
-    return { sun: first.sun, moon: first.moon, alsoMoon };
-  }, [chartData, range]);
+    return { sun: first.sun, alsoSun, moon: first.moon, alsoMoon };
+  }, [chartData, range, sunRange]);
 
   /* ── progress dots (skip disabled screens) ── */
   const dots = Array.from({ length: TOTAL_STEPS }, (_, i) => i).filter((i) => !SKIP_SCREENS.has(i));
@@ -1111,15 +1194,15 @@ export default function OnboardingPage() {
               {/*
                 "Never shared" was an absolute the app cannot defend, sitting
                 two fields above a link to a privacy page that says the
-                opposite in detail: the city goes to OpenStreetMap as you type
-                it, and the chart goes to Anthropic whenever Dolly answers. An
+                opposite in detail: a small town can be looked up with
+                OpenStreetMap, and the chart goes to Anthropic whenever Dolly answers. An
                 absolute is the one shape of this sentence that gets quoted
                 back at you. This keeps the reassurance and drops the claim.
               */}
               <p className="text-muted text-[11px] mb-4">
                 Your birth details are used to build your chart and answer your questions &mdash; nothing
                 else. We don&rsquo;t sell them or advertise against them.{" "}
-                <a href="/privacy" className="underline underline-offset-2">What we do with your data</a>
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">What we do with your data</a>
               </p>
 
               <div className="flex flex-col gap-3">
@@ -1133,6 +1216,7 @@ export default function OnboardingPage() {
                     placeholder="e.g. Taylor"
                     id="signup-name"
                     autoComplete="name"
+                    maxLength={80}
                     aria-label="Full name"
                     className={inputClass}
                   />
@@ -1221,8 +1305,8 @@ export default function OnboardingPage() {
                         { key: "afternoon", label: "Afternoon", desc: "2–5 PM" },
                         { key: "early_evening", label: "Early evening", desc: "5–8 PM" },
                         { key: "evening", label: "Evening", desc: "8–11 PM" },
-                        { key: "late_night", label: "Late night", desc: "11 PM–2 AM" },
-                        { key: "overnight", label: "Overnight", desc: "2–5 AM" },
+                        { key: "late_night", label: "Late night", desc: "11 PM–midnight" },
+                        { key: "overnight", label: "Overnight", desc: "Midnight–5 AM" },
                       ] as const).map(({ key, label, desc }) => (
                         <button
                           key={key}
@@ -1233,7 +1317,7 @@ export default function OnboardingPage() {
                             const midpoints: Record<string, string> = {
                               early_morning: "06:30", morning: "09:30", midday: "12:30",
                               afternoon: "15:30", early_evening: "18:30", evening: "21:30",
-                              late_night: "00:30", overnight: "03:30",
+                              late_night: "23:30", overnight: "02:30",
                             };
                             setBirthTime(midpoints[key] || "12:00");
                           }}
@@ -1646,7 +1730,7 @@ export default function OnboardingPage() {
                       <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" role="status" aria-label="Saving your chart" />
                       Saving your chart…
                     </span>
-                  ) : hasAccount ? "Sign in" : "Create my account"}
+                  ) : existingUserId ? "Save my chart" : hasAccount ? "Sign in" : "Create my account"}
                 </button>
               </div>
             </div>
@@ -1679,13 +1763,25 @@ export default function OnboardingPage() {
                       <span aria-hidden="true" className="text-[14px] opacity-90">{b.glyph}</span>{b.label}
                     </span>
                     <span className="flex items-center gap-2.5">
-                      {b.label === "Moon" && uncertainMoon ? null : <SignPlate sign={b.sign} size={42} tile />}
+                      {(b.label === "Moon" && uncertainMoon) || (b.label === "Sun" && sunRange) || (b.label === "Rising" && !oneRising) ? null : <SignPlate sign={b.sign} size={42} tile />}
                       <span className="text-[18px] font-semibold" style={{ fontFamily: "var(--font-display)" }}>
-                        {b.label === "Moon" && uncertainMoon ? <span className="block max-w-[145px] text-right text-sm">{uncertainMoon}</span> : b.sign ? fullSign(b.sign) : "needs a birth time"}
+                        {b.label === "Sun" && sunRange ? <span className="block max-w-[145px] text-right text-sm">{fullSign(sunRange.start)} or {fullSign(sunRange.end)}</span> : b.label === "Moon" && uncertainMoon ? <span className="block max-w-[145px] text-right text-sm">{uncertainMoon}</span> : b.label === "Rising" && !oneRising ? <span className="block max-w-[145px] text-right text-sm">{rough?.risings.map(fullSign).join(", ").replace(/, ([^,]+)$/, " or $1")}</span> : b.sign ? fullSign(b.sign) : "needs a birth time"}
                       </span>
                     </span>
                   </div>
                 ))}
+                {!oneRising && (
+                  <p className="text-[12px] leading-relaxed opacity-80 mt-1">
+                    The rising sign changes about every two hours, so a rough time leaves more than one.
+                    You can add the exact time later.
+                  </p>
+                )}
+                {sunRange && (
+                  <p className="text-[12px] leading-relaxed opacity-80 mt-1">
+                    The Sun changed sign on the day you were born, so yours depends on the hour.
+                    Earlier in the day it was {fullSign(sunRange.start)}, and later it was {fullSign(sunRange.end)}.
+                  </p>
+                )}
                 {range?.changesSign && (
                   <p className="text-[12px] leading-relaxed opacity-80 mt-1">
                     The Moon changed sign on the day you were born, so yours depends on the hour.
@@ -1788,9 +1884,18 @@ export default function OnboardingPage() {
                       <div className="rounded-2xl border border-foreground/12 bg-card/60 p-5">
                         <p className="text-terracotta text-[10px] font-bold uppercase tracking-widest mb-2">Your Sun</p>
                         <p className="text-foreground text-lg font-bold mb-2" style={{ fontFamily: "var(--font-display)" }}>
-                          {fullSign(chartData?.bigThree?.sun)}
+                          {sunRange ? `${fullSign(sunRange.start)} or ${fullSign(sunRange.end)}` : fullSign(chartData?.bigThree?.sun)}
                         </p>
+                        {sunRange && (
+                          <p className="text-secondary text-[12px] leading-relaxed mb-2">
+                            The Sun changed sign on your birthday, so here are both. If you were born
+                            earlier in the day, read {fullSign(sunRange.start)}. If later, read {fullSign(sunRange.end)}.
+                          </p>
+                        )}
                         <p className="text-secondary text-[13px] leading-relaxed">{noTimeReading.sun}</p>
+                        {noTimeReading.alsoSun && (
+                          <p className="text-secondary text-[13px] leading-relaxed mt-2">{noTimeReading.alsoSun}</p>
+                        )}
                       </div>
                       <div className="rounded-2xl border border-foreground/12 bg-card/60 p-5">
                         <p className="text-terracotta text-[10px] font-bold uppercase tracking-widest mb-2">Your Moon</p>
@@ -1934,7 +2039,7 @@ export default function OnboardingPage() {
               <p className="text-secondary text-xs leading-relaxed max-w-xs mb-8">
                 She&apos;s an AI, so she gets things wrong sometimes &mdash; Skeptic Mode will show you the
                 tradition behind any answer. She&apos;s on us for your first {TRIAL_DAYS}{" "}
-                days, then she lives in Mapped+. The rest of Mapped stays free either way.
+                days, then she lives in Mapped+. Your birth chart and the rest of the free plan stay free either way.
               </p>
               <button
                 onClick={goNext}
@@ -1979,7 +2084,8 @@ export default function OnboardingPage() {
                     type="checkbox"
                     checked={dailyOn}
                     onChange={(e) => setDailyOn(e.target.checked)}
-                    className="h-5 w-5 accent-current"
+                    className="h-5 w-5 shrink-0"
+                    style={{ accentColor: TERRACOTTA }}
                     aria-label="Send me a daily horoscope"
                   />
                 </label>
@@ -2004,8 +2110,12 @@ export default function OnboardingPage() {
                 )}
               </div>
 
+              {error && (
+                <p role="alert" className="text-xs font-semibold mb-3 max-w-sm" style={{ color: "var(--danger-text)" }}>{error}</p>
+              )}
               <div className="flex flex-col gap-3 w-full max-w-sm">
                 <button
+                  disabled={finishing}
                   onClick={async () => {
                     try {
                       const { requestPermission, registerServiceWorker, subscribeToPush } = await import("@/lib/notifications");
@@ -2047,6 +2157,7 @@ export default function OnboardingPage() {
                   Allow notifications
                 </button>
                 <button
+                  disabled={finishing}
                   onClick={() => { void finishOnboarding(); }}
                   className="text-secondary text-xs font-semibold py-2 hover:text-foreground transition-colors"
                 >

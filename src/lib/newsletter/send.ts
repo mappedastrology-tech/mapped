@@ -12,6 +12,11 @@ export interface Outgoing {
   text: string;
   /** For the one-click unsubscribe headers Gmail and Yahoo require of bulk senders. */
   unsubscribeUrl?: string;
+  /**
+   * Names this one email. Resend sends a given name once in 24 hours, so a
+   * retry after a lost answer can't reach someone twice.
+   */
+  idempotencyKey?: string;
 }
 
 export async function sendEmail(m: Outgoing): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
@@ -25,7 +30,11 @@ export async function sendEmail(m: Outgoing): Promise<{ ok: true; id: string } |
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${c.apiKey}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${c.apiKey}`, "Content-Type": "application/json",
+        ...(m.idempotencyKey ? { "Idempotency-Key": m.idempotencyKey } : {}),
+      },
+      signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({ from: c.from, to: [m.to], subject: m.subject, html: m.html, text: m.text, headers }),
     });
     const body = await res.json().catch(() => ({}));

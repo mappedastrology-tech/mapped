@@ -3,7 +3,7 @@
 /**
  * ConnectionsLanding — the first screen of the Connections tab (/maps).
  *
- * A family tree at the top: you, and a labelled row of people for each group
+ * A family tree at the top: you, large, and a labelled row of people for each group
  * (Partner, Family, Friends), every one a button you can tap. Under it the
  * same people in cards, one card per group, each person on a row big enough
  * to read and tap: their name, and under it who they are to you (Father,
@@ -17,7 +17,7 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import ConnectionsTree, { GROUP_COLORS, type TreePerson } from "./ConnectionsTree";
+import ConnectionsTree, { GROUP_COLORS, type TreePerson, type TreeYou } from "./ConnectionsTree";
 
 const GROUP_META: Record<string, { color: string }> = {
   circle: { color: GROUP_COLORS.circle },
@@ -41,16 +41,19 @@ export default function ConnectionsLanding({
   onSelectGroup,
   onAdd,
   onOpenPlaces,
-  userSun,
+  onOpenYear,
+  onEditChart,
+  you,
 }: {
   people: LandingPerson[];
-  /** The user's sun sign written out ("Scorpio"), or null with no chart. */
-  userSun: string | null;
+  you: TreeYou;
   onSelectPerson: (id: string) => void;
   onSelectSelf: () => void;
   onSelectGroup: (group: string) => void;
   onAdd: (category: string) => void;
   onOpenPlaces: () => void;
+  onOpenYear: () => void;
+  onEditChart: () => void;
 }) {
   const [addOpen, setAddOpen] = useState(false);
   const addRef = useRef<HTMLDivElement>(null);
@@ -153,7 +156,9 @@ export default function ConnectionsLanding({
         <ConnectionsTree
           people={people}
           homeLabel={homeLabel}
-          userSun={userSun}
+          you={you}
+          onOpenYear={onOpenYear}
+          onEditChart={onEditChart}
           onSelectPerson={onSelectPerson}
           onSelectSelf={onSelectSelf}
           onOpenPlaces={onOpenPlaces}

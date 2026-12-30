@@ -24,7 +24,7 @@ import PullBanner from "@/components/tarot/PullBanner";
 import SavedPanel from "@/components/tarot/SavedPanel";
 import { getDailyPull, claimDailyPull, sameDeck } from "@/lib/tarotDailyPull";
 import { saveReading as saveToJournal } from "@/components/tarot/journalStore";
-import type { JournalReading, PullKind } from "@/lib/tarotJournal";
+import { newReadingId, type JournalReading, type PullKind } from "@/lib/tarotJournal";
 import { parseBirthday, isFreeSpecialKind, type Birthday, type SpecialPull } from "@/lib/tarotSpecialDays";
 import { TAROT_EXTRAS } from "@/lib/tarotExtras";
 
@@ -40,8 +40,8 @@ function months(start: Date) {
 // draw/render path.
 type UCard = {
   name: string; keyword: string; meaning: string; image: string;
-  shadow?: string; suit?: string;
-  onCard?: string; question?: string; shadowLabel?: string; shadowNote?: string;
+  shadow?: string; suit?: string; reversed?: boolean;
+  message?: string; onCard?: string; question?: string; shadowLabel?: string; shadowNote?: string;
   extras?: { label: string; value: string }[];
 };
 type WebDeck = { id: string; label: string; back: string; cards: UCard[] };
@@ -63,7 +63,7 @@ const WEB_DECKS: WebDeck[] = [
     back: d.backImage,
     cards: d.cards.map((c) => ({
       name: c.animal, keyword: c.keyword, meaning: c.meaning, image: c.image,
-      shadow: c.shadow ?? c.reversed, suit: c.suit, onCard: c.onCard, question: c.question,
+      shadow: c.shadow ?? c.reversed, suit: c.suit, message: c.message, onCard: c.onCard, question: c.question,
       ...(!c.shadow && c.reversed ? REVERSED_LABEL : {}),
       extras: c.media
         ? ([["Read", c.media.book], ["Watch", c.media.film], ["Listen", c.media.song], ["Try", c.media.try]] as const)
@@ -103,7 +103,6 @@ function panelStars(seed: number, n = 30): React.CSSProperties[] {
 
 // Module-scope (outside the component) so the timestamp/id calls aren't caught
 // by React's render-purity lint — these run only from user event handlers.
-const newReadingId = (): string => `web-${Date.now()}`;
 const nowIso = (): string => new Date().toISOString();
 
 function canOpenDeck(id: string, all: boolean, owned: Set<string>) {
@@ -265,6 +264,13 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
   const cards = deck.cards;
   const [slots, setSlots] = useState<(number | null)[]>(() => labels.map(() => null));
   const [order, setOrder] = useState<number[]>([]);
+  // The laptop draws cards upright. Today's card may have been drawn upside
+  // down on the phone, and it was shown here the right way up, with the
+  // opposite meaning.
+  const [upsideDown, setUpsideDown] = useState(false);
+  const turned = (c: UCard): UCard => (upsideDown && c.shadow && c.shadowLabel === "Reversed" ? {
+    ...c, reversed: true, meaning: c.shadow, shadow: c.meaning, shadowLabel: "Upright", shadowNote: "What it means the right way up:",
+  } : c);
   const pending = useRef(false);
   // True once the server has answered for today's Free card
   // (lib/tarotDailyPull). Until then, or when it can't, the older per-device
@@ -298,6 +304,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
           serverDaily.current = true;
           const at = server.card && sameDeck(server.deck, deckId) ? cards.findIndex((c) => c.name === server.card) : -1;
           if (at >= 0) setOrder([at]);
+          setUpsideDown(at >= 0 && server.reversed === true);
           setSlots([at >= 0 ? at : null]);
           setProblem("");
           setReady(true);
@@ -392,6 +399,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
           const next = slots.slice();
           next[idx] = pick;
           const o = [pick];
+          setUpsideDown(at >= 0 && r.reversed === true);
           setOrder(o);
           setSlots(next); setOver(null); setDragging(false);
           // Already saved by whichever tab or device drew it first.
@@ -427,7 +435,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
     setSlots(s); setOrder(o); setOver(null); setDragging(false); save(s, o);
   };
 
-  const reading = slots.map((ci, idx) => (ci == null ? null : { label: labels[idx], card: cards[ci] })).filter(Boolean) as { label: string; card: UCard }[];
+  const reading = slots.map((ci, idx) => (ci == null ? null : { label: labels[idx], card: turned(cards[ci]) })).filter(Boolean) as { label: string; card: UCard }[];
 
   return (
     <WebShell current="tarot" theme={theme} onToggleTheme={toggle} footerTagline="The cards are a mirror, not a map.">
@@ -493,7 +501,7 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
                       draggable
                       onDragStart={(e) => { try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "deck"); } catch { /* */ } setDragging(true); }}
                       onDragEnd={() => { setDragging(false); setOver(null); }}
-                      className={`mp-deck${dragging ? " drag" : ""}`}
+                      className={`mp-deck card-touch${dragging ? " drag" : ""}`}
                       style={{ position: "absolute", inset: 0, borderRadius: 12, background: `url('${deck.back}') center/cover`, cursor: "grab", boxShadow: "0 12px 30px rgba(0,0,0,0.5)", border: "1px solid rgba(201,169,97,0.25)", animation: "mp-deckfloat 5s ease-in-out infinite" }}
                     />
                   </>
@@ -510,27 +518,27 @@ function Table({ spread, deckId, select, unlimited, owned, all, openStore, show,
             <div aria-live="polite" style={{ flex: "1 1 560px", display: "grid", gridTemplateColumns: `repeat(${spread === SPECIAL ? labels.length : [3,1,3,4][spread]}, minmax(0, 190px))`, gap: 18, justifyContent: "center" }}>
               {slots.map((ci, idx) => {
                 const filled = ci != null;
-                const card = filled ? cards[ci as number] : null;
+                const card = filled ? turned(cards[ci as number]) : null;
                 return (
                   <div key={idx} style={{ flex: 1, maxWidth: 190, textAlign: "center" }}>
                     <p style={{ fontFamily: "var(--deco)", fontStyle: "italic", fontSize: 15, color: "var(--brass)", margin: "0 0 12px", minHeight: 20 }}>{labels[idx]}</p>
-                    <button type="button" disabled={filled || !ready} aria-label={filled ? labels[idx] + ": " + card!.name : "Draw for " + labels[idx]} onClick={() => drawInto(idx)}
+                    <button type="button" disabled={filled || !ready} aria-label={filled ? labels[idx] + ": " + card!.name + (card!.reversed ? ", reversed" : "") : "Draw for " + labels[idx]} onClick={() => drawInto(idx)}
                       onDragEnter={(e) => { e.preventDefault(); setOver(idx); }}
                       onDragOver={(e) => { e.preventDefault(); try { e.dataTransfer.dropEffect = "move"; } catch { /* */ } if (over !== idx) setOver(idx); }}
                       onDragLeave={() => { if (over === idx) setOver(null); }}
                       onDrop={(e) => { e.preventDefault(); drawInto(idx); }}
-                      className={`mp-slot${over === idx ? " over" : ""}`}
+                      className={`mp-slot card-touch${over === idx ? " over" : ""}`}
                       style={{ cursor: filled ? "default" : "pointer", display: "block", padding: 0, position: "relative", width: "100%", aspectRatio: "0.57", borderRadius: 12, transition: "box-shadow .18s ease", ...(filled ? { background: "transparent" } : { background: "rgba(0,0,0,0.25)", border: "1px dashed var(--hair)" }) }}
                     >
                       {filled ? (
-                        <img src={card!.image} alt={card!.name} className="mp-reveal" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", borderRadius: 12, boxShadow: "0 12px 30px rgba(0,0,0,0.5)" }} />
+                        <img src={card!.image} alt={card!.name} className="mp-reveal" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", borderRadius: 12, boxShadow: "0 12px 30px rgba(0,0,0,0.5)", rotate: card!.reversed ? "180deg" : undefined }} />
                       ) : (
                         <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--faint)", fontSize: 30 }}>✧</span>
                       )}
                     </button>
                     {filled && (
                       <>
-                        <p style={{ fontFamily: "var(--deco)", fontSize: 17, fontWeight: 600, color: "#f3ecd8", margin: "12px 0 2px" }}>{card!.name}</p>
+                        <p style={{ fontFamily: "var(--deco)", fontSize: 17, fontWeight: 600, color: "#f3ecd8", margin: "12px 0 2px" }}>{card!.name}{card!.reversed ? " (reversed)" : ""}</p>
                         <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--brass)", margin: 0 }}>{card!.keyword}</p>
                       </>
                     )}

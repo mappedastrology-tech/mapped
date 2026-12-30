@@ -2195,7 +2195,8 @@ export const ingestedReference: ReferenceEntry[] = [
       "adonis",
       "venus",
       "windflower"
-    ]
+    ],
+    "safety": "All parts are toxic if eaten and the sap can blister skin; this entry describes legend and symbolism only."
   },
   {
     "id": "ing-herbalism-angelica",
@@ -2308,7 +2309,8 @@ export const ingestedReference: ReferenceEntry[] = [
       "elder-mother",
       "witchcraft",
       "folk magic"
-    ]
+    ],
+    "safety": "The leaves, bark, seeds and raw berries are toxic if eaten; this entry describes folklore only. See Elderberry for what is safe."
   },
   {
     "id": "ing-herbalism-fern",
@@ -2363,7 +2365,8 @@ export const ingestedReference: ReferenceEntry[] = [
       "protection",
       "evergreen",
       "midwinter"
-    ]
+    ],
+    "safety": "Holly berries are toxic if eaten, so keep winter greenery away from children and pets; this entry describes tradition only."
   },
   {
     "id": "ing-herbalism-ivy",
@@ -2389,7 +2392,8 @@ export const ingestedReference: ReferenceEntry[] = [
       "evergreen",
       "endurance",
       "classical ornament"
-    ]
+    ],
+    "safety": "Ivy is toxic to eat, for people and pets, and its sap can cause a rash; this entry describes symbolism only."
   },
   {
     "id": "ing-herbalism-laurel",
@@ -2447,7 +2451,8 @@ export const ingestedReference: ReferenceEntry[] = [
       "purity",
       "virgin mary",
       "fleur-de-lis"
-    ]
+    ],
+    "safety": "True lilies are deadly to cats, even the pollen and the vase water. This entry describes symbolism only."
   },
   {
     "id": "ing-herbalism-mandrake",

@@ -11,9 +11,10 @@
 
 import { supabase } from "./supabase";
 import {
-  type JournalReading, type ReadingDetails, detailsOf, mergeDetails, readJournal, writeJournal, JOURNAL_CHANGED_EVENT,
+  type JournalReading, type ReadingDetails, detailsOf, mergeDetails, readJournal, writeJournal, newReadingId, JOURNAL_CHANGED_EVENT,
 } from "./tarotJournal";
 import { type CompletionRecord, getAllCompletions } from "./feedback";
+import { fetchSetting, saveSetting } from "./syncedSettings";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // COMPLETIONS — push local records to Supabase
@@ -25,6 +26,15 @@ const COMPLETIONS_KEY = "mapped:completions";
 const TAROT_KEY_BASE = "mapped:tarot-history";
 
 /** Return the user-scoped tarot history localStorage key. */
+/**
+ * An id for a daily pull saved from Home. Readings share one table, so an id
+ * made of the date alone belonged to whoever saved first that day and the
+ * database refused everyone after them.
+ */
+export function dailyPullId(type: "tarot" | "oracle", day: string, userId?: string | null): string {
+  return `daily-${type}-${day}-${userId ? userId.slice(0, 8) : "device"}`;
+}
+
 export function getTarotHistoryKey(userId?: string | null): string {
   return userId ? `${TAROT_KEY_BASE}:${userId}` : TAROT_KEY_BASE;
 }
@@ -35,11 +45,11 @@ export function getTarotHistoryKey(userId?: string | null): string {
  */
 export async function pushCompletionToSupabase(record: CompletionRecord): Promise<void> {
   try {
-    // The table requires a mood word and a fit rating (NOT NULL). A check-in
-    // skipped before those were answered stays on this device only.
-    if (!isSyncableCompletion(record)) return;
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return; // Not logged in — skip silently
+    // The table requires a mood word and a fit rating (NOT NULL), so a check-in
+    // skipped before those were answered is kept with the account's settings.
+    if (!isSyncableCompletion(record)) { await syncSkipped(session.user.id); return; }
 
     await supabase.from(COMPLETIONS_TABLE).upsert({
       id: record.id,
@@ -64,6 +74,41 @@ export async function pushCompletionToSupabase(record: CompletionRecord): Promis
   }
 }
 
+/** Rituals arrived from the account. */
+export const COMPLETIONS_EVENT = "mapped:completions-changed";
+const SKIPPED_SETTING = "ritual-checkins-skipped";
+
+/**
+ * Rituals whose check-in was skipped. They used to stay on the one device, so
+ * signing out or changing phones took them off the month's count. Kept as one
+ * account setting: the newest 400.
+ */
+async function syncSkipped(userId: string): Promise<number> {
+  let theirs: CompletionRecord[] = [];
+  try {
+    const v: unknown = JSON.parse((await fetchSetting(userId, SKIPPED_SETTING)) || "[]");
+    if (Array.isArray(v)) theirs = v.filter((r): r is CompletionRecord => !!r && typeof r.id === "string" && typeof r.completedAt === "string");
+  } catch { /* unreadable: this device's list replaces it */ }
+  const local = getAllCompletions();
+  const have = new Set(local.map((r) => r.id));
+  const missing = theirs.filter((r) => !have.has(r.id));
+  if (missing.length) storeCompletions([...local, ...missing]);
+  const known = new Set(theirs.map((r) => r.id));
+  const mine = local.filter((r) => !isSyncableCompletion(r));
+  if (mine.some((r) => !known.has(r.id))) {
+    const all = [...mine, ...missing].sort((a, b) => b.completedAt.localeCompare(a.completedAt)).slice(0, 400);
+    await saveSetting(userId, SKIPPED_SETTING, JSON.stringify(all));
+  }
+  return missing.length;
+}
+
+function storeCompletions(records: CompletionRecord[]): void {
+  const sorted = [...records].sort((a, b) => new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime());
+  try { localStorage.setItem(COMPLETIONS_KEY, JSON.stringify(sorted)); } catch { return; /* storage unavailable */ }
+  // A page that is already open counts them now, not on the next visit.
+  window.dispatchEvent(new Event(COMPLETIONS_EVENT));
+}
+
 /** Whether a completion has the answers the ritual_completions table requires. */
 export function isSyncableCompletion(r: CompletionRecord): boolean {
   return !!r.moodWord && !!r.fitRating;
@@ -80,17 +125,25 @@ export async function syncCompletions(): Promise<{ pushed: number; pulled: numbe
     if (!session?.user) return { pushed: 0, pulled: 0 };
 
     const userId = session.user.id;
+    const skipped = await syncSkipped(userId);
+
+    // Every remote record. The database hands over 1,000 rows at a time.
+    const remoteRecords: Record<string, unknown>[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase
+        .from(COMPLETIONS_TABLE)
+        .select("*")
+        .eq("user_id", userId)
+        .order("completed_at", { ascending: false }).order("id")
+        .range(from, from + 999);
+      if (error) throw error;
+      remoteRecords.push(...((data || []) as Record<string, unknown>[]));
+      if (!data || data.length < 1000) break;
+    }
+    // Read only now, after the waiting is over, so a ritual finished meanwhile
+    // isn't written over below.
     const localRecords = getAllCompletions();
     const localIds = new Set(localRecords.map((r) => r.id));
-
-    // Fetch all remote records
-    const { data: remoteRows, error } = await supabase
-      .from(COMPLETIONS_TABLE)
-      .select("*")
-      .eq("user_id", userId);
-
-    if (error) throw error;
-    const remoteRecords = (remoteRows || []) as Record<string, unknown>[];
     const remoteIds = new Set(remoteRecords.map((r) => r.id as string));
 
     // Push local-only records to Supabase
@@ -139,14 +192,12 @@ export async function syncCompletions(): Promise<{ pushed: number; pulled: numbe
         wasOverride: r.was_override as boolean,
         wasUserSearched: r.was_user_searched as boolean,
       }));
-      const merged = [...localRecords, ...pulled];
-      merged.sort((a, b) => new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime());
-      try {
-        localStorage.setItem(COMPLETIONS_KEY, JSON.stringify(merged));
-      } catch {}
+      const now = getAllCompletions();
+      const nowIds = new Set(now.map((r) => r.id));
+      storeCompletions([...now, ...pulled.filter((r) => !nowIds.has(r.id))]);
     }
 
-    return { pushed: toPush.length, pulled: toPull.length };
+    return { pushed: toPush.length, pulled: toPull.length + skipped };
   } catch {
     return { pushed: 0, pulled: 0 };
   }
@@ -186,17 +237,93 @@ function isMissingDetailsColumn(error: { code?: string; message?: string } | nul
   return error.code === "PGRST204" || error.code === "42703" || /details/i.test(error.message ?? "");
 }
 
-async function upsertReadings(rows: SavedReading[], userId: string): Promise<void> {
-  if (rows.length === 0) return;
+/** Sends rows up. True when the account took them. */
+async function sendRows(rows: SavedReading[], userId: string): Promise<{ ok: boolean; refused: boolean }> {
   if (!detailsColumnMissing) {
     const { error } = await supabase.from(TAROT_TABLE)
       .upsert(rows.map((r) => readingRow(r, userId, true)), { onConflict: "id" });
-    if (!error) return;
-    if (!isMissingDetailsColumn(error)) return;
+    if (!error) return { ok: true, refused: false };
+    if (!isMissingDetailsColumn(error)) return { ok: false, refused: error.code === "42501" };
     detailsColumnMissing = true;
   }
-  await supabase.from(TAROT_TABLE)
+  const { error } = await supabase.from(TAROT_TABLE)
     .upsert(rows.map((r) => readingRow(r, userId, false)), { onConflict: "id" });
+  return { ok: !error, refused: error?.code === "42501" };
+}
+
+/**
+ * Saves readings to the account and remembers which ones it has.
+ *
+ * One table holds everyone's readings and the id is its key. Older ids were
+ * only the time in milliseconds, so two people who finished a reading in the
+ * same instant got the same id and the database refused the second person's,
+ * along with everything sent with it. A refused reading is now sent alone
+ * under a new id, and the device copy takes that id.
+ */
+async function upsertReadings(rows: SavedReading[], userId: string): Promise<void> {
+  for (let at = 0; at < rows.length; at += 200) {
+    const part = rows.slice(at, at + 200);
+    const all = await sendRows(part, userId);
+    if (all.ok) { markSynced(userId, part.map((r) => r.id)); continue; }
+    if (!all.refused) return; // No connection: the next sync sends them.
+    for (const r of part) {
+      const one = await sendRows([r], userId);
+      if (one.ok) { markSynced(userId, [r.id]); continue; }
+      if (!one.refused) return;
+      const id = newReadingId();
+      if (!(await sendRows([{ ...r, id }], userId)).ok) continue;
+      const key = getTarotHistoryKey(userId);
+      writeJournal(localStorage, key, readJournal(localStorage, key).map((x) => (x.id === r.id ? { ...x, id } : x)));
+      markSynced(userId, [id]);
+      try { window.dispatchEvent(new CustomEvent(JOURNAL_CHANGED_EVENT, { detail: { from: r.id, to: id } })); } catch { /* not in a browser */ }
+    }
+  }
+}
+
+/**
+ * Ids the account is known to have had. A reading on this device that is on
+ * the list and no longer in the account was deleted on another device, so it
+ * goes from here too. Without the list it looked like a reading never sent,
+ * and the sync put it back in the account.
+ */
+function tarotSyncedKey(userId: string): string {
+  return `mapped:tarot-synced:${userId}`;
+}
+function readSyncedIds(userId: string): Set<string> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(tarotSyncedKey(userId)) || "[]");
+    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+function writeSyncedIds(userId: string, ids: Iterable<string>): void {
+  try { localStorage.setItem(tarotSyncedKey(userId), JSON.stringify([...ids])); } catch { /* storage unavailable */ }
+}
+function markSynced(userId: string, ids: string[]): void {
+  writeSyncedIds(userId, new Set([...readSyncedIds(userId), ...ids]));
+}
+
+/** How many saved readings on this device have not reached the account. */
+export function unsentReadingCount(userId: string): number {
+  try {
+    const synced = readSyncedIds(userId);
+    return readJournal(localStorage, getTarotHistoryKey(userId)).filter((r) => !synced.has(r.id)).length;
+  } catch {
+    return 0;
+  }
+}
+
+/** Every reading in the account. The database hands over 1,000 rows at a time. */
+async function readAccountReadings(userId: string): Promise<Record<string, unknown>[]> {
+  const out: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from(TAROT_TABLE).select("*").eq("user_id", userId)
+      .order("read_at", { ascending: false }).order("id").range(from, from + 999);
+    if (error) throw error;
+    out.push(...((data || []) as Record<string, unknown>[]));
+    if (!data || data.length < 1000) return out;
+  }
 }
 
 /** Saves a new reading, or a change to one, to the account (fire-and-forget). */
@@ -205,7 +332,7 @@ export async function pushReadingToSupabase(reading: SavedReading): Promise<void
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return;
     await upsertReadings([reading], session.user.id);
-  } catch {}
+  } catch { /* the next sync sends it */ }
 }
 
 /**
@@ -264,15 +391,8 @@ export async function syncTarotReadings(): Promise<{ pushed: number; pulled: num
 
     const userId = session.user.id;
     const scopedKey = getTarotHistoryKey(userId);
-    const localReadings: SavedReading[] = readJournal(localStorage, scopedKey);
-    const localIds = new Set(localReadings.map((r) => r.id));
+    const remoteRows = await readAccountReadings(userId);
 
-    const { data: remoteRows, error } = await supabase
-      .from(TAROT_TABLE)
-      .select("*")
-      .eq("user_id", userId);
-
-    if (error) throw error;
     // Finish any delete that didn't reach the account, and never pull a
     // deleted reading back onto the device.
     const deleted = readDeletedIds(userId);
@@ -281,13 +401,18 @@ export async function syncTarotReadings(): Promise<{ pushed: number; pulled: num
         .eq("user_id", userId).in("id", [...deleted]);
       if (!delError) writeDeletedIds(userId, new Set());
     }
-    const remoteRecords = ((remoteRows || []) as Record<string, unknown>[])
-      .filter((r) => !deleted.has(r.id as string));
-    const remoteIds = new Set(remoteRecords.map((r) => r.id as string));
-
-    const remoteById = new Map(remoteRecords.map((r) => [r.id as string, r]));
+    const remoteById = new Map(remoteRows.filter((r) => !deleted.has(r.id as string)).map((r) => [r.id as string, r]));
     const remoteDetails = (r: Record<string, unknown> | undefined): ReadingDetails | null =>
       r && r.details && typeof r.details === "object" ? r.details as ReadingDetails : null;
+
+    // The device copy is read only now, after the waiting is over, so a
+    // reading saved or deleted meanwhile is not undone by this sync.
+    const synced = readSyncedIds(userId);
+    const goneNow = readDeletedIds(userId);
+    const before: SavedReading[] = readJournal(localStorage, scopedKey);
+    // Deleted on another device.
+    const localReadings = before.filter((r) => remoteById.has(r.id) || !synced.has(r.id));
+    const localIds = new Set(localReadings.map((r) => r.id));
 
     // Push: readings the account doesn't have, and readings whose name, tags
     // or note were changed here more recently than the account copy.
@@ -298,10 +423,9 @@ export async function syncTarotReadings(): Promise<{ pushed: number; pulled: num
       const theirs = remoteDetails(remote)?.updatedAt;
       return !theirs || Date.parse(r.updatedAt) > Date.parse(theirs);
     });
-    await upsertReadings(toPush, userId);
 
     // Pull: readings made on another device, and newer edits made there.
-    const toPull = remoteRecords.filter((r) => !localIds.has(r.id as string));
+    const toPull = [...remoteById.values()].filter((r) => !localIds.has(r.id as string) && !goneNow.has(r.id as string));
     const pulled: SavedReading[] = toPull.map((r) => ({
       id: r.id as string,
       date: r.read_at as string,
@@ -310,7 +434,7 @@ export async function syncTarotReadings(): Promise<{ pushed: number; pulled: num
       cards: r.cards as SavedReading["cards"],
       ...(remoteDetails(r) ?? {}),
     }));
-    let changed = pulled.length > 0;
+    let changed = pulled.length > 0 || localReadings.length !== before.length;
     const merged = localReadings.map((r) => {
       const next = mergeDetails(r, remoteDetails(remoteById.get(r.id)));
       if (next !== r) changed = true;
@@ -320,6 +444,8 @@ export async function syncTarotReadings(): Promise<{ pushed: number; pulled: num
       writeJournal(localStorage, scopedKey, [...merged, ...pulled]);
       try { window.dispatchEvent(new Event(JOURNAL_CHANGED_EVENT)); } catch { /* not in a browser */ }
     }
+    writeSyncedIds(userId, remoteById.keys());
+    await upsertReadings(toPush, userId);
 
     return { pushed: toPush.length, pulled: toPull.length };
   } catch {

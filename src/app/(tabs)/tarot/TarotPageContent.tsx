@@ -12,7 +12,9 @@
  *  6. (removed — was Scattered freestyle mode)
  */
 
+import { offerSupport } from "@/lib/supportCheck";
 import { Fragment, useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { useHoldStill } from "@/lib/holdStill";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
@@ -28,7 +30,7 @@ import { layoutSpread } from "@/lib/spreadLayout";
 import { useInPageBack } from "@/lib/useInPageBack";
 import DeckStore from "@/components/tarot/DeckStore";
 import { fetchDeckEntitlements, NO_ENTITLEMENTS } from "@/lib/freeDeck";
-import { shareReadingAsImage } from "@/lib/shareCard";
+import { shareReadingAsImage, SHARE_SAID, type ShareOutcome } from "@/lib/shareCard";
 import Image from "next/image";
 import { cardThumb, onCardThumbError } from "@/lib/cardThumb";
 import FreeDeckPrompt from "@/components/firstVisit/FreeDeckPrompt";
@@ -39,7 +41,7 @@ import ReadingsHub from "@/components/tarot/ReadingsHub";
 import PullBanner from "@/components/tarot/PullBanner";
 import SavedPanel from "@/components/tarot/SavedPanel";
 import { saveReading as saveToJournal } from "@/components/tarot/journalStore";
-import { type JournalReading, type PullKind } from "@/lib/tarotJournal";
+import { newReadingId, type JournalReading, type PullKind } from "@/lib/tarotJournal";
 import { parseBirthday, isFreeSpecialId, isFreeSpecialKind, pullDone, type Birthday, type SpecialPull } from "@/lib/tarotSpecialDays";
 import { loadReadings } from "@/components/tarot/journalStore";
 
@@ -68,6 +70,12 @@ interface UserChart {
    Main Component
    ═══════════════════════════════════════════ */
 
+// Solid panels for the phone card screens, so no background art shows behind
+// the words. Colors follow the desktop reading row (cream, tan, light rose).
+const PANEL = { backgroundColor: "var(--rd-panel)", border: "1px solid var(--rd-line)" } as const;
+const TILE = { backgroundColor: "var(--rd-tile)", border: "1px solid var(--rd-line)" } as const;
+const SHADOW_PANEL = { backgroundColor: "var(--rd-shadow)", border: "1px solid var(--rd-line)" } as const;
+
 export default function TarotTab() {
   const router = useRouter();
 
@@ -79,6 +87,9 @@ export default function TarotTab() {
   const [deckTab, setDeckTab] = useState<DeckTab>("my-decks");
   const [justPurchasedDeck, setJustPurchasedDeck] = useState<string | null>(null);
   const [ownedStoreDecks, setOwnedStoreDecks] = useState<string[]>([]);
+  // Until ownership has loaded, oracle decks show a neutral row, so a deck the
+  // person owns never flashes as "In the Deck Store".
+  const [decksLoaded, setDecksLoaded] = useState(false);
 
   // Store deep-links: ?deck_purchased=<id> (back from Stripe success) opens the
   // store with a success banner; ?store=1 (checkout cancelled) reopens the store.
@@ -104,7 +115,7 @@ export default function TarotTab() {
     let alive = true;
     (async () => {
       const { owned } = await fetchDeckEntitlements().catch(() => NO_ENTITLEMENTS);
-      if (alive) setOwnedStoreDecks([...owned]);
+      if (alive) { setOwnedStoreDecks([...owned]); setDecksLoaded(true); }
     })();
     return () => { alive = false; };
   }, [justPurchasedDeck]);
@@ -144,15 +155,11 @@ export default function TarotTab() {
   const [expandedReadingCard, setExpandedReadingCard] = useState<number | null>(null);
 
   /* ─── Share state ─── */
-  const [copiedShare, setCopiedShare] = useState<string | null>(null);
-  const handleShare = useCallback(async (text: string, key: string) => {
-    if (navigator.share) {
-      try { await navigator.share({ text }); } catch {}
-    } else {
-      await navigator.clipboard.writeText(text);
-      setCopiedShare(key);
-      setTimeout(() => setCopiedShare(null), 2000);
-    }
+  const [copiedShare, setCopiedShare] = useState<{ key: string; said: string } | null>(null);
+  const sayShared = useCallback((how: ShareOutcome, key: string) => {
+    if (how === "cancelled") return;
+    setCopiedShare({ key, said: SHARE_SAID[how] });
+    setTimeout(() => setCopiedShare(null), 2500);
   }, []);
 
   /* ─── Fan touch state ─── */
@@ -201,11 +208,11 @@ export default function TarotTab() {
 
   const [savedReadingId, setSavedReadingId] = useState<string | null>(null);
 
-  const saveReading = useCallback((): string | null => {
+  const saveReading = useCallback((savedAs?: string): string | null => {
     const special = !!(specialSpread && selectedSpread?.id === specialSpread.id && specialPull);
     const kind: PullKind = special ? specialPull!.kind : selectedSpread?.id === "single" ? "daily" : "spread";
     const reading: JournalReading = {
-      id: `${Date.now()}`,
+      id: savedAs ?? newReadingId(),
       date: new Date().toISOString(),
       deck: selectedDeck,
       spreadName: selectedSpread?.name || "Freestyle",
@@ -237,6 +244,13 @@ export default function TarotTab() {
     }
 
     if (reading.cards.length === 0) return null;
+    if (savedAs) {
+      // Keep the date, and any name, note and tags already given to it.
+      const kept = loadReadings(currentUserId).find((r) => r.id === savedAs);
+      if (!kept) return null;
+      saveToJournal(currentUserId, { ...reading, ...kept, cards: reading.cards });
+      return savedAs;
+    }
     saveToJournal(currentUserId, reading);
     return reading.id;
   }, [selectedDeck, selectedSpread, isOracleDeck, pickedOracleCards, pickedCards, freestylePicks, currentUserId, question, specialSpread, specialPull]);
@@ -250,6 +264,19 @@ export default function TarotTab() {
     setSavedReadingId(id);
     setReadingSaved(true);
   }, [saveReading, readingSaved]);
+
+  // A fanned reading has no last card, so more can be drawn after it is saved.
+  // Those join the saved reading instead of being left out of it.
+  const fannedCount = isOracleDeck ? pickedOracleCards.length : freestylePicks.length;
+  const fannedSaved = useRef(0);
+  useEffect(() => {
+    if (view !== "freestyle-fan") return;
+    if (!savedReadingId) { fannedSaved.current = 0; return; }
+    if (fannedSaved.current === 0) { fannedSaved.current = fannedCount; return; }
+    if (fannedCount <= fannedSaved.current) return;
+    fannedSaved.current = fannedCount;
+    saveReading(savedReadingId);
+  }, [view, savedReadingId, fannedCount, saveReading]);
 
   // Reset saved flag when starting a new reading
   useEffect(() => {
@@ -311,6 +338,13 @@ export default function TarotTab() {
   /** Scrolls the deck page down to Your readings. */
   const goToReadings = useCallback(() => {
     document.getElementById("your-readings")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+  // Opened from the journal at the saved readings. The page lays itself out in
+  // steps, so the browser's own jump lands before the list is there.
+  useEffect(() => {
+    if (window.location.hash !== "#your-readings") return;
+    const t = window.setTimeout(() => document.getElementById("your-readings")?.scrollIntoView({ block: "start" }), 600);
+    return () => window.clearTimeout(t);
   }, []);
   /** From a finished reading: back to the deck page, at Your readings. */
   const showReadings = useCallback(() => {
@@ -480,14 +514,27 @@ export default function TarotTab() {
     // Not a spread: clear the last one, or a card opened from the fan would
     // "go back" to that old spread.
     setSelectedSpread(null);
+    // A finished spread left open ("See your readings") still held its cards,
+    // and saving the fanned ones saved those instead.
+    setPickedCards([]);
+    setPickedOracleCards([]);
+    setReadingSaved(false);
+    setSavedReadingId(null);
     setFreestylePicks([]);
     setFanRotation(0);
     setView("freestyle-fan");
   }, [isOracleDeck, activeOracleDeck]);
 
   /* ─── Begin the reading (confirm step after selecting a spread) ─── */
+  const supportOffered = useRef("");
   const handleBeginReading = useCallback(async () => {
     if (!pendingSpreadId) return;
+    // Someone in trouble is offered help before any cards are turned, once for
+    // each question. Pressing again goes on to the cards.
+    if (supportOffered.current !== question) {
+      supportOffered.current = question;
+      if (offerSupport(question)) return;
+    }
     if (!unlimitedPulls && pendingSpreadId === "single") {
       if (dailyBusy.current) return;
       dailyBusy.current = true;
@@ -506,7 +553,7 @@ export default function TarotTab() {
     }
     const spread = spreadById(pendingSpreadId);
     if (spread) handleStartSpread(spread);
-  }, [pendingSpreadId, handleStartFreestyle, handleStartSpread, allowDraw, spreadById, unlimitedPulls, beginFreeDaily]);
+  }, [question, pendingSpreadId, handleStartFreestyle, handleStartSpread, allowDraw, spreadById, unlimitedPulls, beginFreeDaily]);
 
   /** Reshuffle on a finished reading: the same daily-card check as starting one. */
   const redraw = useCallback(async (spread: TarotSpread) => {
@@ -733,6 +780,13 @@ export default function TarotTab() {
   /* ═══════════════════════════════════════════
      RENDER: Oracle Card Detail View
      ═══════════════════════════════════════════ */
+  // Choosing cards, and turning them over. Once they are all face up the page is
+  // a reading, and its words can be selected again.
+  useHoldStill(
+    view === "picking" || view === "freestyle-fan" ||
+    (view === "spread-view" && (isOracleDeck ? pickedOracleCards : pickedCards).some(c => !c.revealed)),
+  );
+
   if (view === "card-detail" && isOracleDeck && detailOracleCard) {
     const oCard = detailOracleCard.card;
     const oReversed = detailOracleCard.reversed && !!oCard.reversed;
@@ -763,28 +817,29 @@ export default function TarotTab() {
         </div>
 
         {/* Card header */}
-        <div className="text-center mb-4">
+        <div className="text-center mb-2 rounded-xl px-4 py-3" style={PANEL}>
           <h1 className="text-xl text-foreground mb-1" style={{ fontFamily: "var(--font-heading)" }}>
             {oCard.animal}
             {oReversed && <span className="text-muted text-sm ml-2">(Reversed)</span>}
           </h1>
           <span className="text-xs tracking-widest uppercase text-terracotta/70">{oCard.keyword}</span>
           {oCard.suit && <p className="text-muted text-xs mt-1.5">{oCard.suit}</p>}
+          {oCard.message && <p className="text-terracotta text-lg italic mt-2 leading-snug" style={{ fontFamily: "var(--deco)" }}>{oCard.message}</p>}
         </div>
 
         {/* What the picture shows */}
         {oCard.onCard && (
-          <div className="mb-4">
+          <div className="mb-2 rounded-xl px-4 py-3" style={PANEL}>
             <p className="text-muted text-[9px] uppercase tracking-widest mb-1">On the card</p>
             <p className="text-muted text-sm leading-relaxed italic">{oCard.onCard}</p>
           </div>
         )}
 
         {/* Meaning */}
-        <div className="mb-5">
+        <div className="mb-2 rounded-xl px-4 py-3" style={PANEL}>
           {oReversed
             ? <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed meaning</p>
-            : oCard.shadow && <p className="text-muted text-[9px] uppercase tracking-widest mb-1">What it means</p>}
+            : <p className="text-muted text-[9px] uppercase tracking-widest mb-1">What it means</p>}
           <p className="text-secondary text-sm leading-relaxed">{oMeaning}</p>
           {oCard.question && (
             <p className="text-terracotta/90 text-sm leading-relaxed mt-3">
@@ -796,7 +851,7 @@ export default function TarotTab() {
 
         {/* Decks that read reversals: show the reversed meaning under an upright card */}
         {!oCard.shadow && !oReversed && oCard.reversed && (
-          <div className="mb-5">
+          <div className="mb-2 rounded-xl px-4 py-3" style={SHADOW_PANEL}>
             <p className="text-muted text-[9px] uppercase tracking-widest mb-1">Reversed</p>
             <p className="text-muted text-xs mb-1">What it means if it comes up upside down:</p>
             <p className="text-secondary text-sm leading-relaxed">{oCard.reversed}</p>
@@ -805,7 +860,7 @@ export default function TarotTab() {
 
         {/* Shadow: the same behaviour taken one step too far */}
         {oCard.shadow && (
-          <div className="mb-5">
+          <div className="mb-2 rounded-xl px-4 py-3" style={SHADOW_PANEL}>
             <p className="text-muted text-[9px] uppercase tracking-widest mb-1">The shadow</p>
             <p className="text-muted text-xs mb-1">The same habit taken one step too far:</p>
             <p className="text-secondary text-sm leading-relaxed">{oCard.shadow}</p>
@@ -814,28 +869,26 @@ export default function TarotTab() {
 
         {/* Media recommendations */}
         {oCard.media && (
-          <div className="rounded-lg bg-foreground/3 border border-foreground/15 p-4 mb-5">
-            <span className="text-[9px] tracking-widest uppercase text-muted block mb-2.5">For this card</span>
-            <div className="space-y-2">
-              {([
-                ["Read", oCard.media.book],
-                ["Watch", oCard.media.film],
-                ["Listen", oCard.media.song],
-                ["Try", oCard.media.try],
-              ] as const).filter(([, v]) => !!v).map(([label, value]) => (
-                <div key={label} className="flex items-start gap-3">
-                  <span className="text-terracotta/80 text-xs font-semibold w-12 shrink-0">{label}</span>
-                  <p className="text-muted text-xs leading-relaxed">{value}</p>
-                </div>
-              ))}
-            </div>
+          <div className="grid grid-cols-2 gap-2 mb-4">
+            {([
+              ["Read", oCard.media.book],
+              ["Watch", oCard.media.film],
+              ["Listen", oCard.media.song],
+              ["Try", oCard.media.try],
+            ] as const).filter(([, v]) => !!v).map(([label, value]) => (
+              <div key={label} className="rounded-xl px-3 py-2.5" style={TILE}>
+                <span className="text-terracotta text-[9px] font-semibold uppercase tracking-widest block mb-1">{label}</span>
+                <p className="text-secondary text-xs leading-snug">{value}</p>
+              </div>
+            ))}
           </div>
         )}
 
         {/* Talk to Dolly */}
         <button
           onClick={() => goToDolly()}
-          className="w-full py-3 rounded-xl border border-foreground/15 bg-foreground/3 text-muted text-sm flex items-center justify-center gap-2 active:bg-foreground/6 transition-colors mb-4"
+          className="w-full py-3 rounded-xl text-muted text-sm flex items-center justify-center gap-2 active:opacity-80 transition-opacity mb-2"
+          style={PANEL}
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" stroke="currentColor" strokeLinecap="round">
             <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
@@ -848,19 +901,20 @@ export default function TarotTab() {
         <button
           onClick={async () => {
             const fallback = `I pulled the ${oCard.animal} oracle card${oReversed ? " (reversed)" : ""}.\n\n${oCard.keyword}\n\n${oMeaning}\n\n— Mapped Astrology`;
-            setCopiedShare("oracle-detail");
-            await shareReadingAsImage(
+            setCopiedShare(null);
+            const shared = await shareReadingAsImage(
               { spreadName: "Oracle Pull", date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" }), cards: [{ name: oCard.animal, reversed: oReversed, keywords: [oCard.keyword] }] },
               fallback
             );
-            setTimeout(() => setCopiedShare(null), 2000);
+            sayShared(shared, "oracle-detail");
           }}
-          className="w-full py-3 rounded-xl border border-foreground/15 text-muted text-sm flex items-center justify-center gap-2 active:bg-foreground/6 transition-colors mb-4"
+          className="w-full py-3 rounded-xl text-muted text-sm flex items-center justify-center gap-2 active:opacity-80 transition-opacity mb-4"
+          style={PANEL}
         >
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
           </svg>
-          {copiedShare === "oracle-detail" ? "Shared!" : "Share this card"}
+          {copiedShare?.key === "oracle-detail" ? copiedShare.said : "Share this card"}
         </button>
       </main>
     );
@@ -905,6 +959,7 @@ export default function TarotTab() {
         )}
 
         {/* Card header */}
+        <div className="mb-2 rounded-xl px-4 py-3" style={PANEL}>
         <div className="flex items-center justify-between mb-3">
           <h1 className="text-xl text-foreground" style={{ fontFamily: "var(--font-heading)" }}>
             {card.name}
@@ -919,9 +974,10 @@ export default function TarotTab() {
             <span key={kw} className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: `${suitColor}15`, color: `${suitColor}cc` }}>{kw}</span>
           ))}
         </div>
+        </div>
 
         {/* Main meaning */}
-        <div className="mb-4">
+        <div className="mb-2 rounded-xl px-4 py-3" style={PANEL}>
           <p className="text-secondary text-sm leading-relaxed">
             {deep ? (reversed ? deep.reversed : deep.upright) : (reversed ? card.reversedMeaning : card.uprightMeaning)}
           </p>
@@ -929,7 +985,7 @@ export default function TarotTab() {
 
         {/* Advice */}
         {deep?.advice && (
-          <div className="rounded-lg bg-foreground/3 border border-foreground/15 p-3 mb-4">
+          <div className="rounded-xl px-4 py-3 mb-2" style={TILE}>
             <span className="text-[9px] tracking-widest uppercase text-muted block mb-1">The Takeaway</span>
             <p className="text-muted text-xs leading-relaxed italic">{deep.advice}</p>
           </div>
@@ -937,13 +993,13 @@ export default function TarotTab() {
 
         {/* Context meanings */}
         {deep && (
-          <div className="space-y-3 mb-4">
+          <div className="space-y-2 mb-2">
             {[
               { key: "love", label: "Love & Relationships", icon: "♡", text: deep.love },
               { key: "career", label: "Career & Finances", icon: "◆", text: deep.career },
               { key: "spiritual", label: "Spiritual Growth", icon: "✦", text: deep.spiritual },
             ].map(ctx => (
-              <div key={ctx.key} className="rounded-lg border border-foreground/15 p-3" style={{ background: `${suitColor}05` }}>
+              <div key={ctx.key} className="rounded-xl px-4 py-3" style={PANEL}>
                 <span className="text-[9px] tracking-widest uppercase block mb-1" style={{ color: `${suitColor}88` }}>
                   {ctx.icon} {ctx.label}
                 </span>
@@ -956,7 +1012,7 @@ export default function TarotTab() {
 
         {/* AstroTarot insight */}
         {isAstro && astroInsight && (
-          <div className="mt-1 pl-3 border-l-2 mb-4" style={{ borderColor: `${suitColor}44` }}>
+          <div className="rounded-xl px-4 py-3 mb-2" style={{ ...PANEL, borderLeft: `3px solid ${suitColor}66` }}>
             <span className="text-[9px] tracking-widest uppercase block mb-1" style={{ color: suitColor }}>✦ Your Chart&apos;s Take</span>
             <p className="text-muted text-xs leading-relaxed italic">{astroInsight}</p>
           </div>
@@ -965,7 +1021,8 @@ export default function TarotTab() {
         {/* Talk to Dolly */}
         <button
           onClick={() => goToDolly(detailCard)}
-          className="w-full py-3 rounded-xl border border-foreground/15 bg-foreground/3 text-muted text-sm flex items-center justify-center gap-2 active:bg-foreground/6 transition-colors mb-4"
+          className="w-full py-3 rounded-xl text-muted text-sm flex items-center justify-center gap-2 active:opacity-80 transition-opacity mb-2"
+          style={PANEL}
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" stroke="currentColor" strokeLinecap="round">
             <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
@@ -981,19 +1038,20 @@ export default function TarotTab() {
             const keywords = reversed ? card.reversedKeywords : card.uprightKeywords;
             const meaning = reversed ? (deep?.reversed || card.reversedMeaning) : (deep?.upright || card.uprightMeaning);
             const fallback = `I pulled ${card.name} (${orientation}) from the tarot.\n\n${keywords.slice(0, 3).join(" · ")}\n\n${meaning}\n\n— Mapped Astrology`;
-            setCopiedShare("tarot-detail");
-            await shareReadingAsImage(
+            setCopiedShare(null);
+            const shared = await shareReadingAsImage(
               { spreadName: "Tarot Pull", date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" }), cards: [{ name: card.name, reversed, keywords: keywords.slice(0, 4) }] },
               fallback
             );
-            setTimeout(() => setCopiedShare(null), 2000);
+            sayShared(shared, "tarot-detail");
           }}
-          className="w-full py-3 rounded-xl border border-foreground/15 text-muted text-sm flex items-center justify-center gap-2 active:bg-foreground/6 transition-colors mb-4"
+          className="w-full py-3 rounded-xl text-muted text-sm flex items-center justify-center gap-2 active:opacity-80 transition-opacity mb-4"
+          style={PANEL}
         >
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
           </svg>
-          {copiedShare === "tarot-detail" ? "Shared!" : "Share this card"}
+          {copiedShare?.key === "tarot-detail" ? copiedShare.said : "Share this card"}
         </button>
       </main>
     );
@@ -1105,7 +1163,21 @@ export default function TarotTab() {
               heading so "My Decks" doesn't read as if they already own them. */}
           {[...ORACLE_DECK_REGISTRY].sort((a, b) => Number(ownedStoreDecks.includes(b.id)) - Number(ownedStoreDecks.includes(a.id))).map((deck, i, arr) => {
             const isOwned = ownedStoreDecks.includes(deck.id);
-            const firstUnowned = !isOwned && (i === 0 || ownedStoreDecks.includes(arr[i - 1].id));
+            const firstUnowned = decksLoaded && !isOwned && (i === 0 || ownedStoreDecks.includes(arr[i - 1].id));
+            if (!decksLoaded) {
+              return (
+                <div key={deck.id} className="flex flex-col gap-4" aria-busy="true" style={{ opacity: 0.6, pointerEvents: "none" }}>
+                  <DeckRow
+                    tag={`Oracle · ${deck.cardCount} cards`}
+                    name={deck.name}
+                    sub={deck.description}
+                    count={`${deck.cardCount} cards`}
+                    covers={[0, 1, 2].map((i) => deck.cards[Math.min(i, deck.cards.length - 1)]?.image || `/oracle/${deck.id}/${i + 1}.webp`)}
+                    onClick={() => {}}
+                  />
+                </div>
+              );
+            }
             return (
               <div key={deck.id} className="flex flex-col gap-4">
               {firstUnowned && (
@@ -1291,7 +1363,7 @@ export default function TarotTab() {
         </button>
 
         {/* Position indicator */}
-        <div className="text-center mb-3">
+        <div className="card-touch text-center mb-3">
           <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
             {pos?.name || `Card ${currentPickPos + 1}`}
           </p>
@@ -1316,7 +1388,7 @@ export default function TarotTab() {
         {/* Fanned card deck — touch/mouse to swipe */}
         <div
           ref={fanRef}
-          className="relative flex-1 min-h-[280px] overflow-hidden"
+          className="card-touch relative flex-1 min-h-[280px] overflow-hidden"
           onTouchStart={onFanTouchStart}
           onTouchMove={onFanTouchMove}
           onTouchEnd={onFanTouchEnd}
@@ -1324,7 +1396,7 @@ export default function TarotTab() {
           onMouseMove={onFanMouseMove}
           onMouseUp={onFanMouseUp}
           onMouseLeave={onFanMouseLeave}
-          style={{ touchAction: "none", userSelect: "none" }}
+          style={{ touchAction: "none" }}
         >
           <div className="absolute bottom-4 left-1/2" style={{ transform: "translateX(-50%)" }}>
             {fanDeck.slice(0, cardsInFan).map((card, i) => {
@@ -1498,7 +1570,7 @@ export default function TarotTab() {
                           <p className="text-foreground text-sm font-medium" style={{ fontFamily: "var(--font-heading)" }}>
                             {oc.card.animal}{oc.reversed ? " (Reversed)" : ""}
                           </p>
-                          <p className="text-muted text-[11px] mt-1">{oc.card.keyword}</p>
+                          <p className="text-muted text-[11px] mt-1">{oc.card.message ?? oc.card.keyword}</p>
                         </div>
                         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                           className={`text-muted mt-1 flex-shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`}>
@@ -1546,16 +1618,16 @@ export default function TarotTab() {
                     });
                     const cardLines = cards.map(c => `${c.position}: ${c.name}${c.reversed ? " (Reversed)" : ""} — ${c.keywords[0]}`).join("\n");
                     const fallback = `My ${selectedSpread.name} oracle reading:\n\n${question.trim() ? `"${question.trim()}"\n\n` : ""}${cardLines}\n\n— Mapped Astrology`;
-                    setCopiedShare("oracle-spread");
-                    await shareReadingAsImage({ spreadName: selectedSpread.name, date: dateStr, cards }, fallback);
-                    setTimeout(() => setCopiedShare(null), 2000);
+                    setCopiedShare(null);
+                    const shared = await shareReadingAsImage({ spreadName: selectedSpread.name, date: dateStr, cards }, fallback);
+                    sayShared(shared, "oracle-spread");
                   }}
                   className="flex-1 py-3 rounded-full border border-foreground/18 text-muted text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.97] transition-all"
                 >
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
                   </svg>
-                  {copiedShare === "oracle-spread" ? "Shared!" : "Share"}
+                  {copiedShare?.key === "oracle-spread" ? copiedShare.said : "Share"}
                 </button>
               </div>
               {/* Dolly */}
@@ -1788,16 +1860,16 @@ export default function TarotTab() {
                   }));
                   const cardLines = cards.map(c => `${c.position}: ${c.name}${c.reversed ? " (Reversed)" : ""}`).join("\n");
                   const fallback = `My ${selectedSpread?.name || "tarot"} reading:\n\n${question.trim() ? `"${question.trim()}"\n\n` : ""}${cardLines}\n\n— Mapped Astrology`;
-                  setCopiedShare("tarot-spread");
-                  await shareReadingAsImage({ spreadName: selectedSpread?.name || "Tarot Reading", date: dateStr, cards }, fallback);
-                  setTimeout(() => setCopiedShare(null), 2000);
+                  setCopiedShare(null);
+                  const shared = await shareReadingAsImage({ spreadName: selectedSpread?.name || "Tarot Reading", date: dateStr, cards }, fallback);
+                  sayShared(shared, "tarot-spread");
                 }}
                 className="flex-1 py-3 rounded-full border border-foreground/18 text-muted text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.97] transition-all"
               >
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
                 </svg>
-                {copiedShare === "tarot-spread" ? "Shared!" : "Share"}
+                {copiedShare?.key === "tarot-spread" ? copiedShare.said : "Share"}
               </button>
             </div>
             {/* Dolly */}
@@ -1863,7 +1935,7 @@ export default function TarotTab() {
         {/* Fan */}
         <div
           ref={fanRef}
-          className="relative flex-1 min-h-[260px] overflow-hidden"
+          className="card-touch relative flex-1 min-h-[260px] overflow-hidden"
           onTouchStart={onFanTouchStart}
           onTouchMove={onFanTouchMove}
           onTouchEnd={onFanTouchEnd}
@@ -1871,7 +1943,7 @@ export default function TarotTab() {
           onMouseMove={onFanMouseMove}
           onMouseUp={onFanMouseUp}
           onMouseLeave={onFanMouseLeave}
-          style={{ touchAction: "none", userSelect: "none" }}
+          style={{ touchAction: "none" }}
         >
           <div className="absolute bottom-4 left-1/2" style={{ transform: "translateX(-50%)" }}>
             {freeDeck.slice(0, cardsInFan).map((card, i) => {
@@ -1926,7 +1998,7 @@ export default function TarotTab() {
         {/* Picked cards — oracle */}
         {isOracleDeck && pickedOracleCards.length > 0 && (
           <div className="border-t border-foreground/15 pt-3">
-            <div className="flex gap-2 flex-wrap">
+            <div className="card-touch flex gap-2 flex-wrap">
               {pickedOracleCards.map((oc, i) => (
                 <button key={i} onClick={() => {
                     if (!oc.revealed) setPickedOracleCards(prev => prev.map((c, j) => j === i ? { ...c, revealed: true } : c));
@@ -1959,7 +2031,7 @@ export default function TarotTab() {
         {/* Picked cards — tarot */}
         {!isOracleDeck && freestylePicks.length > 0 && (
           <div className="border-t border-foreground/15 pt-3">
-            <div className="flex gap-2 flex-wrap">
+            <div className="card-touch flex gap-2 flex-wrap">
               {freestylePicks.map((dc, i) => (
                 <SmallCard key={i} dc={dc}
                   onTap={() => {
@@ -2019,7 +2091,7 @@ function SpreadBoard({ spreadId, cards }: { spreadId: string; cards: BoardCard[]
   const layout = width > 0 ? layoutSpread(spreadId, cards.length, width) : null;
 
   return (
-    <div ref={ref} className="relative w-full" style={{ height: layout?.height ?? 240 }}>
+    <div ref={ref} className="card-touch relative w-full" style={{ height: layout?.height ?? 240 }}>
       {layout?.cards.map((lc) => {
         const c = cards[lc.index];
         if (!c) return null;
@@ -2098,7 +2170,7 @@ function ReadingHeader({ question, spreadId, reversed }: { question: string; spr
 function FanControls({ onTurn, onDraw }: { onTurn: (dir: 1 | -1) => void; onDraw: () => void }) {
   const btn = "flex items-center justify-center rounded-full text-[13px] font-medium";
   return (
-    <div className="flex items-center justify-center gap-3 mt-2 mb-3">
+    <div className="card-touch flex items-center justify-center gap-3 mt-2 mb-3">
       <button onClick={() => onTurn(1)} aria-label="Show earlier cards" className={btn}
         style={{ width: 44, height: 44, color: "var(--foreground-secondary)", border: "0.5px solid var(--border-card)", background: "var(--background-card)" }}>‹</button>
       <button onClick={onDraw} className={`${btn} px-6`}

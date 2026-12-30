@@ -308,3 +308,12 @@
 }
 /* The garden's day tiles use --sage; the lighter one keeps them readable on the night panel. */
 :root:not([data-theme="light"]) [data-panel="more"] { --sage: #9AA6C8; }
+
+/* Help from a person, closed until it's wanted (HeavyDay.tsx). */
+.almanac-support { margin-top: 10px; }
+.almanac-support > summary { list-style: none; cursor: pointer; color: var(--foreground-on-card); font-size: 14px; }
+.almanac-support > summary::-webkit-details-marker { display: none; }
+.almanac-support-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 4px; }
+.almanac-support-sign { font-size: 13px; color: var(--foreground-on-card-muted); }
+.almanac-support-sign::before { content: "+"; }
+.almanac-support[open] .almanac-support-sign::before { content: "\2212"; }

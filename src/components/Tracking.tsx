@@ -10,7 +10,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { CONSENT_REGIONS, IDS, adsOptedOut, rememberFirstTouch, storedConsent, trackPurchase, trackingAllowedHere } from "@/lib/tracking";
+import { CONSENT_REGIONS, IDS, addressForAnalytics, adsOptedOut, firstTouch, inAppBrowser, isPublicPath, rememberFirstTouch, storedConsent, trackEvent, trackPurchase, trackingAllowedHere } from "@/lib/tracking";
 
 type W = Window & {
   dataLayer?: unknown[];
@@ -45,7 +45,15 @@ function loadGtag(w: W, ads: boolean) {
   const said = storedConsent();
   if (said) w.gtag("consent", "update", { analytics_storage: said });
   // Analytics only: Taylor isn't running ads, so Google's ad features stay off (Dec 17).
-  if (IDS.ga4) w.gtag("config", IDS.ga4, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  if (IDS.ga4) {
+    const app = inAppBrowser();
+    if (app) w.gtag("set", "user_properties", { in_app_browser: app });
+    w.gtag("config", IDS.ga4, {
+      allow_google_signals: false, allow_ad_personalization_signals: false,
+      page_location: addressForAnalytics(location.href, true),
+      ...(isPublicPath(location.pathname) ? {} : { page_title: "Mapped app" }),
+    });
+  }
   if (ads && IDS.googleAds) w.gtag("config", IDS.googleAds);
   addScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(IDS.ga4 || IDS.googleAds)}`);
 }
@@ -90,6 +98,47 @@ function countPurchaseFromReturn() {
   } catch { /* never break the page */ }
 }
 
+/**
+ * Events read off the page address, so the pages themselves need no tracking
+ * code: a post or glossary word read, and the first step of sign-up.
+ */
+const POST = /^\/(blog|glossary|holidays|astrology)\/([a-z0-9-]{1,80})$/;
+const POST_KIND: Record<string, string> = { blog: "weekly", glossary: "glossary", holidays: "holiday", astrology: "lesson" };
+
+function countPageEvents(pathname: string) {
+  const m = POST.exec(pathname);
+  if (m) trackEvent("read_post", { content_type: POST_KIND[m[1]], item_id: m[2] });
+  if (pathname.startsWith("/onboarding")) {
+    try {
+      if (!sessionStorage.getItem("mapped:signup-start")) {
+        sessionStorage.setItem("mapped:signup-start", "1");
+        trackEvent("sign_up_start", { source: firstTouch().source });
+      }
+    } catch { /* fine */ }
+  }
+}
+
+/**
+ * The website's main buttons, counted wherever they sit: Make your free chart,
+ * Sign in and Mapped Weekly. Only the button and the page section are sent.
+ */
+const CTA: [RegExp, string][] = [[/^\/onboarding/, "make_free_chart"], [/^\/welcome\?mode=signin/, "sign_in"], [/^\/newsletter/, "mapped_weekly"], [/^\/(humandesign|lifepath|zodiac)$/, "calculator"]];
+
+function onClick(e: MouseEvent) {
+  try {
+    const el = (e.target as Element | null)?.closest?.("a[href],[data-track]") as HTMLElement | null;
+    if (!el || !isPublicPath(location.pathname)) return;
+    const named = el.getAttribute("data-track");
+    let cta = named || "";
+    if (!cta && el instanceof HTMLAnchorElement) {
+      const u = new URL(el.href, location.href);
+      if (u.origin !== location.origin) return;
+      cta = CTA.find(([re]) => re.test(u.pathname + u.search))?.[1] || "";
+    }
+    if (cta) trackEvent("cta_click", { cta, page: location.pathname.split("/")[1] || "home" });
+  } catch { /* never break a click */ }
+}
+
 export default function Tracking() {
   const pathname = usePathname() || "/";
   const started = useRef(false);
@@ -106,14 +155,17 @@ export default function Tracking() {
       if (ads) { loadMeta(w); loadTikTok(w); }
       lastPath.current = pathname;
       countPurchaseFromReturn();
+      countPageEvents(pathname);
+      document.addEventListener("click", onClick, true);
       return;
     }
     if (lastPath.current === pathname) return;
     lastPath.current = pathname;
     try {
-      if (IDS.ga4) w.gtag?.("event", "page_view", { page_path: pathname, page_location: location.href });
+      if (IDS.ga4) w.gtag?.("event", "page_view", { page_location: addressForAnalytics(location.href), ...(isPublicPath(pathname) ? {} : { page_title: "Mapped app" }) });
       if (!adsOptedOut()) { w.fbq?.("track", "PageView"); w.ttq?.page(); }
     } catch { /* never break navigation */ }
+    countPageEvents(pathname);
   }, [pathname]);
 
   return null;

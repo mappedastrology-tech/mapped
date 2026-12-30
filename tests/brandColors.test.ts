@@ -47,7 +47,7 @@ test("the dark purple-blacks are gone from screens", () => {
 
 test("lessons keep green for a right answer, on their own token", () => {
   assert.match(css, /--correct: #[0-9a-fA-F]{6};/);
-  for (const f of ["src/components/learn/LessonChrome.tsx", "src/components/learn/blocks/SortBlock.tsx"]) {
+  for (const f of ["src/components/learn/LessonChrome.tsx", "src/components/learn/lesson.css"]) {
     assert.match(readFileSync(f, "utf8"), /var\(--correct\)/, f);
   }
 });

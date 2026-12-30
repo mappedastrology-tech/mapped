@@ -5,22 +5,25 @@
  *
  * Loads chart data from sessionStorage (after first calculation)
  * or from Supabase (if the user is logged in and has a saved chart).
- * Placements expand inline as accordions showing Dolly's interpretations.
+ * The wheel leads: a tapped planet is read under it while it stays pinned, and
+ * the rest of the page (Planets, Patterns, Details) follows (Dec 24 2026).
  *
  * Now includes: Chart Ruler section, Stellium detection, and
  * Contradiction warnings for conflicting placements.
  */
 
+import ChartDidNotLoad from "@/components/ChartDidNotLoad";
 import { chosenNameOf } from "@/lib/chosenName";
-import { useEffect, useState, useMemo, useRef } from "react";
+import { clockTime, longDate } from "@/lib/birthWords";
+import { Fragment, useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
-import ChartWheel, { SIGN_NAMES } from "@/components/ChartWheel";
-import ChartWheelStar from "@/components/ChartWheelStar";
-import SignPlate from "@/components/SignPlate";
-// Interpretations removed — Big 3 section no longer shown
-import PlacementAccordion from "@/components/PlacementAccordion";
-import ExtraPlacementCard, { degreeAndHouse, type ExtraPointKey } from "@/components/ExtraPlacementCard";
-import InfoTip from "@/components/InfoTip";
+import { SIGN_NAMES } from "@/components/ChartWheel";
+import ChartSlices, { BodyArt, type ChartHandle } from "@/components/chart/ChartSlices";
+import ChartList, { PointsSwitch, type ListGroup, type ListItem } from "@/components/chart/ChartList";
+import { Panel, Part, PlanetPanels } from "@/components/chart/PlacementPanels";
+import { Art, HouseRing, Tiles } from "@/components/chart/ReadingTiles";
+import { HOUSE_WORD } from "@/lib/chartWheel/words";
+import { EXTRA_POINT_TEXT, houseLine, type SignAbbr } from "@/lib/astro/extraPointText";
 import ShareCard from "@/components/ShareCard";
 import { getGlossaryEntry } from "@/lib/glossary";
 import { supabase } from "@/lib/supabase";
@@ -28,13 +31,15 @@ import { calculateChart } from "@/lib/astro/calculateChart";
 import { getMeanLilithData } from "@/lib/astro/lilithClient";
 import { SIGN_FULL } from "@/lib/knowledge";
 import { RISING_DESCRIPTIONS } from "@/lib/risingDescriptions";
+import { storedRising } from "@/lib/storedRising";
 import { getChartRuler } from "@/lib/chartRuler";
+import { roughTime } from "@/lib/astro/roughTime";
 import { moonSignRange, moonPhaseRange } from "@/lib/astro/moonRange";
 import { birthPhaseForAngle, birthPhaseLabel } from "@/lib/astro/birthMoonPhase";
 import { getSectLight, getLordOfTheYear, type SectLightInfo, type LordOfTheYearInfo } from "@/lib/rulers";
 import { detectContradictions, detectStelliums, type Contradiction, type Stellium } from "@/lib/contradictions";
 import { analyzeChart, type ChartAnalysis } from "@/lib/chartAnalysis";
-import ChartInsightsPanel from "@/components/ChartInsightsPanel";
+import InsightsTab from "@/components/chart/InsightsTab";
 import VedicChartPanel from "@/components/VedicChartPanel";
 import type { VedicDetails } from "@/lib/astro/vedic/vedicChart";
 import { chartCalcParams, chartSystemFromRow, chartSystemLabel, type ChartSystem } from "@/lib/astro/vedic/system";
@@ -44,8 +49,6 @@ import { isResolvedZone, type BirthOffset } from "@/lib/astro/birthTimezone";
 import BirthTimezoneLine from "@/components/BirthTimezoneLine";
 import LocalDaylightNote from "@/components/LocalDaylightNote";
 import { localDaylightNote } from "@/lib/astro/localDaylightTime";
-import { useTheme } from "@/components/ThemeProvider";
-import { degreeInSign } from "@/lib/astro/degrees";
 
 interface Planet {
   name: string;
@@ -120,22 +123,13 @@ interface ChartData {
   asteroids?: Array<{ name: string; sign: string; signNum: number; position: number; absPosition: number; house: number | null; retrograde: boolean }>;
   /** Exact Ascendant (with whole-sign houses, house 1 starts at 0° of the sign instead). */
   ascendant?: { sign: string; signNum: number; position: number; absPosition: number } | null;
+  /** No birth time: each body that changed sign that day, with both signs. */
+  eitherSign?: Record<string, [string, string]>;
   /** Zodiac / ayanamsa / houses / nodes the positions are in. */
   system?: ChartSystem;
   /** Nakshatras, navamsa, dasha inputs — sidereal charts only. */
   vedic?: VedicDetails | null;
 }
-
-const PLANET_SYMBOLS: Record<string, string> = {
-  Sun: "\u2609", Moon: "\u263D", Mercury: "\u263F", Venus: "\u2640",
-  Mars: "\u2642", Jupiter: "\u2643", Saturn: "\u2644", Uranus: "\u2645",
-  Neptune: "\u2646", Pluto: "\u2647",
-};
-
-// U+FE0E asks for the text glyph, not an emoji, where a font has both.
-const ASTEROID_SYMBOLS: Record<string, string> = {
-  Ceres: "\u26B3\uFE0E", Pallas: "\u26B4\uFE0E", Juno: "\u26B5\uFE0E", Vesta: "\u26B6\uFE0E",
-};
 
 const MC_DESCRIPTIONS: Record<string, { summary: string; career: string; shadow: string; advice: string }> = {
   Ari: { summary: "You're meant to be known for being first — a pioneer, an initiator, someone who starts things nobody else has the nerve to start. Your career thrives when you're leading, competing, or breaking new ground. Authority that tries to slow you down tends to feel suffocating.", career: "Entrepreneurship, athletics, emergency services, surgery, military leadership, any field where you're the one making the first call. You need autonomy or you wilt. Roles that let you start things from scratch are where you shine brightest.", shadow: "Burning bridges by moving too fast, alienating collaborators with your impatience, or job-hopping before anything has time to grow. Your reputation can swing from 'trailblazer' to 'loose cannon' if you don't learn when to slow down.", advice: "Build something you'd be proud to put your name on. Channel your competitive fire into one thing at a time. You don't need to fight everyone — just the battles that actually matter to your legacy." },
@@ -181,13 +175,6 @@ const NORTH_NODE_DESCRIPTIONS: Record<string, { direction: string; comfort: stri
   Aqu: { direction: "With your North Node in Aquarius, the growth this axis describes is toward community, friendship and working for something larger than yourself. It suggests that using your gifts for a group can be very rewarding for you.", comfort: "Your South Node in Leo describes what comes easily: warmth, creativity and confidence in front of others. Those gifts are real and stay with you. The North Node invites you to share the spotlight and put those gifts toward a shared purpose.", patterns: "Some people with this axis notice that they feel most at ease leading or performing, and less sure of themselves as one member of a team. You might find it a stretch to step back and let others shine.", advice: "Find a group or cause you care about and offer your talents to it. Your creativity can reach further when it serves people you believe in." },
   Pis: { direction: "With your North Node in Pisces, the growth this axis describes is toward compassion, imagination and trusting what you cannot fully explain. It suggests that rest, art or spiritual practice can be very rewarding for you.", comfort: "Your South Node in Virgo describes what comes easily: analysis, order and solving problems. Those skills stay useful. The North Node invites you to let some things stay unfinished or uncertain.", patterns: "Some people with this axis notice that they analyze feelings instead of feeling them, or try to fix people when listening would help more. You might feel uneasy when things cannot be planned.", advice: "Spend some time each week on something with no goal, like music, art or quiet reflection. Some of the best parts of life happen when you stop managing them." },
 };
-
-function elementColor(sign: string): string {
-  if (["Ari", "Leo", "Sag"].includes(sign)) return "text-terracotta";
-  if (["Tau", "Vir", "Cap"].includes(sign)) return "text-sage";
-  if (["Gem", "Lib", "Aqu"].includes(sign)) return "text-amber";
-  return "text-lavender";
-}
 
 // Maps Kerykeion house strings like "Fifth_House" to numbers
 function houseToNum(house: string | number | null | undefined): number | null {
@@ -1182,32 +1169,49 @@ function chartSettingsExplanation(sys: ChartSystem): string {
   return `${zodiac} ${houses} ${nodes} You can change these in your account settings.`;
 }
 
-function elementBg(sign: string): string {
-  if (["Ari", "Leo", "Sag"].includes(sign)) return "bg-terracotta/15 border-terracotta/25";
-  if (["Tau", "Vir", "Cap"].includes(sign)) return "bg-sage/15 border-sage/25";
-  if (["Gem", "Lib", "Aqu"].includes(sign)) return "bg-amber/15 border-amber/25";
-  return "bg-lavender/15 border-lavender/25";
-}
+/** What the little "i" beside a heading says. */
+const CHART_TIPS = {
+  ruler: { term: "Chart Ruler", explanation: "The planet that rules your Rising sign. It's the single most important planet in your chart — it colors how you approach everything in life. Whatever this planet touches in your chart, amplify it. It's more true for you than for most people." },
+  sect: { term: "Sect Light", explanation: "Sect divides charts into day and night teams. Your sect light is the leader of your team — the Sun for day charts, the Moon for night charts. It's the planet with the most natural authority in your chart. Most apps ignore sect entirely, but it changes how every other planet performs." },
+  year: { term: "Lord of the Year", explanation: "Every birthday, your chart 'profects' — advancing one house. The planet that rules the sign on that house becomes your Lord of the Year. It's the planet running the show for the next 12 months. Transits to this planet hit harder, returns of this planet mark turning points, and its natal condition describes your year's flavor." },
+  rising: { term: "Rising Sign", explanation: "Your Rising sign (or Ascendant) is the sign that was on the eastern horizon when you were born. It's your first impression, your physical energy, and the lens through which you experience life. It's arguably the most personal point in your chart." },
+  midheaven: { term: "Midheaven", explanation: "Your Midheaven (MC) is the highest point in your chart — it represents your career path, public reputation, and what you're known for in the world." },
+  chiron: { term: "Chiron", explanation: "Chiron is a small body between Saturn and Uranus that astrologers call the wounded healer. Its sign and house point to a tender spot in your life and to the care you can offer others because of it. It describes a possibility to explore and does not mean that something bad happened to you." },
+  nodes: { term: "Nodal Axis", explanation: "The North Node and South Node are two opposite points where the Moon's path crosses the Sun's. Astrologers read the South Node as skills that come easily to you and the North Node as a direction you can grow toward. Both describe possibilities for you to consider." },
+  lilith: { term: "Black Moon Lilith", explanation: "Black Moon Lilith is a calculated point tied to the Moon's orbit. Astrologers read it as the part of you that may have felt unwelcome or hard to express, and the strength that can come from accepting it." },
+  tensions: { term: "Tensions", explanation: "Contradictions between your placements aren't mistakes — they're where your complexity lives. These tensions create inner friction, but they also create depth. Most interesting people have at least a few." },
+  aspects: { term: "Aspects", explanation: "Aspects are angles between planets in your chart. They describe how different parts of your personality interact — whether they flow together (trines, sextiles), create friction (squares, oppositions), or fuse into one force (conjunctions). The tighter the angle, the stronger the effect." },
+};
+
+const LILITH_HOUSE: Record<number, string> = {
+  1: "identity and first impressions",
+  2: "finances, self-worth, and values",
+  3: "communication and daily interactions",
+  4: "home, family, and inner world",
+  5: "creativity, romance, and self-expression",
+  6: "daily routines, health, and work",
+  7: "partnerships and close relationships",
+  8: "intimacy, shared resources, and transformation",
+  9: "beliefs, travel, and higher learning",
+  10: "career, public image, and authority",
+  11: "friendships, community, and future vision",
+  12: "spirituality, solitude, and the unconscious",
+};
+
+/** "1990-03-03" as "March 3, 1990"; anything else is left alone. */
 
 export default function YouTab() {
   const router = useRouter();
-  const { theme } = useTheme();
-  // Aspect-line hues: the wheel's pastels sit on the plum disc in both themes,
-  // but the legend sits on the page background, so day mode needs darker inks.
-  const aspectLegend = theme === "light"
-    ? { harmonious: "#3a6ea8", challenging: "#b0503a", conjunction: "#9a7a2a" }
-    : { harmonious: "#79aee0", challenging: "#e08c7a", conjunction: "#e6cf8c" };
+  const chart = useRef<ChartHandle>(null);
+  const [showPoints, setShowPoints] = useState(false);
   const [chartData, setChartData] = useState<ChartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [openPlanet, setOpenPlanet] = useState<string | null>(null);
-  const [openRuler, setOpenRuler] = useState<string | null>(null);
-  const [risingOverride, setRisingOverride] = useState<string | null>(null);
-  const [cuspDismissed, setCuspDismissed] = useState(false);
-  const [openAspect, setOpenAspect] = useState<string | null>(null);
-  const [aspectTab, setAspectTab] = useState<"strong" | "medium" | "mild">("strong");
-  const [pageTab, setPageTab] = useState<"placements" | "aspects" | "insights" | "vedic">("placements");
+  const [chartFailed, setChartFailed] = useState(false);
+  const [pageTab, setPageTab] = useState<"chart" | "list" | "insights" | "vedic" | "details">("chart");
   const [accountName, setAccountName] = useState<string | null>(null);
   const [ownerId, setOwnerId] = useState<string | null>(null);
+  // The part of the day they gave at sign-up, when they only knew it roughly.
+  const [roughWindow, setRoughWindow] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadChart() {
@@ -1217,16 +1221,19 @@ export default function YouTab() {
         const metaName = chosenNameOf(session.user);
         if (metaName) setAccountName(metaName);
 
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("charts")
           .select("*")
           .eq("user_id", session.user.id)
           .order("created_at", { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
+        if (error) setChartFailed(true);
 
         if (data) {
           setOwnerId(session.user.id);
+          supabase.from("profiles").select("birth_time_precision, birth_time_window").eq("id", session.user.id).maybeSingle()
+            .then(({ data: p }) => setRoughWindow(p?.birth_time_precision === "approximate" && !data.unknown_time ? p.birth_time_window ?? null : null));
           // Recalculate client-side — no API call, no serverless dependency.
           // This runs the exact same calculateChart() in the browser.
           const system = chartSystemFromRow(data);
@@ -1288,6 +1295,7 @@ export default function YouTab() {
               vertex: recalc.vertex || null,
               partOfFortune: recalc.partOfFortune || null,
               asteroids: recalc.asteroids || [],
+              eitherSign: recalc.eitherSign,
               system,
               vedic: recalc.vedic || null,
             });
@@ -1309,6 +1317,7 @@ export default function YouTab() {
               aspects: data.aspects,
               specialPoints: data.special_points || [],
               midheaven: data.midheaven || null,
+              ascendant: storedRising(data),
               system,
             });
           }
@@ -1327,7 +1336,7 @@ export default function YouTab() {
       setIsLoading(false);
     }
 
-    loadChart();
+    loadChart().catch(() => { setChartFailed(true); setIsLoading(false); });
   }, []);
 
   // Backfill specialPoints (including Lilith) + midheaven for older saved charts
@@ -1405,6 +1414,7 @@ export default function YouTab() {
       vertex: r.vertex || null,
       partOfFortune: r.partOfFortune || null,
       asteroids: r.asteroids || [],
+      eitherSign: r.eitherSign,
       vedic: r.vedic || null,
     };
   }
@@ -1449,48 +1459,46 @@ export default function YouTab() {
     })().catch((err) => console.warn("[You] Time zone resolution failed:", err));
   }, [chartData, ownerId]);
 
-  // Compute effective houses/bigThree with cusp override BEFORE useMemo that needs them
-  const effectiveHouses = useMemo(() => {
-    if (!chartData) return [];
-    return risingOverride
-      ? chartData.houses.map((h, i) => i === 0 ? { ...h, sign: risingOverride } : h)
-      : chartData.houses;
-  }, [chartData, risingOverride]);
+  const effectiveHouses = useMemo(() => chartData?.houses ?? [], [chartData]);
 
-  const effectiveBigThree = useMemo(() => {
-    if (!chartData) return { sun: "", moon: "", rising: "" };
-    return risingOverride
-      ? { ...chartData.bigThree, rising: risingOverride }
-      : chartData.bigThree;
-  }, [chartData, risingOverride]);
+  const effectiveBigThree = useMemo(() => chartData?.bigThree ?? { sun: "", moon: "", rising: "" }, [chartData]);
+
+  /** A rough birth time: every rising sign it could be, and whether it was day or night. */
+  const rough = useMemo(() => {
+    if (!chartData || chartData.unknownTime || !roughWindow) return null;
+    try {
+      return roughTime(roughWindow, {
+        name: chartData.name, birthDate: chartData.birthDate, cityName: chartData.cityName,
+        latitude: chartData.latitude, longitude: chartData.longitude, timezone: chartData.timezone,
+        ...chartCalcParams(chartData.system ?? chartSystemFromRow(null)),
+      });
+    } catch { return null; }
+  }, [chartData, roughWindow]);
 
   // Compute chart ruler, contradictions, and stelliums
   const chartRuler = useMemo(() => {
-    if (!chartData) return null;
+    // Both of these come from the rising sign, so they wait until it is one sign.
+    if (!chartData || (rough && rough.risings.length > 1)) return null;
     return getChartRuler(chartData.planets, effectiveHouses, effectiveBigThree?.rising);
-  }, [chartData, effectiveHouses, effectiveBigThree]);
+  }, [chartData, effectiveHouses, effectiveBigThree, rough]);
 
   // Compute Sect Light (day/night chart)
   const sectLight = useMemo<SectLightInfo | null>(() => {
-    if (!chartData) return null;
-    return getSectLight(chartData.planets, effectiveHouses);
-  }, [chartData, effectiveHouses]);
+    if (!chartData || (rough && rough.day === null)) return null;
+    return getSectLight(chartData.planets, effectiveHouses, chartData.ascendant?.absPosition);
+  }, [chartData, effectiveHouses, rough]);
 
   // Compute Lord of the Year (annual profection)
   const lordOfTheYear = useMemo<LordOfTheYearInfo | null>(() => {
-    if (!chartData?.birthDate) return null;
+    if (!chartData?.birthDate || (rough && rough.risings.length > 1)) return null;
     return getLordOfTheYear(chartData.birthDate, chartData.planets, effectiveHouses);
-  }, [chartData, effectiveHouses]);
+  }, [chartData, effectiveHouses, rough]);
 
-  const contradictions = useMemo<Contradiction[]>(() => {
-    if (!chartData) return [];
-    return detectContradictions(chartData.planets);
-  }, [chartData]);
-
-  const stelliums = useMemo<Stellium[]>(() => {
-    if (!chartData) return [];
-    return detectStelliums(chartData.planets);
-  }, [chartData]);
+  // With no birth time, a planet that changed sign that day is left out of
+  // everything read from signs: only the birth time could say which one counts.
+  const surePlanets = useMemo(() => (chartData?.planets ?? []).filter((p) => !chartData?.eitherSign?.[p.name]), [chartData]);
+  const contradictions = useMemo<Contradiction[]>(() => detectContradictions(surePlanets), [surePlanets]);
+  const stelliums = useMemo<Stellium[]>(() => detectStelliums(surePlanets), [surePlanets]);
 
   // Ensure Lilith is always present — calculate client-side if missing from saved data
   const lilithFallback = useMemo(() => {
@@ -1518,11 +1526,21 @@ export default function YouTab() {
     // so house-emphasis / angular / sect insights don't surface (consistent with
     // the rest of the chart hiding houses for unknown-time charts).
     const allPoints = noTime ? allPointsRaw.map((p) => ({ ...p, house: null })) : allPointsRaw;
-    const planetsForAnalysis = noTime ? chartData.planets.map((p) => ({ ...p, house: null })) : chartData.planets;
+    const planetsForAnalysis = noTime ? surePlanets.map((p) => ({ ...p, house: null })) : chartData.planets;
     const housesForAnalysis = noTime ? [] : chartData.houses;
     const mhAbsPos = noTime ? undefined : (chartData.midheaven?.absPosition ?? undefined);
-    return analyzeChart(planetsForAnalysis, housesForAnalysis, chartData.aspects, allPoints, mhAbsPos);
-  }, [chartData, lilithFallback]);
+    const all = analyzeChart(planetsForAnalysis, housesForAnalysis, chartData.aspects, allPoints, mhAbsPos, noTime ? null : chartData.ascendant?.absPosition);
+    if (!noTime) return rough && rough.day === null ? { ...all, sect: null } : all;
+    // The Moon's exact degree isn't known either, so nothing that rests on it is said.
+    return {
+      ...all,
+      criticalDegrees: all.criticalDegrees.filter((x) => x.planet !== "Moon"),
+      combustPlanets: all.combustPlanets.filter((x) => x.planet !== "Moon"),
+      unaspectedPlanets: all.unaspectedPlanets.filter((x) => x !== "Moon"),
+      tightAspects: all.tightAspects.filter((x) => x.p1 !== "Moon" && x.p2 !== "Moon"),
+      patterns: all.patterns.filter((x) => x.type !== "yod" || !x.planets.includes("Moon")),
+    };
+  }, [chartData, lilithFallback, surePlanets, rough]);
 
   // Unknown birth time: the Moon can change sign during the day, so check both
   // ends of the birth date rather than trusting the placeholder-time Moon.
@@ -1535,6 +1553,7 @@ export default function YouTab() {
         longitude: chartData.longitude,
         zodiacSystem: chartData.system?.zodiacSystem,
         ayanamsa: chartData.system?.ayanamsa,
+        timezone: chartData.timezone,
       });
     } catch {
       return null;
@@ -1553,6 +1572,7 @@ export default function YouTab() {
           birthDate: chartData.birthDate,
           latitude: chartData.latitude,
           longitude: chartData.longitude,
+          timezone: chartData.timezone,
         });
         if (r) return { phases: r.changesPhase ? [r.start, r.end] : [r.start] };
       } catch {
@@ -1573,6 +1593,8 @@ export default function YouTab() {
     );
   }
 
+  if (!chartData && chartFailed) return <ChartDidNotLoad />;
+
   if (!chartData) {
     return (
       <main className="flex-1 flex flex-col items-center justify-center px-6 text-center">
@@ -1588,7 +1610,7 @@ export default function YouTab() {
     );
   }
 
-  const { name, bigThree, planets, houses, unknownTime, risingCusp, specialPoints: rawSpecialPoints = [], midheaven } = chartData;
+  const { name, planets, unknownTime, specialPoints: rawSpecialPoints = [], midheaven } = chartData;
   const specialPointsBuilt = lilithFallback ? [...rawSpecialPoints, lilithFallback] : rawSpecialPoints;
   // Without an accurate birth time, the Ascendant, houses, and angles can't be
   // calculated reliably. We strip house data from points so the UI never
@@ -1597,1081 +1619,359 @@ export default function YouTab() {
     ? specialPointsBuilt.map((p) => ({ ...p, house: null }))
     : specialPointsBuilt;
 
+  // Every point that can open under the wheel. The four corners and the smaller
+  // points stay off it until they are tapped (or switched on, for the small ones).
+  const angle = (name: string, p?: { absPosition: number } | null) => (!unknownTime && p ? [{ name, absPosition: p.absPosition }] : []);
+  const wheelPoints = [
+    ...angle("Rising", chartData.ascendant), ...angle("Midheaven", midheaven),
+    ...angle("Descendant", chartData.descendant), ...angle("IC", chartData.ic),
+    ...specialPoints,
+    ...angle("Part of Fortune", chartData.partOfFortune), ...angle("Vertex", chartData.vertex),
+    ...(chartData.asteroids || []),
+  ];
+
+  /** The planets that lead the chart. Each opens like any other, with why it leads in its reading. */
+  const leads = unknownTime ? [] : [
+    ...(chartRuler ? [{ planet: chartRuler.planet, label: "Your chart ruler", note: `It rules your ${SIGN_FULL[effectiveBigThree.rising] || ""} rising.` }] : []),
+    ...(sectLight ? [{ planet: sectLight.sectLight, label: "Your sect light", note: `You have a ${sectLight.sect} chart.` }] : []),
+    ...(lordOfTheYear ? [{ planet: lordOfTheYear.lordPlanet, label: "Lord of the year", note: `Until your next birthday, ${longDate(lordOfTheYear.nextBirthday)}.` }] : []),
+  ];
+
+  /** "Leo", or "Leo or Virgo" when only the birth time could say which. */
+  const either = chartData.eitherSign ?? {};
+  const signLabel = (body: string, sign: string) => (either[body] ?? [sign]).map((s) => SIGN_FULL[s] || s).join(" or ");
+  const changed = Object.keys(either);
+  const orList = (signs: string[]) => signs.map((s) => SIGN_FULL[s] || s).join(", ").replace(/, ([^,]+)$/, " or $1");
+  const risingLabel = orList(rough?.risings ?? [effectiveBigThree.rising]);
+  const roughRising = rough && rough.risings.length > 1 ? risingLabel : undefined;
+  const bigThree = [
+    effectiveBigThree.sun && `${signLabel("Sun", effectiveBigThree.sun)} Sun`, effectiveBigThree.moon && `${signLabel("Moon", effectiveBigThree.moon)} Moon`,
+    !unknownTime && effectiveBigThree.rising && `${risingLabel} rising`,
+  ].filter(Boolean);
+
+  const hardAndGrow = (hard: string, grow: string) => (
+    <Tiles items={[
+      { tone: "clay", art: <Art name="rock" />, title: "The hard part", text: hard },
+      { tone: "lilac", art: <Art name="growth" />, title: "Where you grow", text: grow },
+    ]} />
+  );
+  /** The full reading for whatever is open on the wheel. */
+  const reading = (what: string) => {
+    const planet = planets.find((p) => p.name === what);
+    if (planet && either[what]) {
+      return either[what].map((s) => (
+        <Fragment key={s}>
+          <Panel tone="lilac" title={`If it's ${SIGN_FULL[s] || s}`} />
+          <PlanetPanels name={what} sign={s} house={null} retrograde={planet.retrograde} />
+        </Fragment>
+      ));
+    }
+    if (planet) {
+      return (
+        <PlanetPanels name={what} sign={planet.sign} house={unknownTime ? null : planet.house} retrograde={planet.retrograde}>
+          {!unknownTime && chartRuler?.planet === what && (
+            <Panel tone="plum" kicker="Leads your chart" title={`Your chart ruler${chartRuler.coRuler ? `, with ${chartRuler.coRuler}` : ""}`} tip={CHART_TIPS.ruler}><Part>{chartRuler.summary}</Part></Panel>
+          )}
+          {!unknownTime && sectLight?.sectLight === what && (
+            <Panel tone="lilac" kicker={`${sectLight.sect === "day" ? "Day" : "Night"} chart`} title="Your sect light" tip={CHART_TIPS.sect}>
+              <Part>{sectLight.summary}</Part>
+              <Part label="Helps you most">{sectLight.benefic}</Part>
+              <Part label="Asks the most of you">{sectLight.malefic}</Part>
+            </Panel>
+          )}
+          {!unknownTime && lordOfTheYear?.lordPlanet === what && (
+            <Panel tone="clay" kicker={`${ORDINAL[lordOfTheYear.profectionHouse] || `${lordOfTheYear.profectionHouse}th`} house year`} title="Your lord of the year" tip={CHART_TIPS.year}>
+              <Part>{lordOfTheYear.summary}</Part>
+              <Part label="Changes on your next birthday">{longDate(lordOfTheYear.nextBirthday)}</Part>
+            </Panel>
+          )}
+        </PlanetPanels>
+      );
+    }
+    const where = (h: string | number | null | undefined, text: Record<number, string>) => {
+      const n = houseToNum(h);
+      return n && text[n] ? <Panel tone="plum" art={<HouseRing lit={[n]} />} kicker={`${ORDINAL[n]} house`} title="Where it shows up"><Part>{text[n]}</Part></Panel> : null;
+    };
+    if (what === "Rising") {
+      return (roughRising && rough ? rough.risings : [effectiveBigThree.rising]).map((s) => {
+        const r = RISING_DESCRIPTIONS[s];
+        return r && (<Fragment key={s}>
+        {roughRising && <Panel tone="lilac" title={`If it's ${SIGN_FULL[s] || s}`} />}
+        <Panel tone="paper" title="What it means for you" tip={CHART_TIPS.rising}><Part>{r.summary}</Part></Panel>
+        <Tiles items={[
+          { tone: "peach", art: <Art name="creativity" />, title: "How you look and move", text: r.appearance },
+          { tone: "peach", art: <Art name="heart" />, title: "In love", text: r.relationships },
+        ]} />
+        {hardAndGrow(r.shadow, r.advice)}
+        </Fragment>);
+      });
+    }
+    if (what === "Midheaven") {
+      const mc = midheaven && MC_DESCRIPTIONS[midheaven.sign];
+      return mc && (<>
+        <Panel tone="paper" title="What it means for you" tip={CHART_TIPS.midheaven}><Part>{mc.summary}</Part></Panel>
+        <Panel tone="peach" art={<Art name="wealth" />} title="Career paths"><Part>{mc.career}</Part></Panel>
+        {hardAndGrow(mc.shadow, mc.advice)}
+      </>);
+    }
+    const point = specialPoints.find((p) => p.name === what);
+    if (what === "Chiron" && point) {
+      const ch = CHIRON_DESCRIPTIONS[point.sign];
+      return ch && (<>
+        <Panel tone="paper" kicker="The Wounded Healer" title="What it means for you" tip={CHART_TIPS.chiron}><Part>{ch.wound}</Part></Panel>
+        <Tiles items={[
+          { tone: "clay", art: <Art name="rock" />, title: "Life patterns", text: ch.patterns },
+          { tone: "lilac", art: <Art name="growth" />, title: "Your healing gift", text: ch.healing },
+        ]} />
+        {where(point.house, CHIRON_HOUSE)}
+        <Panel tone="peach" art={<Art name="peace" />} title="Working with it"><Part>{ch.advice}</Part></Panel>
+      </>);
+    }
+    if (what === "North Node" || what === "South Node") {
+      const north = specialPoints.find((p) => p.name === "North Node"), south = specialPoints.find((p) => p.name === "South Node");
+      const nd = north && NORTH_NODE_DESCRIPTIONS[north.sign];
+      return nd && (<>
+        <Panel tone="paper" title="Where you're growing" tip={CHART_TIPS.nodes}>
+          <Part label="Growing toward">{SIGN_FULL[north.sign] || north.sign}</Part>
+          <Part label="Coming from">{south ? SIGN_FULL[south.sign] || south.sign : null}</Part>
+          <Part>{nd.direction}</Part>
+        </Panel>
+        <Tiles items={[
+          { tone: "peach", art: <Art name="protection" />, title: "Your comfort zone", text: nd.comfort },
+          { tone: "clay", art: <Art name="release" />, title: "Patterns to notice", text: nd.patterns },
+        ]} />
+        {where(north.house, NODE_HOUSE)}
+        <Panel tone="lilac" art={<Art name="growth" />} title="The lesson"><Part>{nd.advice}</Part></Panel>
+      </>);
+    }
+    if (what === "Lilith" && point) {
+      const li = LILITH_DESCRIPTIONS[point.sign], n = houseToNum(point.house);
+      return li && (<>
+        <Panel tone="paper" kicker="The Dark Feminine" title="What it means for you" tip={CHART_TIPS.lilith}><Part>{li.shadow}</Part></Panel>
+        <Tiles items={[
+          { tone: "clay", art: <Art name="fire" />, title: "Your raw power", text: li.power },
+          { tone: "lilac", art: <Art name="growth" />, title: "Reclaiming it", text: li.reclamation },
+        ]} />
+        {n && <Panel tone="plum" art={<HouseRing lit={[n]} />} kicker={`${ORDINAL[n]} house`} title="Where it shows up"><Part>{`Lilith in the ${ORDINAL[n]} house suggests this shows up most in your ${LILITH_HOUSE[n]}.`}</Part></Panel>}
+      </>);
+    }
+    const extra = ({
+      Descendant: chartData.descendant, IC: chartData.ic, "Part of Fortune": chartData.partOfFortune, Vertex: chartData.vertex,
+      ...Object.fromEntries((chartData.asteroids || []).map((a) => [a.name, a])),
+    } as Record<string, { sign: string; house?: number | null } | null | undefined>)[what];
+    const text = EXTRA_POINT_TEXT[what as keyof typeof EXTRA_POINT_TEXT];
+    if (!extra || !text) return null;
+    const signText = text.bySign[extra.sign as SignAbbr];
+    const houseText = unknownTime ? null : houseLine(what as keyof typeof EXTRA_POINT_TEXT, extra.house);
+    return (<>
+      <Panel tone="paper" kicker={text.kicker} title="What it is"><Part>{text.whatItIs}</Part></Panel>
+      {signText && <Panel tone="peach" art={<Art name="clarity" />} title="What it means for you"><Part>{signText}</Part></Panel>}
+      {houseText && <Panel tone="plum" art={houseToNum(extra.house) ? <HouseRing lit={[houseToNum(extra.house) as number]} /> : undefined} title="Where it shows up"><Part>{houseText}</Part></Panel>}
+    </>);
+  };
+
+  const openOnChart = (what: string) => chart.current?.open(what);
+  /** Every planet and point, in the order the reading steps through them. */
+  const item = (p: { name: string; absPosition: number; house?: string | number | null; retrograde?: boolean } | null | undefined, over: Partial<ListItem> = {}): ListItem[] =>
+    p && Number.isFinite(p.absPosition) ? [{ name: p.name, absPosition: p.absPosition, house: unknownTime ? null : houseToNum(p.house), retrograde: p.retrograde, ...over }] : [];
+  // With whole-sign houses the Midheaven and IC can fall in other houses than the 10th and 4th.
+  const wholeSign = chartData.system?.houseSystem === "whole_sign";
+  const corner = (name: string, p: { absPosition: number } | null | undefined, house: number | null, over?: Partial<ListItem>) => (unknownTime || !p ? [] : item({ name, absPosition: p.absPosition, house }, over));
+  const bodies = planets.flatMap((p) => item(p, { signs: either[p.name] ? signLabel(p.name, p.sign) : undefined, noDegree: !!unknownTime && p.name === "Moon" }));
+  const special = (name: string, title?: string) => item(specialPoints.find((p) => p.name === name), { retrograde: false, title });
+  const groups: ListGroup[] = [
+    // The Sun, the Moon and the rising sign come first: they are what people look for.
+    { title: "The planets", items: [...bodies.slice(0, 2), ...corner("Rising", chartData.ascendant, 1, { signs: roughRising }), ...bodies.slice(2)] },
+    { title: "The other corners", items: [...corner("Midheaven", midheaven, wholeSign ? null : 10), ...corner("Descendant", chartData.descendant, 7), ...corner("IC", chartData.ic, wholeSign ? null : 4)] },
+    { title: "Smaller points", items: [
+      ...special("Chiron"), ...special("North Node"), ...special("South Node"), ...special("Lilith", "Black Moon Lilith"),
+      ...(unknownTime ? [] : [...item(chartData.partOfFortune && { ...chartData.partOfFortune, name: "Part of Fortune" }), ...item(chartData.vertex && { ...chartData.vertex, name: "Vertex" })]),
+    ] },
+    { title: "Asteroids", items: (chartData.asteroids || []).flatMap((a) => item(a)) },
+  ];
+
+  const note = unknownTime ? null : localDaylightNote({
+    timezone: chartData.timezone, latitude: chartData.latitude, longitude: chartData.longitude, birthDate: chartData.birthDate, birthTime: chartData.birthTime,
+  });
+  const zoneLine = chartData.timezoneInfo && (
+    <BirthTimezoneLine info={chartData.timezoneInfo} birthTime={chartData.birthTime} unknownTime={unknownTime} onChange={changeBirthZone} />
+  );
+  const zoneIsGuess = chartData.timezoneInfo?.source === "estimated";
+  const needsEyes = note?.state === "assumed-daylight" || zoneIsGuess;
+  const editChart = () => router.push("/chart/new?edit=true");
+  const moonLine = birthMoon && `Born under ${birthMoon.phases.map((ph) => `a ${birthPhaseLabel(ph)}`).join(" or ")}`;
+
+  const TABS = [
+    { key: "chart" as const, label: "Chart" },
+    { key: "list" as const, label: "List" },
+    { key: "insights" as const, label: "Insights" },
+    // Sidereal charts get the Jyotish view: nakshatras, D9, dashas.
+    ...(chartData.vedic ? [{ key: "vedic" as const, label: "Vedic" }] : []),
+    { key: "details" as const, label: "Details" },
+  ];
+
   return (
-    <main className="flex-1 flex flex-col lg:flex-row lg:gap-8 lg:items-start px-5 py-6 lg:pt-8 max-w-lg lg:max-w-6xl mx-auto w-full">
-      {/* ── Desktop left column: chart hero (wheel + Big 3) ── */}
-      <div className="w-full lg:w-[380px] lg:shrink-0 lg:sticky lg:top-8">
-      {/* Header */}
-      <div className="text-center mb-1 pt-1">
-        <p className="text-[9px] tracking-[0.28em] uppercase font-bold mb-1.5" style={{ color: "var(--brass)" }}>
-          Your chart
-        </p>
-        <h1
-          style={{ fontFamily: "var(--font-script)", fontSize: 50, lineHeight: 1, fontWeight: 400, color: "var(--foreground)" }}
-        >
-          {name.split(" ")[0]}
-        </h1>
-        <p className="text-[11.5px] mt-2" style={{ color: "var(--foreground-muted)" }}>
-          {chartData.birthDate} · {unknownTime ? "Time unknown" : chartData.birthTime}
-          {chartData.cityName ? ` · ${chartData.cityName}` : ""}
-        </p>
-        {chartData.timezoneInfo && (
-          <BirthTimezoneLine
-            info={chartData.timezoneInfo}
-            birthTime={chartData.birthTime}
-            unknownTime={unknownTime}
-            onChange={changeBirthZone}
-          />
-        )}
-        {/* Pre-1970 births read on the nearest big city's daylight time. */}
-        {(() => {
-          const note = unknownTime ? null : localDaylightNote({
-            timezone: chartData.timezone,
-            latitude: chartData.latitude,
-            longitude: chartData.longitude,
-            birthDate: chartData.birthDate,
-            birthTime: chartData.birthTime,
-          });
-          return note ? <LocalDaylightNote note={note} onSwitch={changeBirthZone} className="mt-2 mx-auto max-w-sm" /> : null;
-        })()}
-        {birthMoon && (
-          <p
-            className="text-[11.5px] mt-1.5 inline-flex items-center justify-center gap-1.5 w-full"
-            style={{ color: "var(--foreground-muted)" }}
-            data-testid="birth-moon-phase"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/moons/${birthMoon.phases[0].image}.webp`}
-              alt=""
-              aria-hidden="true"
-              width={16}
-              height={16}
-              className="rounded-full"
-              style={{ width: 16, height: 16, objectFit: "cover" }}
-            />
-            <span>
-              Born under {birthMoon.phases.map((ph) => `a ${birthPhaseLabel(ph)}`).join(" or ")}
-            </span>
-          </p>
-        )}
-        {chartData.polarFallback && !unknownTime && (
-          <p className="text-[10.5px] mt-0.5 leading-snug" style={{ color: "var(--foreground-faint)" }}>
-            Placidus houses can&rsquo;t be drawn this far north or south, so your houses use Porphyry.
-          </p>
-        )}
-        <button
-          onClick={() => router.push("/chart/new?edit=true")}
-          className="mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full
-                     text-[10px] tracking-[0.15em] uppercase font-medium
-                     active:scale-[0.98] transition-all"
-          style={{
-            border: "0.5px solid rgba(201, 169, 97, 0.3)",
-            color: "var(--brass)",
-          }}
-        >
-          Edit chart
-        </button>
-      </div>
-
-      {/* Chart Wheel — plum star-map */}
-      <div className="mt-4 mb-2">
-        <ChartWheelStar
-          planets={planets}
-          points={[
-            ...specialPoints,
-            ...(chartData.asteroids || []),
-            ...(!unknownTime && chartData.partOfFortune ? [{ ...chartData.partOfFortune, name: "Part of Fortune", retrograde: false }] : []),
-            ...(!unknownTime && chartData.vertex ? [{ ...chartData.vertex, name: "Vertex", retrograde: false }] : []),
-          ]}
-          houses={unknownTime ? [] : effectiveHouses}
-          aspects={chartData.aspects || []}
-          // Whole-sign cusps sit at 0° of each sign, so orient on the real angles.
-          ascendant={chartData.system?.houseSystem === "whole_sign" && !unknownTime ? chartData.ascendant?.absPosition : null}
-          midheaven={chartData.system?.houseSystem === "whole_sign" && !unknownTime ? midheaven?.absPosition : null}
-        />
-      </div>
-
-      {/* Aspect legend */}
-      <div className="flex justify-center items-center flex-wrap gap-4 mt-2.5 mb-1">
-        <span className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.14em] uppercase" style={{ color: "var(--foreground-faint)" }}>
-          <span style={{ width: 16, borderTop: `2px solid ${aspectLegend.harmonious}` }} />Harmonious
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.14em] uppercase" style={{ color: "var(--foreground-faint)" }}>
-          <span style={{ width: 16, borderTop: `2px dashed ${aspectLegend.challenging}` }} />Challenging
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-[9px] tracking-[0.14em] uppercase" style={{ color: "var(--foreground-faint)" }}>
-          <span style={{ width: 16, borderTop: `2px solid ${aspectLegend.conjunction}` }} />Conjunction
-        </span>
-      </div>
-
-      {/* Big 3 — Sun / Moon / Rising (Rising hidden when birth time is unknown) */}
-      <div className="flex justify-center mt-3.5 mb-4">
-        {[
-          { label: "Sun", sign: effectiveBigThree.sun, glyph: "☉\uFE0E" },
-          { label: "Moon", sign: effectiveBigThree.moon, glyph: "☽\uFE0E" },
-          ...(unknownTime ? [] : [{ label: "Rising", sign: effectiveBigThree.rising, glyph: "↑\uFE0E" }]),
-        ].map(({ label, sign, glyph }, i) => (
-          <div
-            key={label}
-            className="flex-1 text-center px-1.5"
-            style={{ borderLeft: i === 0 ? "none" : "1px solid var(--border-card)", maxWidth: 130 }}
-          >
-            <SignPlate sign={sign} size={64} tile className="mx-auto" />
-            <span className="block leading-none mt-0.5" style={{ fontSize: 15, color: "var(--brass)" }}>{glyph}</span>
-            <span className="block mt-1" style={{ fontFamily: "var(--font-heading)", fontSize: 19, letterSpacing: "0.03em", color: "var(--foreground)" }}>{SIGN_NAMES[sign] || sign}</span>
-            <span className="block mt-1 text-[8.5px] tracking-[0.2em] uppercase font-semibold" style={{ color: "var(--foreground-faint)" }}>{label}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* Birth time unknown — explain what can't be shown */}
-      {unknownTime && (
-        <div
-          className="rounded-xl px-4 py-3 mb-4 text-center"
-          style={{ backgroundColor: "var(--plum)", border: "0.5px solid rgba(201, 169, 97, 0.25)" }}
-        >
-          <p className="text-[11px] leading-relaxed" style={{ color: "var(--foreground-secondary)" }}>
-            Your birth time is unknown, so your rising sign, houses, and angles
-            (like the Midheaven) can&apos;t be calculated — they&apos;re hidden here.
-            {moonRange?.changesSign
-              ? <> The Moon changed signs on the day you were born, so your Moon is in{" "}
-                  {SIGN_FULL[moonRange.start] || moonRange.start} or {SIGN_FULL[moonRange.end] || moonRange.end}.
-                  Your birth time decides which.</>
-              : moonRange
-                ? <> Your Moon stayed in {SIGN_FULL[moonRange.start] || moonRange.start} all day, so that&apos;s certain.</>
-                : <> The Moon changes sign every two to three days, so on some birth dates its sign depends on the time.</>}
-            {" "}Your Sun and other planetary signs hold unless one changed sign that day, which is rare.
-          </p>
-          <button
-            onClick={() => router.push("/chart/new?edit=true")}
-            className="mt-2 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[10px] tracking-[0.15em] uppercase font-medium active:scale-[0.98] transition-all"
-            style={{ border: "0.5px solid rgba(201, 169, 97, 0.4)", color: "var(--brass)" }}
-          >
-            Add your birth time
-          </button>
-        </div>
-      )}
-
-      {/* Share as branded image */}
-      <div className="flex justify-center mb-4">
-        <ShareCard
-          type="natal"
-          name={name}
-          subtitle={unknownTime
-            ? `${SIGN_FULL[effectiveBigThree.sun] || effectiveBigThree.sun} Sun · ${SIGN_FULL[effectiveBigThree.moon] || effectiveBigThree.moon} Moon`
-            : `${SIGN_FULL[effectiveBigThree.sun] || effectiveBigThree.sun} Sun · ${SIGN_FULL[effectiveBigThree.moon] || effectiveBigThree.moon} Moon · ${SIGN_FULL[effectiveBigThree.rising] || effectiveBigThree.rising} Rising`}
-          highlights={planets?.slice(0, 6).map((p: any) => ({
-            label: p.name,
-            value: `${SIGN_FULL[p.sign] || p.sign}`,
-          }))}
-        />
-      </div>
-
-      </div>{/* ── end desktop left column ── */}
-
-      {/* ── Desktop right column: tabs + content ── */}
-      <div className="w-full lg:flex-1 lg:min-w-0">
-      {/* ═══ PAGE TAB SWITCHER ═══ */}
-      <div className="sticky top-0 z-[5] py-2 mb-4" style={{ background: "var(--background)" }}>
-        <div className="flex gap-[5px] p-1 rounded-[13px]" style={{ background: "var(--background-card)" }}>
-          {([
-            { key: "placements" as const, label: "Placements" },
-            { key: "aspects" as const, label: "Aspects" },
-            { key: "insights" as const, label: "Insights" },
-            // Sidereal charts get the Jyotish view: nakshatras, D9, dashas.
-            ...(chartData.vedic ? [{ key: "vedic" as const, label: "Vedic" }] : []),
-          ]).map((tab) => {
-            const active = pageTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setPageTab(tab.key)}
-                className="flex-1 py-[11px] rounded-[10px] text-[10px] tracking-[0.1em] uppercase font-bold transition-colors"
-                style={{ background: active ? "var(--brass)" : "transparent", color: active ? "var(--on-brass)" : "var(--foreground-muted)" }}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ═══ INSIGHTS TAB ═══ */}
-      {pageTab === "insights" && chartAnalysis && (
-        <ChartInsightsPanel analysis={chartAnalysis} planets={[...chartData.planets, ...(chartData.specialPoints || []).map(sp => ({ ...sp, house: sp.house != null ? String(sp.house) : null }))]} houses={unknownTime ? [] : effectiveHouses} />
-      )}
-
-      {/* ═══ VEDIC TAB (sidereal charts) ═══ */}
-      {pageTab === "vedic" && chartData.vedic && <VedicChartPanel vedic={chartData.vedic} />}
-
-      {/* ═══ PLACEMENTS TAB ═══ */}
-      {pageTab === "placements" && (<>
-
-      {/* ═══ CHART RULER (needs an accurate birth time) ═══ */}
-      {!unknownTime && chartRuler && (
-        <div className="rounded-xl px-4 py-4 mb-8" style={{ backgroundColor: "var(--plum)", border: "0.5px solid rgba(201, 169, 97, 0.2)" }}>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-lg" style={{ fontFamily: "var(--font-heading)", color: "var(--gold-on-dark)" }}>
-              {PLANET_SYMBOLS[chartRuler.planet] || "?"}
-            </span>
-            <span className="text-[9px] tracking-[0.25em] uppercase font-medium" style={{ color: "var(--gold-on-dark)" }}>
-              Your chart is ruled by {chartRuler.planet}
-            </span>
-            <InfoTip
-              term="Chart Ruler"
-              explanation="The planet that rules your Rising sign. It's the single most important planet in your chart — it colors how you approach everything in life. Whatever this planet touches in your chart, amplify it. It's more true for you than for most people."
-            />
-          </div>
-          <h3
-            className="text-lg mb-2"
-            style={{ fontFamily: "var(--font-heading)", color: "#f0e6d2" }}
-          >
-            {chartRuler.planet} in {SIGN_FULL[chartRuler.rulerSign] || chartRuler.rulerSign}
-            {chartRuler.coRuler && (
-              <span className="text-sm font-normal ml-2" style={{ color: "rgba(240, 230, 210, 0.6)" }}>
-                + {chartRuler.coRuler}
-              </span>
+    <main className="flex-1 w-full max-w-lg lg:max-w-6xl mx-auto lg:px-5 lg:py-5">
+      <ChartSlices
+        ref={chart}
+        pin
+        planets={planets}
+        points={wheelPoints}
+        either={roughRising && rough ? { ...either, Rising: rough.risings } : either}
+        showPoints={showPoints}
+        houses={unknownTime ? [] : effectiveHouses}
+        aspects={chartData.aspects || []}
+        // Whole-sign cusps sit at 0° of each sign, so the rising line needs the exact degree.
+        ascendant={chartData.system?.houseSystem === "whole_sign" && !unknownTime ? chartData.ascendant?.absPosition : null}
+        reading={reading}
+        tabs={TABS}
+        tab={pageTab}
+        onTab={(key) => setPageTab(key as typeof pageTab)}
+        header={(
+          <>
+            <h1 className="cs-name">{name.split(" ")[0]}</h1>
+            <p>{longDate(chartData.birthDate)} · {unknownTime ? "Time unknown" : `${rough ? "About " : ""}${clockTime(chartData.birthTime)}`}{chartData.cityName ? ` · ${chartData.cityName}` : ""}</p>
+            <p className="cs-big3" data-testid="big-three">{bigThree.map((s, i) => <span key={i}>{s}</span>)}</p>
+            {birthMoon && (
+              <p className="flex items-center justify-center gap-2 mt-1" data-testid="birth-moon-phase">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/moons/${birthMoon.phases[0].image}.webp`} alt="" width={18} height={18} className="rounded-full" style={{ width: 18, height: 18, objectFit: "cover" }} />
+                {moonLine}
+              </p>
             )}
-          </h3>
-          <p className="text-sm leading-relaxed" style={{ color: "rgba(240, 230, 210, 0.75)" }}>
-            {chartRuler.summary}
-          </p>
-        </div>
-      )}
-
-      {/* ═══ STELLIUMS ═══ */}
-      {stelliums.length > 0 && (
-        <div className="flex flex-col gap-2 mb-8">
-          {stelliums.map((s) => (
-            <div
-              key={s.sign}
-              className={`rounded-xl border px-4 py-3 ${elementBg(s.sign).replace("border-", "border-").replace("/25", "/15")}`}
-            >
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className={`text-[10px] uppercase tracking-widest font-bold ${elementColor(s.sign)}`}>
-                  {SIGN_FULL[s.sign] || s.sign} Stellium · {s.planets.length} planets
-                </span>
-                <InfoTip
-                  term="Stellium"
-                  explanation={getGlossaryEntry("Stellium")?.short || "Three or more planets in the same sign — a massive concentration of energy."}
-                />
-              </div>
-              <p className="text-secondary text-sm leading-relaxed">
-                {s.summary}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-
-
-      {/* ═══ SECT LIGHT (collapsible) ═══ */}
-      {!unknownTime && sectLight && (
-        <div className="placement-card transition-colors duration-200 mb-3">
-          <button
-            onClick={() => setOpenRuler(openRuler === "sect" ? null : "sect")}
-            className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-amber text-lg" style={{ fontFamily: "var(--font-heading)" }}>
-                {sectLight.sectLight === "Sun" ? "☉" : "☽"}
-              </span>
-              <div>
-                <span className="placement-card-text text-sm font-medium">
-                  Your sect light
-                </span>
-                <span className="placement-card-text-secondary text-xs ml-2">
-                  {sectLight.sect === "day" ? "Day" : "Night"} chart · {sectLight.sectLight}
-                </span>
-              </div>
-              <InfoTip
-                term="Sect Light"
-                explanation="Sect divides charts into day and night teams. Your sect light is the leader of your team — the Sun for day charts, the Moon for night charts. It's the planet with the most natural authority in your chart. Most apps ignore sect entirely, but it changes how every other planet performs."
+          </>
+        )}
+        footer={(
+          <>
+            <div className="cs-pills">
+              <button type="button" onClick={editChart}>Edit chart</button>
+              <ShareCard
+                type="natal"
+                name={name}
+                subtitle={unknownTime
+                  ? `${signLabel("Sun", effectiveBigThree.sun)} Sun · ${signLabel("Moon", effectiveBigThree.moon)} Moon`
+                  : `${SIGN_FULL[effectiveBigThree.sun] || effectiveBigThree.sun} Sun · ${SIGN_FULL[effectiveBigThree.moon] || effectiveBigThree.moon} Moon · ${risingLabel} Rising`}
+                highlights={planets?.slice(0, 6).map((p) => ({ label: p.name, value: signLabel(p.name, p.sign) }))}
               />
             </div>
-            <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openRuler === "sect" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-          <div className={`overflow-hidden transition-all duration-300 ease-out ${openRuler === "sect" ? "max-h-[800px] opacity-100" : "max-h-0 opacity-0"}`}>
-            <div className="px-4 pb-4 border-t" style={{ borderColor: "var(--border-card)" }}>
-              <h3
-                className="text-lg placement-card-text mt-3 mb-2"
-                style={{ fontFamily: "var(--font-heading)" }}
-              >
-                {sectLight.sect === "day" ? "Day" : "Night"} chart · {sectLight.sectLight} in {SIGN_FULL[sectLight.sectLightSign] || sectLight.sectLightSign}
-              </h3>
-              <p className="placement-card-text-secondary text-sm leading-relaxed">
-                {sectLight.summary}
-              </p>
-              <div className="mt-3 flex gap-3 text-xs placement-card-text-secondary">
-                <span>Benefic: <span className="placement-card-text">{sectLight.benefic}</span></span>
-                <span>Malefic: <span className="placement-card-text">{sectLight.malefic}</span></span>
-              </div>
-            </div>
+          </>
+        )}
+        lead={(unknownTime || needsEyes || rough) && (
+          <div className="cs-panels">
+            {needsEyes && (
+              <Panel tone="paper" title="Check your birth time">
+                {zoneIsGuess && zoneLine}
+                {note?.state === "assumed-daylight" && <LocalDaylightNote note={note} onSwitch={changeBirthZone} className="mt-3" />}
+              </Panel>
+            )}
+            {rough && (
+              <Panel tone="paper" title="Your birth time is a rough one">
+                <Part>
+                  {`You gave us ${rough.window}, so this chart is drawn for the middle of it, ${clockTime(chartData.birthTime)}. ${rough.risings.length > 1
+                    ? `Your rising sign could be ${risingLabel}, and the houses move with it.`
+                    : `Your rising sign is ${SIGN_FULL[rough.risings[0]] || rough.risings[0]} for all of it, but the houses still move.`} An exact time settles it.`}
+                </Part>
+                <button type="button" onClick={editChart} className="cs-button">Add the exact time</button>
+              </Panel>
+            )}
+            {unknownTime && (
+              <Panel tone="paper" title="Your birth time is unknown">
+                <Part>
+                  Your rising sign, houses, and angles (like the Midheaven) can&apos;t be calculated without it, so they&apos;re hidden here.
+                  {moonRange?.changesSign
+                    ? <> The Moon changed signs on the day you were born, so your Moon is in {SIGN_FULL[moonRange.start] || moonRange.start} or {SIGN_FULL[moonRange.end] || moonRange.end}. Your birth time decides which.</>
+                    : moonRange
+                      ? <> Your Moon stayed in {SIGN_FULL[moonRange.start] || moonRange.start} all day, so that&apos;s certain.</>
+                      : <> The Moon changes sign every two to three days, so on some birth dates its sign depends on the time.</>}
+                  {changed.some((c) => c !== "Moon")
+                    ? ` ${changed.filter((c) => c !== "Moon").map((c) => `Your ${c} ${moonRange?.changesSign ? "also " : ""}changed signs that day, so it's in ${signLabel(c, "")}.`).join(" ")} Every other sign here is certain.`
+                    : " Every other sign here is certain."}
+                </Part>
+                <button type="button" onClick={editChart} className="cs-button">Add your birth time</button>
+              </Panel>
+            )}
           </div>
-        </div>
-      )}
-
-      {/* ═══ LORD OF THE YEAR (collapsible) ═══ */}
-      {!unknownTime && lordOfTheYear && (
-        <div className="placement-card transition-colors duration-200 mb-8">
-          <button
-            onClick={() => setOpenRuler(openRuler === "loy" ? null : "loy")}
-            className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-lavender text-lg" style={{ fontFamily: "var(--font-heading)" }}>
-                {PLANET_SYMBOLS[lordOfTheYear.lordPlanet] || "★"}
-              </span>
-              <div>
-                <span className="placement-card-text text-sm font-medium">
-                  Lord of the Year
-                </span>
-                <span className="placement-card-text-secondary text-xs ml-2">
-                  {lordOfTheYear.lordPlanet} · {ORDINAL[lordOfTheYear.profectionHouse] || lordOfTheYear.profectionHouse + "th"} house
-                </span>
-              </div>
-              <InfoTip
-                term="Lord of the Year"
-                explanation="Every birthday, your chart 'profects' — advancing one house. The planet that rules the sign on that house becomes your Lord of the Year. It's the planet running the show for the next 12 months. Transits to this planet hit harder, returns of this planet mark turning points, and its natal condition describes your year's flavor."
-              />
-            </div>
-            <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openRuler === "loy" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-          <div className={`overflow-hidden transition-all duration-300 ease-out ${openRuler === "loy" ? "max-h-[800px] opacity-100" : "max-h-0 opacity-0"}`}>
-            <div className="px-4 pb-4 border-t" style={{ borderColor: "var(--border-card)" }}>
-              <h3
-                className="text-lg placement-card-text mt-3 mb-2"
-                style={{ fontFamily: "var(--font-heading)" }}
-              >
-                {lordOfTheYear.lordPlanet} · {ORDINAL[lordOfTheYear.profectionHouse] || lordOfTheYear.profectionHouse + "th"} house year
-              </h3>
-              <p className="placement-card-text-secondary text-sm leading-relaxed">
-                {lordOfTheYear.summary}
-              </p>
-              <p className="mt-2 text-xs placement-card-text-secondary">
-                Changes on your next birthday · {lordOfTheYear.nextBirthday}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Divider */}
-      <div className="flex items-center gap-3 mb-8">
-        <div className="flex-1 h-px bg-foreground/10" />
-        <span className="text-lavender/40 text-lg">&#x2609;</span>
-        <div className="flex-1 h-px bg-foreground/10" />
-      </div>
-
-      {/* Planetary placements — accordion style */}
-      <h2
-        className="text-xl text-foreground mb-1"
-        style={{ fontFamily: "var(--font-heading)" }}
+        )}
       >
-        Your placements
-      </h2>
-      <p className="text-secondary text-sm mb-4">
-        These are possibilities to consider. Keep what fits you and leave the rest.
-      </p>
-
-      <div className="flex flex-col gap-2 mb-8">
-        {planets.map((planet) => {
-          const rulerTags: string[] = [];
-          if (chartRuler && planet.name === chartRuler.planet) rulerTags.push("CHART RULER");
-          if (sectLight && planet.name === sectLight.sectLight) rulerTags.push("SECT LIGHT");
-          if (lordOfTheYear && planet.name === lordOfTheYear.lordPlanet) rulerTags.push("LORD OF THE YEAR");
-          return (
-            <PlacementAccordion
-              key={planet.name}
-              planetName={planet.name}
-              planetSymbol={PLANET_SYMBOLS[planet.name] || "?"}
-              sign={planet.sign}
-              position={planet.position}
-              house={unknownTime ? null : planet.house}
-              retrograde={planet.retrograde}
-              isOpen={openPlanet === planet.name}
-              onToggle={() =>
-                setOpenPlanet(openPlanet === planet.name ? null : planet.name)
-              }
-              tags={rulerTags.length > 0 ? rulerTags : undefined}
-            />
-          );
-        })}
-
-        {/* ═══ RISING SIGN ═══ */}
-        {!unknownTime && effectiveBigThree.rising && (
-          <div className="placement-card transition-colors duration-200">
-            <button
-              onClick={(e) => {
-                const opening = openPlanet !== "_Rising";
-                setOpenPlanet(opening ? "_Rising" : null);
-                if (opening) { const el = e.currentTarget; setTimeout(() => el?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); }
-              }}
-              className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
-            >
-              <div className="flex items-center gap-3">
-                <span className={`text-lg ${elementColor(effectiveBigThree.rising)}`} style={{ fontFamily: "var(--font-heading)" }}>ASC</span>
-                <span className="placement-card-text text-sm font-medium">Rising Sign</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="text-right">
-                  <span className={`text-sm font-medium ${elementColor(effectiveBigThree.rising)}`}>
-                    {SIGN_NAMES[effectiveBigThree.rising] || effectiveBigThree.rising}
-                  </span>
-                  {chartData.ascendant && chartData.ascendant.sign === effectiveBigThree.rising && (
-                    <span className="placement-card-text-secondary text-xs ml-2">{degreeAndHouse(chartData.ascendant.position, 1)}</span>
-                  )}
-                </div>
-                <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_Rising" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </div>
-            </button>
-            <div className={`overflow-hidden transition-all duration-300 ease-out ${openPlanet === "_Rising" ? "max-h-[5000px] opacity-100" : "max-h-0 opacity-0"}`}>
-              <div className="px-4 pb-5 pt-1">
-                <div className="h-px bg-lavender/15 mb-5" />
-                {(() => {
-                  const r = RISING_DESCRIPTIONS[effectiveBigThree.rising];
-                  const color = elementColor(effectiveBigThree.rising);
-                  if (!r) return <p className="placement-card-text-secondary text-sm">No interpretation available.</p>;
-                  return (
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest">Your Rising Sign</span>
-                        <InfoTip term="Rising Sign" explanation="Your Rising sign (or Ascendant) is the sign that was on the eastern horizon when you were born. It's your first impression, your physical energy, and the lens through which you experience life. It's arguably the most personal point in your chart." />
-                      </div>
-                      <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-heading)" }}>
-                        {SIGN_FULL[effectiveBigThree.rising] || effectiveBigThree.rising} Rising
-                      </h3>
-                      <p className="placement-card-text text-[15px] leading-relaxed mb-5">{r.summary}</p>
-                      <div className="mb-4">
-                        <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>How you look and move</p>
-                        <p className="placement-card-text-secondary text-sm leading-relaxed">{r.appearance}</p>
-                      </div>
-                      <div className="mb-4">
-                        <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>In relationships</p>
-                        <p className="placement-card-text-secondary text-sm leading-relaxed">{r.relationships}</p>
-                      </div>
-                      <div className="grid grid-cols-1 gap-3">
-                        <div>
-                          <p className="placement-card-text-secondary text-[11px] uppercase tracking-widest mb-1.5 font-semibold">The shadow</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{r.shadow}</p>
-                        </div>
-                        <div>
-                          <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>Where you grow</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{r.advice}</p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ═══ DESCENDANT (opposite the Ascendant) ═══ */}
-        {!unknownTime && chartData.descendant && (
-          <ExtraPlacementCard
-            pointKey="Descendant" title="Descendant" symbol="DSC"
-            sign={chartData.descendant.sign} position={chartData.descendant.position} house={chartData.descendant.house ?? null}
-            isOpen={openPlanet === "_Descendant"}
-            onToggle={() => setOpenPlanet(openPlanet === "_Descendant" ? null : "_Descendant")}
-          />
-        )}
-
-        {/* ═══ MIDHEAVEN ═══ */}
-        {!unknownTime && midheaven && (
-          <div className="placement-card transition-colors duration-200">
-            <button
-              onClick={(e) => { const o = openPlanet !== "_MC"; setOpenPlanet(o ? "_MC" : null); if (o) { const el = e.currentTarget; setTimeout(() => el?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); } }}
-              className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
-            >
-              <div className="flex items-center gap-3">
-                <span className={`text-lg ${elementColor(midheaven.sign)}`} style={{ fontFamily: "var(--font-heading)" }}>MC</span>
-                <span className="placement-card-text text-sm font-medium">Midheaven</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="text-right">
-                  <span className={`text-sm font-medium ${elementColor(midheaven.sign)}`}>
-                    {SIGN_NAMES[midheaven.sign] || midheaven.sign}
-                  </span>
-                  <span className="placement-card-text-secondary text-xs ml-2">{degreeAndHouse(midheaven.position, (midheaven as { house?: number }).house ?? null)}</span>
-                </div>
-                <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_MC" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </div>
-            </button>
-            <div className={`overflow-hidden transition-all duration-300 ease-out ${openPlanet === "_MC" ? "max-h-[5000px] opacity-100" : "max-h-0 opacity-0"}`}>
-              <div className="px-4 pb-5 pt-1">
-                <div className="h-px bg-lavender/15 mb-5" />
-                {(() => {
-                  const mc = MC_DESCRIPTIONS[midheaven.sign];
-                  const color = elementColor(midheaven.sign);
-                  if (!mc) return <p className="placement-card-text-secondary text-sm">No interpretation available.</p>;
-                  return (
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest">Your Midheaven</span>
-                        <InfoTip term="Midheaven" explanation="Your Midheaven (MC) is the highest point in your chart — it represents your career path, public reputation, and what you're known for in the world." />
-                      </div>
-                      <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-heading)" }}>
-                        Midheaven in {SIGN_FULL[midheaven.sign] || midheaven.sign}
-                      </h3>
-                      <p className="placement-card-text text-[15px] leading-relaxed mb-5">{mc.summary}</p>
-                      <div className="mb-4">
-                        <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>Career paths</p>
-                        <p className="placement-card-text-secondary text-sm leading-relaxed">{mc.career}</p>
-                      </div>
-                      <div className="grid grid-cols-1 gap-3">
-                        <div>
-                          <p className="placement-card-text-secondary text-[11px] uppercase tracking-widest mb-1.5 font-semibold">The shadow</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{mc.shadow}</p>
-                        </div>
-                        <div>
-                          <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>Where you grow</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{mc.advice}</p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ═══ IC (opposite the Midheaven) ═══ */}
-        {!unknownTime && chartData.ic && (
-          <ExtraPlacementCard
-            pointKey="IC" title="IC" symbol="IC"
-            sign={chartData.ic.sign} position={chartData.ic.position} house={chartData.ic.house ?? null}
-            isOpen={openPlanet === "_IC"}
-            onToggle={() => setOpenPlanet(openPlanet === "_IC" ? null : "_IC")}
-          />
-        )}
-
-        {/* ═══ CHIRON ═══ */}
-        {(() => {
-          const chiron = specialPoints.find((p) => p.name === "Chiron");
-          if (!chiron) return null;
-          return (
-            <div className="placement-card transition-colors duration-200">
-              <button
-                onClick={(e) => { const o = openPlanet !== "_Chiron"; setOpenPlanet(o ? "_Chiron" : null); if (o) { const el = e.currentTarget; setTimeout(() => el?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); } }}
-                className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
-              >
-                <div className="flex items-center gap-3">
-                  <span className={`text-lg ${elementColor(chiron.sign)}`} style={{ fontFamily: "var(--font-heading)" }}>{"\u26B7"}</span>
-                  <span className="placement-card-text text-sm font-medium">Chiron</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="text-right">
-                    <span className={`text-sm font-medium ${elementColor(chiron.sign)}`}>
-                      {SIGN_NAMES[chiron.sign] || chiron.sign}
-                    </span>
-                    <span className="placement-card-text-secondary text-xs ml-2">
-                      {degreeAndHouse(chiron.position, houseToNum(chiron.house))}
-                    </span>
-                  </div>
-                  <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_Chiron" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </div>
-              </button>
-              <div className={`overflow-hidden transition-all duration-300 ease-out ${openPlanet === "_Chiron" ? "max-h-[5000px] opacity-100" : "max-h-0 opacity-0"}`}>
-                <div className="px-4 pb-5 pt-1">
-                  <div className="h-px bg-lavender/15 mb-5" />
-                  {(() => {
-                    const ch = CHIRON_DESCRIPTIONS[chiron.sign];
-                    const color = elementColor(chiron.sign);
-                    if (!ch) return <p className="placement-card-text-secondary text-sm">No interpretation available.</p>;
-                    return (
-                      <div className="flex flex-col">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest">The Wounded Healer</span>
-                          <InfoTip term="Chiron" explanation="Chiron is a small body between Saturn and Uranus that astrologers call the wounded healer. Its sign and house point to a tender spot in your life and to the care you can offer others because of it. It describes a possibility to explore and does not mean that something bad happened to you." />
-                        </div>
-                        <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-heading)" }}>
-                          Chiron in {SIGN_FULL[chiron.sign] || chiron.sign}
-                        </h3>
-                        <p className="placement-card-text text-[15px] leading-relaxed mb-5">{ch.wound}</p>
-                        <div className="mb-4">
-                          <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>Life patterns</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{ch.patterns}</p>
-                        </div>
-                        <div className="mb-4">
-                          <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>Your healing gift</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{ch.healing}</p>
-                        </div>
-                        <div className="mb-4">
-                          <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>Working with it</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{ch.advice}</p>
-                        </div>
-                        {(() => {
-                          const hNum = houseToNum(chiron.house);
-                          if (!hNum || !CHIRON_HOUSE[hNum]) return null;
-                          return (
-                            <div className="mt-2 pt-5 border-t border-lavender/15">
-                              <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest mb-2 block">
-                                Where it plays out · {ORDINAL[hNum]} house
-                              </span>
-                              <p className="placement-card-text-secondary text-sm leading-relaxed">{CHIRON_HOUSE[hNum]}</p>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* ═══ NORTH/SOUTH NODE ═══ */}
-        {(() => {
-          const northNode = specialPoints.find((p) => p.name === "North Node");
-          const southNode = specialPoints.find((p) => p.name === "South Node");
-          if (!northNode) return null;
-          return (
-            <div className="placement-card transition-colors duration-200">
-              <button
-                onClick={(e) => { const o = openPlanet !== "_Nodes"; setOpenPlanet(o ? "_Nodes" : null); if (o) { const el = e.currentTarget; setTimeout(() => el?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); } }}
-                className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
-              >
-                <div className="flex items-center gap-3">
-                  <span className={`text-lg ${elementColor(northNode.sign)}`} style={{ fontFamily: "var(--font-heading)" }}>{"\u260A"}</span>
-                  <span className="placement-card-text text-sm font-medium">Nodal Axis</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="text-right">
-                    <span className={`text-sm font-medium ${elementColor(northNode.sign)}`}>
-                      {SIGN_NAMES[northNode.sign] || northNode.sign}
-                    </span>
-                    <span className="placement-card-text-secondary text-xs ml-1">{degreeAndHouse(northNode.position, houseToNum(northNode.house))}</span>
-                    <span className="placement-card-text-secondary text-xs mx-1">/</span>
-                    <span className={`text-sm font-medium ${elementColor(southNode?.sign || "")}`}>
-                      {southNode ? SIGN_NAMES[southNode.sign] || southNode.sign : ""}
-                    </span>
-                    {southNode && <span className="placement-card-text-secondary text-xs ml-1">{degreeAndHouse(southNode.position, houseToNum(southNode.house))}</span>}
-                  </div>
-                  <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_Nodes" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </div>
-              </button>
-              <div className={`overflow-hidden transition-all duration-300 ease-out ${openPlanet === "_Nodes" ? "max-h-[5000px] opacity-100" : "max-h-0 opacity-0"}`}>
-                <div className="px-4 pb-5 pt-1">
-                  <div className="h-px bg-lavender/15 mb-5" />
-                  {(() => {
-                    const nd = NORTH_NODE_DESCRIPTIONS[northNode.sign];
-                    const color = elementColor(northNode.sign);
-                    if (!nd) return <p className="placement-card-text-secondary text-sm">No interpretation available.</p>;
-                    return (
-                      <div className="flex flex-col">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest">Your Nodal Axis</span>
-                          <InfoTip term="Nodal Axis" explanation="The North Node and South Node are two opposite points where the Moon's path crosses the Sun's. Astrologers read the South Node as skills that come easily to you and the North Node as a direction you can grow toward. Both describe possibilities for you to consider." />
-                        </div>
-                        <div className="flex items-center gap-2 mb-4 mt-2">
-                          <div className="flex-1">
-                            <p className="placement-card-text-secondary text-[10px] uppercase tracking-widest font-semibold mb-1">Growing Toward</p>
-                            <p className={`text-sm font-semibold ${color}`}>
-                              {SIGN_FULL[northNode.sign] || northNode.sign}
-                            </p>
-                          </div>
-                          <div className="w-px h-12 bg-foreground/10" />
-                          <div className="flex-1">
-                            <p className="placement-card-text-secondary text-[10px] uppercase tracking-widest font-semibold mb-1">Coming From</p>
-                            <p className={`text-sm font-semibold ${elementColor(southNode?.sign || "")}`}>
-                              {southNode ? SIGN_FULL[southNode.sign] || southNode.sign : "\u2014"}
-                            </p>
-                          </div>
-                        </div>
-                        <p className="placement-card-text text-[15px] leading-relaxed mb-5">{nd.direction}</p>
-                        <div className="mb-4">
-                          <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>Your comfort zone</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{nd.comfort}</p>
-                        </div>
-                        <div className="mb-4">
-                          <p className="placement-card-text-secondary text-[11px] uppercase tracking-widest mb-1.5 font-semibold">Patterns to notice</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{nd.patterns}</p>
-                        </div>
-                        <div className="mb-4">
-                          <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>The lesson</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{nd.advice}</p>
-                        </div>
-                        {(() => {
-                          const hNum = houseToNum(northNode.house);
-                          if (!hNum || !NODE_HOUSE[hNum]) return null;
-                          return (
-                            <div className="mt-2 pt-5 border-t border-lavender/15">
-                              <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest mb-2 block">
-                                Where it plays out · {ORDINAL[hNum]} house
-                              </span>
-                              <p className="placement-card-text-secondary text-sm leading-relaxed">{NODE_HOUSE[hNum]}</p>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* ═══ BLACK MOON LILITH ═══ */}
-        {(() => {
-          const lilith = specialPoints.find((p) => p.name === "Lilith");
-          if (!lilith) return null;
-          return (
-            <div className="placement-card transition-colors duration-200">
-              <button
-                onClick={(e) => { const o = openPlanet !== "_Lilith"; setOpenPlanet(o ? "_Lilith" : null); if (o) { const el = e.currentTarget; setTimeout(() => el?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); } }}
-                className="flex items-center justify-between py-3 px-4 w-full text-left active:scale-[0.99] transition-all"
-              >
-                <div className="flex items-center gap-3">
-                  <span className={`text-lg ${elementColor(lilith.sign)}`} style={{ fontFamily: "var(--font-heading)" }}>{"⚸"}</span>
-                  <span className="placement-card-text text-sm font-medium">Black Moon Lilith</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="text-right">
-                    <span className={`text-sm font-medium ${elementColor(lilith.sign)}`}>
-                      {SIGN_NAMES[lilith.sign] || lilith.sign}
-                    </span>
-                    <span className="placement-card-text-secondary text-xs ml-2">{degreeAndHouse(lilith.position, houseToNum(lilith.house))}</span>
-                  </div>
-                  <svg aria-hidden="true" className={`w-4 h-4 placement-card-text-muted flex-shrink-0 transition-transform duration-200 ${openPlanet === "_Lilith" ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </div>
-              </button>
-              <div className={`overflow-hidden transition-all duration-300 ease-out ${openPlanet === "_Lilith" ? "max-h-[5000px] opacity-100" : "max-h-0 opacity-0"}`}>
-                <div className="px-4 pb-5 pt-1">
-                  <div className="h-px bg-lavender/15 mb-5" />
-                  {(() => {
-                    const li = LILITH_DESCRIPTIONS[lilith.sign];
-                    const color = elementColor(lilith.sign);
-                    if (!li) return <p className="placement-card-text-secondary text-sm">No interpretation available.</p>;
-                    return (
-                      <div className="flex flex-col">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest">The Dark Feminine</span>
-                          <InfoTip term="Black Moon Lilith" explanation="Black Moon Lilith is a calculated point tied to the Moon's orbit. Astrologers read it as the part of you that may have felt unwelcome or hard to express, and the strength that can come from accepting it." />
-                        </div>
-                        <h3 className={`text-xl ${color} mb-3`} style={{ fontFamily: "var(--font-heading)" }}>
-                          Lilith in {SIGN_FULL[lilith.sign] || lilith.sign}
-                        </h3>
-                        <p className="placement-card-text text-[15px] leading-relaxed mb-5">{li.shadow}</p>
-                        <div className="mb-4">
-                          <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>Your raw power</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{li.power}</p>
-                        </div>
-                        <div className="mb-4">
-                          <p className={`${color} text-[11px] uppercase tracking-widest mb-1.5 font-semibold opacity-80`}>Reclaiming it</p>
-                          <p className="placement-card-text-secondary text-sm leading-relaxed">{li.reclamation}</p>
-                        </div>
-                        {(() => {
-                          const hNum = houseToNum(lilith.house);
-                          if (!hNum) return null;
-                          return (
-                            <div className="mt-2 pt-5 border-t border-lavender/15">
-                              <span className="placement-card-text-secondary text-[10px] uppercase tracking-widest mb-2 block">
-                                Where it plays out · {ORDINAL[hNum]} house
-                              </span>
-                              <p className="placement-card-text-secondary text-sm leading-relaxed">
-                                Lilith in the {ORDINAL[hNum]} house suggests this shows up most in your {
-                                  hNum === 1 ? "identity and first impressions" :
-                                  hNum === 2 ? "finances, self-worth, and values" :
-                                  hNum === 3 ? "communication and daily interactions" :
-                                  hNum === 4 ? "home, family, and inner world" :
-                                  hNum === 5 ? "creativity, romance, and self-expression" :
-                                  hNum === 6 ? "daily routines, health, and work" :
-                                  hNum === 7 ? "partnerships and close relationships" :
-                                  hNum === 8 ? "intimacy, shared resources, and transformation" :
-                                  hNum === 9 ? "beliefs, travel, and higher learning" :
-                                  hNum === 10 ? "career, public image, and authority" :
-                                  hNum === 11 ? "friendships, community, and future vision" :
-                                  "spirituality, solitude, and the unconscious"
-                                }.
-                              </p>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* ═══ PART OF FORTUNE + VERTEX (need the birth time) ═══ */}
-        {!unknownTime && chartData.partOfFortune && (
-          <ExtraPlacementCard
-            pointKey="Part of Fortune" title="Part of Fortune" symbol="⊗"
-            sign={chartData.partOfFortune.sign} position={chartData.partOfFortune.position} house={chartData.partOfFortune.house}
-            isOpen={openPlanet === "_Part of Fortune"}
-            onToggle={() => setOpenPlanet(openPlanet === "_Part of Fortune" ? null : "_Part of Fortune")}
-          />
-        )}
-        {!unknownTime && chartData.vertex && (
-          <ExtraPlacementCard
-            pointKey="Vertex" title="Vertex" symbol="Vx"
-            sign={chartData.vertex.sign} position={chartData.vertex.position} house={chartData.vertex.house ?? null}
-            isOpen={openPlanet === "_Vertex"}
-            onToggle={() => setOpenPlanet(openPlanet === "_Vertex" ? null : "_Vertex")}
-          />
-        )}
-
-        {/* ═══ ASTEROIDS (Ceres, Pallas, Juno, Vesta) ═══ */}
-        {(chartData.asteroids || []).map((a) => (
-          <ExtraPlacementCard
-            key={a.name}
-            pointKey={a.name as ExtraPointKey}
-            title={a.name}
-            symbol={ASTEROID_SYMBOLS[a.name] || "?"}
-            sign={a.sign}
-            position={a.position}
-            house={unknownTime ? null : a.house}
-            retrograde={a.retrograde}
-            isOpen={openPlanet === `_${a.name}`}
-            onToggle={() => setOpenPlanet(openPlanet === `_${a.name}` ? null : `_${a.name}`)}
-          />
-        ))}
-      </div>
-      </>)}
-
-      {/* ═══ ASPECTS TAB (tensions + aspects) ═══ */}
-      {pageTab === "aspects" && (<>
-
-      {/* ═══ TENSIONS ═══ */}
-      {contradictions.length > 0 && (
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-2">
-            <h2
-              className="text-xl text-foreground"
-              style={{ fontFamily: "var(--font-heading)" }}
-            >
-              Your tensions
-            </h2>
-            <InfoTip
-              term="Tensions"
-              explanation="Contradictions between your placements aren't mistakes — they're where your complexity lives. These tensions create inner friction, but they also create depth. Most interesting people have at least a few."
-            />
-          </div>
-          <p className="text-secondary text-sm mb-6">
-            Your chart has placements that pull in opposite directions. That&apos;s not a flaw — it&apos;s complexity.
-          </p>
-
-          <div className="flex flex-col gap-4">
-            {contradictions.map((c, i) => (
-              <div
-                key={i}
-                className="rounded-xl border border-foreground/15 bg-surface/60 overflow-hidden"
-              >
-                {/* Theme banner */}
-                <div className="px-4 py-3 bg-foreground/[0.03] border-b border-foreground/15">
-                  <p
-                    className="text-foreground text-base font-medium"
-                    style={{ fontFamily: "var(--font-heading)" }}
-                  >
-                    {c.theme}
-                  </p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className={`text-xs font-semibold ${elementColor(c.sign1)}`}>
-                      {c.planet1} in {SIGN_FULL[c.sign1]}
-                    </span>
-                    <span className="text-secondary text-[10px]">vs</span>
-                    <span className={`text-xs font-semibold ${elementColor(c.sign2)}`}>
-                      {c.planet2} in {SIGN_FULL[c.sign2]}
-                    </span>
-                  </div>
-                </div>
-                {/* Body */}
-                <div className="px-4 py-4">
-                  <p className="text-secondary text-sm leading-relaxed">
-                    {c.summary}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ═══ ASPECTS ═══ */}
-      {chartData.aspects && chartData.aspects.length > 0 && (() => {
-        const classified = chartData.aspects.map((a) => ({
-          ...a,
-          strength: classifyAspectStrength(a.orbit, a.p1Name, a.p2Name, a.aspect),
-          interpretation: getAspectInterpretation(a.p1Name, a.p2Name, a.aspect),
-        }));
-
-        const tabs: { key: "strong" | "medium" | "mild"; label: string; items: typeof classified; description: string }[] = [
-          { key: "strong", label: "Strong", items: classified.filter((a) => a.strength === "strong"), description: "The dominant forces in your chart — tight orbs between personal planets that shape your core personality. You feel these every day." },
-          { key: "medium", label: "Medium", items: classified.filter((a) => a.strength === "medium"), description: "Clear but less intense influences. They color your personality and show up in recurring patterns, especially under stress or growth." },
-          { key: "mild", label: "Mild", items: classified.filter((a) => a.strength === "mild"), description: "Background hums — subtle influences you might only notice in specific situations or over long periods. They add texture but don't dominate." },
-        ];
-
-        const active = tabs.find((t) => t.key === aspectTab) || tabs[0];
-
-        return (
-          <div className="mb-10">
-            <div className="flex items-center gap-3 mb-2">
-              <h2
-                className="text-xl text-foreground"
-                style={{ fontFamily: "var(--font-heading)" }}
-              >
-                Your aspects
-              </h2>
-              <InfoTip
-                term="Aspects"
-                explanation="Aspects are angles between planets in your chart. They describe how different parts of your personality interact — whether they flow together (trines, sextiles), create friction (squares, oppositions), or fuse into one force (conjunctions). The tighter the angle, the stronger the effect."
-              />
-            </div>
-            <p className="text-secondary text-sm mb-5">
-              How the planets in your chart talk to each other.
-            </p>
-
-            {/* Tabs */}
-            <div className="flex gap-1 p-1 rounded-xl bg-lavender/[0.06] mb-4">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => { setAspectTab(tab.key); setOpenAspect(null); }}
-                  className={`flex-1 py-2 rounded-lg text-xs font-semibold tracking-wide transition-all ${
-                    aspectTab === tab.key
-                      ? "placement-card shadow-sm"
-                      : "text-secondary hover:text-foreground"
-                  }`}
-                >
-                  {tab.label}
-                  <span className={`ml-1.5 ${aspectTab === tab.key ? "placement-card-text-secondary" : "text-muted"}`}>
-                    {tab.items.length}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            {/* Tab description */}
-            <p className="text-secondary text-xs leading-relaxed mb-4">
-              {active.description}
-            </p>
-
-            {/* Aspect list */}
-            {active.items.length === 0 ? (
-              <p className="text-secondary text-sm text-center py-6">No {active.key} aspects in your chart.</p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {active.items.map((a, i) => {
-                  const typeInfo = ASPECT_TYPE_INFO[a.aspect] || { label: a.aspect, nature: "", color: "text-secondary" };
-                  const uid = `${active.key}-${i}`;
-                  const isOpen = openAspect === uid;
-
-                  return (
-                    <div key={uid} className="placement-card overflow-hidden">
-                      <button
-                        onClick={(e) => { const el = e.currentTarget; setOpenAspect(isOpen ? null : uid); if (!isOpen) setTimeout(() => el?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); }}
-                        className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-lavender/[0.04] transition-colors"
-                      >
-                        <span className={`text-base ${typeInfo.color}`}>
-                          {ASPECT_SYMBOLS[a.aspect] || "·"}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <span className="placement-card-text text-sm font-medium">
-                            {a.p1Name}
-                          </span>
-                          <span className={`text-xs mx-1.5 ${typeInfo.color}`}>
-                            {typeInfo.label.toLowerCase()}
-                          </span>
-                          <span className="placement-card-text text-sm font-medium">
-                            {a.p2Name}
-                          </span>
-                        </div>
-                        <span className="placement-card-text-secondary text-[10px]">
-                          {a.orbit}&deg;
-                        </span>
-                        <svg aria-hidden="true"
-                          width="14" height="14" viewBox="0 0 24 24" fill="none"
-                          stroke="currentColor" strokeWidth="2"
-                          className={`placement-card-text-muted transition-transform duration-200 flex-shrink-0 ${isOpen ? "rotate-180" : ""}`}
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                        </svg>
+        {pageTab === "chart" && (
+          <div className="cs-panels">
+            <section className="hd-paper hd-panel">
+              <PointsSwitch on={showPoints} set={setShowPoints} />
+            </section>
+            {leads.length > 0 && (
+              <Panel tone="lilac" title="The ones that lead your chart">
+                <ul className="mt-2">
+                  {leads.map((l) => (
+                    <li key={l.label} className="hd-rule">
+                      <button type="button" onClick={() => openOnChart(l.planet)} className="w-full min-h-[64px] py-2 flex items-center gap-3 text-left">
+                        <BodyArt name={l.planet} size={38} />
+                        <span className="flex-1"><b className="block text-[15.5px]">{l.label}: {l.planet}</b><span className="text-[14px]">{l.note}</span></span>
+                        <span aria-hidden="true">›</span>
                       </button>
-
-                      {isOpen && (
-                        <div className="placement-card-expanded px-4 pb-4 pt-1 border-t border-lavender/15 space-y-3 mx-1 mb-1">
-                          {/* What this aspect type means */}
-                          <div className="rounded-lg bg-lavender/[0.06] px-3 py-2.5">
-                            <p className="placement-card-text-secondary text-[9px] uppercase tracking-widest mb-1">
-                              What&apos;s a {typeInfo.label.toLowerCase()}?
-                            </p>
-                            <p className="placement-card-text-secondary text-[12px] leading-relaxed">
-                              {typeInfo.beginnerDesc}
-                            </p>
-                          </div>
-
-                          {/* What each planet does */}
-                          <div className="flex flex-col gap-1.5">
-                            {PLANET_GOVERNS[a.p1Name] && (
-                              <p className="placement-card-text-secondary text-[11px] leading-relaxed">
-                                <span className="placement-card-text font-medium">{a.p1Name}</span> governs {PLANET_GOVERNS[a.p1Name]}.
-                              </p>
-                            )}
-                            {PLANET_GOVERNS[a.p2Name] && (
-                              <p className="placement-card-text-secondary text-[11px] leading-relaxed">
-                                <span className="placement-card-text font-medium">{a.p2Name}</span> governs {PLANET_GOVERNS[a.p2Name]}.
-                              </p>
-                            )}
-                          </div>
-
-                          {/* The actual interpretation */}
-                          {a.interpretation && (
-                            <div>
-                              <p className="placement-card-text-secondary text-[9px] uppercase tracking-widest mb-1">
-                                What this means for you
-                              </p>
-                              <p className="placement-card-text text-sm leading-relaxed">
-                                {a.interpretation}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
             )}
           </div>
-        );
-      })()}
+        )}
 
-      </>)}
+        {pageTab === "list" && (
+          <ChartList
+            kicker={unknownTime ? null : `${risingLabel} rising`}
+            title={`${name.split(" ")[0]}\u2019s planets`}
+            groups={groups} onOpen={openOnChart} wordOf={(h) => HOUSE_WORD[h]}
+          />
+        )}
 
-      {/* Chart settings — kept quiet at the foot of the page. The terms mean
-          little to someone new, so the tip explains each one. */}
-      {chartData.system && (
-        <div className="flex items-center justify-center gap-1.5 mt-2 text-[11px]" style={{ color: "var(--foreground-faint)" }}>
-          <span>Chart settings: {chartSystemLabel(chartData.system)}</span>
-          <InfoTip term="Chart settings" explanation={chartSettingsExplanation(chartData.system)} />
-        </div>
-      )}
+        {pageTab === "insights" && chartAnalysis && (
+          <InsightsTab
+            analysis={chartAnalysis}
+            planets={[...chartData.planets, ...(chartData.specialPoints || []).map(sp => ({ ...sp, house: sp.house != null ? String(sp.house) : null }))]}
+            houses={unknownTime ? [] : effectiveHouses}
+            tensions={contradictions}
+            stelliums={stelliums}
+            aspects={(chartData.aspects || []).map((a) => {
+              const info = ASPECT_TYPE_INFO[a.aspect] || { label: a.aspect, beginnerDesc: "" };
+              return {
+                p1Name: a.p1Name, p2Name: a.p2Name, strength: classifyAspectStrength(a.orbit, a.p1Name, a.p2Name, a.aspect),
+                degrees: unknownTime && (a.p1Name === "Moon" || a.p2Name === "Moon") ? null : String(a.orbit),
+                symbol: ASPECT_SYMBOLS[a.aspect] || "·", label: info.label, about: info.beginnerDesc,
+                meaning: getAspectInterpretation(a.p1Name, a.p2Name, a.aspect),
+                governs: [a.p1Name, a.p2Name].flatMap((p) => (PLANET_GOVERNS[p] ? [`${p} governs ${PLANET_GOVERNS[p]}.`] : [])),
+              };
+            })}
+            birthPhases={unknownTime ? birthMoon?.phases : null}
+            noTime={!!unknownTime}
+            leftOut={changed.length ? `Your ${changed.join(" and ")} changed signs on the day you were born, so ${changed.length > 1 ? "they're" : "it's"} left out of anything here that depends on the sign.` : null}
+            tips={{ tensions: CHART_TIPS.tensions, aspects: CHART_TIPS.aspects }}
+          />
+        )}
 
-      <div className="h-8" />
-      </div>{/* ── end desktop right column ── */}
+        {pageTab === "vedic" && chartData.vedic && <div className="cs-panels"><VedicChartPanel vedic={chartData.vedic} /></div>}
+
+        {pageTab === "details" && (
+          <div className="cs-panels">
+            <Panel tone="paper" title="Your birth details">
+              <Part label="Born">{`${longDate(chartData.birthDate)}, ${unknownTime ? "time unknown" : `${rough ? "about " : ""}${clockTime(chartData.birthTime)}`}`}</Part>
+              <Part label="Birthplace">{chartData.cityName}</Part>
+              <Part label="Moon">{moonLine}</Part>
+              <div className="cs-zone mt-4">{zoneLine}</div>
+              {note && <LocalDaylightNote note={note} onSwitch={changeBirthZone} className="mt-3" />}
+              {chartData.polarFallback && !unknownTime && (
+                <Part label="Houses">Placidus houses can&rsquo;t be drawn this far north or south, so your houses use Porphyry.</Part>
+              )}
+              <button type="button" onClick={editChart} className="cs-button">Edit chart</button>
+            </Panel>
+            {chartData.system && (
+              <Panel tone="lilac" title="Chart settings">
+                <Part>{chartSystemLabel(chartData.system)}</Part>
+                <Part>{chartSettingsExplanation(chartData.system)}</Part>
+              </Panel>
+            )}
+          </div>
+        )}
+      </ChartSlices>
     </main>
   );
 }

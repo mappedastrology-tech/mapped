@@ -10,6 +10,8 @@
  */
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { readEvents } from "@/lib/eventStream";
+import { localDay } from "@/lib/localDay";
 import { authedFetch } from "@/lib/authedFetch";
 import { getDailyEnergy } from "@/lib/celestialCalendar";
 import {
@@ -26,6 +28,7 @@ import { useTier } from "@/components/TierProvider";
 import { getWizardUsageThisMonth, incrementWizardUsage } from "@/lib/tier";
 import { chartSystemFromRow, transitParams } from "@/lib/astro/vedic/system";
 import CrisisCard from "@/components/CrisisCard";
+import AiConsentScreen from "@/components/AiConsentScreen";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -37,6 +40,7 @@ type WizardStep =
   | "q4_time"
   | "q5_when"
   | "generating"
+  | "consent"
   | "result"
   | "crisis";
 
@@ -114,10 +118,14 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
             .single();
 
           if (chartData) {
+            // With no birth time, the rising sign, houses and an unsure Moon
+            // are left out instead of being sent as fact.
+            const { chartForAi } = await import("@/lib/chartForAi");
+            const sure = (await chartForAi(chartData, null)).chart;
             setChart({
-              bigThree: chartData.big_three,
-              planets: chartData.planets || [],
-              houses: chartData.houses || [],
+              bigThree: sure.bigThree,
+              planets: sure.planets || [],
+              houses: sure.houses || [],
               birthDate: chartData.birth_date,
               ...chartSystemFromRow(chartData),
             });
@@ -125,7 +133,7 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
 
             // Fetch transits
             try {
-              const today = new Date().toISOString().split("T")[0];
+              const today = localDay();
               // Dynamic import to match the supabase pattern above (userLocation imports supabase)
               const { getCachedLocation, fetchUserLocation } = await import("@/lib/userLocation");
               const loc = getCachedLocation(session.user.id) ?? (await fetchUserLocation(session.user.id));
@@ -142,7 +150,7 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
                   ...transitParams(chartSystemFromRow(chartData)),
                 }),
               });
-              if (res.ok) setTransits(await res.json());
+              if (res.ok) setTransits((await chartForAi(chartData, await res.json())).transits);
             } catch { /* continue without transits */ }
             return;
           }
@@ -210,8 +218,22 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
     setStep("generating");
     setStreamedText("");
     setError(null);
+    // A re-spin that fails gives the last ritual back (it used to be lost).
+    const keep = generatedRitual;
+    const wasSaved = saved;
+    const giveUp = (message: string) => {
+      setError(message);
+      if (keep) {
+        setGeneratedRitual(keep);
+        setSaved(wasSaved);
+        setSpinsUsed((n) => Math.max(0, n - 1)); // a failed one isn't used up
+      }
+      setStep("result");
+    };
     setGeneratedRitual(null);
     setSaved(false);
+    let quiet: ReturnType<typeof setTimeout> | undefined;
+    let timedOut = false;
 
     let energy;
     try {
@@ -224,6 +246,12 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
     try {
       const controller = new AbortController();
       abortRef.current = controller;
+      // Nothing heard for this long: stop waiting and say so.
+      const listen = () => {
+        clearTimeout(quiet);
+        quiet = setTimeout(() => { timedOut = true; controller.abort(); }, 45000);
+      };
+      listen();
 
       const res = await authedFetch("/api/wizard", {
         method: "POST",
@@ -245,36 +273,23 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({ error: "Unknown error" }));
+        // No AI permission on record: ask for it, the way Dolly's page does.
+        // Their answers stay, so a yes goes straight on to the ritual.
+        if (res.status === 403 && errBody.code === "ai_consent_required") {
+          setStep("consent");
+          return;
+        }
         throw new Error(errBody.error || `Error: ${res.status}`);
       }
 
-      const reader = res.body?.getReader();
-      if (!reader) throw new Error("No response stream");
+      if (!res.body) throw new Error("No response stream");
 
-      const decoder = new TextDecoder();
       let fullText = "";
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split("\n");
-
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const data = line.slice(6);
-            if (data === "[DONE]") break;
-
-            try {
-              const parsed = JSON.parse(data);
-              if (parsed.text) {
-                fullText += parsed.text;
-                setStreamedText(fullText);
-              }
-            } catch { /* skip malformed chunks */ }
-          }
-        }
+      for await (const part of readEvents(res.body)) {
+        listen();
+        if (part.error) throw new Error(part.error);
+        if (part.text) { fullText += part.text; setStreamedText(fullText); }
       }
 
       // Check for crisis response
@@ -286,8 +301,7 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
 
       // Parse the output — guard against null values
       if (!bodyLevel || minutes === null || !timing) {
-        setError("Missing inputs. Please go back and complete all steps.");
-        setStep("result");
+        giveUp("Missing inputs. Please go back and complete all steps.");
         return;
       }
 
@@ -305,21 +319,34 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
         incrementWizardUsage();
         setStep("result");
       } else {
-        setError("Couldn't parse the ritual output. Try again?");
-        setStep("result");
+        giveUp("That one didn't come through whole. Try again?");
       }
     } catch (err) {
+      if (timedOut) { giveUp("This is taking too long. Check your connection and try again."); return; }
       if ((err as Error).name === "AbortError") return;
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-      setStep("result");
+      const message = err instanceof Error ? err.message : "";
+      giveUp(!message || /failed to fetch|load failed|networkerror|network error/i.test(message)
+        ? "Mapped couldn't be reached. Check your connection and try again."
+        : message);
+    } finally {
+      clearTimeout(quiet);
     }
-  }, [intention, bodyLevel, tools, minutes, timing, chart, transits, userName, gate, tier, limits]);
+  }, [intention, bodyLevel, tools, minutes, timing, chart, transits, userName, gate, tier, limits, generatedRitual, saved]);
+
+  // Closed while it was writing: stop, so a ritual nobody sees isn't counted.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   // ─── Handlers ──────────────────────────────────────────────────────────
 
   function handleSaveRitual() {
     if (!generatedRitual) return;
-    saveCustomRitual(generatedRitual);
+    try {
+      saveCustomRitual(generatedRitual);
+    } catch {
+      setError("This device is out of storage, so it couldn't be saved here.");
+      return;
+    }
+    setError(null);
     addToWizardHistory(generatedRitual, true);
     setSaved(true);
     onSave(generatedRitual);
@@ -695,6 +722,22 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
     );
   }
 
+  // ─── Step: AI permission ───────────────────────────────────────────────
+
+  if (step === "consent") {
+    return (
+      <div ref={dialogRef} className="flex-1 flex flex-col">
+        <AiConsentScreen
+          onGranted={() => { void generateRitual(); }}
+          onDeclined={() => {
+            setError("Dolly writes these rituals, and she's switched off. Your answers weren't sent to the AI service. The rituals already in Mapped work without her.");
+            setStep("result");
+          }}
+        />
+      </div>
+    );
+  }
+
   // ─── Step: Crisis response ─────────────────────────────────────────────
 
   if (step === "crisis") {
@@ -842,6 +885,8 @@ export default function RitualWizard({ onClose, onSave }: RitualWizardProps) {
             </div>
           )}
         </div>
+
+        {error && <p role="alert" className="text-muted text-[13px] mt-4">{error}{/storage/.test(error) ? "" : " The ritual above is the one you had."}</p>}
 
         {/* Action buttons */}
         <div className="flex gap-3 mt-4">

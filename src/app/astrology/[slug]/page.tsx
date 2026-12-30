@@ -3,6 +3,7 @@
  * parked out of the app build. A draft or a wrong slug is a plain 404.
  */
 import type { Metadata } from "next";
+import { shareAs } from "@/lib/shareImage";
 import { notFound } from "next/navigation";
 import GuideArticle from "@/components/blog/GuideArticle";
 import { publishedGuide } from "@/lib/blog/guides";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${g.title} — Mapped`,
     description: g.dek || g.answer.slice(0, 155),
     alternates: { canonical: `/astrology/${g.slug}` },
-    openGraph: { title: g.title, description: g.dek || g.answer, type: "article" },
+    ...shareAs("lesson", g.slug, g.title, g.dek || g.answer, g.updated_at),
   };
 }
 

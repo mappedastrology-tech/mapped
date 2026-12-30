@@ -20,7 +20,7 @@
 	<!--
 	  Required-reason APIs.
 
-	  UserDefaults is the only category reached. WKWebView stores localStorage
+	  UserDefaults is the only category our own code reaches. WKWebView stores localStorage
 	  there, and the app uses localStorage in 63 source files (the chart cache,
 	  the account namespace, the theme). Capacitor also keeps its own state in
 	  UserDefaults.
@@ -28,8 +28,14 @@
 	  CA92.1 = "Access info from same app, per documentation" — the app reads
 	  and writes only its own defaults and never another app's.
 
-	  Deliberately NOT declared, because nothing calls them: file timestamp
-	  APIs, system boot time, disk space, and active-keyboard APIs. The
+	  1C8F.1 = "Access info from same App Group" — SceneDelegate.swift hands
+	  the Home Screen widgets their data through group.com.mappedastrology.app.
+
+	  C617.1 = file timestamps "inside the app container". The Filesystem
+	  plugin (lib/saveFile, for the Android share sheet) is linked on iOS too,
+	  and its documentation asks for this entry.
+
+	  Deliberately NOT declared, because nothing calls them: system boot time, disk space, and active-keyboard APIs. The
 	  Capacitor Keyboard plugin resizes the web view; it does not enumerate
 	  installed keyboards.
 	-->
@@ -41,6 +47,15 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+				<string>1C8F.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
 			</array>
 		</dict>
 	</array>

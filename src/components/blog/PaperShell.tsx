@@ -17,7 +17,7 @@ export default function PaperShell({ active, children }: { active: "blog" | "glo
       <SiteHeader active={active} />
       {children}
       <footer className="pp-foot">
-        mapped. · <Link href="/blog">Weekly outlook</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/tarot-pull">Pull a tarot card</Link> · <Link href="/newsletter">Mapped Weekly</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+        mapped. · <Link href="/blog">Blog</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/tarot-pull">Pull a tarot card</Link> · <Link href="/newsletter">Mapped Weekly</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
       </footer>
     </div>
   );

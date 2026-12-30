@@ -11,8 +11,12 @@
  * which is what onCardThumbError is for.
  */
 
+/**
+ * Art that was redrawn under the same file name carries "?v=2" so browsers
+ * holding last week's copy fetch the new one; the thumb keeps that suffix.
+ */
 export function cardThumb(src: string): string {
-  return src.replace(/\.webp$/i, ".thumb.webp");
+  return src.replace(/\.webp(\?.*)?$/i, ".thumb.webp$1");
 }
 
 /** onError handler: swap a missing thumb back to the full-size art, once. */

@@ -44,7 +44,8 @@ function blockText(b: LessonBlock): string {
     case "list": case "keyfacts": return b.items.join(" ");
     case "table": return [...b.headers, ...b.rows.flat()].join(" ");
     case "sort": return `${b.prompt} ${b.groups.map((g) => `${g.name} ${g.items.join(" ")}`).join(" ")}`;
-    case "flip": return `${b.prompt} ${b.cards.map((c) => `${c.name} ${c.caption ?? ""}`).join(" ")}`;
+    case "flip": return `${b.prompt} ${b.cards.map((c) => `${c.name} ${c.title ?? ""} ${c.caption ?? ""}`).join(" ")}`;
+    case "name": return `${b.prompt} ${b.views.map((v) => `${v.label} ${v.letters} ${v.title} ${v.text}`).join(" ")}`;
     case "match": return `${b.prompt} ${b.pairs.map((p) => `${p.cue} ${p.match}`).join(" ")}`;
     case "explore": return `${b.prompt} ${b.items.map((i) => `${i.name} ${i.blurb}`).join(" ")}`;
     case "annotated": return `${b.prompt} ${b.pins.map((p) => `${p.title} ${p.body}`).join(" ")}`;

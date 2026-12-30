@@ -4,8 +4,8 @@
  * /newsletter — the week-ahead email's own page.
  *
  *   no token                 the sign-up form
- *   ?state=confirmed&token   "You're in", and their signs to check
- *   ?state=unsubscribed&token "You're off the list", with a way back
+ *   ?state=confirm&token     confirms as it loads, then ?state=confirmed: "You're in" and their signs
+ *   ?state=unsubscribe&token unsubscribes as it loads, then ?state=unsubscribed: "You're off the list", with a way back
  *   ?token                   change my signs (the link in every email)
  *   ?state=bad-link          the link didn't match anyone
  *
@@ -13,8 +13,8 @@
  * build as well as on the website.
  */
 
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import SubscribeForm, { SIGN_NAMES } from "@/components/newsletter/SubscribeForm";
 import { apiUrl } from "@/lib/apiBase";
@@ -31,45 +31,82 @@ export default function NewsletterPageWrapper() {
 
 function NewsletterPage() {
   const params = useSearchParams();
+  const router = useRouter();
   const token = params.get("token");
-  const state = params.get("state");
+  const asked = params.get("state");
   const [me, setMe] = useState<Me | null>(null);
   const [saved, setSaved] = useState("");
+  // "bad-link" when the address matches no one, "offline" when we couldn't ask.
+  const [load, setLoad] = useState<"loading" | "ready" | "bad-link" | "offline">("loading");
+  const act = asked === "confirm" ? "confirm" : asked === "unsubscribe" ? "unsubscribe" : null;
 
-  useEffect(() => {
+  const open = useCallback(async () => {
     if (!token) return;
-    fetch(apiUrl(`/api/newsletter/manage?token=${encodeURIComponent(token)}`))
-      .then((r) => (r.ok ? r.json() : null)).then((j) => setMe(j)).catch(() => setMe(null));
-  }, [token]);
+    const t = encodeURIComponent(token);
+    setLoad("loading");
+    try {
+      if (act) {
+        const r = await fetch(apiUrl(`/api/newsletter/${act}?token=${t}`), { method: "POST" });
+        if (!r.ok) return setLoad(r.status === 404 ? "bad-link" : "offline");
+        // The address changes to one that only shows the result, so Back or a
+        // refresh can't confirm or unsubscribe a second time.
+        return router.replace(`/newsletter?state=${act}${act === "confirm" ? "ed" : "d"}&token=${t}`);
+      }
+      const r = await fetch(apiUrl(`/api/newsletter/manage?token=${t}`));
+      if (!r.ok) return setLoad(r.status === 404 ? "bad-link" : "offline");
+      setMe(await r.json());
+      setLoad("ready");
+    } catch {
+      setLoad("offline");
+    }
+  }, [act, token, router]);
+  useEffect(() => { void open(); }, [open]);
+
+  const state = token && load !== "ready" ? load
+    : asked === "unsubscribed" && me?.status === "active" ? "back"
+    : asked;
 
   async function save(resubscribe = false) {
     if (!me || !token) return;
     setSaved("");
-    const res = await fetch(apiUrl("/api/newsletter/manage"), {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, sun: me.sun, moon: me.moon, rising: me.rising, first_name: me.first_name, resubscribe }),
-    });
-    const j = await res.json().catch(() => ({}));
-    if (res.ok) { setMe({ ...me, status: j.status }); setSaved(resubscribe ? "You're back on the list." : "Saved."); }
-    else setSaved(j.error || "That didn't save. Please try again.");
+    try {
+      const res = await fetch(apiUrl("/api/newsletter/manage"), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, sun: me.sun, moon: me.moon, rising: me.rising, first_name: me.first_name, resubscribe }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) return setSaved(res.status === 404 ? "That link didn't work, so nothing was saved." : "That didn't save. Please try again.");
+      setMe({ ...me, status: j.status });
+      setSaved(!resubscribe ? "Saved."
+        : j.status === "active" ? "You're back on the list."
+        : "This address was never confirmed. Sign up again on the weekly email page and we'll send a fresh link.");
+    } catch {
+      setSaved("That didn't save. Check your internet and try again.");
+    }
   }
 
   const title =
     state === "confirmed" ? "You're in." :
     state === "unsubscribed" ? "You're off the list." :
     state === "bad-link" ? "That link didn't work." :
+    state === "back" ? "You're back on the list." :
+    state === "loading" ? "One moment" :
+    state === "offline" ? "We couldn't reach the list." :
     token ? "Your week-ahead email" : "Mapped Weekly, in your inbox";
   const sub =
     state === "confirmed" ? "Your first week ahead arrives with the next issue. If you know your Sun, Moon or Rising, add them below and part of each email will be written for your signs. You can skip this." :
     state === "unsubscribed" ? "You won't get any more weekly emails. If that was a mistake, you can come back below." :
     state === "bad-link" ? "It may be old or cut off. You can sign up again below and we'll send a fresh link." :
+    state === "back" ? "Your weekly email starts again with the next issue." :
+    state === "loading" ? "Finding your weekly email settings." :
+    state === "offline" ? "Nothing has changed yet. Check your internet and try again." :
     token ? "Change your signs or your name here. It takes effect from the next issue." :
     "Mapped Weekly is starting soon. Each issue covers what's happening in the sky, what it means, and which days it peaks.";
 
   return (
     <main className="min-h-dvh px-5 py-10" style={{ background: "var(--background)" }}>
       <div className="max-w-md mx-auto">
-        <Link href="/blog" className="text-[13px] underline underline-offset-2" style={{ color: "var(--foreground-muted)" }}>← The weekly outlook</Link>
+        <Link href="/blog" className="text-[13px] underline underline-offset-2" style={{ color: "var(--foreground-muted)" }}>← Blog</Link>
         <h1 className="mt-5 text-[40px] leading-[1.05] text-foreground" style={{ fontFamily: "var(--font-display)" }}>{title}</h1>
         <p className="mt-2 text-[16px]" style={{ color: "var(--foreground-secondary)" }}>{sub}</p>
 
@@ -100,12 +137,16 @@ function NewsletterPage() {
               </button>
             )}
             {me.status === "active" && token && (
-              <a href={apiUrl(`/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`)} className="block mt-4 text-center text-[13px] underline" style={{ color: "var(--foreground-muted)" }}>
+              <Link href={`/newsletter?state=unsubscribe&token=${encodeURIComponent(token)}`} className="block mt-4 text-center text-[13px] underline" style={{ color: "var(--foreground-muted)" }}>
                 Unsubscribe
-              </a>
+              </Link>
             )}
-            {saved && <p className="mt-3 text-center text-[14px]" style={{ color: "var(--brass)" }}>{saved}</p>}
+            {saved && <p role="status" className="mt-3 text-center text-[14px]" style={{ color: "var(--brass)" }}>{saved}</p>}
           </section>
+        ) : state === "loading" ? null : state === "offline" ? (
+          <button onClick={() => void open()} className="mt-6 w-full rounded-full py-3.5 text-[16px] font-semibold" style={{ background: "var(--brass)", color: "var(--on-brass)" }}>
+            Try again
+          </button>
         ) : (
           <div className="mt-6"><SubscribeForm tone="light" source="newsletter-page" heading={false} /></div>
         )}

@@ -4,6 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { CLAUDE_MODEL, THINKING_OFF } from "@/lib/aiModel";
 import { chartSystemContext } from "@/lib/astro/vedic/system";
 
+import { NO_BIRTH_TIME_NOTE } from "@/lib/chartForAi";
 import { withCors, corsPreflight } from "@/lib/cors";
 export const runtime = "nodejs";
 
@@ -21,6 +22,7 @@ const SIGN_FULL: Record<string, string> = {
 };
 
 function expandSign(s: string): string {
+  if (/ or /.test(s ?? "")) return s.split(" or ").map(expandSign).join(" or ");
   return SIGN_FULL[s] || SIGN_FULL[s?.slice(0, 3)] || s;
 }
 
@@ -33,6 +35,7 @@ function ordinalHouse(h: string | number): string {
 }
 
 interface ChartData {
+  unknownTime?: boolean;
   bigThree?: { sun: string; moon: string; rising: string };
   planets?: { name: string; sign: string; house: string | null; retrograde: boolean }[];
   houses?: { number: number; sign: string }[];
@@ -60,7 +63,11 @@ function buildContext(chart?: ChartData, transits?: TransitData): string {
   const lines: string[] = [];
   lines.push(chartSystemContext(chart));
   lines.push("## User's Chart");
-  lines.push(`Big Three: ${expandSign(chart.bigThree.sun)} Sun, ${expandSign(chart.bigThree.moon)} Moon, ${expandSign(chart.bigThree.rising)} Rising`);
+  if (chart.unknownTime || !chart.bigThree.rising) {
+    lines.push(`Sun in ${expandSign(chart.bigThree.sun)}, Moon in ${expandSign(chart.bigThree.moon)}.`, NO_BIRTH_TIME_NOTE);
+  } else {
+    lines.push(`Big Three: ${expandSign(chart.bigThree.sun)} Sun, ${expandSign(chart.bigThree.moon)} Moon, ${expandSign(chart.bigThree.rising)} Rising`);
+  }
 
   if (chart.planets?.length) {
     lines.push("\nKey placements (HOUSE numbers are exact — use only these):");
@@ -78,7 +85,7 @@ function buildContext(chart?: ChartData, transits?: TransitData): string {
 
     lines.push("\n## Active Transits Today");
     for (const a of active) {
-      lines.push(`- Transit ${a.transitPlanet} in ${expandSign(a.transitSign)} ${a.aspect} natal ${natalPointsLabel(a)} (house ${a.transitHouse})`);
+      lines.push(`- Transit ${a.transitPlanet} in ${expandSign(a.transitSign)} ${a.aspect} natal ${natalPointsLabel(a)}${a.transitHouse ? ` (house ${a.transitHouse})` : ""}`);
     }
   }
 

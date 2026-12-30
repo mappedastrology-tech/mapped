@@ -9,7 +9,7 @@ export default function NotFound() {
   return (
     <div
       className="min-h-dvh flex flex-col items-center justify-center px-6 text-center"
-      style={{ background: "#f0e6d2", color: "#3d3328" }}
+      style={{ background: "var(--background, #f0e6d2)", color: "var(--foreground, #3d3328)" }}
     >
       <CalculatorAddress />
       <div className="mb-8">
@@ -23,7 +23,7 @@ export default function NotFound() {
         <h1 className="text-lg mb-2" style={{ fontFamily: "var(--font-serif)" }}>
           This page doesn&apos;t exist
         </h1>
-        <p className="text-sm opacity-60 mb-8 leading-relaxed">
+        <p className="text-sm text-secondary mb-8 leading-relaxed">
           Maybe the stars rearranged themselves. Let&apos;s get you back on track.
         </p>
 

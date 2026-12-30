@@ -64,7 +64,7 @@ export default function MarketingHome({ launched }: { launched: boolean }) {
               <img className="ld" src="/logo-dark.webp" alt="mapped." height={30} />
               <img className="ll" src="/logo-light.webp" alt="" height={30} />
             </Link>
-            <Link className="lnk" href="/blog">Weekly outlook</Link>
+            <Link className="lnk" href="/blog">Blog</Link>
             <Link className="lnk" href="/glossary">Glossary</Link>
             <Link className="lnk" href="/tarot-pull">Pull a tarot card</Link>
             <Link className="signin" href="/welcome?mode=signin">Sign in</Link>
@@ -87,7 +87,7 @@ export default function MarketingHome({ launched }: { launched: boolean }) {
           </div>
         </header>
 
-        <section className="mh-s">
+        <section className="mh-s" id="features">
           <div className="w mh-two">
             <div>
               <p className="mh-eb">In the app: Ask Dolly</p>
@@ -160,7 +160,7 @@ export default function MarketingHome({ launched }: { launched: boolean }) {
 
         <footer className="mh-foot">
           <div className="w">
-            mapped. · <Link href="/blog">Weekly outlook</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/tarot-pull">Pull a tarot card</Link> · <Link href="/newsletter">Mapped Weekly</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+            mapped. · <Link href="/blog">Blog</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/tarot-pull">Pull a tarot card</Link> · <Link href="/newsletter">Mapped Weekly</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
           </div>
         </footer>
       </div>

@@ -84,6 +84,7 @@ function lessonChunks(blocks: LessonBlock[]): { heading: string | null; text: st
       case "explore": buf.push(b.items.map((i) => `${i.name}: ${i.blurb}`).join(" ")); break;
       case "annotated": buf.push(b.pins.map((p) => `${p.title}: ${p.body}`).join(" ")); break;
       case "case": buf.push(b.teaches.join(" ")); break;
+      case "name": buf.push(b.views.map((v) => `${b.name}, ${v.label} (${v.letters === "all" ? "all letters" : v.letters}): ${v.title}. ${v.text}`).join(" ")); break;
       case "match": buf.push(b.pairs.map((p) => `${p.cue}: ${p.match}`).join("; ") + "."); break;
       case "sort": buf.push(b.groups.map((g) => `${g.name}: ${g.items.join(", ")}`).join("; ") + "."); break;
       default: break;

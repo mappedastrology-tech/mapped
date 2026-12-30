@@ -1,32 +1,16 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { DOMAINS, ALL_COURSES, courseLessons } from "@/lib/learn/registry";
+import { pathTarget } from "@/lib/learn/path";
+import type { LearnDomain } from "@/lib/learn/types";
 import { activeDaySet, activeDaysThisMonth, recentDays } from "@/lib/activityHistory";
-import { useTheme } from "@/components/ThemeProvider";
-import { PrimaryPill } from "./LessonChrome";
+import { Icon } from "@/components/dolly/icons";
 import LoadFailed from "./LoadFailed";
+import LearnPath, { MoreCourses, SafetyFirst } from "./LearnPath";
+import { Art, SERIF, TitleBar, UI, toneStyle } from "./learnUi";
 import { useLearnHome } from "./useLearnHome";
-
-/**
- * Decorative starfield for the top of the screen, dark mode only.
- *
- * Positions are a fixed table rather than Math.random() at render: a random
- * field would land differently on the server and the client and trip a
- * hydration mismatch, and would also reshuffle on every re-render.
- * [x, y, size, opacity, duration]
- */
-const STARS = [
-  [231, 53, 1.7, 0.69, 4.1], [206, 138, 2.4, 0.24, 5.0], [88, 37, 2.5, 0.23, 3.4],
-  [21, 19, 1.9, 0.66, 4.5], [284, 18, 1.9, 0.45, 2.9], [340, 18, 2.2, 0.27, 2.5],
-  [275, 119, 2.3, 0.61, 4.6], [152, 53, 2.1, 0.36, 4.7], [216, 38, 1.6, 0.49, 3.5],
-  [120, 134, 1.8, 0.38, 4.3], [227, 68, 1.8, 0.32, 2.6], [39, 124, 1.1, 0.26, 4.6],
-  [233, 101, 2.4, 0.32, 3.6], [156, 103, 2.0, 0.32, 2.9], [60, 80, 1.5, 0.4, 3.9],
-  [300, 74, 1.6, 0.35, 3.2], [180, 18, 1.4, 0.55, 4.8], [66, 160, 2.1, 0.28, 3.7],
-  [258, 172, 1.5, 0.44, 4.2], [128, 196, 1.9, 0.3, 2.8],
-] as const;
 
 /* ── The gauge ──────────────────────────────────────────────────────────── */
 
@@ -109,24 +93,6 @@ export function LevelGauge({ level, progress, nextLevel }: { level: number; prog
 
 /* ── Small shared pieces ────────────────────────────────────────────────── */
 
-/** A section label followed by a hairline that fills the rest of the row. */
-function SectionLabel({ children, style }: { children: string; style?: React.CSSProperties }) {
-  return (
-    <div className="flex items-center gap-3" style={style}>
-      <span
-        className="uppercase"
-        style={{
-          fontFamily: "var(--font-body)", fontSize: 10, fontWeight: 700,
-          letterSpacing: "0.18em", color: "var(--lib-muted)",
-        }}
-      >
-        {children}
-      </span>
-      <span style={{ flex: 1, height: 1, background: "var(--lib-rule)" }} />
-    </div>
-  );
-}
-
 /**
  * One of the two brand blocks under the history strip.
  *
@@ -175,14 +141,44 @@ export function StatBlock({
   );
 }
 
+/** The last seven days as dots, filled on the days with a lesson or review. */
+export function WeekDots({ active, ready = true, color = "var(--brass)", ink = "var(--lib-muted)" }: { active: ReadonlySet<string>; ready?: boolean; color?: string; ink?: string }) {
+  const week = recentDays(active, 7);
+  return (
+    <span
+      className="flex"
+      style={{ gap: 5 }}
+      role="img"
+      aria-label={`Learned on ${week.filter((d) => d.active).length} of the last 7 days`}
+    >
+      {week.map((d) => (
+        <span key={d.key} className="flex flex-col items-center" style={{ gap: 3 }} aria-hidden="true">
+          <span
+            style={{
+              width: 9, height: 9, borderRadius: "50%",
+              background: d.active ? color : `color-mix(in srgb, ${color} 22%, transparent)`,
+              boxShadow: d.isToday ? `0 0 0 1.5px color-mix(in srgb, ${color} 65%, transparent)` : undefined,
+            }}
+          />
+          <span style={{ fontFamily: "var(--font-body)", fontSize: 9.5, fontWeight: 600, color: ink }}>
+            {/* The server writes this page on its own day. In a US evening
+                that is tomorrow, and the letters not matching made React
+                throw the page away and build it again. */}
+            {ready ? d.label : "\u00a0"}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * Lessons done, days learned this month, and the last seven days as dots.
  * Shared with the desktop Library page.
  */
 export function HistoryStrip({
-  lessonsDone, daysThisMonth, active,
-}: { lessonsDone: number; daysThisMonth: number; active: ReadonlySet<string> }) {
-  const week = recentDays(active, 7);
+  lessonsDone, daysThisMonth, active, ready = true,
+}: { lessonsDone: number; daysThisMonth: number; active: ReadonlySet<string>; ready?: boolean }) {
   return (
     <div
       className="flex items-center"
@@ -201,349 +197,149 @@ export function HistoryStrip({
         </span>
       </span>
       <span style={{ flex: 1 }} />
-      <span
-        className="flex"
-        style={{ gap: 5 }}
-        role="img"
-        aria-label={`Learned on ${week.filter((d) => d.active).length} of the last 7 days`}
-      >
-        {week.map((d) => (
-          <span key={d.key} className="flex flex-col items-center" style={{ gap: 3 }} aria-hidden="true">
-            <span
-              style={{
-                width: 9, height: 9, borderRadius: "50%",
-                background: d.active ? "var(--brass)" : "color-mix(in srgb, var(--brass) 18%, transparent)",
-                boxShadow: d.isToday ? "0 0 0 1.5px color-mix(in srgb, var(--brass) 65%, transparent)" : undefined,
-              }}
-            />
-            <span style={{ fontFamily: "var(--font-body)", fontSize: 8, fontWeight: 600, color: "var(--lib-muted)" }}>{d.label}</span>
-          </span>
-        ))}
-      </span>
+      <WeekDots active={active} ready={ready} />
     </div>
   );
 }
 
 /* ── Screen ─────────────────────────────────────────────────────────────── */
 
-export default function LibraryHome() {
-  const router = useRouter();
-  const { theme } = useTheme();
-  const { dueCount, weakCount, eng, target: pathTarget, inProgress, brandNew, failed, loaded, reload } = useLearnHome();
+const isTopic = (id: string | null): id is LearnDomain => DOMAINS.some((d) => d.id === id);
 
-  /** "Jump back in" shows the in-progress courses OTHER than the hero's. */
-  const alsoInProgress = useMemo(
-    () => inProgress.filter(({ course }) => course.id !== pathTarget?.course.id).slice(0, 3),
-    [inProgress, pathTarget],
+/**
+ * Learn's home on a phone: the topics on top, always in reach, and the trail of
+ * lessons you are on under them (picked Dec 29 2026). It opens on the topic you
+ * last worked in. ?topic= keeps the one you chose when you come back from it.
+ */
+export default function LibraryHome() {
+  const { dueCount, weakCount, eng, target, progress, failed, loaded, reload } = useLearnHome();
+  const [picked, setPicked] = useState<LearnDomain | null>(null);
+  const row = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Read after mount, not with useSearchParams, so the static export the phone app uses needs no Suspense boundary.
+    const t = new URLSearchParams(window.location.search).get("topic");
+    if (isTopic(t)) setPicked(t);
+  }, []);
+
+  const topic = picked ?? target?.course.domain ?? "astrology";
+  const meta = DOMAINS.find((d) => d.id === topic) ?? DOMAINS[0];
+  const courses = useMemo(() => ALL_COURSES.filter((c) => c.domain === meta.id), [meta.id]);
+  // The course to walk: the next step in this topic, or its last course once they are all finished.
+  const course = useMemo(
+    () => pathTarget(progress, courses, [meta])?.course ?? courses[courses.length - 1],
+    [progress, courses, meta],
   );
+
+  const choose = (id: LearnDomain) => {
+    setPicked(id);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}?topic=${id}`);
+  };
+  // Keep the chosen topic in view in its row, without moving the page.
+  useEffect(() => {
+    const box = row.current;
+    const on = box?.querySelector<HTMLElement>("[aria-current]");
+    if (box && on) box.scrollTo({ left: on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2 });
+  }, [topic]);
 
   const s = eng.stats;
   const active = useMemo(() => activeDaySet(s.activeDays), [s.activeDays]);
+  const share = (id: LearnDomain) => {
+    const cs = ALL_COURSES.filter((c) => c.domain === id);
+    const n = cs.reduce((a, c) => a + courseLessons(c).length, 0);
+    const d = cs.reduce((a, c) => a + Math.min(courseLessons(c).length, progress[c.id]?.completedLessonIds?.length ?? 0), 0);
+    return n ? d / n : 0;
+  };
+  const total = courseLessons(course).length;
+  const doneCount = Math.min(total, progress[course.id]?.completedLessonIds?.length ?? 0);
 
   return (
-    <main className="min-h-screen lib-felt">
-      {/* Grain overlay: a single noise filter reused by the page wash. */}
-      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-        <filter id="lgrain">
-          <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves={2} stitchTiles="stitch" />
-        </filter>
-      </svg>
+    <main className="min-h-screen lib-felt ln dl">
+      <div aria-hidden="true" className="ln-sky" />
+      <div className="relative max-w-lg mx-auto">
+        <TitleBar title="Learn" />
+      </div>
 
-      <h1 className="sr-only">Learn</h1>
+      <nav aria-label="Topics" className="ln-pinned">
+        <div ref={row} className="dl-noscroll max-w-lg mx-auto flex overflow-x-auto relative" style={{ gap: 6, padding: "9px 12px 8px" }}>
+          {DOMAINS.map((d) => {
+            const on = d.id === meta.id;
+            const f = loaded && !failed ? share(d.id) : 0;
+            return (
+              <button key={d.id} type="button" onClick={() => choose(d.id)} aria-current={on ? "true" : undefined}
+                aria-label={f > 0 ? `${d.title}, ${Math.round(f * 100)}% done` : d.title}
+                className="shrink-0 flex flex-col items-center transition-transform active:scale-95" style={{ minWidth: 66, color: "var(--dl-ink)" }}>
+                <span className="relative rounded-full flex items-center justify-center" style={{ width: 54, height: 54, ...toneStyle(on ? "lav" : "cream"), ...(on ? { boxShadow: "0 0 0 2.5px var(--ln-ring)" } : {}) }}>
+                  <Art src={d.cover ?? "/images/today/sparkles.webp"} size={d.id === "tarot" ? 44 : 38} />
+                  {f > 0 && !on && (
+                    <svg aria-hidden="true" className="absolute" viewBox="0 0 60 60" style={{ inset: -3, width: 60, height: 60, transform: "rotate(-90deg)" }}>
+                      <circle cx="30" cy="30" r="28.5" fill="none" stroke="var(--ln-path)" strokeWidth="2.5" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(4, f * 100)} 100`} />
+                    </svg>
+                  )}
+                </span>
+                <span className="whitespace-nowrap" style={{ fontFamily: UI, fontSize: 12, fontWeight: on ? 600 : 400, marginTop: 6 }}>{d.title}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
-      <div className="max-w-lg mx-auto relative" style={{ paddingLeft: 22, paddingRight: 22, paddingBottom: 96 }}>
-        {/* Starfield — decorative, dark only. In light mode it would read as
-            ink specks on parchment rather than stars. */}
-        {theme === "dark" && (
-          <div
-            aria-hidden="true"
-            style={{ position: "absolute", inset: "0 0 auto 0", height: 230, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}
-          >
-            {STARS.map(([x, y, size, opacity, dur], i) => (
-              <span
-                key={i}
-                style={{
-                  position: "absolute", left: x, top: y, width: size, height: size,
-                  borderRadius: "50%", background: "#f0e6d2", opacity,
-                  animation: `twinkle ${dur}s ease-in-out infinite`,
-                }}
-              />
-            ))}
-          </div>
-        )}
+      <div className="relative max-w-lg mx-auto" style={{ padding: "0 14px 14px" }}>
+        {/* Level 1 with nothing done would be wrong for someone whose record
+            didn't load, so only the notice shows then. */}
+        {failed ? <LoadFailed onRetry={reload} /> : null}
 
-        <div className="relative" style={{ zIndex: 1 }}>
-          {/* 2 — Wordmark */}
-          <div className="flex items-center justify-center" style={{ gap: 9, paddingTop: 16, paddingBottom: 14 }}>
-            <span style={{ width: 16, height: 1, background: "var(--lib-wordmark-rule)" }} />
-            <span
-              className="uppercase"
-              style={{
-                fontFamily: "var(--font-display)", fontSize: 22,
-                letterSpacing: "0.16em", color: "var(--lib-ink)", fontWeight: 500,
-              }}
-            >
-              Learn
+        <div className="flex items-center justify-between gap-3" style={{ padding: "14px 3px 6px" }}>
+          <Link href={`/library/${course.id}`} className="min-w-0 flex flex-col justify-center" style={{ minHeight: 44, color: "var(--dl-ink)" }}>
+            <h2 style={{ fontFamily: SERIF, fontWeight: 400, fontSize: 23, lineHeight: 1.1, margin: 0 }}>{course.title}</h2>
+            <span style={{ fontFamily: UI, fontSize: 13, color: "var(--dl-soft)", marginTop: 3 }}>
+              {failed ? `${total} lessons` : !loaded ? "Loading your progress…" : doneCount > 0 ? `${doneCount} of ${total} lessons done` : `${total} lessons`}
             </span>
-            <span style={{ width: 16, height: 1, background: "var(--lib-wordmark-rule)" }} />
-          </div>
+          </Link>
+          {!failed && <WeekDots active={active} ready={loaded} color="var(--ln-dot)" ink="var(--dl-soft)" />}
+        </div>
+        <SafetyFirst course={course} />
 
-          {failed && <LoadFailed onRetry={reload} />}
+        {/* The trail opens at the next lesson, so it waits for the record
+            instead of starting at lesson 1 and jumping. */}
+        {loaded || failed
+          ? <LearnPath key={course.id} course={course} progress={progress[course.id]} known={loaded && !failed} fromNow />
+          : <div role="status" aria-label="Loading your progress" style={{ height: 620 }} />}
 
-          {/* 3 — Plum hero: gauge + resume */}
-          <section
-            style={{
-              marginTop: 18, padding: "26px 22px 22px", borderRadius: 26,
-              background: "var(--plum)", border: "1px solid rgba(201,169,97,0.4)",
-              boxShadow: "0 10px 26px -10px rgba(20,17,14,0.55)",
-            }}
-          >
-            <LevelGauge
-              level={s.level}
-              progress={s.xpForLevel > 0 ? s.xpIntoLevel / s.xpForLevel : 0}
-              nextLevel={s.level + 1}
-            />
+        <MoreCourses title={`More in ${meta.title}`} courses={courses.filter((c) => c.id !== course.id)} progress={progress} />
 
-            {!loaded ? (
-              <p
-                className="text-center"
-                role="status"
-                style={{
-                  fontFamily: "var(--font-body)", fontSize: 12.5, fontWeight: 500,
-                  color: "rgba(245,239,224,0.72)", marginTop: 18, lineHeight: 1.5,
-                }}
-              >
-                Loading your progress…
-              </p>
-            ) : pathTarget && !brandNew ? (
-              <>
-                <Link
-                  href={pathTarget.href}
-                  className="lib-press flex items-center justify-center"
-                  style={{
-                    marginTop: 18, padding: 16, borderRadius: 16,
-                    background: "var(--lib-gold-cta)", color: "#1D1813", gap: 8,
-                  }}
-                >
-                  <span style={{ fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 800, letterSpacing: "0.02em" }}>
-                    {pathTarget.ready ? "Take the final test" : pathTarget.started ? "Resume lesson" : "Start learning"}
-                  </span>
-                  <span style={{ fontSize: 14 }} aria-hidden="true">→</span>
-                </Link>
-                <p
-                  className="text-center"
-                  style={{
-                    fontFamily: "var(--font-body)", fontSize: 11.5, fontWeight: 500,
-                    color: "rgba(245,239,224,0.72)", marginTop: 11,
-                  }}
-                >
-                  {pathTarget.course.title} ·{" "}
-                  {pathTarget.ready
-                    ? "final test"
-                    : `Lesson ${pathTarget.lessonNumber} of ${pathTarget.total}`}
-                </p>
-              </>
-            ) : brandNew ? (
-              /* A newcomer gets ONE starting action, in the card below. The
-                 design puts a CTA in both, but they point at the same lesson,
-                 and two gold pills stacked read as two different offers. */
-              null
-            ) : (
-              /* Edge state: every published course is finished. */
-              <p
-                className="text-center"
-                style={{
-                  fontFamily: "var(--font-body)", fontSize: 12.5, fontWeight: 500,
-                  color: "rgba(245,239,224,0.72)", marginTop: 18, lineHeight: 1.5,
-                }}
-              >
-                You&rsquo;ve finished every course here. New ones are on the way.
-              </p>
-            )}
-          </section>
+        {loaded && !failed && (
+          <Link href="/library/progress" className="flex items-center justify-between gap-3" style={{ ...toneStyle("cream"), borderRadius: 20, padding: "13px 16px", marginTop: 12 }}>
+            <span className="flex flex-col" style={{ gap: 2 }}>
+              <span style={{ fontFamily: UI, fontSize: 14.5, fontWeight: 600 }}>Level {s.level}, {eng.ctx.lessonsCompleted} {eng.ctx.lessonsCompleted === 1 ? "lesson" : "lessons"} done</span>
+              <span style={{ fontFamily: UI, fontSize: 12.5, color: "var(--dl-soft)" }}>
+                {activeDaysThisMonth(active)} {activeDaysThisMonth(active) === 1 ? "day" : "days"} learning this month, {s.xpForLevel > 0 ? Math.round((s.xpIntoLevel / s.xpForLevel) * 100) : 0}% to level {s.level + 1}
+              </span>
+            </span>
+            <Icon name="chevron" size={17} />
+          </Link>
+        )}
+        {loaded && !failed && weakCount > 0 && (
+          <Link href="/library/review?scope=weak" className="flex items-center justify-between gap-3" style={{ ...toneStyle("cream"), borderRadius: 20, padding: "13px 16px", marginTop: 10 }}>
+            <span className="flex flex-col" style={{ gap: 2 }}>
+              <span style={{ fontFamily: UI, fontSize: 14.5, fontWeight: 600 }}>Practice your weak spots</span>
+              <span style={{ fontFamily: UI, fontSize: 12.5, color: "var(--dl-soft)" }}>{weakCount} {weakCount === 1 ? "topic" : "topics"} you missed more than most</span>
+            </span>
+            <Icon name="chevron" size={17} />
+          </Link>
+        )}
+      </div>
 
-          {brandNew ? (
-            /* Edge state 1 — new learner. */
-            <section
-              style={{
-                marginTop: 12, padding: "20px 20px 22px", borderRadius: 20,
-                background: "var(--lib-plum-island)",
-                boxShadow: "inset 0 0 0 0.5px rgba(201,169,97,0.4)",
-              }}
-            >
-              <p className="uppercase" style={{ fontFamily: "var(--font-body)", fontSize: 9, fontWeight: 700, letterSpacing: "0.2em", color: "var(--brass)" }}>
-                Your path starts here
-              </p>
-              <p style={{ fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.6, color: "var(--lib-on-plum)", marginTop: 10 }}>
-                Finish your first lesson and this fills in — the days you’ve learned, cards to review, and the topics you want more practice on.
-              </p>
-              {pathTarget && (
-                <div style={{ marginTop: 16 }}>
-                  <PrimaryPill full onClick={() => router.push(pathTarget.href)}>Begin</PrimaryPill>
-                </div>
-              )}
-            </section>
-          ) : (
-            // Kept in the layout while progress loads, so nothing jumps, but
-            // hidden: its counts would read 0 until the record arrives.
-            <div style={{ visibility: loaded ? "visible" : "hidden" }} aria-hidden={!loaded}>
-          {/* 4 — History strip. This was a flame and a "day streak" count;
-              Learn keeps the history but no longer asks for an unbroken run
-              (see lib/activityHistory). */}
-            <HistoryStrip
-              lessonsDone={eng.ctx.lessonsCompleted}
-              daysThisMonth={activeDaysThisMonth(active)}
-              active={active}
-            />
-
-            {/* 5 — Review due / Weak spots */}
-            <div className="grid grid-cols-2" style={{ gap: 12, marginTop: 12 }}>
-              <StatBlock
-                href="/library/review"
-                eyebrow="Review due"
-                eyebrowColor="#c9a961"
-                count={dueCount}
-                caption="cards ready now"
-                background="var(--forest)"
-                border="1px solid rgba(123,160,85,0.42)"
-              />
-              <StatBlock
-                href="/library/review?scope=weak"
-                eyebrow="Weak spots"
-                eyebrowColor="#d4b878"
-                count={weakCount}
-                caption="topics to shore up"
-                background="var(--oxblood-deep)"
-                border="1px solid rgba(181,101,74,0.42)"
-              />
-            </div>
-
-            </div>
-          )}
-
-          {/* 6/7 — Topic grid */}
-          <SectionLabel style={{ marginTop: 26, marginBottom: 14 }}>Browse all topics</SectionLabel>
-          <div className="grid grid-cols-2" style={{ gap: 13 }}>
-            {DOMAINS.map((d) => {
-              const domainCourses = ALL_COURSES.filter((c) => c.domain === d.id);
-              const target = domainCourses.length === 1 ? `/library/${domainCourses[0].id}` : `/library/d/${d.id}`;
-              return (
-                <button
-                  key={d.id}
-                  onClick={() => router.push(target)}
-                  className="lib-press relative overflow-hidden text-left flex flex-col"
-                  style={{
-                    borderRadius: 22, padding: "16px 15px", minHeight: 138,
-                    border: `1.5px solid color-mix(in srgb, ${d.accent} calc(var(--lib-tile-border) * 100%), transparent)`,
-                    background: `linear-gradient(0deg, color-mix(in srgb, ${d.accent} calc(var(--lib-tile-tint) * 100%), transparent), color-mix(in srgb, ${d.accent} calc(var(--lib-tile-tint) * 100%), transparent)), var(--lib-card)`,
-                  }}
-                >
-                  {/* Solid domain disc with the illustration sitting on it. */}
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      position: "absolute", left: 13, top: 13, width: 60, height: 60,
-                      borderRadius: "50%", background: d.accent,
-                    }}
-                  />
-                  {d.cover ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={d.cover} alt="" aria-hidden="true" loading="lazy"
-                      style={{
-                        position: "absolute", left: 19, top: 19, width: 50, height: 50,
-                        objectFit: "contain", filter: "drop-shadow(0 2px 5px rgba(0,0,0,.4))",
-                      }}
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      style={{ position: "absolute", left: 19, top: 19, width: 50, height: 50, fontSize: 30, lineHeight: "50px", textAlign: "center" }}
-                    >
-                      {d.icon}
-                    </span>
-                  )}
-
-                  <span style={{ height: 60 }} />
-                  <span style={{ flex: 1 }} />
-                  <span
-                    style={{
-                      fontFamily: "var(--font-body)", fontSize: 15, fontWeight: 700,
-                      color: "var(--lib-ink)", lineHeight: 1.15,
-                    }}
-                  >
-                    {d.title}
-                  </span>
-                  {d.evidenceTag && (
-                    <span
-                      style={{
-                        fontFamily: "var(--font-body)", fontSize: 10.5, fontWeight: 500,
-                        color: "var(--lib-muted)", marginTop: 4, lineHeight: 1.25,
-                      }}
-                    >
-                      {d.evidenceTag}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* 8/9 — Jump back in. Hidden entirely when there is nothing else. */}
-          {alsoInProgress.length > 0 && (
-            <>
-              <SectionLabel style={{ marginTop: 26, marginBottom: 12 }}>Jump back in</SectionLabel>
-              <div className="flex flex-col" style={{ gap: 9 }}>
-                {alsoInProgress.map(({ course, p }) => {
-                  const total = courseLessons(course).length;
-                  const done = p.completedLessonIds?.length ?? 0;
-                  const accent = DOMAINS.find((d) => d.id === course.domain)?.accent ?? "var(--brass)";
-                  return (
-                    <Link
-                      key={course.id}
-                      href={`/library/${course.id}`}
-                      className="lib-press flex items-center"
-                      style={{
-                        padding: "13px 15px", borderRadius: 16, gap: 12,
-                        background: "var(--lib-card)", border: "1px solid var(--lib-card-border)",
-                        boxShadow: "var(--lib-card-shadow)",
-                      }}
-                    >
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          width: 34, height: 34, borderRadius: "50%", flexShrink: 0,
-                          background: `color-mix(in srgb, ${accent} 30%, transparent)`,
-                          border: `1px solid color-mix(in srgb, ${accent} 55%, transparent)`,
-                        }}
-                      />
-                      <span className="flex-1 min-w-0">
-                        <span
-                          className="block truncate"
-                          style={{ fontFamily: "var(--font-body)", fontSize: 13.5, fontWeight: 700, color: "var(--lib-ink)" }}
-                        >
-                          {course.title}
-                        </span>
-                        <span
-                          className="block"
-                          style={{ fontFamily: "var(--font-body)", fontSize: 11, fontWeight: 500, color: "var(--lib-muted)", marginTop: 2 }}
-                        >
-                          Lesson {Math.min(done + 1, total)} of {total}
-                        </span>
-                      </span>
-                      <span
-                        style={{ fontFamily: "var(--font-body)", fontSize: 11.5, fontWeight: 700, color: "var(--brass)", whiteSpace: "nowrap" }}
-                      >
-                        Continue →
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          <div style={{ height: 14 }} />
+      <div className="sticky" style={{ bottom: 0, zIndex: 20, background: "linear-gradient(transparent, var(--dl-page) 34%)", padding: "14px 0 12px" }}>
+        <div className="max-w-lg mx-auto grid grid-cols-2" style={{ gap: 10, padding: "0 14px" }}>
+          <Link href="/library/review" className="flex flex-col justify-center transition-transform active:scale-[0.98]" style={{ ...toneStyle("peach"), borderRadius: 18, minHeight: 52, padding: "7px 16px" }}>
+            <span style={{ fontFamily: SERIF, fontSize: 19, lineHeight: 1.1 }}>Review</span>
+            {loaded && dueCount > 0 && <span style={{ fontFamily: UI, fontSize: 12 }}>{dueCount} {dueCount === 1 ? "question" : "questions"} ready</span>}
+          </Link>
+          <Link href="/library/reference" className="flex items-center transition-transform active:scale-[0.98]" style={{ ...toneStyle("lav"), borderRadius: 18, minHeight: 52, padding: "7px 16px", gap: 10 }}>
+            <Icon name="search" size={18} />
+            <span style={{ fontFamily: SERIF, fontSize: 19, lineHeight: 1.1 }}>Look it up</span>
+          </Link>
         </div>
       </div>
     </main>

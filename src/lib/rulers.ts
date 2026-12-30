@@ -9,6 +9,8 @@
  */
 
 import { SIGN_FULL } from "./knowledge";
+import { localDay } from "./localDay";
+import { isDayBirth } from "./astro/sect";
 import { TRADITIONAL_RULER, modernRuler } from "./rulerships";
 
 const ZODIAC_ORDER = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"];
@@ -21,7 +23,7 @@ export interface SectLightInfo {
   sectLightSign: string;       // abbreviation e.g. "Sco"
   sectLightHouse: string | null;
   benefic: string;             // sect benefic (Jupiter for day, Venus for night)
-  malefic: string;             // sect malefic (Saturn for day, Mars for night)
+  malefic: string;             // the harder planet for this sect (Mars for day, Saturn for night)
   summary: string;
 }
 
@@ -44,8 +46,10 @@ export interface LordOfTheYearInfo {
  * We use the Sun's house directly: houses 7, 8, 9, 10, 11, 12 = day chart.
  */
 export function getSectLight(
-  planets: Array<{ name: string; sign: string; house: string | null }>,
-  houses: Array<{ number: number; sign: string }>
+  planets: Array<{ name: string; sign: string; house: string | null; absPosition?: number }>,
+  houses: Array<{ number: number; sign: string }>,
+  /** The exact Ascendant. Needed for whole-sign charts, where the Sun's house can't settle it. */
+  ascendant?: number | null
 ): SectLightInfo | null {
   const sun = planets.find(p => p.name === "Sun");
   const moon = planets.find(p => p.name === "Moon");
@@ -71,21 +75,20 @@ export function getSectLight(
    */
   if (sunHouseNum === null) return null;
 
-  // Day chart if Sun is in houses 7-12 (above the horizon)
-  // This is a simplification; technically it's based on the descendant,
-  // but whole-sign houses make this straightforward.
-  const isDayChart = sunHouseNum >= 7;
+  const isDayChart = isDayBirth(sun, sunHouseNum, ascendant);
 
   const sect: "day" | "night" = isDayChart ? "day" : "night";
   const sectLight = isDayChart ? "Sun" : "Moon";
   const sectPlanet = isDayChart ? sun : moon;
 
   const benefic = isDayChart ? "Jupiter" : "Venus";
-  const malefic = isDayChart ? "Saturn" : "Mars";
+  // Saturn belongs to the day and Mars to the night, so each is easier in its own
+  // sect. The one out of place asks the most: Mars by day, Saturn by night.
+  const malefic = isDayChart ? "Mars" : "Saturn";
 
   const signFull = SIGN_FULL[sectPlanet.sign] || sectPlanet.sign;
   const summary = isDayChart
-    ? `You were born during the day, making you a day chart. Your Sun is your sect light — the luminary your whole chart takes its lead from. In ${signFull}, your Sun operates with full authority. Day charts tend to be more visible, externally driven, and action-oriented.`
+    ? `You were born during the day, making you a day chart. Your Sun is your sect light — the luminary your whole chart takes its lead from. In ${signFull}, your Sun leads the rest of your chart. Day charts tend to be more visible, externally driven, and action-oriented.`
     : `You were born at night, making you a night chart. Your Moon is your sect light — the luminary your whole chart takes its lead from. In ${signFull}, your Moon sets the emotional tone for everything. Night charts tend to be more internal, reflective, and emotionally driven.`;
 
   return {
@@ -195,7 +198,8 @@ export function getLordOfTheYear(
     lordPlanet,
     lordSign,
     lordHouse,
-    nextBirthday: nextBirthday.toISOString().split("T")[0],
+    // From the local date: in time zones ahead of UTC, toISOString() is the day before.
+    nextBirthday: localDay(nextBirthday),
     summary,
   };
 }

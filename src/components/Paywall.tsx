@@ -17,15 +17,20 @@ import { AI_TIER_MULTIPLIER, AI_MULTIPLIER_WORD } from "@/lib/ai/dailyLimits";
 import { openCheckout } from "@/lib/openCheckout";
 import { activeTierPreview, TIER_PREVIEW_CHECKOUT_MESSAGE } from "@/lib/tierPreview";
 import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
+import { planPayWays, usePayOptions, type PayWay } from "@/lib/payOptions";
+import { isNativeApp } from "@/lib/isNativeApp";
 import { CHECKOUT_UNAVAILABLE_MESSAGE } from "@/lib/checkoutPolicy";
 import { useTier } from "@/components/TierProvider";
+import { supabase } from "@/lib/supabase";
+import { trackEvent } from "@/lib/tracking";
 import {
   buyPlanInStore,
   getPlanPrices,
   NotSignedInError,
   restoreStorePurchases,
-  storeBillingAvailable,
+  storePlanInterval,
   storePlatform,
+  hasStripePlan,
 } from "@/lib/iap";
 
 interface PaywallProps {
@@ -106,9 +111,10 @@ export default function Paywall({ feature, onDismiss, onSeePlans }: PaywallProps
             features need Mapped Complete, and naming the wrong plan here sends
             someone to a checkout that would not unlock what they tapped. */}
         <p className="text-muted text-xs mb-5">
-          {/* Inside the apps the price is the store's, in local currency, and
-              the plans screen shows it; a USD figure here would contradict it. */}
-          {storeBillingAvailable() || !stripeOk
+          {/* Where only the phone's store sells, the price is the store's, in
+              local currency, and the plans screen shows it; a USD figure here
+              would contradict it. */}
+          {!stripeOk
             ? <>Available with {tierInfo.name}.</>
             : <>Available with {tierInfo.name} (${tierInfo.price.toFixed(2)}/month).</>}
         </p>
@@ -213,19 +219,24 @@ const COMPLETE_FEATURES = [
   "New decks the day they arrive",
 ];
 
-export function PlansPage({ currentTier, onClose, currentInterval, hasSubscription = false, storeSubscription = false, onTrial = false }: PlansPageProps) {
+export function PlansPage({ currentTier, onClose, currentInterval: knownInterval, hasSubscription = false, storeSubscription = false, onTrial = false }: PlansPageProps) {
   const [loadingPlan, setLoadingPlan] = useState<"mid" | "max" | null>(null);
+  const [loadingWay, setLoadingWay] = useState<PayWay>("stripe");
   const { refreshTier } = useTier();
   /**
-   * Inside the iOS and Android apps, plans are sold through the App Store and
-   * Google Play (see lib/iap.ts). Outside the US both stores require it, and
-   * the price has to be the store's own, in the person's currency.
+   * Where this person can pay, best first (see lib/payOptions). On an iPhone
+   * in the US that is Stripe, then the App Store; elsewhere in the apps it is
+   * the store alone, at the store's own price in the person's currency.
    */
-  const storeMode = storeBillingAvailable();
+  const pay = usePayOptions();
+  const storeMode = pay.store;
+  const storeName = pay.storeName;
   const platform = storePlatform();
-  const storeName = platform === "android" ? "Google Play" : "the App Store";
+  const [primary, second] = planPayWays(pay, { stripe: hasSubscription, store: storeSubscription });
   const [storePrices, setStorePrices] = useState<Awaited<ReturnType<typeof getPlanPrices>>>({});
   const [storeError, setStoreError] = useState<string | null>(null);
+  /** The plan whose button failed, so the message shows under that button. */
+  const [failedPlan, setFailedPlan] = useState<"mid" | "max" | null>(null);
   const [restoring, setRestoring] = useState(false);
   useEffect(() => {
     if (!storeMode) return;
@@ -234,20 +245,13 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
     return () => { alive = false; };
   }, [storeMode]);
   /**
-   * A plan billed through Stripe on the web cannot be changed from inside the
-   * app without a second subscription, and the stores do not allow a link
-   * out to change it. So it is said, not sold.
+   * A plan billed through Stripe, seen where the app may not link to Stripe:
+   * the store cannot change it, and selling a store plan as well would bill
+   * them twice. So it is said, not sold.
    */
-  const webBilledInApp = storeMode && hasSubscription;
-  /**
-   * The safety net for an app build without the store keys. Such a build has
-   * no in-app purchase, so its only way to sell is a link out to Stripe — and
-   * that is only allowed on the US App Store storefront, and nowhere on
-   * Android (lib/checkoutPolicy). Everywhere else nothing Stripe is shown.
-   * With the keys set (storeMode) this never applies; the web is unaffected.
-   */
-  const checkout = useCheckoutAvailability();
-  const stripeBlocked = !storeMode && checkout !== "allowed";
+  const webBilledInApp = storeMode && hasSubscription && !pay.stripe && !pay.waiting;
+  /** An app build without the store keys, where Stripe is not allowed either: nothing is sold. */
+  const stripeBlocked = !storeMode && !pay.stripe;
   /**
    * Annual was defined in TIERS from the start and shown nowhere, so every
    * subscriber was offered the most expensive way to pay and no other.
@@ -255,7 +259,18 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
   // Named `billing`, not `interval`: a state setter called setInterval
   // shadows window.setInterval for the whole component, which is a trap for
   // whoever adds a timer here next.
-  const [billing, setBilling] = useState<"month" | "year">(currentInterval ?? "month");
+  const [billing, setBilling] = useState<"month" | "year">(knownInterval ?? "month");
+  // A plan bought in the app: only the store knows if it is monthly or yearly.
+  // Without asking it, someone paying by the year was shown the monthly price
+  // as "Current plan".
+  const [storeInterval, setStoreInterval] = useState<"month" | "year" | null>(null);
+  const currentInterval = knownInterval ?? storeInterval ?? undefined;
+  useEffect(() => {
+    if (!storeMode || !storeSubscription || knownInterval) return;
+    let alive = true;
+    void storePlanInterval().then((i) => { if (alive && i) { setStoreInterval(i); setBilling(i); } });
+    return () => { alive = false; };
+  }, [storeMode, storeSubscription, knownInterval]);
   const plansDialogRef = useRef<HTMLDivElement>(null);
 
   // Focus trap for plans page
@@ -283,8 +298,18 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
 
   async function handleStoreUpgrade(plan: "mid" | "max") {
     setLoadingPlan(plan);
+    setLoadingWay("store");
+    setFailedPlan(plan);
     setStoreError(null);
     try {
+      // Where Stripe is offered too, they may have just paid there and come
+      // back. The App Store cannot know that, so ask before it charges.
+      if (pay.stripe && await hasStripePlan()) {
+        await refreshTier();
+        setStoreError("You already have a plan paid through Stripe, so we stopped here. Nothing has been charged.");
+        setLoadingPlan(null);
+        return;
+      }
       const outcome = await buyPlanInStore(plan, billing);
       if (outcome === "purchased") {
         await refreshTier();
@@ -304,6 +329,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
 
   async function handleRestore() {
     setRestoring(true);
+    setFailedPlan(null);
     setStoreError(null);
     try {
       const result = await restoreStorePurchases();
@@ -318,19 +344,17 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
     }
   }
 
-  async function handleUpgrade(plan: "mid" | "max") {
+  async function handleUpgrade(plan: "mid" | "max", way: PayWay) {
     // A test account previewing a plan must never reach a checkout or a store
     // purchase (lib/tierPreview.ts). The server refuses too.
-    if (activeTierPreview()) { setStoreError(TIER_PREVIEW_CHECKOUT_MESSAGE); return; }
-    if (storeMode) return handleStoreUpgrade(plan);
-    if (stripeBlocked) return;
+    if (activeTierPreview()) { setFailedPlan(plan); setStoreError(TIER_PREVIEW_CHECKOUT_MESSAGE); return; }
+    if (way === "store") return handleStoreUpgrade(plan);
+    if (!pay.stripe) return;
     setLoadingPlan(plan);
+    setLoadingWay("stripe");
+    setFailedPlan(plan);
+    setStoreError(null);
     try {
-      const { createClient } = await import("@supabase/supabase-js");
-      const supabase = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-      );
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
         // Not signed in — redirect to account page
@@ -338,6 +362,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
         return;
       }
 
+      trackEvent("begin_checkout", { item_category: "plan", item_id: `${plan}-${billing}` });
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {
@@ -347,17 +372,22 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
         body: JSON.stringify({ plan, interval: billing }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (data.url) {
         openCheckout(data.url);
-      } else {
-        console.error("No checkout URL returned:", data);
-        setLoadingPlan(null);
+        // On the website the page is on its way there; leave the button busy.
+        // The app stays open behind the browser, so there it has to be ready
+        // for someone who comes back without paying.
+        if (isNativeApp()) setLoadingPlan(null);
+        return;
       }
+      console.error("No checkout URL returned:", data);
+      setStoreError(data.message ?? "We couldn't open checkout. Nothing has been charged. Please try again.");
     } catch (err) {
       console.error("Checkout error:", err);
-      setLoadingPlan(null);
+      setStoreError("We couldn't reach checkout. Nothing has been charged. Check your connection and try again.");
     }
+    setLoadingPlan(null);
   }
 
   /**
@@ -368,10 +398,14 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
    * compare — and the comparison is the entire reason the cheaper option is
    * worth showing.
    */
-  function priceLabel(tier: "mid" | "max"): string {
-    // The store's own price, in the person's currency, whenever we have it.
-    const store = storeMode ? storePrices[`${tier}:${billing}`] : undefined;
-    if (store) return billing === "month" ? `${store}/month` : `${store}/year`;
+  function priceLabel(tier: "mid" | "max", way: PayWay | undefined = primary): string | null {
+    // The store sets its own price, in the person's currency. Until it
+    // answers, ours would be a price nobody is charged there.
+    if (way === "store" || (storeMode && !way)) {
+      const store = storePrices[`${tier}:${billing}`];
+      if (!store) return null;
+      return billing === "month" ? `${store}/month` : `${store}/year`;
+    }
     const t = TIERS[tier];
     if (billing === "month") return `$${t.price.toFixed(2)}/month`;
     return `$${(t.annualPrice / 12).toFixed(2)}/month · $${t.annualPrice}/year`;
@@ -419,13 +453,16 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
   function PlanCard({ plan, title, price, children }: {
     plan: TierLevel;
     title: string;
-    price: string;
+    price: string | null;
     children: React.ReactNode;
   }) {
     const isCurrent = currentTier === plan;
     const paidFrom: TierLevel = onTrial ? "free" : currentTier;
-    const canBuy = rank[plan] > rank[paidFrom] && plan !== "free" && !webBilledInApp && !stripeBlocked;
-    const switching = storeMode ? storeSubscription : hasSubscription;
+    const canBuy = rank[plan] > rank[paidFrom] && plan !== "free" && !!primary;
+    const switching = primary === "store" ? storeSubscription : hasSubscription;
+    // A plan is changed where it is billed, so the second way is only for buying.
+    const alsoStore = canBuy && second === "store";
+    const storePrice = alsoStore ? priceLabel(plan, "store") : null;
     return (
       <div className={`rounded-2xl border p-5 ${isCurrent ? "border-sage bg-sage/5" : "border-foreground/12 bg-card/40"}`}>
         <div className="flex items-baseline justify-between mb-3">
@@ -433,7 +470,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
             {title}
           </h3>
           {!stripeBlocked && (
-            <span className={isCurrent ? "text-secondary text-sm" : "text-foreground text-sm font-semibold"}>{price}</span>
+            <span className={isCurrent ? "text-secondary text-sm" : "text-foreground text-sm font-semibold"}>{price ?? (pay.waiting ? "" : `Price shown by ${storeName}`)}</span>
           )}
         </div>
 
@@ -441,16 +478,22 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
 
         {isCurrent && (
           <div className="text-center  text-xs font-semibold py-2" style={{ color: "var(--sage-bright)" }}>
-            {onTrial ? "On your free trial" : "Current plan"}
+            {onTrial ? "On your free trial"
+              // Beside a yearly price, "Current plan" told someone who pays
+              // monthly that they pay by the year, and the other way round.
+              : currentInterval && currentInterval !== billing && plan !== "free"
+                ? `Your plan, billed ${currentInterval === "year" ? "yearly" : "monthly"} now`
+                : storeSubscription && !currentInterval ? "Your plan, billed by your phone’s store"
+                : "Current plan"}
           </div>
         )}
         {canBuy && (
           <button
-            onClick={() => handleUpgrade(plan as "mid" | "max")}
+            onClick={() => handleUpgrade(plan as "mid" | "max", primary)}
             disabled={loadingPlan !== null}
             className="w-full py-3 rounded-full bg-ink text-cream text-sm font-semibold active:scale-[0.98] transition-all disabled:opacity-50"
           >
-            {loadingPlan === plan ? (
+            {loadingPlan === plan && loadingWay === primary ? (
               <span className="flex items-center justify-center gap-2">
                 <span className="w-3.5 h-3.5 border-2 border-cream/30 border-t-cream rounded-full animate-spin" role="status" aria-label="Loading" />
                 Connecting...
@@ -458,14 +501,37 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
             ) : switching ? (
               `Switch to ${title}`
             ) : (
-              `Subscribe — ${price}`
+              price ? `Subscribe — ${price}` : "Subscribe"
             )}
           </button>
+        )}
+        {canBuy && primary === "stripe" && isNativeApp() && (
+          <p className="text-center text-muted text-[11px] mt-2">Opens Stripe&rsquo;s secure checkout in your browser.</p>
+        )}
+        {alsoStore && (
+          <button
+            onClick={() => handleUpgrade(plan as "mid" | "max", "store")}
+            disabled={loadingPlan !== null}
+            className="w-full py-2.5 mt-2 rounded-full border border-foreground/20 text-secondary text-[13px] font-semibold active:scale-[0.98] transition-all disabled:opacity-50"
+            style={{ minHeight: 44 }}
+          >
+            {loadingPlan === plan && loadingWay === "store" ? (
+              <span className="flex items-center justify-center gap-2">
+                <span className="w-3.5 h-3.5 border-2 border-foreground/30 border-t-foreground rounded-full animate-spin" role="status" aria-label="Loading" />
+                Connecting...
+              </span>
+            ) : (
+              `Or pay with ${storeName}${storePrice ? ` — ${storePrice}` : ""}`
+            )}
+          </button>
+        )}
+        {storeError && failedPlan === plan && (
+          <p role="alert" className="text-center text-xs mt-2" style={{ color: "var(--danger-text)" }}>{storeError}</p>
         )}
         {/* Said before they press it, not discovered on the Stripe screen. */}
         {canBuy && switching && (
           <p className="text-center text-muted text-[10px] mt-2">
-            {storeMode
+            {primary === "store"
               ? <>You&rsquo;ll confirm the change with {storeName}, which credits what you have already paid for.</>
               : <>You&rsquo;ll change plan in the billing portal &mdash; Stripe credits what you have already paid for.</>}
           </p>
@@ -499,7 +565,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
           way rather than as two unrelated controls that happen to sit
           together.
         */}
-        {checkout === "blocked" && !storeMode && (
+        {stripeBlocked && !pay.waiting && (
           <p className="text-center text-secondary text-sm leading-relaxed">
             {CHECKOUT_UNAVAILABLE_MESSAGE}
           </p>
@@ -570,7 +636,7 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
                 screen — the one screen a store reviewer reads word for word. */}
             Subscriptions renew every {billing === "month" ? "month" : "year"}{" "}
             at the price shown until you cancel.{" "}
-            {storeMode ? (
+            {storeMode && primary !== "stripe" ? (
               <>
                 Payment is charged to your {platform === "android" ? "Google Play account" : "Apple ID"} when
                 you confirm, and it renews unless you cancel at least 24 hours before the period ends. Cancel any
@@ -585,7 +651,14 @@ export function PlansPage({ currentTier, onClose, currentInterval, hasSubscripti
             )}
           </p>
           )}
-          {storeError && (
+          {second === "store" && (
+          <p className="text-center text-muted text-xs leading-relaxed">
+            If you pay with {storeName} instead, payment is charged to
+            your {platform === "android" ? "Google Play account" : "Apple ID"} when you confirm. It renews unless
+            you cancel at least 24 hours before the period ends, in your {platform === "android" ? "Google Play" : "App Store"} subscriptions.
+          </p>
+          )}
+          {storeError && !failedPlan && (
             <p role="alert" className="text-center text-xs" style={{ color: "var(--danger-text)" }}>
               {storeError}
             </p>

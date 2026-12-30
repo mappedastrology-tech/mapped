@@ -7,6 +7,7 @@
  * Why These Picks (collapsible), Your Tracked Categories.
  */
 
+import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -25,10 +26,10 @@ import {
   type ActivityFactor,
   type CategoryDefinition,
   type CategoryReading,
-  type MonthData,
 } from "@/lib/almanacData";
 import { useAlmanacCategories } from "@/components/almanac/useAlmanacCategories";
-import { getCelestialData, DEFAULT_COORDS } from "@/lib/celestialMechanics";
+import { DEFAULT_COORDS } from "@/lib/celestialMechanics";
+import { getCelestialData } from "@/lib/tonightSky";
 import { supabase } from "@/lib/supabase";
 import {
   getCachedLocation,
@@ -42,12 +43,14 @@ import {
 } from "@/lib/userLocation";
 import { getGardeningData, getPlantingCalendar, USDA_ZONES } from "@/lib/gardeningAlmanac";
 import { getZoneFromZip } from "@/lib/zipToZone";
-import { fetchSetting, saveSetting, clearSetting } from "@/lib/syncedSettings";
+import { readSetting, saveSetting, clearSetting } from "@/lib/syncedSettings";
 import { getSabianSymbolForDate } from "@/lib/sabianSymbols";
 import HappeningNow from "@/components/almanac/HappeningNow";
 import HeavyDay from "@/components/almanac/HeavyDay";
+import WeekView from "@/components/almanac/WeekView";
+import MonthView from "@/components/almanac/MonthView";
 import "@/components/almanac/almanacPanels.css";
-import type { OnThisDayEvent } from "@/lib/onThisDay";
+import OnThisDay from "@/components/almanac/OnThisDay";
 // weatherLore removed — kept in celestialCalendar only
 import { getFishingForecast, getUniversalBiteForecast, searchWaterBodies } from "@/lib/fishingForecast";
 import { getBodyTiming } from "@/lib/bodyTiming";
@@ -168,30 +171,6 @@ function MoonPhaseGlyph({ illum, waning, size = 22 }: { illum: number; waning: b
   );
 }
 
-/** Map a moment accent tone to a themed CSS color var. */
-function momentToneColor(tone: string): string {
-  return tone === "brass" ? "var(--brass)" : tone === "go" ? "var(--sage)" : "var(--foreground-muted)";
-}
-
-/** Small line/phase glyph for the "mark your week" / "month's moments" event rows. */
-function MomentIcon({ icon, color }: { icon: string; color: string }) {
-  if (icon === "full") return <MoonPhaseGlyph illum={100} waning={false} size={18} />;
-  if (icon === "new") return <MoonPhaseGlyph illum={0} waning={false} size={18} />;
-  if (icon === "fq") return <MoonPhaseGlyph illum={50} waning={false} size={18} />;
-  if (icon === "lq") return <MoonPhaseGlyph illum={50} waning={true} size={18} />;
-  const paths: Record<string, string> = {
-    enter: "M5 12h14M13 6l6 6-6 6",
-    pause: "M10 4v16M14 4v16",
-    heart: "M20.8 7.6a4.7 4.7 0 0 0-8.8-1.6A4.7 4.7 0 0 0 3.2 7.6c0 4.4 8.8 10 8.8 10s8.8-5.6 8.8-10z",
-    moon: "M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z",
-  };
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d={paths[icon] || paths.enter} />
-    </svg>
-  );
-}
-
 // ─── DETAIL VIEW ICONS ─────────────────────────────────────────────────────
 
 function BackArrowIcon() {
@@ -279,14 +258,6 @@ const TIER_TEXT: Record<CategoryReading["tier"], string> = {
   mixed: "var(--brass)",
   quiet: "var(--foreground-muted)",
 };
-/** Month tint by colorLevel (0 = quiet … 4 = favorable): one calm sage ramp. */
-const MONTH_RAMP = [
-  "color-mix(in srgb, var(--foreground) 3%, transparent)",
-  "color-mix(in srgb, var(--sage) 9%, transparent)",
-  "color-mix(in srgb, var(--sage) 18%, transparent)",
-  "color-mix(in srgb, var(--sage) 30%, transparent)",
-  "color-mix(in srgb, var(--sage) 44%, transparent)",
-] as const;
 
 /** A category reading in the detail sheet's shape. */
 function readingAsDetail(r: CategoryReading): ActivityDetail {
@@ -765,21 +736,18 @@ function AlmanacDrawer({
   title,
   icon,
   preview,
-  onOpen,
   children,
 }: {
   title: string;
   icon?: React.ReactNode;
   preview?: string;
-  /** Called the first time the row opens, to load what it shows. */
-  onOpen?: () => void;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ borderBottom: "0.5px solid var(--border-card)" }}>
       <button
-        onClick={() => { if (!open) onOpen?.(); setOpen(!open); }}
+        onClick={() => setOpen(!open)}
         className="w-full flex items-center gap-[14px] px-4 py-4 text-left"
         aria-expanded={open}
       >
@@ -827,7 +795,6 @@ const ALMANAC_ICONS: Record<string, React.ReactNode> = {
   water: (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /><path d="M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /></svg>),
   body: (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l2-6 4 12 2-6h4" /></svg>),
   visible: (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l2.2 6.6H21l-5.4 4 2 6.6L12 16.2 6.4 20.2l2-6.6L3 9.6h6.8z" /></svg>),
-  history: (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h13a2 2 0 0 1 2 2v13H6a2 2 0 0 1-2-2z" /><path d="M8 9h7M8 13h5" /></svg>),
   upcoming: (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 9h18M8 3v4M16 3v4" /></svg>),
 };
 
@@ -861,12 +828,17 @@ function AlmanacSection({
 // ─── COMPONENT ──────────────────────────────────────────────────────────────
 
 export default function AlmanacPageContent() {
+  const headerHeight = useHeaderHeight();
   // The day the page reads. Phones keep the app open for days, and a date read
   // once at load stayed on yesterday until the app was closed, so it moves on
   // at midnight and whenever the app comes back to the front.
   const [today, setToday] = useState(() => new Date());
   useEffect(() => {
-    const refresh = () => setToday((prev) => (prev.toDateString() === new Date().toDateString() ? prev : new Date()));
+    // On coming back it also moves on within the day: the Moon changes sign and
+    // a quiet stretch ends in the middle of one.
+    const refresh = () => setToday((prev) => (
+      prev.toDateString() === new Date().toDateString() && Date.now() - prev.getTime() < 15 * 60_000 ? prev : new Date()
+    ));
     const now = new Date();
     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
     const timer = window.setTimeout(refresh, nextMidnight.getTime() - now.getTime());
@@ -911,14 +883,21 @@ export default function AlmanacPageContent() {
 
   // Today's aspects to the reader's own chart ("For your chart").
   const [personalAspects, setPersonalAspects] = useState<PersonalAspect[]>([]);
+  // Only "none" offers to add birth details: that line used to show to people
+  // with a chart too, while it loaded, on a quiet day, or with no connection.
+  const [ownChart, setOwnChart] = useState<"checking" | "none" | "saved" | "unread">("checking");
   useEffect(() => {
-    if (!userId) return;
+    if (!userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (locationChecked) setOwnChart("none");
+      return;
+    }
     let cancelled = false;
     loadPersonalAspects(userId, today)
-      .then((list) => { if (!cancelled) setPersonalAspects(list); })
-      .catch(() => { /* no chart or offline: the screen says nothing personal */ });
+      .then((list) => { if (!cancelled) { setPersonalAspects(list ?? []); setOwnChart(list ? "saved" : "none"); } })
+      .catch(() => { if (!cancelled) setOwnChart((s) => (s === "checking" ? "unread" : s)); });
     return () => { cancelled = true; };
-  }, [userId, today]);
+  }, [userId, today, locationChecked]);
 
   const coords = useMemo(
     () => (userLocation ? { lat: userLocation.lat, lng: userLocation.lng } : DEFAULT_COORDS),
@@ -966,7 +945,7 @@ export default function AlmanacPageContent() {
     if (!userLocation) return;
     try {
       if (!localStorage.getItem("mapped:garden-zone")) {
-        setGardenZone(estimateGardenZone(userLocation.lat));
+        setGardenZone(estimateGardenZone(userLocation.lat, userLocation.lng));
       }
     } catch {
       // localStorage unavailable — keep current zone
@@ -1009,11 +988,14 @@ export default function AlmanacPageContent() {
     if (!userId) return;
     let cancelled = false;
     (async () => {
-      const spot = await fetchSetting(userId, "fishing-location");
-      if (spot != null && !cancelled) {
-        setFishingLocation(spot);
-        try { localStorage.setItem("mapped:fishing-location", spot); } catch { /* ignore */ }
-      }
+      const { known, value } = await readSetting(userId, "fishing-location");
+      if (!known || cancelled) return;
+      // Cleared on another device means cleared here too.
+      setFishingLocation(value ?? "");
+      try {
+        if (value) localStorage.setItem("mapped:fishing-location", value);
+        else localStorage.removeItem("mapped:fishing-location");
+      } catch { /* ignore */ }
     })();
     return () => { cancelled = true; };
   }, [userId]);
@@ -1031,19 +1013,11 @@ export default function AlmanacPageContent() {
     else setTimeout(() => setSettled(true), 300);
   }, []);
   const sabianSymbol = useMemo(() => getSabianSymbolForDate(today), [today]);
-  // "On this day" is a large list of events; it loads when its row is opened.
-  const [onThisDay, setOnThisDay] = useState<OnThisDayEvent[] | null>(null);
-  const [onThisDayWanted, setOnThisDayWanted] = useState(false);
-  useEffect(() => {
-    if (!onThisDayWanted) return;
-    let cancelled = false;
-    import("@/lib/onThisDay").then((m) => { if (!cancelled) setOnThisDay(m.getOnThisDay(today)); });
-    return () => { cancelled = true; };
-  }, [onThisDayWanted, today]);
   // weatherLore drawer removed
-  const fishingForecast = useMemo(() => getFishingForecast(today, fishingLocation || undefined), [today, fishingLocation]);
+  const moonPlace = useMemo(() => ({ ...coords, timeZone: placeZone ?? null }), [coords, placeZone]);
+  const fishingForecast = useMemo(() => getFishingForecast(today, fishingLocation || undefined, moonPlace), [today, fishingLocation, moonPlace]);
   // Moon-based bite data is pure astronomy — works anywhere, even without a US water body
-  const universalBite = useMemo(() => getUniversalBiteForecast(today), [today]);
+  const universalBite = useMemo(() => getUniversalBiteForecast(today, moonPlace), [today, moonPlace]);
   const fishingBite = fishingForecast ?? universalBite;
   const dailyEnergy = useMemo(() => (settled ? getDailyEnergy(today) : null), [today, settled]);
   // "Coming up": holidays already running over several nights first, so the
@@ -1222,7 +1196,7 @@ export default function AlmanacPageContent() {
         {/* ━━━ View Mode Tabs ━━━ pinned while scrolling, so the week and
             month are one tap away from anywhere on the page (Taylor's rule
             for any row that jumps around a page). */}
-        <div className="sticky top-[68px] lg:top-[77px] z-[6] -mx-5 px-5 py-2" style={{ background: "var(--background)" }}>
+        <div className="sticky z-[6] -mx-5 px-5 py-2" style={{ top: headerHeight, background: "var(--background)" }}>
         <div
           className="flex rounded-lg overflow-hidden"
           style={{
@@ -1234,6 +1208,7 @@ export default function AlmanacPageContent() {
             <button
               key={mode}
               onClick={() => setViewMode(mode)}
+              aria-pressed={viewMode === mode}
               className="flex-1 py-2 text-[13px] font-semibold capitalize transition-colors"
               style={{
                 background: viewMode === mode ? "var(--background-card)" : "transparent",
@@ -1250,618 +1225,20 @@ export default function AlmanacPageContent() {
         {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
         {/* ━━━ WEEK VIEW ━━━ */}
         {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {viewMode === "week" && weekData && (
-          <>
-            {/* ── The Moon's week strip ── */}
-            <div
-              style={{
-                borderRadius: 20,
-                background: "var(--background-card)",
-                border: "0.5px solid var(--border-card)",
-                padding: "16px 12px 14px",
-                boxShadow: "0 2px 14px rgba(0,0,0,0.08)",
-              }}
-            >
-              <p
-                style={{
-                  fontFamily: "var(--font-ui)", fontSize: 11,
-                  letterSpacing: "0.16em",
-                  textTransform: "uppercase",
-                  fontWeight: 700,
-                  color: "var(--foreground-muted)",
-                  margin: "0 0 13px",
-                  padding: "0 4px",
-                }}
-              >
-                The Moon&rsquo;s week &middot; {weekData.reading.eyebrow}
-              </p>
-              <div style={{ display: "flex", alignItems: "stretch", gap: 2 }}>
-                {weekData.days.map((wd, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      gap: 7,
-                      padding: "11px 2px 12px",
-                      borderRadius: 13,
-                      background: wd.isToday
-                        ? "color-mix(in srgb, var(--brass) 14%, transparent)"
-                        : "transparent",
-                      border: wd.isToday
-                        ? "0.5px solid color-mix(in srgb, var(--brass) 38%, transparent)"
-                        : "0.5px solid transparent",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontFamily: "var(--font-ui)", fontSize: 11,
-                        fontWeight: 700,
-                        letterSpacing: "0.04em",
-                        color: wd.isToday ? "var(--brass)" : "var(--foreground-muted)",
-                      }}
-                    >
-                      {wd.dayLabel.charAt(0)}
-                    </span>
-                    <MoonPhaseGlyph illum={wd.illumination} waning={wd.waning} size={30} />
-                    <span
-                      style={{
-                        fontSize: 13,
-                        lineHeight: 1,
-                        color: wd.isToday ? "var(--brass)" : "var(--foreground-secondary)",
-                      }}
-                    >
-                      {wd.signGlyph}
-                    </span>
-                    {/* Month over day on two set lines, so every date sits the
-                        same way ("Dec 21" fit on one line and the rest wrapped). */}
-                    <span
-                      className="flex flex-col items-center whitespace-nowrap tabular-nums"
-                      style={{
-                        fontFamily: "var(--font-ui)", lineHeight: 1.15,
-                        color: wd.isToday ? "var(--foreground)" : "var(--foreground-faint)",
-                        fontWeight: wd.isToday ? 700 : 400,
-                      }}
-                    >
-                      <span style={{ fontSize: 10.5, letterSpacing: "0.04em" }}>{wd.date.toLocaleDateString("en-US", { month: "short" })}</span>
-                      <span style={{ fontSize: 13 }}>{wd.date.getDate()}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* ── Week reading (plum card) ── */}
-            <div
-              style={{
-                position: "relative",
-                overflow: "hidden",
-                padding: 20,
-                borderRadius: 20,
-                background: "var(--plum)",
-                border: "0.5px solid color-mix(in srgb, var(--brass) 18%, transparent)",
-                boxShadow: "0 4px 22px rgba(0,0,0,0.14)",
-              }}
-            >
-              <p
-                style={{
-                  fontFamily: "var(--font-ui)", fontSize: 11,
-                  letterSpacing: "0.16em",
-                  textTransform: "uppercase",
-                  fontWeight: 700,
-                  color: "var(--brass-light)",
-                  margin: "0 0 10px",
-                }}
-              >
-                The week ahead
-              </p>
-              <p
-                style={{
-                  fontFamily: "var(--font-heading)",
-                  fontSize: 21,
-                  fontWeight: 400,
-                  letterSpacing: "0.02em",
-                  lineHeight: 1.25,
-                  color: "var(--lib-on-plum)",
-                  margin: "0 0 12px",
-                }}
-              >
-                {weekData.reading.title}
-              </p>
-              <p
-                style={{
-                  fontSize: 13,
-                  lineHeight: 1.65,
-                  color: "color-mix(in srgb, var(--lib-on-plum) 82%, transparent)",
-                  margin: 0,
-                  textWrap: "pretty",
-                }}
-              >
-                {weekData.reading.body}
-              </p>
-            </div>
-
-            {/* ── Brightest day / go gently ── */}
-            <div style={{ display: "flex", gap: 11 }}>
-              <div
-                style={{
-                  flex: 1,
-                  padding: "14px 15px",
-                  borderRadius: 15,
-                  background: "color-mix(in srgb, var(--sage) 9%, var(--background-card))",
-                  border: "0.5px solid color-mix(in srgb, var(--sage) 20%, transparent)",
-                }}
-              >
-                <p
-                  style={{
-                    fontFamily: "var(--font-ui)", fontSize: 11,
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    fontWeight: 700,
-                    color: "var(--sage)",
-                    margin: "0 0 5px",
-                  }}
-                >
-                  Brightest day
-                </p>
-                <p style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontSize: 17, color: "var(--foreground)", margin: 0 }}>
-                  {weekData.brightest.label}
-                </p>
-                <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--foreground-muted)", margin: "2px 0 0" }}>
-                  {weekData.brightest.note}
-                </p>
-              </div>
-              <div
-                style={{
-                  flex: 1,
-                  padding: "14px 15px",
-                  borderRadius: 15,
-                  background: "color-mix(in srgb, var(--brass) 9%, var(--background-card))",
-                  border: "0.5px solid color-mix(in srgb, var(--brass) 20%, transparent)",
-                }}
-              >
-                <p
-                  style={{
-                    fontFamily: "var(--font-ui)", fontSize: 11,
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    fontWeight: 700,
-                    color: "var(--brass)",
-                    margin: "0 0 5px",
-                  }}
-                >
-                  Go gently
-                </p>
-                <p style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontSize: 17, color: "var(--foreground)", margin: 0 }}>
-                  {weekData.gentle.label}
-                </p>
-                <p style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--foreground-muted)", margin: "2px 0 0" }}>
-                  {weekData.gentle.note}
-                </p>
-              </div>
-            </div>
-
-            {/* ── Mark your week ── */}
-            {weekData.moments.length > 0 && (
-              <>
-                <h3
-                  style={{
-                    fontFamily: "var(--font-heading)",
-                    fontSize: 21,
-                    fontWeight: 400,
-                    letterSpacing: "0.06em",
-                    margin: "10px 0 0",
-                    color: "var(--foreground)",
-                  }}
-                >
-                  MARK YOUR WEEK
-                </h3>
-                <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-                  {weekData.moments.map((ev, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 13,
-                        padding: "13px 15px",
-                        borderRadius: 15,
-                        background: "var(--background-card)",
-                        border: "0.5px solid var(--border-card)",
-                      }}
-                    >
-                      <span
-                        style={{
-                          flex: "0 0 auto",
-                          width: 38,
-                          height: 38,
-                          borderRadius: 11,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          background: `color-mix(in srgb, ${momentToneColor(ev.tone)} 12%, var(--background-card))`,
-                          border: `0.5px solid color-mix(in srgb, ${momentToneColor(ev.tone)} 24%, transparent)`,
-                        }}
-                      >
-                        <MomentIcon icon={ev.icon} color={momentToneColor(ev.tone)} />
-                      </span>
-                      <span style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: "block", fontSize: 13.5, fontWeight: 600, color: "var(--foreground)" }}>
-                          {ev.title}
-                        </span>
-                        <span
-                          style={{
-                            display: "block",
-                            fontFamily: "var(--font-ui)", fontSize: 12.5,
-                            lineHeight: 1.45,
-                            marginTop: 2,
-                            color: "var(--foreground-muted)",
-                            textWrap: "pretty",
-                          }}
-                        >
-                          {ev.desc}
-                        </span>
-                      </span>
-                      <span style={{ flex: "0 0 auto", textAlign: "right" }}>
-                        <span
-                          style={{
-                            display: "block",
-                            fontFamily: "var(--font-ui)", fontSize: 11,
-                            letterSpacing: "0.08em",
-                            textTransform: "uppercase",
-                            fontWeight: 700,
-                            color: "var(--foreground-faint)",
-                          }}
-                        >
-                          {ev.day}
-                        </span>
-                        <span style={{ display: "block", fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 700, color: "var(--foreground-secondary)" }}>
-                          {ev.date}
-                        </span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </>
-        )}
+        {viewMode === "week" && weekData && <WeekView week={weekData} now={new Date()} />}
 
         {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
         {/* ━━━ MONTH VIEW ━━━ */}
         {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
         {viewMode === "month" && monthData && (
-          <>
-            {/* ── Month overview (plum "at a glance" card) ── */}
-            <div
-              style={{
-                position: "relative",
-                overflow: "hidden",
-                padding: 20,
-                borderRadius: 20,
-                background: "var(--plum)",
-                border: "0.5px solid color-mix(in srgb, var(--brass) 18%, transparent)",
-                boxShadow: "0 4px 22px rgba(0,0,0,0.14)",
-              }}
-            >
-              <p
-                style={{
-                  fontFamily: "var(--font-ui)", fontSize: 11,
-                  letterSpacing: "0.16em",
-                  textTransform: "uppercase",
-                  fontWeight: 700,
-                  color: "var(--brass-light)",
-                  margin: "0 0 10px",
-                }}
-              >
-                {monthData.overview.eyebrow}
-              </p>
-              <p
-                style={{
-                  fontFamily: "var(--font-heading)",
-                  fontSize: 21,
-                  fontWeight: 400,
-                  letterSpacing: "0.02em",
-                  lineHeight: 1.25,
-                  color: "var(--lib-on-plum)",
-                  margin: "0 0 12px",
-                }}
-              >
-                {monthData.overview.title}
-              </p>
-              <p
-                style={{
-                  fontSize: 13,
-                  lineHeight: 1.65,
-                  color: "color-mix(in srgb, var(--lib-on-plum) 82%, transparent)",
-                  margin: "0 0 16px",
-                  textWrap: "pretty",
-                }}
-              >
-                {monthData.overview.body}
-              </p>
-              <div style={{ display: "flex", gap: 9 }}>
-                {[
-                  { label: "Full Moon", value: monthData.overview.fullMoon },
-                  { label: "New Moon", value: monthData.overview.newMoon },
-                  { label: monthCategoryFilter ? `Best for ${categoryName(monthCategoryFilter)}` : "Best window", value: monthData.overview.bestWindow },
-                ].map((chip, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      flex: 1,
-                      textAlign: "center",
-                      padding: "11px 6px",
-                      borderRadius: 12,
-                      background: "rgba(201,169,97,0.10)",
-                      border: "0.5px solid rgba(201,169,97,0.2)",
-                    }}
-                  >
-                    <p
-                      style={{
-                        fontFamily: "var(--font-ui)", fontSize: 11.5,
-                        letterSpacing: "0.1em",
-                        textTransform: "uppercase",
-                        color: "color-mix(in srgb, var(--lib-on-plum) 62%, transparent)",
-                        margin: "0 0 3px",
-                      }}
-                    >
-                      {chip.label}
-                    </p>
-                    <p style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontSize: 15, color: "var(--lib-on-plum)", margin: 0 }}>
-                      {chip.value}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* ── Lunar calendar ── */}
-            <div
-              style={{
-                padding: "16px 14px 18px",
-                borderRadius: 20,
-                background: "var(--background-card)",
-                border: "0.5px solid var(--border-card)",
-                boxShadow: "0 2px 14px rgba(0,0,0,0.08)",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "0 2px 14px" }}>
-                <p
-                  style={{
-                    fontFamily: "var(--font-ui)", fontSize: 11,
-                    letterSpacing: "0.16em",
-                    textTransform: "uppercase",
-                    fontWeight: 700,
-                    color: "var(--foreground-muted)",
-                    margin: 0,
-                  }}
-                >
-                  Lunar calendar
-                </p>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <button
-                    onClick={() => setMonthOffset((o) => o - 1)}
-                    aria-label="Previous month"
-                    style={{ color: "var(--foreground-muted)", fontSize: 16, lineHeight: 1, padding: "0 2px", background: "transparent", border: "none", cursor: "pointer" }}
-                  >
-                    ‹
-                  </button>
-                  <p style={{ fontFamily: "var(--font-ui)", fontSize: 15, letterSpacing: "0.05em", color: "var(--foreground-secondary)", margin: 0, minWidth: 96, textAlign: "center" }}>
-                    {monthData.monthLabel.toUpperCase()}
-                  </p>
-                  <button
-                    onClick={() => setMonthOffset((o) => o + 1)}
-                    aria-label="Next month"
-                    style={{ color: "var(--foreground-muted)", fontSize: 16, lineHeight: 1, padding: "0 2px", background: "transparent", border: "none", cursor: "pointer" }}
-                  >
-                    ›
-                  </button>
-                </div>
-              </div>
-
-              {/* Category filter: tint each day by how the sky reads for one tracked category */}
-              {categoryReadings.length > 0 && (
-                <div className="flex gap-1.5 overflow-x-auto pb-3 -mx-0.5 px-0.5" role="group" aria-label="Read the month for a category" style={{ scrollbarWidth: "none" }}>
-                  {[{ id: null as string | null, name: "Phases" }, ...categoryReadings.map((r) => ({ id: r.id as string | null, name: r.name }))].map((chip) => {
-                    const on = monthCategoryFilter === chip.id;
-                    return (
-                      <button
-                        key={chip.id ?? "none"}
-                        onClick={() => setMonthCategoryFilter(chip.id)}
-                        aria-pressed={on}
-                        className="shrink-0 rounded-full px-3 py-[5px] text-[12px] font-semibold"
-                        style={{
-                          fontFamily: "var(--font-ui)",
-                          background: on ? "color-mix(in srgb, var(--brass) 18%, transparent)" : "color-mix(in srgb, var(--foreground) 5%, transparent)",
-                          border: on ? "0.5px solid color-mix(in srgb, var(--brass) 50%, transparent)" : "0.5px solid var(--border-card)",
-                          color: on ? "var(--foreground)" : "var(--foreground-muted)",
-                        }}
-                      >
-                        {chip.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 1, marginBottom: 6 }}>
-                {["S", "M", "T", "W", "T", "F", "S"].map((dl, i) => (
-                  <span key={i} style={{ textAlign: "center", fontFamily: "var(--font-ui)", fontSize: 11, fontWeight: 700, letterSpacing: "0.04em", color: "var(--foreground-faint)" }}>
-                    {dl}
-                  </span>
-                ))}
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 3 }}>
-                {monthData.weeks.flat().map((cell, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      gap: 3,
-                      padding: "6px 2px",
-                      borderRadius: 11,
-                      minHeight: 50,
-                      justifyContent: "center",
-                      opacity: cell.isCurrentMonth ? 1 : 0.34,
-                      background: monthCategoryFilter && cell.isCurrentMonth
-                        ? MONTH_RAMP[cell.colorLevel]
-                        : cell.isToday
-                        ? "color-mix(in srgb, var(--brass) 16%, transparent)"
-                        : cell.isKeyPhase && cell.isCurrentMonth
-                        ? "color-mix(in srgb, var(--foreground) 4%, transparent)"
-                        : "transparent",
-                      border: cell.isToday
-                        ? "0.5px solid color-mix(in srgb, var(--brass) 42%, transparent)"
-                        : cell.isKeyPhase && cell.isCurrentMonth
-                        ? "0.5px solid var(--border-card)"
-                        : "0.5px solid transparent",
-                    }}
-                    title={monthCategoryFilter && cell.isCurrentMonth ? `${cell.score.toFixed(1)} for ${categoryName(monthCategoryFilter)}` : undefined}
-                  >
-                    {cell.isCurrentMonth && (
-                      <MoonPhaseGlyph illum={cell.illumination} waning={cell.waning} size={cell.isToday ? 21 : 19} />
-                    )}
-                    <span
-                      style={{
-                        fontFamily: "var(--font-ui)", fontSize: 11,
-                        lineHeight: 1,
-                        color: cell.isToday
-                          ? "var(--brass)"
-                          : cell.isKeyPhase && cell.isCurrentMonth
-                          ? "var(--foreground-secondary)"
-                          : "var(--foreground-muted)",
-                        fontWeight: cell.isToday || (cell.isKeyPhase && cell.isCurrentMonth) ? 700 : 400,
-                      }}
-                    >
-                      {cell.dayNum}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {/* legend */}
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 6, marginTop: 15, paddingTop: 14, borderTop: "0.5px solid var(--border-card)" }}>
-                {[
-                  { label: "New", illum: 0, waning: false },
-                  { label: "First ¼", illum: 50, waning: false },
-                  { label: "Full", illum: 100, waning: false },
-                  { label: "Last ¼", illum: 50, waning: true },
-                ].map((pl, i) => (
-                  <span key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <MoonPhaseGlyph illum={pl.illum} waning={pl.waning} size={14} />
-                    <span style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, lineHeight: 1.1, color: "var(--foreground-muted)" }}>{pl.label}</span>
-                  </span>
-                ))}
-              </div>
-              {monthCategoryFilter && (
-                <div className="mt-3 pt-3" style={{ borderTop: "0.5px solid var(--border-card)" }}>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px]" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-muted)" }}>Quiet</span>
-                    {[0, 1, 2, 3, 4].map((lvl) => (
-                      <span key={lvl} className="rounded" style={{ width: 18, height: 10, background: MONTH_RAMP[lvl], border: "0.5px solid var(--border-card)" }} />
-                    ))}
-                    <span className="text-[11px]" style={{ fontFamily: "var(--font-ui)", color: "var(--foreground-muted)" }}>Favorable</span>
-                  </div>
-                  {monthData.peakDay.dateStr && (
-                    <p className="text-[12px] mt-2" style={{ lineHeight: 1.5, color: "var(--foreground-muted)" }}>
-                      Most favorable for {categoryName(monthCategoryFilter)}: <span style={{ color: "var(--foreground-secondary)", fontWeight: 600 }}>{monthData.peakDay.dateStr}</span> ({monthData.peakDay.score.toFixed(1)}) — {monthData.peakDay.reason}.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* ── Month's moments ── */}
-            {monthData.moments.length > 0 && (
-              <>
-                <h3
-                  style={{
-                    fontFamily: "var(--font-heading)",
-                    fontSize: 21,
-                    fontWeight: 400,
-                    letterSpacing: "0.06em",
-                    margin: "10px 0 0",
-                    color: "var(--foreground)",
-                  }}
-                >
-                  {monthData.monthLabel.split(" ")[0].toUpperCase()}&rsquo;S MOMENTS
-                </h3>
-                <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-                  {monthData.moments.map((ev, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 13,
-                        padding: "13px 15px",
-                        borderRadius: 15,
-                        background: "var(--background-card)",
-                        border: "0.5px solid var(--border-card)",
-                      }}
-                    >
-                      <span
-                        style={{
-                          flex: "0 0 auto",
-                          width: 38,
-                          height: 38,
-                          borderRadius: 11,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          background: `color-mix(in srgb, ${momentToneColor(ev.tone)} 12%, var(--background-card))`,
-                          border: `0.5px solid color-mix(in srgb, ${momentToneColor(ev.tone)} 24%, transparent)`,
-                        }}
-                      >
-                        <MomentIcon icon={ev.icon} color={momentToneColor(ev.tone)} />
-                      </span>
-                      <span style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: "block", fontSize: 13.5, fontWeight: 600, color: "var(--foreground)" }}>
-                          {ev.title}
-                        </span>
-                        <span
-                          style={{
-                            display: "block",
-                            fontFamily: "var(--font-ui)", fontSize: 12.5,
-                            lineHeight: 1.45,
-                            marginTop: 2,
-                            color: "var(--foreground-muted)",
-                            textWrap: "pretty",
-                          }}
-                        >
-                          {ev.desc}
-                        </span>
-                      </span>
-                      <span style={{ flex: "0 0 auto", textAlign: "right" }}>
-                        <span
-                          style={{
-                            display: "block",
-                            fontFamily: "var(--font-ui)", fontSize: 11,
-                            letterSpacing: "0.08em",
-                            textTransform: "uppercase",
-                            fontWeight: 700,
-                            color: "var(--foreground-faint)",
-                          }}
-                        >
-                          {ev.day}
-                        </span>
-                        <span style={{ display: "block", fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 700, color: "var(--foreground-secondary)" }}>
-                          {ev.date}
-                        </span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </>
+          <MonthView
+            month={monthData}
+            now={new Date()}
+            topics={categoryReadings.map((r) => ({ id: r.id, name: r.name }))}
+            topic={monthCategoryFilter}
+            onTopic={setMonthCategoryFilter}
+            onMove={(by) => setMonthOffset((o) => o + by)}
+          />
         )}
 
         {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
@@ -1994,7 +1371,16 @@ export default function AlmanacPageContent() {
             <Link href="/you" className="inline-block mt-2 text-[12.5px] font-semibold" style={{ color: "var(--sage)" }}>See your chart →</Link>
           </div>
         )}
-        {!chartToday && (
+        {!chartToday && ownChart === "saved" && (
+          <div data-panel="foryou" className="px-[18px] py-4" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
+            <p className="text-[12px] uppercase font-bold mb-1.5" style={{ letterSpacing: "0.14em", color: "var(--sage)" }}>For you today</p>
+            <p className="text-[14px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-on-card)" }}>
+              Nothing in today&apos;s sky presses on your birth chart, so the general notes below fit you as they are.
+            </p>
+            <Link href="/you" className="inline-block mt-2 text-[12.5px] font-semibold" style={{ color: "var(--sage)" }}>See your chart →</Link>
+          </div>
+        )}
+        {!chartToday && ownChart === "none" && (
           <div data-panel="foryou" className="px-[18px] py-4" style={{ borderRadius: 18, background: "var(--background-card)", border: "0.5px solid var(--border-card)" }}>
             <p className="text-[12px] uppercase font-bold mb-1.5" style={{ letterSpacing: "0.14em", color: "var(--sage)" }}>For you today</p>
             <p className="text-[14px] m-0" style={{ lineHeight: 1.55, color: "var(--foreground-on-card)" }}>
@@ -2236,6 +1622,8 @@ export default function AlmanacPageContent() {
         </div>
         </div>{/* end the two laptop columns */}
 
+        <OnThisDay date={today} />
+
         {/* Divider */}
         <div className="flex items-center gap-3 py-1">
           <span className="text-[12px] uppercase tracking-[0.2em] font-bold" style={{ color: "var(--foreground-secondary)" }}>
@@ -2285,7 +1673,7 @@ export default function AlmanacPageContent() {
             <span className="shrink-0 text-[12px] font-bold px-2.5 py-1 rounded-full" style={{ background: "color-mix(in srgb, var(--sage) 14%, transparent)", color: "var(--sage)" }}>
               Zone {gardenZone}
             </span>
-            <InfoTip text="Your USDA Hardiness Zone sets your frost dates and what's plantable now. We estimate it from your location — tap the row to set it exactly with your zip code." />
+            <InfoTip text="Your USDA hardiness zone guides the planting list and gives a usual frost date. We estimate the zone from your location. Tap the row to enter a zip code or pick your zone. Frost varies from yard to yard, so check your local forecast before you plant." />
           </div>
           {showZonePicker && (
             <div className="mt-2 rounded-xl px-4 py-3" style={{ background: "color-mix(in srgb, var(--foreground) 4%, transparent)", border: "1px solid var(--border-card)" }}>
@@ -2324,10 +1712,12 @@ export default function AlmanacPageContent() {
                 }}
                 aria-label="Zip code for garden zone"
               />
-              {gardenZip.length === 5 && !getZoneFromZip(gardenZip) && (
-                <>
-                  <p className="text-[11px] mt-2 mb-1.5" style={{ color: "var(--terracotta)" }}>
-                    We couldn&apos;t match that zip — pick your zone below.
+              {/* Always here: people outside the US, and anyone who knows their
+                  zone, used to have to type a wrong zip to see these. */}
+                  <p className="text-[11px] mt-2 mb-1.5" style={{ color: gardenZip.length === 5 && !getZoneFromZip(gardenZip) ? "var(--terracotta)" : "var(--foreground-muted)" }}>
+                    {gardenZip.length === 5 && !getZoneFromZip(gardenZip)
+                      ? "We couldn\u2019t match that zip. Pick your zone below."
+                      : "Or pick your zone:"}
                   </p>
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: "none" }}>
                     {USDA_ZONES.map((z) => (
@@ -2349,8 +1739,6 @@ export default function AlmanacPageContent() {
                       </button>
                     ))}
                   </div>
-                </>
-              )}
             </div>
           )}
 
@@ -2372,10 +1760,10 @@ export default function AlmanacPageContent() {
             </div>
             <div className="text-right">
               <p className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>
-                Last frost: {plantingCal.lastFrost}
+                Usual last frost: {plantingCal.lastFrost}
               </p>
               <p className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>
-                First frost: {plantingCal.firstFrost}
+                Usual first frost: {plantingCal.firstFrost}
               </p>
             </div>
           </div>
@@ -2779,7 +2167,8 @@ export default function AlmanacPageContent() {
               </div>
               <div className="flex gap-[3px] mt-1">
                 {fishingBite.biteIntensity.map((bar, i) => (
-                  <span key={i} className="flex-1 text-center text-[11px]" style={{ color: "var(--foreground-faint)" }}>
+                  // Every other hour on a phone: all eleven ran off the card's edge.
+                  <span key={i} className={`flex-1 min-w-0 flex justify-center whitespace-nowrap text-[11px] ${i % 2 ? "invisible sm:visible" : ""}`} style={{ color: "var(--foreground-faint)" }}>
                     {bar.label}
                   </span>
                 ))}
@@ -2862,82 +2251,8 @@ export default function AlmanacPageContent() {
 
             {/* ── US-only details below: conditions, species, week, wisdom ── */}
             {fishingForecast && (<>
-            {/* ── Conditions 2x2 grid ── */}
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.12em] font-bold mb-2" style={{ color: "var(--foreground-muted)" }}>
-                Conditions
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {/* Water temp */}
-                <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                  <p className="text-[11px] uppercase tracking-wider mb-0.5 flex items-center gap-1" style={{ color: "var(--foreground-on-card-faint)" }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" /></svg>
-                    Water Temp
-                  </p>
-                  <p className="text-[16px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.conditions.waterTemp.value}</p>
-                  <p className="text-[11px]" style={{ color: "var(--sage)" }}>{fishingForecast.conditions.waterTemp.qualifier}</p>
-                </div>
-                {/* Sky */}
-                <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                  <p className="text-[11px] uppercase tracking-wider mb-0.5 flex items-center gap-1" style={{ color: "var(--foreground-on-card-faint)" }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" /></svg>
-                    Sky
-                  </p>
-                  <p className="text-[16px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.conditions.sky.value}</p>
-                  <p className="text-[11px]" style={{ color: "var(--sage)" }}>{fishingForecast.conditions.sky.qualifier}</p>
-                </div>
-                {/* Wind */}
-                <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                  <p className="text-[11px] uppercase tracking-wider mb-0.5 flex items-center gap-1" style={{ color: "var(--foreground-on-card-faint)" }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" /></svg>
-                    Wind
-                  </p>
-                  <p className="text-[16px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.conditions.wind.value}</p>
-                  <p className="text-[11px]" style={{ color: "var(--sage)" }}>{fishingForecast.conditions.wind.qualifier}</p>
-                </div>
-                {/* Barometer */}
-                <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                  <p className="text-[11px] uppercase tracking-wider mb-0.5 flex items-center gap-1" style={{ color: "var(--foreground-on-card-faint)" }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                    Barometer
-                  </p>
-                  <p className="text-[16px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.conditions.barometer.value}</p>
-                  <p className="text-[11px]" style={{
-                    color: fishingForecast.conditions.barometer.trend === "falling" ? "var(--terracotta)" : "var(--sage)",
-                  }}>{fishingForecast.conditions.barometer.qualifier}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* ── Ocean data (saltwater only) ── */}
-            {fishingForecast.oceanData && (
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.12em] font-bold mb-2" style={{ color: "var(--foreground-muted)" }}>
-                  Ocean Conditions
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                    <p className="text-[11px] uppercase tracking-wider mb-0.5" style={{ color: "var(--foreground-on-card-faint)" }}>Tides</p>
-                    <p className="text-[12px] font-medium" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.oceanData.tide}</p>
-                  </div>
-                  <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                    <p className="text-[11px] uppercase tracking-wider mb-0.5" style={{ color: "var(--foreground-on-card-faint)" }}>Swell</p>
-                    <p className="text-[14px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.oceanData.swellFt} ft {fishingForecast.oceanData.swellDirection}</p>
-                  </div>
-                  <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                    <p className="text-[11px] uppercase tracking-wider mb-0.5" style={{ color: "var(--foreground-on-card-faint)" }}>Surf Temp</p>
-                    <p className="text-[14px] font-bold" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.oceanData.surfTemp}</p>
-                  </div>
-                  <div className="rounded-lg px-3 py-2.5" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)" }}>
-                    <p className="text-[11px] uppercase tracking-wider mb-0.5" style={{ color: "var(--foreground-on-card-faint)" }}>Clarity</p>
-                    <p className="text-[12px] font-medium" style={{ color: "var(--foreground-on-card)" }}>{fishingForecast.oceanData.waterClarity}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {/* ── What's biting ── */}
-            <div>
+            {fishingForecast.species.length > 0 && <div>
               <p className="text-[11px] uppercase tracking-[0.12em] font-bold mb-2" style={{ color: "var(--foreground-muted)" }}>
                 {"What's Biting"}
               </p>
@@ -2963,7 +2278,7 @@ export default function AlmanacPageContent() {
                   </div>
                 ))}
               </div>
-            </div>
+            </div>}
 
             {/* ── Best days this week ── */}
             <div>
@@ -2992,7 +2307,7 @@ export default function AlmanacPageContent() {
                       }}
                     >
                       <p className="text-[11px] font-bold uppercase" style={{ color: labelColor }}>
-                        {day.dayLabel}
+                        {day.dayLabel}{day.isPeak ? "★" : ""}
                       </p>
                       <p className="text-[15px] font-bold tabular-nums" style={{ fontFamily: "var(--font-ui)", color: textColor }}>
                         {day.dayNum}
@@ -3188,52 +2503,6 @@ export default function AlmanacPageContent() {
         </div>
         </AlmanacDrawer>
 
-        {/* On This Day — loads when opened */}
-        <AlmanacDrawer
-          title="On this day"
-          icon={ALMANAC_ICONS.history}
-          preview="What happened on this date in history"
-          onOpen={() => setOnThisDayWanted(true)}
-        >
-          <div>
-            <p className="text-[12px] leading-relaxed mb-3" style={{ color: "var(--foreground-muted)" }}>
-              Things that happened on this date in past years, with where the planets were at the time.
-            </p>
-            {onThisDay === null ? (
-              <p className="text-[12px] py-2" style={{ color: "var(--foreground-on-card-faint)" }}>Loading…</p>
-            ) : onThisDay.length === 0 ? (
-              <p className="text-[12px] py-2" style={{ color: "var(--foreground-on-card-faint)" }}>Nothing is recorded for this date yet.</p>
-            ) : (
-              <div className="flex flex-col gap-0">
-                {onThisDay.map((evt, i) => (
-                  <div
-                    key={i}
-                    className="flex gap-3 py-2.5"
-                    style={{ borderBottom: i < onThisDay.length - 1 ? "1px solid color-mix(in srgb, var(--foreground-muted) 10%, transparent)" : "none" }}
-                  >
-                    <div className="flex flex-col items-start shrink-0 w-12">
-                      <span className="text-[12px] font-bold tabular-nums" style={{ fontFamily: "var(--font-ui)", color: "var(--brass)" }}>
-                        {evt.year}
-                      </span>
-                      <span className="text-[12px] mt-0.5 uppercase" style={{ letterSpacing: "0.06em", color: "var(--foreground-on-card-faint)" }}>
-                        {evt.category}
-                      </span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13px] leading-relaxed" style={{ color: "var(--foreground-on-card)" }}>
-                        {evt.event}
-                      </p>
-                      <p className="text-[12px] mt-0.5 italic" style={{ color: "var(--foreground-on-card-faint)" }}>
-                        {evt.astroNote}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </AlmanacDrawer>
-
         {/* Coming Up */}
         {comingUp.length > 0 && (
           <AlmanacDrawer
@@ -3263,7 +2532,7 @@ export default function AlmanacPageContent() {
                         <span className="font-bold" style={{ color: "var(--sage)" }}>Get ready: </span>{prep}
                       </p>
                     ) : (
-                      <p className="text-[11px] mt-0.5 truncate" style={{ color: "var(--foreground-on-card-faint)" }}>
+                      <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: "var(--foreground-on-card-faint)" }}>
                         {evt.description}
                       </p>
                     )}

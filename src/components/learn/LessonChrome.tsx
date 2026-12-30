@@ -89,6 +89,27 @@ export function LessonProgressHeader({
   );
 }
 
+/**
+ * The same three things on a lesson's night sky, where they stay on screen
+ * while the lesson scrolls. The review session keeps the header above.
+ */
+export function LessonBar({ progress, label, onClose }: { progress: number; label: string; onClose: () => void }) {
+  const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
+  return (
+    <div className="lt-bar" data-lesson-bar>
+      <div className="lt-in">
+        <button type="button" onClick={onClose} aria-label="Close lesson">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" /></svg>
+        </button>
+        <div role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={label}>
+          <div style={{ width: `${pct}%` }} />
+        </div>
+        <span>{label}</span>
+      </div>
+    </div>
+  );
+}
+
 /* ── Title block ────────────────────────────────────────────────────────── */
 
 /**
@@ -167,7 +188,7 @@ export function PrimaryPill({
     // Theme tokens, not a fixed cream: on the light page the disabled label was
     // cream on cream (1.02:1), so "Check" looked like an empty bar.
     background: disabled ? "var(--lib-track)" : "var(--lib-gold-cta)",
-    color: disabled ? "color-mix(in srgb, var(--lib-muted) 60%, var(--lib-body))" : "#1a1815",
+    color: disabled ? "color-mix(in srgb, var(--lib-muted) 60%, var(--lib-body))" : "var(--lib-cta-ink, #1a1815)",
     boxShadow: disabled ? "inset 0 0 0 1px var(--lib-card-border)" : undefined,
     fontFamily: "var(--font-body)", fontSize: 11, fontWeight: 700,
     letterSpacing: "0.18em", textTransform: "uppercase",
@@ -186,7 +207,7 @@ export function PrimaryPill({
 
   if (href && !disabled) {
     return (
-      <Link href={href} className="lib-press" style={style}>{inner}</Link>
+      <Link href={href} className="lib-press lib-cta" style={style}>{inner}</Link>
     );
   }
   return (
@@ -195,7 +216,7 @@ export function PrimaryPill({
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
       aria-disabled={disabled}
-      className={disabled ? undefined : "lib-press"}
+      className={disabled ? "lib-cta" : "lib-press lib-cta"}
       style={style}
     >
       {inner}

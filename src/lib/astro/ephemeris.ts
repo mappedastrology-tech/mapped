@@ -149,6 +149,30 @@ export function getPlanetLongitude(jd: number, planetKey: string): number {
 }
 
 /**
+ * Where a body stands in the sky itself: right ascension and declination of
+ * date, in degrees. Most planets sit a little above or below the Sun's path
+ * (Pluto up to 17 degrees), so a zodiac degree alone does not say when one rises.
+ * The lunar node is on the path by definition.
+ */
+export function getEquatorial(jd: number, planetKey: string): { ra: number; dec: number } {
+  const time = jdToAstroTime(jd);
+  const body = ASTRO_BODIES[planetKey];
+  if (body) {
+    const v = Astronomy.RotateVector(Astronomy.Rotation_EQJ_EQD(time), Astronomy.GeoVector(body, time, true));
+    const e = Astronomy.EquatorFromVector(v);
+    return { ra: e.ra * 15, dec: e.dec };
+  }
+  const rad = Math.PI / 180, lon = getPlanetLongitude(jd, planetKey) * rad, tilt = Astronomy.e_tilt(Astronomy.MakeTime(time)).tobl * rad;
+  return {
+    ra: ((Math.atan2(Math.sin(lon) * Math.cos(tilt), Math.cos(lon)) / rad) + 360) % 360,
+    dec: Math.asin(Math.sin(lon) * Math.sin(tilt)) / rad,
+  };
+}
+
+/** Sidereal time at Greenwich, in degrees. */
+export const greenwichSidereal = (jd: number) => Astronomy.SiderealTime(jdToDate(jd)) * 15;
+
+/**
  * A body is `stationary` when it is within about this many days of an exact
  * station (direct or retrograde): |speed| < |acceleration| × window, i.e. at
  * its present rate of change its speed is less than a day from zero (or was

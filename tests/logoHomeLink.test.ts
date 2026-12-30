@@ -24,7 +24,7 @@ test("HomeLink sends signed-in people to Today and everyone else to the front pa
 
 for (const path of [
   "src/components/web/WebShell.tsx",
-  "src/components/blog/BlogShell.tsx",
+  "src/components/SiteHeader.tsx",
   "src/components/onboarding/DeskSignupPanel.tsx",
 ]) {
   test(`${path}: no logo or home link hard-codes "/"`, () => {
@@ -33,6 +33,12 @@ for (const path of [
     assert.match(src, /<HomeLink\b/);
   });
 }
+
+test("the public pages use the shared header, so their logo is that HomeLink", () => {
+  const src = source("src/components/blog/BlogShell.tsx");
+  assert.match(src, /<SiteHeader \/>/);
+  assert.doesNotMatch(src, /<Link\s+href="\/"/);
+});
 
 test("the laptop app's logo starts out pointing at Today", () => {
   const src = source("src/components/web/WebShell.tsx");

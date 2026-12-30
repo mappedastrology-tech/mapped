@@ -159,22 +159,22 @@ export function normalizeNameLetters(word: string): string {
     .replace(/[^A-Z]/g, "");
 }
 
+/** Jr., Sr. and III are not part of the name given at birth. */
+const SUFFIX = /^(jr|sr|ii|iii|iv)\.?$/i;
+
 /** Split a full name into words of {char, isVowel}, dropping non-letters. */
 function parseName(fullName: string): Letter[][] {
-  return fullName
-    .split(/\s+/)
-    .map((w) => normalizeNameLetters(w))
-    .filter((w) => w.length > 0)
-    .map((word) => {
-      const chars = word.split("");
-      return chars.map((char, i) => {
-        let isVowel: boolean;
-        if (char === "Y") isVowel = yIsVowel(chars, i);
-        else if (char === "W") isVowel = false;
-        else isVowel = isPlainVowel(char);
-        return { char, isVowel };
-      });
-    });
+  const all = fullName.split(/[\s,]+/).filter(Boolean);
+  const words = all.length > 2 && SUFFIX.test(all[all.length - 1]) ? all.slice(0, -1) : all;
+  return words
+    .map((w) =>
+      // A hyphen ends a sound, so the Y in Mary-Ann is a vowel, as in Mary.
+      w.split(/[-\u2010-\u2015]/).flatMap((part) => {
+        const chars = normalizeNameLetters(part).split("");
+        return chars.map((char, i) => ({ char, isVowel: char === "Y" ? yIsVowel(chars, i) : isPlainVowel(char) }));
+      }),
+    )
+    .filter((w) => w.length > 0);
 }
 
 // ── Name-based numbers ────────────────────────────────────────────────────────
@@ -220,6 +220,20 @@ function nameNumber(
     karmicDebt: reduceNumber(grandTotal, keepMasters).karmicDebt,
     isMaster: isMaster(final.value),
   };
+}
+
+export interface NamePart {
+  /** The name as written in A to Z, e.g. JOSE. */
+  word: string;
+  letters: { char: string; isVowel: boolean; value: number }[];
+}
+
+/** Every letter with the value and the vowel rule the numbers above use, for showing the working. */
+export function nameParts(fullName: string, system: NumerologySystem = "pythagorean"): NamePart[] {
+  return parseName(fullName).map((letters) => ({
+    word: letters.map((l) => l.char).join(""),
+    letters: letters.map((l) => ({ ...l, value: letterValue(l.char, system) })),
+  }));
 }
 
 /** Tally of how many letters map to each digit 1–9 (Pythagorean). */

@@ -4,12 +4,14 @@
  * Dolly Tab — AI life coach powered by Claude + your full chart.
  *
  * Streaming chat interface. Dolly knows your birth chart, current transits,
- * and the people in your Maps. Conversations auto-save to Supabase per day.
+ * and the people in your Maps. Every chat auto-saves to Supabase on its own.
  */
 
 import { useEffect, useState, useRef, useCallback } from "react";
+import { readEvents } from "@/lib/eventStream";
+import { localDay } from "@/lib/localDay";
 import { supabase } from "@/lib/supabase";
-import { greetingFor, firstNameOf, dayPart } from "@/lib/greeting";
+import { firstNameOf, dayPart } from "@/lib/greeting";
 import { authedFetch } from "@/lib/authedFetch";
 import { usePaywall } from "@/hooks/usePaywall";
 import { useTier } from "@/components/TierProvider";
@@ -18,8 +20,14 @@ import AiConsentScreen from "@/components/AiConsentScreen";
 import { readAiConsent, type AiConsentState } from "@/lib/aiConsent";
 import { incrementDollyUsage } from "@/lib/tier";
 import { getCachedLocation, fetchUserLocation } from "@/lib/userLocation";
-import DollyAvatar from "@/components/DollyAvatar";
-import { STARTER_PROMPTS } from "@/lib/dollyStarters";
+import DollyHome from "@/components/dolly/DollyHome";
+import DollyChatList, { type ListedChat } from "@/components/dolly/DollyChatList";
+import FolderArt from "@/components/dolly/FolderArt";
+import { Icon, IconButton } from "@/components/dolly/icons";
+import {
+  TOPIC_INFO, folderLabel, folderOf, isOwnFolder, monthName, moveTo, personIn, recapNotes, recapQuestion,
+  type DollyTopic, type FolderId,
+} from "@/lib/dollyTopics";
 import { gatherCrossFeatureContext } from "@/lib/dollyCrossFeature";
 import { useStickToBottom } from "@/lib/useStickToBottom";
 import { AI_UPGRADE_MESSAGE } from "@/lib/ai/messages";
@@ -29,9 +37,18 @@ import ReportReplyButton from "@/components/ReportReplyButton";
 import { useDialogKeys } from "@/lib/useDialogKeys";
 import { useKeyboardInset } from "@/lib/useKeyboardInset";
 import { parseDollyReply, dollyBody, type DollyTagKind } from "@/lib/dollyReply";
-import { getMoonPhaseLabel, getCurrentMoonSign } from "@/lib/astro/currentSky";
+import { getCurrentMoonSign } from "@/lib/astro/currentSky";
+import { getMoonPhase } from "@/lib/celestialCalendar";
 import { chartSystemFromRow, transitParams } from "@/lib/astro/vedic/system";
-import { dollyChartFromRow } from "@/lib/dollyChart";
+import { dollyChartFromRow, eitherSignsFromRow } from "@/lib/dollyChart";
+import { localDayKey } from "@/lib/tarotJournal";
+import {
+  DOLLY_CHATS_TABLE, DOLLY_OLD_TABLE, isChatId, mergeChats, newChatId, putLocalChat, removeLocalChats,
+  type DollyChat, type LocalChats,
+} from "@/lib/dollyChats";
+import type { ChartContext, ConnectionContext, TransitContext } from "@/lib/dollyContext";
+import { certainChart } from "@/lib/dollyUntimed";
+import { PROMPT_LIMITS } from "@/lib/ai/promptLimits";
 
 /* ═══════════════════════════════════════════
    Types
@@ -58,50 +75,11 @@ interface Message {
   notice?: boolean;
   /** Renders the local support card instead of any text. See lib/crisis.ts. */
   crisis?: boolean;
+  /** First message only: the folder the reader chose. See lib/dollyTopics. */
+  folder?: string;
+  /** First message only: the month this recap is about, as YYYY-MM. */
+  recap?: string;
 }
-
-interface ChartContext {
-  bigThree?: { sun: string; moon: string; rising: string };
-  planets?: { name: string; sign: string; position: number; house: string | null; retrograde: boolean }[];
-  houses?: { number: number; sign: string; position: number }[];
-  specialPoints?: { name: string; sign: string; position: number; house: string | null }[];
-  birthDate?: string;
-  birthTime?: string;
-  ascendant?: { sign: string; position: number } | null;
-  midheaven?: { sign: string; position: number } | null;
-  // Which zodiac/houses the positions are in — so Dolly never mixes systems.
-  zodiacSystem?: string;
-  ayanamsa?: string;
-  houseSystem?: string;
-  nodeType?: string;
-}
-
-interface TransitContext {
-  transitDate?: string;
-  transitAspects?: {
-    transitPlanet: string;
-    transitSign: string;
-    natalPlanet: string;
-    aspect: string;
-    orb: number;
-    transitHouse: number;
-  }[];
-}
-
-interface ConnectionContext {
-  name: string;
-  relationship: string;
-  category: string;
-  bigThree?: { sun: string; moon: string; rising: string } | null;
-  planets?: { name: string; sign: string; position: number; house: string | null; retrograde: boolean }[] | null;
-  houses?: { number: number; sign: string; position: number }[] | null;
-}
-
-/* ═══════════════════════════════════════════
-   Suggested prompts
-   ═══════════════════════════════════════════ */
-
-
 
 /**
  * Messages between memory folds. Three exchanges — enough to be worth a call,
@@ -111,6 +89,8 @@ const FOLD_EVERY = 6;
 
 /** Tallest the composer grows before it scrolls internally, in px. */
 const COMPOSER_MAX_H = 180;
+/** How tall the empty text box is on the first page, where it is the point. */
+const HERO_FIELD_H = 128;
 
 /** Long enough that a divider means "you came back", not "you paused". */
 const GAP_MS = 60 * 60 * 1000;
@@ -129,50 +109,55 @@ function formatThreadStamp(ts: number): string {
 }
 
 /**
- * Where a line of a reading came from — her chart, the live sky, or a card
- * she pulled. Two sets, because the same three kinds are drawn on two very
- * different surfaces.
- *
- * The old single map did not work as either. `chart` was --journal-accent
- * (#C9A961) and `sky` was --lavender (#9AA6C8): the same colour to the eye,
- * so "Saturn square Moon" and "Moon in Scorpio" carried indistinguishable
- * dots. `card` pointed at --rose, which is defined nowhere in the codebase
- * and so always fell through to its hardcoded pink — a colour from no
- * palette in Mapped.
+ * Where a line of a reading came from: her chart, the live sky, or a card.
+ * Three colors that read apart on the page in both themes (see globals.css).
  */
-
-/** On the page: starter-card dots, on cream or on near-black. Theme-aware. */
 const TYPE_COLOR: Record<DollyTagKind, string> = {
   chart: "var(--dl-src-chart)",
   sky: "var(--dl-src-sky)",
   card: "var(--dl-src-card)",
 };
 
-/**
- * Inside Dolly's bubble. Fixed, not theme-aware, because her bubble is dark
- * plum in BOTH themes — the light-theme values would be dark-on-dark there.
- * Measured against the gradient's midpoint: 6.8, 6.5 and 6.5 to 1.
- */
-const TYPE_COLOR_ON_PLUM: Record<DollyTagKind, string> = {
-  chart: "#c9a961",
-  sky: "#9AA6C8",
-  card: "#d99b7a",
-};
+/** The painted planet, Sun or Moon a tag names first, when it names one. */
+function tagArt(tag: { label: string; kind: DollyTagKind }): string | null {
+  if (tag.kind === "card") return null;
+  const m = /\b(sun|moon|mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto)\b/i.exec(tag.label)?.[1].toLowerCase();
+  if (!m) return null;
+  if (m === "sun") return TOPIC_INFO.chart.art;
+  if (m === "moon") return "/moons/full-moon.webp";
+  return `/planets/${m}.webp`;
+}
 
 /* ═══════════════════════════════════════════
    Component
    ═══════════════════════════════════════════ */
 
-interface PastConversation {
-  id: string;
-  day: string;       // YYYY-MM-DD the conversation was started
-  messages: Message[];
-  updated_at: string;
+type PastConversation = DollyChat<Message>;
+
+/** How many chats the list reads at a time. */
+const HISTORY_PAGE = 50;
+
+const OFFLINE_NOTE = "You're offline, so Dolly can't answer right now. Your question is saved. Try again when you're back.";
+
+interface Sky {
+  failed: boolean;
+  chart: ChartContext | null;
+  transits: TransitContext | null;
+  connections: ConnectionContext[];
 }
 
-// Generate a unique conversation ID
-function generateConvoId(): string {
-  return `convo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+function readLocalChats(key: string): LocalChats<Message> {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || "{}");
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalChats(key: string, chats: LocalChats<Message>) {
+  try { localStorage.setItem(key, JSON.stringify(chats)); } catch { /* full or unavailable */ }
 }
 
 /** Return user-scoped Dolly conversations localStorage key. */
@@ -191,6 +176,21 @@ function getDollyLsKey(uid?: string | null): string {
 function getDollySummaryKey(uid?: string | null): string {
   const base = "mapped:dolly-summaries:v2";
   return uid ? `${base}:${uid}` : base;
+}
+
+/** The folder the title call named for each chat, beside the titles above. */
+function getDollyTopicKey(uid?: string | null): string {
+  const base = "mapped:dolly-topics:v1";
+  return uid ? `${base}:${uid}` : base;
+}
+
+function readMap(key: string): Record<string, string> {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || "{}");
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
+  }
 }
 
 export default function DollyTab() {
@@ -229,12 +229,23 @@ export default function DollyTab() {
 
   // History drawer state
   const [showHistory, setShowHistory] = useState(false);
-  const [showLeavePrompt, setShowLeavePrompt] = useState(false);
-  const [selectMode, setSelectMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  /** The folder open on the Chats page, or null for all of them. */
+  const [openFolder, setOpenFolder] = useState<FolderId | null>(null);
+  /**
+   * A chat about to start: set when "new chat" is tapped inside a folder. The
+   * first message carries the folder, so the chat is filed there for good.
+   */
+  const [draftFolder, setDraftFolder] = useState<FolderId | null>(null);
   const [summaries, setSummaries] = useState<Record<string, string>>({});
+  const [named, setNamed] = useState<Record<string, string>>({});
+  /** The newest saved chat, for "Pick up where you left off". */
+  const [latest, setLatest] = useState<PastConversation | null>(null);
   const [pastConversations, setPastConversations] = useState<PastConversation[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  /** The account could not be read, so the list may be missing chats. */
+  const [historyFailed, setHistoryFailed] = useState(false);
+  /** How many are listed when the account has older ones, else null. */
+  const [olderFrom, setOlderFrom] = useState<number | null>(null);
   const [viewingDay, setViewingDay] = useState<string | null>(null); // which day's chat is loaded
   /**
    * The delete about to happen, pending confirmation.
@@ -245,16 +256,10 @@ export default function DollyTab() {
    * confirmation at all: one tap destroyed every selected reading with no
    * undo. Both now go through the sheet pattern this screen already uses.
    */
-  const [pendingDelete, setPendingDelete] = useState<
-    { kind: "one"; convo: PastConversation } | { kind: "many"; count: number } | null
-  >(null);
+  const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
 
-  /** The last question actually sent, so a failed turn can be retried
-   *  without the reader retyping it. */
-  const lastAskRef = useRef<string | null>(null);
   /** How far through `messages` the stored memory is up to date. */
   const foldedUpToRef = useRef(0);
-  const leaveRef = useRef<HTMLDivElement>(null);
   const deleteRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
@@ -262,15 +267,93 @@ export default function DollyTab() {
   /** True when the 90s safety net fired, so a timeout can be told apart from
    *  the user starting a new chat — one deserves an explanation, one doesn't. */
   const timedOutRef = useRef(false);
-  // The active conversation's canonical id, kept in a ref so saves within a
-  // session always reuse the same id (state updates are async).
-  const conversationIdRef = useRef<string | null>(null);
+  /** Stop was pressed, so what is on screen stays there. */
+  const stoppedRef = useRef(false);
+  // The chat on screen: its id and the day it began, set at its first message.
+  // A ref, because a send and the save after it must agree on which chat they
+  // belong to even if the reader has started another one in between.
+  const chatRef = useRef<{ id: string; day: string } | null>(null);
+  /** Saves and deletes run one after another, so an early save can't land
+   *  after a later one, or bring back a chat that was just deleted. */
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  /** Chats deleted here, so an answer still arriving can't save one again. */
+  const removedRef = useRef<Set<string>>(new Set());
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The question was refused for want of permission; ask it once that's given. */
+  const askAfterConsentRef = useRef(false);
 
   // The thread follows new content only while the reader is already at the
   // bottom. Scroll up mid-reply and the position holds while Dolly keeps
   // generating underneath — see useStickToBottom for why scrollIntoView, which
   // this replaces, could never do that.
   const { ref: threadRef, pinned, scrollToBottom } = useStickToBottom<HTMLDivElement>(messages, messages.length > 0);
+
+  /**
+   * The chart, today's sky and the people on their map: what Dolly answers
+   * from. `failed` means it exists but could not be read, which is not the
+   * same as having no chart. Dolly answering without the chart reads as her
+   * having forgotten it, so a send tries again first (see handleSend).
+   */
+  const skyFailedRef = useRef(false);
+  const loadSky = useCallback(async (userId: string): Promise<Sky> => {
+    const sky: Sky = { failed: false, chart: null, transits: null, connections: [] };
+    const [mine, theirs] = await Promise.all([
+      supabase.from("charts").select("*").eq("user_id", userId)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("connections")
+        .select("name, relationship, category, big_three, planets, houses, unknown_time, birth_date, latitude, longitude, timezone")
+        .eq("user_id", userId),
+    ]);
+    if (mine.error || theirs.error) {
+      console.warn("Dolly could not read the chart or connections:", mine.error ?? theirs.error);
+      sky.failed = true;
+    }
+    const chartData = mine.data;
+    const system = chartData ? chartSystemFromRow(chartData) : undefined;
+
+    if (chartData && system) {
+      sky.chart = dollyChartFromRow(chartData) as ChartContext;
+      setChart(sky.chart);
+      setUserName(chartData.name || "");
+      try {
+        const loc = getCachedLocation(userId) ?? (await fetchUserLocation(userId));
+        const res = await fetch("/api/transits", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            // Without a birth time the Moon's place is a guess, and so is
+            // anything today's sky makes to it.
+            natalPlanets: certainChart(sky.chart).planets || [],
+            natalHouses: certainChart(sky.chart).houses || [],
+            transitDate: localDay(),
+            latitude: chartData.latitude ?? loc?.lat,
+            longitude: chartData.longitude ?? loc?.lng,
+            ...transitParams(system),
+          }),
+        });
+        if (res.ok) {
+          sky.transits = await res.json();
+          setTransits(sky.transits);
+        }
+      } catch (err) {
+        console.error("Transit fetch for Dolly:", err);
+      }
+    }
+
+    sky.connections = (theirs.data ?? []).map((c) => ({
+      name: c.name,
+      relationship: c.relationship,
+      category: c.category,
+      bigThree: c.big_three,
+      planets: c.planets,
+      houses: c.houses,
+      unknownTime: !!c.unknown_time,
+      eitherSign: c.unknown_time ? eitherSignsFromRow(c, system) : null,
+    }));
+    setConnections(sky.connections);
+    skyFailedRef.current = sky.failed;
+    return sky;
+  }, []);
 
   // Load chart data, transits, connections, and saved conversation
   useEffect(() => {
@@ -314,62 +397,7 @@ export default function DollyTab() {
         return;
       }
 
-      // Load chart from Supabase
-      const { data: chartData } = await supabase
-        .from("charts")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .single();
-
-      if (chartData) {
-        const system = chartSystemFromRow(chartData);
-        // Shared with desktop (WebDolly) so the two cannot drift again.
-        setChart(dollyChartFromRow(chartData) as ChartContext);
-        setUserName(chartData.name || "");
-
-        // Fetch current transits
-        try {
-          const today = new Date().toISOString().split("T")[0];
-          const loc = getCachedLocation(userId) ?? (await fetchUserLocation(userId));
-          const res = await fetch("/api/transits", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              natalPlanets: chartData.planets || [],
-              natalHouses: chartData.houses || [],
-              transitDate: today,
-              latitude: chartData.latitude ?? loc?.lat,
-              longitude: chartData.longitude ?? loc?.lng,
-              ...transitParams(system),
-            }),
-          });
-          if (res.ok) {
-            const transitData = await res.json();
-            setTransits(transitData);
-          }
-        } catch (err) {
-          console.error("Transit fetch for Dolly:", err);
-        }
-      }
-
-      // Load connections for Maps context (include full chart data)
-      const { data: conns } = await supabase
-        .from("connections")
-        .select("name, relationship, category, big_three, planets, houses")
-        .eq("user_id", userId);
-
-      if (conns) {
-        setConnections(conns.map(c => ({
-          name: c.name,
-          relationship: c.relationship,
-          category: c.category,
-          bigThree: c.big_three,
-          planets: c.planets,
-          houses: c.houses,
-        })));
-      }
+      await loadSky(userId);
 
       // Start fresh each time — don't auto-load previous conversations.
       // History is browsable via the chat list.
@@ -386,17 +414,17 @@ export default function DollyTab() {
     }
 
     loadContext();
-  }, []);
+  }, [loadSky]);
 
   // Auto-send pending context from horoscope "Go deeper"
   const [pendingContext, setPendingContext] = useState<string | null>(null);
   useEffect(() => {
-    if (pendingContext && !isLoading && !isStreaming && messages.length === 0) {
+    if (pendingContext && aiConsent === "granted" && !isLoading && !isStreaming && messages.length === 0) {
       handleSend(pendingContext);
       setPendingContext(null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingContext, isLoading]);
+  }, [pendingContext, isLoading, aiConsent]);
 
   /**
    * Fold recent turns into Dolly's stored memory — every few exchanges, not
@@ -443,57 +471,112 @@ export default function DollyTab() {
     } catch { /* memory is best-effort; never block the reader */ }
   }, []);
 
-  // Save conversation — one row per user/day, mirrored to localStorage under
-  // the same canonical id so a chat never appears twice in history.
-  const saveConversation = useCallback(async (msgs: Message[]) => {
-    if (!msgs.length) return;
-
-    const todayKey = new Date().toISOString().split("T")[0];
-    const day = viewingDay || todayKey;
-    let id = conversationIdRef.current;
-
-    // Supabase first (when signed in): upsert on (user_id, day) so we always
-    // reuse one canonical id per day instead of inserting a new mismatched row.
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        const { data, error } = await supabase
-          .from("dolly_conversations")
-          .upsert(
-            { user_id: session.user.id, day, messages: msgs, updated_at: new Date().toISOString() },
-            { onConflict: "user_id,day" }
-          )
-          .select("id")
-          .single();
-        if (!error && data?.id) id = data.id;
-      }
-    } catch (err) {
-      console.error("Save conversation error (Supabase):", err);
-    }
-
-    // Stable local id when offline / signed out.
-    if (!id) id = generateConvoId();
-    conversationIdRef.current = id;
-    setConversationId(id);
-
-    // Mirror to localStorage under the same id; drop any stale entry for the
-    // same day so history stays deduplicated.
-    try {
+  /** The chat on screen, given an id the first time something is said in it. */
+  function currentChat(): { id: string; day: string } {
+    if (!chatRef.current) chatRef.current = { id: newChatId(), day: localDayKey(new Date()) };
+    // An early chat reopened from this device. The account needs a real id.
+    if (!isChatId(chatRef.current.id)) {
+      const oldId = chatRef.current.id;
+      chatRef.current = { ...chatRef.current, id: newChatId() };
       const lsKey = getDollyLsKey(currentUserId);
-      const existing = JSON.parse(localStorage.getItem(lsKey) || "{}") as Record<string, { messages: Message[]; updated_at: string; day?: string }>;
-      for (const k of Object.keys(existing)) {
-        if (k !== id && existing[k]?.day === day) delete existing[k];
-      }
-      existing[id] = { messages: msgs, updated_at: new Date().toISOString(), day };
-      const entries = Object.entries(existing).sort((a, b) => b[1].updated_at.localeCompare(a[1].updated_at));
-      const out: Record<string, { messages: Message[]; updated_at: string; day?: string }> = {};
-      entries.slice(0, 50).forEach(([k, v]) => { out[k] = v; });
-      localStorage.setItem(lsKey, JSON.stringify(out));
-    } catch { /* localStorage full or unavailable */ }
-  }, [viewingDay, currentUserId]);
+      writeLocalChats(lsKey, removeLocalChats(readLocalChats(lsKey), [oldId]));
+    }
+    setConversationId(chatRef.current.id);
+    return chatRef.current;
+  }
 
-  // Send message
-  async function handleSend(text?: string) {
+  // Save one chat: on this device straight away, then to the account. Each
+  // chat has its own row, so starting another never replaces it.
+  const saveConversation = useCallback((msgs: Message[], chat: { id: string; day: string }, updatedAt?: string) => {
+    if (!msgs.length || removedRef.current.has(chat.id)) return;
+    const lsKey = getDollyLsKey(currentUserId);
+    const row: PastConversation = { ...chat, messages: msgs, updated_at: updatedAt ?? new Date().toISOString() };
+    writeLocalChats(lsKey, putLocalChat(readLocalChats(lsKey), row, false));
+
+    saveQueueRef.current = saveQueueRef.current.then(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) return;
+        const { error } = await supabase
+          .from(DOLLY_CHATS_TABLE)
+          .upsert({ ...row, user_id: session.user.id }, { onConflict: "id" });
+        if (error) throw error;
+        const local = readLocalChats(lsKey);
+        // Only if this is still the copy on the device: not newer, not deleted.
+        if (local[row.id]?.updated_at === row.updated_at) {
+          writeLocalChats(lsKey, putLocalChat(local, row, true));
+        }
+      } catch (err) {
+        console.error("Save conversation error (Supabase):", err);
+      }
+    });
+  }, [currentUserId]);
+
+  /**
+   * Delete chats from this device and the account, in both tables. False when
+   * the account still has one: it is then put back, because a chat that looks
+   * deleted and isn't is worse than one that wouldn't go.
+   */
+  async function removeChats(ids: string[]): Promise<boolean> {
+    if (!ids.length) return true;
+    const lsKey = getDollyLsKey(currentUserId);
+    const before = readLocalChats(lsKey);
+    ids.forEach((id) => removedRef.current.add(id));
+    writeLocalChats(lsKey, removeLocalChats(before, ids));
+    const inAccount = ids.filter(isChatId);
+    if (!inAccount.length) return true;
+    let gone = false;
+    saveQueueRef.current = saveQueueRef.current.then(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        // Signed out from the start: these chats were only ever on this device.
+        if (!session?.user) { gone = !currentUserId; return; }
+        for (const table of [DOLLY_CHATS_TABLE, DOLLY_OLD_TABLE]) {
+          const { error } = await supabase.from(table).delete().in("id", inAccount).eq("user_id", session.user.id);
+          if (error) throw error;
+        }
+        gone = true;
+      } catch (err) {
+        console.warn("Deleting a Dolly chat failed:", err);
+      }
+    });
+    await saveQueueRef.current;
+    if (!gone) {
+      ids.forEach((id) => removedRef.current.delete(id));
+      const kept = Object.fromEntries(Object.entries(before).filter(([id]) => ids.includes(id)));
+      writeLocalChats(lsKey, { ...kept, ...readLocalChats(lsKey) });
+      say(ids.length === 1
+        ? "That chat could not be deleted, so it is still saved. Check your connection and try again."
+        : "Those chats could not be deleted, so some may still be saved. Check your connection and try again.");
+    }
+    return gone;
+  }
+
+  /** One line under the header, gone after a few seconds. */
+  function say(note: string) {
+    setTranscriptNote(note);
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setTranscriptNote(null), 8000);
+  }
+
+  /**
+   * Ask the last question again. It replaces the turn that failed, so the
+   * thread, the account and what Dolly is sent all hold the question once.
+   */
+  function askAgain() {
+    const at = messages.map((m) => m.role).lastIndexOf("user");
+    if (at < 0) return;
+    void handleSend(messages[at].content, messages.slice(0, at), { folder: messages[at].folder, recap: messages[at].recap });
+  }
+
+  // Send message. `thread` is what comes before it, when that isn't everything
+  // on screen (see askAgain). `filed` is where a new chat belongs, when the
+  // reader said so by starting it in a folder or asking for a month recap.
+  async function handleSend(
+    text?: string,
+    thread: Message[] = messages,
+    filed: { folder?: string; recap?: string } = { folder: draftFolder ?? undefined },
+  ) {
     const msg = (text || input).trim();
     if (!msg || isStreaming) return;
 
@@ -550,9 +633,7 @@ export default function DollyTab() {
     }
 
     setInput("");
-    // Nothing to retry for a crisis turn — "Try again" under a support card
-    // would be a strange thing to offer.
-    lastAskRef.current = crisis ? null : msg;
+    setDraftFolder(null);
     if (!crisis) incrementDollyUsage();
 
     const userMsg: Message = {
@@ -560,16 +641,26 @@ export default function DollyTab() {
       role: "user",
       content: msg,
       timestamp: Date.now(),
+      ...(thread.length === 0 && filed.folder ? { folder: filed.folder } : {}),
+      ...(thread.length === 0 && filed.recap ? { recap: filed.recap } : {}),
     };
+    // A recap's question is short on screen. Dolly is also given the reader's
+    // own notes of that month to look back over.
+    const recapOf = thread.length === 0 ? filed.recap : undefined;
+    const asked = recapOf ? recapNotes(recapOf, pastConversations) : msg;
 
     const crisisCard: Message | null = crisis
       ? { id: `crisis-${Date.now()}`, role: "assistant", content: "", timestamp: Date.now(), crisis: true }
       : null;
 
     const updatedMessages = crisisCard
-      ? [...messages, userMsg, crisisCard]
-      : [...messages, userMsg];
+      ? [...thread, userMsg, crisisCard]
+      : [...thread, userMsg];
     setMessages(updatedMessages);
+    // Saved as it's sent, not only once she has answered: leaving mid-answer,
+    // or an answer that never came, used to lose the question.
+    const chat = currentChat();
+    saveConversation(updatedMessages, chat);
     if (crisisCard) setAnnouncement(crisisAnnouncement());
     // Sending is an explicit "take me to the bottom", even if they'd scrolled up.
     scrollToBottom("auto");
@@ -578,10 +669,7 @@ export default function DollyTab() {
     // handles this carefully, and a human-sounding response matters here. A
     // free account stops at the card, having been shown the help without ever
     // being asked to pay for it.
-    if (crisis && tier === "free") {
-      saveConversation(updatedMessages);
-      return;
-    }
+    if (crisis && tier === "free") return;
 
     // Create placeholder for streaming response
     const assistantId = `a-${Date.now()}`;
@@ -596,32 +684,49 @@ export default function DollyTab() {
     setIsStreaming(true);
 
     let streamTimeout: ReturnType<typeof setTimeout> | undefined;
+    let fullText = "";
     try {
       const controller = new AbortController();
+      stoppedRef.current = false;
       abortRef.current = controller;
       // Safety net: abort a hung stream after 90s so it can never spin forever.
       streamTimeout = setTimeout(() => { timedOutRef.current = true; controller.abort(); }, 90000);
+
+      // The chart or their people didn't load with the page. Try once more
+      // before asking, and say so rather than let her answer without them.
+      let sky: Omit<Sky, "failed"> = { chart, transits, connections };
+      if (skyFailedRef.current && currentUserId && !crisis) {
+        const again = await loadSky(currentUserId);
+        if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
+        if (again.failed) {
+          const note = navigator.onLine === false ? OFFLINE_NOTE : "Your chart did not load, so Dolly can't read it yet. Check your connection and try again.";
+          setMessages(prev => prev.map(m => (m.id === assistantId ? { ...m, content: note, notice: true } : m)));
+          setAnnouncement(note);
+          return;
+        }
+        sky = again;
+      }
 
       const { journalContext, tarotContext } = gatherCrossFeatureContext(currentUserId);
       const res = await authedFetch("/api/dolly", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: msg,
+          message: asked,
           // Notices and support cards are the app talking, not the
           // conversation. A crisis card carries no text at all, so sending it
           // would put an empty assistant turn in the history — which the API
           // rejects outright.
-          history: messages
+          history: thread
             .filter(m => !m.notice && !m.crisis && m.content.trim())
             .slice(-20)
             .map(m => ({
               role: m.role,
               content: m.role === "assistant" ? dollyBody(m.content) : m.content,
             })),
-          chart,
-          transits,
-          connections,
+          chart: sky.chart,
+          transits: sky.transits,
+          connections: sky.connections,
           userName,
           journalContext,
           tarotContext,
@@ -654,6 +759,7 @@ export default function DollyTab() {
         if (res.status === 403 && errBody.code === "ai_consent_required") {
           setMessages(prev => prev.filter(m => m.id !== assistantId));
           if (!crisis) {
+            askAfterConsentRef.current = true;
             setAiConsent("unknown");
             setAnnouncement("Mapped needs your permission again before Dolly can answer.");
           }
@@ -720,45 +826,22 @@ export default function DollyTab() {
         }
       }
 
-      const reader = res.body?.getReader();
-      if (!reader) throw new Error("No response stream");
+      if (!res.body) throw new Error("No response stream");
 
-      const decoder = new TextDecoder();
-      let fullText = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split("\n");
-
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const data = line.slice(6);
-            if (data === "[DONE]") break;
-
-            try {
-              const parsed = JSON.parse(data);
-              if (parsed.text) {
-                fullText += parsed.text;
-                setMessages(prev =>
-                  prev.map(m =>
-                    m.id === assistantId ? { ...m, content: fullText } : m
-                  )
-                );
-              }
-            } catch {
-              // Skip malformed chunks
-            }
-          }
+      for await (const part of readEvents(res.body)) {
+        // The server says so when a reply breaks off partway.
+        if (part.error) {
+          if (!fullText.trim()) throw new Error(part.error);
+          fullText += `\n\n${part.error}`;
         }
+        if (part.text) fullText += part.text;
+        setMessages(prev => prev.map(m => (m.id === assistantId ? { ...m, content: fullText } : m)));
       }
 
       // Save final conversation
       const finalMessages = [...updatedMessages, { ...assistantMsg, content: fullText }];
       setMessages(finalMessages);
-      saveConversation(finalMessages);
+      saveConversation(finalMessages, chat);
 
       // Read the finished reply out. dollyBody, not the raw text, so the
       // follow-up chips aren't read as part of the sentence.
@@ -771,8 +854,20 @@ export default function DollyTab() {
       const aborted = (err as Error).name === "AbortError";
       // A timeout is an abort too, and it used to return here silently —
       // leaving an empty bubble on screen after ninety seconds of waiting.
-      // Only the user's own "new chat" abort should vanish without a word.
-      if (aborted && !timedOutRef.current) return;
+      // The reader's own abort says nothing. What she had written by then is
+      // part of the chat, so it is kept and saved; if she hadn't started, the
+      // empty bubble goes and the question can be asked again.
+      if (aborted && !timedOutRef.current) {
+        const kept = dollyBody(fullText).trim()
+          ? [...updatedMessages, { ...assistantMsg, content: fullText }]
+          : updatedMessages;
+        if (kept !== updatedMessages) saveConversation(kept, chat);
+        if (stoppedRef.current) {
+          setMessages(kept);
+          setAnnouncement("Stopped.");
+        }
+        return;
+      }
 
       const errMsg = err instanceof Error ? err.message : "Unknown error";
       console.error("Dolly stream error:", errMsg);
@@ -787,7 +882,7 @@ export default function DollyTab() {
       }
       const offline = typeof navigator !== "undefined" && navigator.onLine === false;
       const failure = offline
-        ? "You're offline, so Dolly can't answer right now. She'll pick this up when you're back."
+        ? OFFLINE_NOTE
         : aborted
         ? "That one took too long and I lost the thread. Ask me again?"
         : "Dolly couldn't finish that answer. Try asking again?";
@@ -822,7 +917,11 @@ export default function DollyTab() {
       // over the answer the moment Dolly finishes writing it, while the reader
       // is still on the first line. Restoring focus to <body> and nowhere else
       // keeps the keyboard fix and drops the ambush.
-      if (typeof document !== "undefined" && document.activeElement === document.body) {
+      // And only where there is a real keyboard. Sending from the first page
+      // always drops focus, because its box gives way to the docked one, so on
+      // a phone this would summon the keyboard over every first answer.
+      if (typeof document !== "undefined" && document.activeElement === document.body
+        && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) {
         inputRef.current?.focus();
       }
     }
@@ -909,18 +1008,29 @@ export default function DollyTab() {
    * of something the browser has already laid out, and routing it through a
    * render would mean laying the page out twice for every keystroke.
    */
-  useEffect(() => {
+  const onHome = messages.length === 0 && draftFolder === null;
+  const sizeComposer = useCallback(() => {
     const el = inputRef.current;
     if (!el) return;
-    el.style.height = "24px";
+    // The first page's box starts tall and only grows; it keeps its own shape.
+    const hero = el.dataset.hero === "true";
+    const least = hero ? HERO_FIELD_H : 24;
+    el.style.height = `${least}px`;
     // 180, not 120. Enter writes a new line now, so a message of four or five
     // lines is the normal case rather than the exception, and a box that
     // stopped growing at two of them meant typing into a slot while the start
     // of your own sentence scrolled out of sight.
-    const h = Math.min(el.scrollHeight, COMPOSER_MAX_H);
+    const h = Math.min(Math.max(el.scrollHeight, least), COMPOSER_MAX_H);
     el.style.height = `${h}px`;
-    if (composerRef.current) composerRef.current.style.borderRadius = h > 52 ? "22px" : "99px";
+    if (composerRef.current) composerRef.current.style.borderRadius = hero || h > 52 ? "22px" : "99px";
+  }, []);
+  useEffect(() => {
+    sizeComposer();
+  // sizeComposer never changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input]);
+  // The box is drawn afresh when the first page gives way to a chat.
+  useEffect(() => { sizeComposer(); }, [sizeComposer, onHome, showHistory, isLoading, aiConsent]);
   useEffect(() => {
     const flush = () => {
       if (document.visibilityState === "hidden") foldMemory(messagesRef.current, true);
@@ -944,7 +1054,6 @@ export default function DollyTab() {
    * throws, and the person is left believing a file they never got was saved.
    * That is three of the four platforms this ships to.
    */
-  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (noteTimer.current) clearTimeout(noteTimer.current); }, []);
 
   const saveTranscript = useCallback(
@@ -982,8 +1091,6 @@ export default function DollyTab() {
     [savingTranscript, userName],
   );
 
-  const closeLeave = useCallback(() => setShowLeavePrompt(false), []);
-  useDialogKeys(showLeavePrompt, leaveRef, closeLeave);
   const closeDelete = useCallback(() => setPendingDelete(null), []);
   useDialogKeys(pendingDelete !== null, deleteRef, closeDelete);
 
@@ -1006,9 +1113,7 @@ export default function DollyTab() {
         style={{ width: "100%", maxWidth: 440, margin: 12, borderRadius: 18, background: "var(--card)", border: "1px solid var(--border-card)", padding: 20, boxShadow: "0 12px 40px rgba(0,0,0,0.4)" }}
       >
         <p id="dl-del-title" style={{ fontFamily: "var(--font-serif)", fontSize: 17, color: "var(--foreground)", margin: "0 0 6px" }}>
-          {pendingDelete.kind === "one"
-            ? "Delete this reading?"
-            : `Delete ${pendingDelete.count} ${pendingDelete.count === 1 ? "reading" : "readings"}?`}
+          {pendingDelete.length === 1 ? "Delete this chat?" : `Delete ${pendingDelete.length} chats?`}
         </p>
         <p id="dl-del-body" style={{ fontSize: 13, lineHeight: 1.5, color: "var(--foreground-muted)", margin: "0 0 16px" }}>
           This can&rsquo;t be undone.
@@ -1022,10 +1127,9 @@ export default function DollyTab() {
           </button>
           <button
             onClick={() => {
-              const target = pendingDelete;
+              const ids = pendingDelete;
               setPendingDelete(null);
-              if (target.kind === "one") deleteConversation(target.convo);
-              else void deleteSelected();
+              deleteChats(ids);
             }}
             style={{ flex: 1, minHeight: 44, borderRadius: 12, background: "var(--oxblood-light)", color: "#fff", border: "none", fontWeight: 600, fontSize: 14, cursor: "pointer" }}
           >
@@ -1036,7 +1140,8 @@ export default function DollyTab() {
     </div>
   );
 
-  function handleNewChat() {
+  /** Put the chat on screen away and start another. It is already saved. */
+  function handleNewChat(folder: FolderId | null = null) {
     if (isStreaming) {
       abortRef.current?.abort();
     }
@@ -1045,100 +1150,73 @@ export default function DollyTab() {
     // most worth remembering.
     foldMemory(messages, true);
     foldedUpToRef.current = 0;
+    if (chatRef.current && messages.length) {
+      setLatest({ ...chatRef.current, messages, updated_at: new Date().toISOString() });
+    }
     setMessages([]);
     setConversationId(null);
-    conversationIdRef.current = null;
+    chatRef.current = null;
     setIsStreaming(false);
     setViewingDay(null);
-    setShowLeavePrompt(false);
+    setDraftFolder(folder);
   }
 
-  // "Discard" from the leave prompt: remove the current reading, then start new.
-  async function discardCurrentAndNew() {
-    const id = conversationIdRef.current;
-    const day = viewingDay || new Date().toISOString().split("T")[0];
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        if (id) await supabase.from("dolly_conversations").delete().eq("id", id).eq("user_id", session.user.id);
-        else await supabase.from("dolly_conversations").delete().eq("day", day).eq("user_id", session.user.id);
-      }
-    } catch { /* ignore */ }
-    try {
-      const lsKey = getDollyLsKey(currentUserId);
-      const ls = JSON.parse(localStorage.getItem(lsKey) || "{}") as Record<string, { day?: string }>;
-      for (const k of Object.keys(ls)) { if (k === id || ls[k]?.day === day) delete ls[k]; }
-      localStorage.setItem(lsKey, JSON.stringify(ls));
-    } catch { /* ignore */ }
-    setPastConversations((prev) => prev.filter((c) => c.id !== id && c.day !== day));
+  /** From the pen: a clean start, with the cursor already in the box. */
+  function startChat(folder: FolderId | null) {
+    handleNewChat(folder);
+    setShowHistory(false);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  /** Ask Dolly to look back over a month. One question, like any other. */
+  function startRecap(month: string) {
     handleNewChat();
+    setShowHistory(false);
+    void handleSend(recapQuestion(month), [], { recap: month });
   }
 
   // Load conversation history list
-  const loadHistory = useCallback(async () => {
+  const loadHistory = useCallback(async (limit = HISTORY_PAGE) => {
     setHistoryLoading(true);
+    setHistoryFailed(false);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) { setHistoryLoading(false); return; }
 
-      const { data } = await supabase
-        .from("dolly_conversations")
-        .select("id, day, messages, updated_at")
-        .eq("user_id", session.user.id)
-        .order("day", { ascending: false })
-        .limit(50);
+      // Finish any save still on its way, so the list isn't a step behind.
+      await saveQueueRef.current;
+      const read = async (table: string): Promise<PastConversation[] | null> => {
+        const { data, error } = await supabase
+          .from(table)
+          .select("id, day, messages, updated_at")
+          .eq("user_id", session.user.id)
+          .order("day", { ascending: false })
+          .order("updated_at", { ascending: false })
+          .limit(limit);
+        return error ? null : ((data ?? []) as PastConversation[]);
+      };
+      const [saved, old] = await Promise.all([read(DOLLY_CHATS_TABLE), read(DOLLY_OLD_TABLE)]);
 
-      let convos: PastConversation[] = (data || []).filter(c => c.messages && c.messages.length > 0);
-
-      // Merge localStorage conversations that Supabase might not have
-      try {
-        const lsData = JSON.parse(localStorage.getItem(getDollyLsKey(currentUserId)) || "{}") as Record<string, { messages: Message[]; updated_at: string; day?: string }>;
-        for (const [convoKey, val] of Object.entries(lsData)) {
-          if (!val?.messages?.length) continue;
-          // day field may be inside val (new format) or the key itself may be a date (old format)
-          const day = val.day || (convoKey.match(/^\d{4}-\d{2}-\d{2}$/) ? convoKey : new Date(val.updated_at).toISOString().split("T")[0]);
-          // Dedup by id AND by day (one conversation per day) so legacy
-          // mismatched-id entries don't show alongside the Supabase row.
-          const alreadyInList = convos.some(c => c.id === convoKey || c.day === day);
-          if (!alreadyInList) {
-            convos.push({ id: convoKey, day, messages: val.messages, updated_at: val.updated_at });
-          }
-        }
-      } catch { /* ignore */ }
-
-      // Merge the current in-memory conversation so it always appears,
-      // even if it hasn't been saved to Supabase yet or has newer messages
-      if (messages.length > 0) {
-        const todayKey = viewingDay || new Date().toISOString().split("T")[0];
-        const currentConvo: PastConversation = {
-          id: conversationId || `local-${todayKey}`,
-          day: todayKey,
-          messages,
-          updated_at: new Date().toISOString(),
-        };
-
-        // Replace the matching DB row with the in-memory version (it's more up to date)
-        // or prepend it if no match exists
-        const existingIdx = convos.findIndex(c =>
-          (conversationId && c.id === conversationId) || c.day === todayKey
-        );
-        if (existingIdx >= 0) {
-          convos[existingIdx] = currentConvo;
-        } else {
-          convos.unshift(currentConvo);
-        }
-
-        // Re-sort by day descending since we may have changed order
-        convos.sort((a, b) => b.day.localeCompare(a.day));
-      }
+      setHistoryFailed(saved === null || old === null);
+      setOlderFrom((saved?.length ?? 0) >= limit || (old?.length ?? 0) >= limit ? limit : null);
+      const last = messages[messages.length - 1];
+      const convos = mergeChats<Message>({
+        saved,
+        old,
+        local: readLocalChats(getDollyLsKey(session.user.id)),
+        current: chatRef.current && last
+          ? { ...chatRef.current, messages, updated_at: new Date(last.timestamp || Date.now()).toISOString() }
+          : null,
+      });
 
       setPastConversations(convos);
       void ensureSummaries(convos);
     } catch (err) {
       console.error("Load history error:", err);
+      setHistoryFailed(true);
     }
     setHistoryLoading(false);
-  }, [messages, conversationId, viewingDay]);
+  }, [messages]);
 
   // Load a specific past conversation
   function loadConversation(convo: PastConversation) {
@@ -1146,57 +1224,86 @@ export default function DollyTab() {
       abortRef.current?.abort();
       setIsStreaming(false);
     }
+    // Fold the chat being left, then count this one's turns as already known:
+    // they were folded when it was live.
+    foldMemory(messages, true);
+    foldedUpToRef.current = convo.messages.length;
     setMessages(convo.messages);
     setConversationId(convo.id);
-    conversationIdRef.current = convo.id;
+    chatRef.current = { id: convo.id, day: convo.day };
     setViewingDay(convo.day);
+    setDraftFolder(null);
     setShowHistory(false);
   }
 
-  // Delete a conversation
-  async function deleteConversation(convo: PastConversation) {
-    // Remove from Supabase
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        await supabase.from("dolly_conversations").delete().eq("id", convo.id).eq("user_id", session.user.id);
-      }
-    } catch { /* ignore */ }
-
-    // Remove from localStorage
-    try {
-      const lsKey = getDollyLsKey(currentUserId);
-      const lsData = JSON.parse(localStorage.getItem(lsKey) || "{}");
-      delete lsData[convo.id];
-      localStorage.setItem(lsKey, JSON.stringify(lsData));
-    } catch { /* ignore */ }
-
-    // Remove from state
-    setPastConversations((prev) => prev.filter((c) => c.id !== convo.id));
-
-    // If we deleted the active conversation, reset to new chat
-    if (convo.id === conversationId) {
+  /** Delete one chat or many, here and in the account. */
+  function deleteChats(ids: string[]) {
+    void removeChats(ids).then((gone) => { if (!gone) void loadHistory(); });
+    setPastConversations((prev) => prev.filter((c) => !ids.includes(c.id)));
+    setLatest((prev) => (prev && ids.includes(prev.id) ? null : prev));
+    // If the chat on screen went, start clean.
+    if (conversationId && ids.includes(conversationId)) {
       setMessages([]);
       setConversationId(null);
-      conversationIdRef.current = null;
+      chatRef.current = null;
       setViewingDay(null);
     }
   }
 
+  /** File a chat somewhere else. Its place in the list stays the same. */
+  function moveChat(id: string, folder: FolderId) {
+    const convo = pastConversations.find((c) => c.id === id);
+    if (!convo?.messages.length) return;
+    const moved = moveTo(convo.messages, folder);
+    setPastConversations((prev) => prev.map((c) => (c.id === id ? { ...c, messages: moved } : c)));
+    if (id === conversationId) setMessages((prev) => moveTo(prev, folder));
+    if (isChatId(id)) saveConversation(moved, { id, day: convo.day }, convo.updated_at);
+    say(`Moved to ${folderLabel(folder)}.`);
+  }
+
   // Load cached chat summaries for this user.
   useEffect(() => {
-    try {
-      const c = JSON.parse(localStorage.getItem(getDollySummaryKey(currentUserId)) || "{}");
-      if (c && typeof c === "object") setSummaries(c);
-    } catch { /* ignore */ }
+    setSummaries(readMap(getDollySummaryKey(currentUserId)));
+    setNamed(readMap(getDollyTopicKey(currentUserId)));
   }, [currentUserId]);
+
+  /**
+   * The newest saved chat, for the first page. What this device knows shows at
+   * once; the account is asked for one row from each table, not the whole list.
+   */
+  useEffect(() => {
+    if (isLoading) return;
+    let alive = true;
+    const local = readLocalChats(getDollyLsKey(currentUserId));
+    const show = (saved: PastConversation[] | null, old: PastConversation[] | null) => {
+      // `saved` holds the account's newest, so a chat listed ahead of it that
+      // the account once had was deleted on another device.
+      const top = mergeChats<Message>({ saved, old, local })
+        .find((c) => !saved || saved.some((r) => r.id === c.id) || !local[c.id]?.synced) ?? null;
+      if (alive) setLatest(top);
+    };
+    show(null, null);
+    if (currentUserId) {
+      const newest = (table: string) => supabase.from(table).select("id, day, messages, updated_at")
+        .eq("user_id", currentUserId).order("day", { ascending: false }).order("updated_at", { ascending: false }).limit(1);
+      Promise.all([newest(DOLLY_CHATS_TABLE), newest(DOLLY_OLD_TABLE)]).then(([a, b]) => {
+        if (a.error && b.error) return;
+        // One row each isn't the whole account, so a chat only this device has
+        // must not be read as deleted. It would be marked so if both were given.
+        const rows = [...(a.data ?? []), ...(b.data ?? [])] as PastConversation[];
+        show(rows, null);
+      }).catch(() => { /* the device's own copy is already showing */ });
+    }
+    return () => { alive = false; };
+  }, [currentUserId, isLoading]);
 
   // Generate a short summary for any chat that doesn't have one yet (cached).
   async function ensureSummaries(convos: PastConversation[]) {
-    let cache: Record<string, string> = {};
-    try { cache = JSON.parse(localStorage.getItem(getDollySummaryKey(currentUserId)) || "{}"); } catch { /* */ }
+    const cache = readMap(getDollySummaryKey(currentUserId));
+    const folders = readMap(getDollyTopicKey(currentUserId));
     const todo = convos.filter(
-      (c) => c.messages.length >= 2 && c.messages.some((m) => m.role === "assistant") && !cache[c.id]
+      // A recap already has its name.
+      (c) => c.messages.length >= 2 && !c.messages[0]?.recap && c.messages.some((m) => m.role === "assistant") && !cache[c.id]
     ).slice(0, 20); // bound the number of calls per history open
     if (!todo.length) return;
     const updated = { ...cache };
@@ -1213,7 +1320,11 @@ export default function DollyTab() {
           }),
         });
         if (res.ok) {
-          const { summary } = await res.json();
+          const { summary, topic } = await res.json();
+          if (topic) {
+            folders[c.id] = topic;
+            setNamed((prev) => ({ ...prev, [c.id]: topic }));
+          }
           if (summary) {
             updated[c.id] = summary;
             setSummaries((prev) => ({ ...prev, [c.id]: summary }));
@@ -1222,47 +1333,12 @@ export default function DollyTab() {
       } catch { /* skip this one */ }
     }
     try { localStorage.setItem(getDollySummaryKey(currentUserId), JSON.stringify(updated)); } catch { /* */ }
-  }
-
-  function toggleSelect(id: string) {
-    setSelectedIds((prev) => {
-      const n = new Set(prev);
-      if (n.has(id)) n.delete(id); else n.add(id);
-      return n;
-    });
-  }
-
-  // Delete all selected conversations at once.
-  async function deleteSelected() {
-    const toDelete = pastConversations.filter((c) => selectedIds.has(c.id));
-    if (!toDelete.length) { setSelectMode(false); return; }
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const lsKey = getDollyLsKey(currentUserId);
-      const ls = JSON.parse(localStorage.getItem(lsKey) || "{}") as Record<string, { day?: string }>;
-      for (const c of toDelete) {
-        if (session?.user) {
-          try { await supabase.from("dolly_conversations").delete().eq("id", c.id).eq("user_id", session.user.id); } catch { /* */ }
-        }
-        delete ls[c.id];
-        for (const k of Object.keys(ls)) { if (ls[k]?.day === c.day) delete ls[k]; }
-      }
-      localStorage.setItem(lsKey, JSON.stringify(ls));
-    } catch { /* ignore */ }
-    const deletedActive = conversationId ? selectedIds.has(conversationId) : false;
-    setPastConversations((prev) => prev.filter((c) => !selectedIds.has(c.id)));
-    if (deletedActive) {
-      setMessages([]);
-      setConversationId(null);
-      conversationIdRef.current = null;
-      setViewingDay(null);
-    }
-    setSelectedIds(new Set());
-    setSelectMode(false);
+    try { localStorage.setItem(getDollyTopicKey(currentUserId), JSON.stringify(folders)); } catch { /* */ }
   }
 
   // Open history drawer
-  function openHistory() {
+  function openHistory(folder: FolderId | null = null) {
+    setOpenFolder(folder);
     setShowHistory(true);
     loadHistory();
   }
@@ -1275,15 +1351,38 @@ export default function DollyTab() {
     const yesterday = new Date();
     yesterday.setDate(today.getDate() - 1);
 
-    const todayStr = today.toISOString().split("T")[0];
-    const yesterdayStr = yesterday.toISOString().split("T")[0];
+    const todayStr = localDayKey(today);
+    const yesterdayStr = localDayKey(yesterday);
 
     if (day === todayStr) return "Today";
     if (day === yesterdayStr) return "Yesterday";
 
     const dayOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    return `${dayOfWeek[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}`;
+    const year = d.getFullYear() === today.getFullYear() ? "" : `, ${d.getFullYear()}`;
+    return `${dayOfWeek[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}${year}`;
+  }
+
+  const people = connections.map((c) => c.name).filter(Boolean);
+
+  function titleOf(convo: PastConversation): string {
+    const recap = convo.messages[0]?.recap;
+    return recap ? `Your ${monthName(recap)} with Dolly` : summaries[convo.id] || getConvoPreview(convo);
+  }
+
+  /** Everything the Chats page shows about one chat. */
+  function listed(convo: PastConversation): ListedChat {
+    const folder = folderOf(convo.messages, named[convo.id], people);
+    return {
+      id: convo.id, day: convo.day, folder,
+      title: titleOf(convo),
+      preview: getLastDollyResponse(convo),
+      when: formatConvoDate(convo.day),
+      time: formatConvoTime(convo),
+      messageCount: getConvoMessageCount(convo),
+      person: folder === "connections" ? personIn(convo.messages, people) : null,
+      messages: convo.messages,
+    };
   }
 
   function getConvoPreview(convo: PastConversation): string {
@@ -1380,7 +1479,14 @@ export default function DollyTab() {
   if (aiConsent !== "granted") {
     return (
       <AiConsentScreen
-        onGranted={() => setAiConsent("granted")}
+        onGranted={() => {
+          setAiConsent("granted");
+          // They asked before this screen came up, and have now said yes.
+          if (askAfterConsentRef.current) {
+            askAfterConsentRef.current = false;
+            askAgain();
+          }
+        }}
         onDeclined={() => setAiConsent("declined")}
       />
     );
@@ -1394,259 +1500,44 @@ export default function DollyTab() {
     );
   }
 
+  const shell = "dl flex-1 min-h-0 flex flex-col relative w-full max-w-lg lg:max-w-3xl mx-auto";
+
   // ═══════════════════════════════════════════
-  // VIEW: History / Chat List
+  // VIEW: Chats, in their folders
   // ═══════════════════════════════════════════
   if (showHistory) {
     return (
-      <main className="flex-1 flex flex-col max-w-lg lg:max-w-3xl mx-auto w-full">
-        {/* History header */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-foreground/15">
-          <div className="flex items-center gap-1">
-            {/* The only ways out of this screen were opening a chat or
-                starting a new one — someone who came in to look had no way
-                back to the conversation they were in the middle of. */}
-            <button
-              onClick={() => setShowHistory(false)}
-              aria-label="Back to conversation"
-              className="-ml-2 w-11 h-11 rounded-full flex items-center justify-center text-secondary hover:text-foreground hover:bg-foreground/5 transition-colors"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
-            <h1
-              className="text-lg text-foreground"
-              style={{ fontFamily: "var(--font-heading)" }}
-            >
-              Chats
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            {pastConversations.length > 0 && (
-              <button
-                onClick={() => { setSelectMode((s) => !s); setSelectedIds(new Set()); }}
-                aria-pressed={selectMode}
-                className="text-xs px-3 py-1.5 rounded-lg transition-colors min-h-[44px]"
-                style={{ color: "var(--foreground-muted)", border: "1px solid var(--border-card)" }}
-              >
-                {selectMode ? "Cancel" : "Select"}
-              </button>
-            )}
-            {selectMode && selectedIds.size > 0 && (
-              <button
-                onClick={() => setPendingDelete({ kind: "many", count: selectedIds.size })}
-                className="text-xs px-3 py-1.5 rounded-lg font-medium min-h-[44px]"
-                style={{ background: "var(--oxblood-light)", color: "#fff", border: "none" }}
-              >
-                Delete ({selectedIds.size})
-              </button>
-            )}
-            {!selectMode && (
-              <button
-                onClick={() => {
-                  handleNewChat();
-                  setShowHistory(false);
-                }}
-                className="w-11 h-11 rounded-full bg-terracotta/15 border border-terracotta/25 flex items-center justify-center text-terracotta hover:bg-terracotta/25 transition-colors active:scale-95"
-                aria-label="New conversation"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 20h9" />
-                  <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                </svg>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Same status line as the chat view: saving leaves the app, and on
-            some devices it cannot happen at all. See the chat view's copy. */}
-        {transcriptNote && (
-          <div
-            role="status"
-            className="px-5 py-2 text-center shrink-0"
-            style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--foreground-secondary)", background: "var(--lib-track)" }}
-          >
-            {transcriptNote}
-          </div>
-        )}
-
-        {/* Conversation list */}
-        <div className="flex-1 overflow-y-auto">
-          {historyLoading ? (
-            <div className="flex items-center justify-center py-16">
-              <div className="w-5 h-5 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin" role="status" aria-label="Loading" />
-            </div>
-          ) : pastConversations.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 px-8">
-              <div className="w-16 h-16 rounded-full bg-terracotta/8 border border-terracotta/15 flex items-center justify-center mb-4">
-                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" strokeWidth="1" stroke="var(--terracotta)" strokeLinecap="round" strokeLinejoin="round" className="opacity-40">
-                  <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
-                </svg>
-              </div>
-              <p className="text-muted text-sm text-center mb-1">No readings yet</p>
-              <p className="text-muted text-xs text-center max-w-[240px]">
-                Start a conversation with Dolly and your past readings will show up here
-              </p>
-            </div>
-          ) : (
-            <div>
-              {pastConversations.map((convo, idx) => {
-                const isActive = convo.id === conversationId;
-                const isToday = convo.day === new Date().toISOString().split("T")[0];
-                const preview = getConvoPreview(convo);
-                const lastResponse = getLastDollyResponse(convo);
-                const msgCount = getConvoMessageCount(convo);
-
-                // Group header: show date label before first item of each day
-                const prevDay = idx > 0 ? pastConversations[idx - 1].day : null;
-                const showDateHeader = convo.day !== prevDay;
-
-                return (
-                  <div key={convo.id}>
-                    {showDateHeader && (
-                      <div className="px-5 pt-4 pb-1.5">
-                        {/* A heading, not a styled span: these are the only
-                            structure this list has, and heading navigation is
-                            how a screen reader user skips a month of chats. */}
-                        <h2 className="text-muted text-[10px] uppercase tracking-widest font-medium">
-                          {formatConvoDate(convo.day)}
-                        </h2>
-                      </div>
-                    )}
-                    <div className={`flex items-center gap-0 transition-colors ${
-                      isActive ? "bg-terracotta/8" : ""
-                    }`}>
-                      <button
-                        onClick={() => { if (selectMode) toggleSelect(convo.id); else loadConversation(convo); }}
-                        {...(selectMode
-                          // In select mode this button IS a checkbox — the tick
-                          // is drawn with a coloured span, which says nothing
-                          // aloud, so selected and unselected rows were
-                          // indistinguishable.
-                          ? { role: "checkbox" as const, "aria-checked": selectedIds.has(convo.id) }
-                          : {})}
-                        className="flex-1 text-left px-5 py-3.5 flex gap-3 items-start active:bg-foreground/5 min-w-0"
-                      >
-                        {selectMode && (
-                          <span
-                            className="mt-2.5 shrink-0 w-5 h-5 rounded-full flex items-center justify-center"
-                            style={selectedIds.has(convo.id)
-                              ? { background: "var(--terracotta)", border: "1px solid var(--terracotta)" }
-                              : { border: "1.5px solid var(--border-card)" }}
-                          >
-                            {selectedIds.has(convo.id) && (
-                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
-                            )}
-                          </span>
-                        )}
-                        {/* The avatar used to sit here on every row — the
-                            same 40px portrait, forty times down the list,
-                            carrying no information and costing the summary
-                            and preview the width they needed to be readable.
-                            Every row in this list is a conversation with
-                            Dolly; saying so once per row says nothing. */}
-
-                        {/* Content */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between mb-0.5">
-                            <span className={`text-sm font-medium truncate ${
-                              isActive ? "text-foreground" : "text-secondary"
-                            }`}>
-                              {summaries[convo.id] || preview}
-                            </span>
-                            <span className="text-muted text-[10px] ml-2 flex-shrink-0">
-                              {formatConvoTime(convo)}
-                            </span>
-                          </div>
-                          {lastResponse && (
-                            <p className="text-muted text-xs leading-relaxed truncate">
-                              {lastResponse}
-                            </p>
-                          )}
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-muted text-[10px]">
-                              {msgCount} {msgCount === 1 ? "message" : "messages"}
-                            </span>
-                            {isToday && isActive && (
-                              <span className="text-terracotta/50 text-[9px] uppercase tracking-widest">
-                                active
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </button>
-
-                      {/* Save as PDF (hidden in multi-select mode). Beside
-                          Delete on purpose: this list is where someone goes
-                          when they are thinking about a reading as a KEPT
-                          thing, and until now the only verb offered there was
-                          destroy it. */}
-                      {!selectMode && (
-                        <button
-                          onClick={() => saveTranscript(convo.messages, convo.day, convo.id)}
-                          disabled={savingTranscript !== null}
-                          className="pl-4 pr-1 py-3.5 flex-shrink-0 text-muted hover:text-foreground transition-colors self-stretch flex items-center disabled:opacity-45"
-                          aria-label={`Save as PDF: ${summaries[convo.id] || preview}`}
-                        >
-                          {savingTranscript === convo.id ? (
-                            <span
-                              className="block rounded-full animate-spin"
-                              style={{ width: 15, height: 15, border: "2px solid var(--border-card)", borderTopColor: "var(--terracotta)" }}
-                              role="status"
-                              aria-label="Saving"
-                            />
-                          ) : (
-                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                              <path d="M7 10l5 5 5-5M12 15V3" />
-                            </svg>
-                          )}
-                        </button>
-                      )}
-
-                      {/* Delete button (hidden in multi-select mode) */}
-                      {!selectMode && (
-                        <button
-                          onClick={() => {
-                            setPendingDelete({ kind: "one", convo });
-                          }}
-                          // text-foreground/20 was a 20%-opacity icon: around
-                          // 1.3:1 against the background, invisible to anyone
-                          // who isn't looking for it.
-                          className="px-4 py-3.5 flex-shrink-0 text-muted hover:text-foreground active:text-red-400/70 transition-colors self-stretch flex items-center"
-                          // Named by its row. Every one of these said "Delete
-                          // conversation", so a screen reader user heard the
-                          // same button forty times with no way to tell which
-                          // reading they were about to destroy.
-                          aria-label={`Delete conversation: ${summaries[convo.id] || preview}`}
-                        >
-                          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                            <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6" />
-                          </svg>
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Divider */}
-                    <div className="ml-5 border-b border-foreground/15" />
-                  </div>
-                );
-              })}
-              {/* Spacer so the last row's delete button clears the floating
-                  "report a bug" button at the bottom-right. */}
-              <div className="h-36" aria-hidden="true" />
-            </div>
-          )}
-        </div>
+      <main className={shell}>
+        <div aria-hidden="true" className="dl-sky" />
+        <DollyChatList
+          chats={pastConversations.map(listed)}
+          folder={openFolder}
+          today={localDayKey(new Date())}
+          activeId={conversationId}
+          loading={historyLoading}
+          failed={historyFailed}
+          hasOlder={olderFrom !== null}
+          note={transcriptNote}
+          savingId={savingTranscript}
+          bottomInset={keyboardInset}
+          onFolder={setOpenFolder}
+          onBack={() => setShowHistory(false)}
+          onNew={startChat}
+          onOpen={(id) => { const c = pastConversations.find((x) => x.id === id); if (c) loadConversation(c); }}
+          onMove={moveChat}
+          onSave={(id) => { const c = pastConversations.find((x) => x.id === id); if (c) void saveTranscript(c.messages, c.day, c.id); }}
+          onDelete={setPendingDelete}
+          onRecap={startRecap}
+          onRetry={() => void loadHistory()}
+          onOlder={() => void loadHistory((olderFrom ?? 0) + HISTORY_PAGE)}
+        />
         {deleteSheet}
       </main>
     );
   }
 
   // ═══════════════════════════════════════════
-  // VIEW: Active Chat
+  // VIEW: First page, and the chat
   // ═══════════════════════════════════════════
 
   // Real sky, not decoration: the divider above the thread reads from the same
@@ -1656,7 +1547,8 @@ export default function DollyTab() {
     const part = dayPart(now);
     const when = part === "morning" ? "This morning" : part === "afternoon" ? "This afternoon" : "Tonight";
     try {
-      return `${when} · ${getMoonPhaseLabel(now)} in ${getCurrentMoonSign(now).full}`;
+      // The same phase name Home and the Almanac show, from the same function.
+      return `${when} · ${getMoonPhase(now).label} in ${getCurrentMoonSign(now).full}`;
     } catch {
       return when;
     }
@@ -1664,127 +1556,182 @@ export default function DollyTab() {
 
   const lastMessage = messages[messages.length - 1];
 
+  /** What a chat about to start is filed under, and what it offers to ask. */
+  const draft = draftFolder ? TOPIC_INFO[isOwnFolder(draftFolder) ? "other" : (draftFolder as DollyTopic)] : null;
+  const recapMonth = messages[0]?.recap;
+
+  /** Said wherever someone is about to type a real thing about their life. */
+  const finePrint = (
+    <p className="text-center" style={{ fontFamily: "var(--font-ui)", fontSize: 11, lineHeight: 1.45, color: "var(--dl-soft)", margin: 0 }}>
+      Dolly is an AI, not a person, and can be wrong. Astrology is a lens, not a prediction. You always have agency.
+    </p>
+  );
+
+  /**
+   * One text box, drawn in two places: tall inside the panel on the first
+   * page, and docked under the thread once a chat is going.
+   */
+  const composer = (
+    <>
+      <div ref={composerRef} className="dl-composer flex items-end gap-2 transition-all"
+        style={onHome
+          ? { background: "var(--dl-field)", boxShadow: "0 0 0 1px var(--dl-field-edge)", borderRadius: 22, padding: "14px 16px" }
+          : { background: "var(--dl-card)", border: "1px solid var(--dl-edge)", borderRadius: 99, padding: "5px 5px 5px 20px" }}>
+        <textarea
+          ref={inputRef}
+          data-hero={onHome}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={isStreaming ? "Dolly is reading your chart…" : onHome ? "Tell Dolly anything" : messages.length ? "Reply to Dolly" : draft?.placeholder ?? "Ask Dolly anything"}
+          aria-label="Chat message"
+          /*
+           * NOT disabled while streaming.
+           *
+           * Disabling the focused textarea makes the browser drop focus to
+           * the document, so after every single send the caret vanished and
+           * a keyboard user had to Tab in from the top of the page again.
+           * For a screen-reader user it also threw the reading cursor to the
+           * top of the document mid-conversation. handleSend already refuses
+           * to run while streaming, so the guard was never needed here —
+           * and leaving it live means you can write your next question while
+           * Dolly answers.
+           */
+          aria-busy={isStreaming}
+          rows={1}
+          /* enterKeyHint="enter": on a phone the return key writes a new
+             line (the send button sends), so it should not be labelled
+             "send". On a laptop the hint is ignored and Enter sends. */
+          enterKeyHint="enter"
+          className={`flex-1 min-w-0 bg-transparent resize-none outline-none ${onHome ? "dl-field-text" : "dl-dock-text my-2.5"}`}
+          /* 16px exactly. Below that, iOS zooms the page in when the field
+             takes focus and leaves it zoomed — the usual "fix" for which is
+             maximum-scale=1, which takes pinch-zoom away from everyone (see
+             the viewport in layout.tsx). Sizing the input correctly solves
+             it without costing anyone their magnification. */
+          style={{ minHeight: onHome ? HERO_FIELD_H : 24, maxHeight: COMPOSER_MAX_H, fontSize: 16, lineHeight: 1.45, fontFamily: "var(--font-ui)", color: onHome ? "var(--dl-field-ink)" : "var(--dl-ink)" }}
+        />
+        {/* Send, or Stop while she is writing. There was no way to stop a
+            reply at all: the only route to the abort controller was "New
+            chat", which destroyed the conversation. */}
+        {!onHome && (
+          <button
+            onClick={() => {
+              if (isStreaming) { stoppedRef.current = true; abortRef.current?.abort(); return; }
+              handleSend();
+            }}
+            disabled={!isStreaming && !input.trim()}
+            // disabled:opacity-30 was invisible; 45% still reads as "off"
+            // without vanishing into the page.
+            className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all disabled:opacity-45"
+            aria-label={isStreaming ? "Stop generating" : "Send message"}
+            /* Says how to send without reaching for the button. */
+            title={isStreaming ? "Stop generating" : "Send (Enter) · New line (Shift + Enter)"}
+            style={{ background: "var(--dl-send)", color: "var(--dl-send-ink)" }}
+          >
+            {isStreaming ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+            ) : <Icon name="up" size={18} width={2} />}
+          </button>
+        )}
+      </div>
+      {onHome && (
+        <button
+          type="button"
+          /* With nothing typed yet it puts the cursor in the box, so the
+             biggest button on the page always does something. */
+          onClick={() => { if (input.trim()) handleSend(); else inputRef.current?.focus(); }}
+          className="w-full flex items-center justify-center gap-2.5 mt-[11px] transition-transform active:scale-[0.99]"
+          style={{ minHeight: 50, borderRadius: 25, background: "var(--dl-cta)", color: "var(--dl-cta-ink)", fontFamily: "var(--font-ui)", fontSize: 15, fontWeight: 600 }}
+        >
+          Talk to Dolly <Icon name="right" size={18} />
+        </button>
+      )}
+      {input.trim().length > PROMPT_LIMITS.message && (
+        <p role="status" className="text-center mt-2" style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: onHome ? "var(--dl-hero-ink)" : "var(--dl-soft)" }}>
+          This is a long one. Dolly reads the first {PROMPT_LIMITS.message.toLocaleString()} characters, and this is {input.trim().length.toLocaleString()}.
+        </p>
+      )}
+    </>
+  );
+
+  /**
+   * Free accounts are told the price before they spend a question on it, not
+   * after they have typed something real and a paywall appears over it.
+   */
+  const planNote = (
+    <>
+      {/* Trial days left, or the plain end-of-trial state. */}
+      <TrialNote onSeePlans={() => setShowPlans(true)} className="px-1 mt-2.5" />
+      {/* Only when TrialNote has nothing to say (e.g. the trial state
+          has not resolved), so the two never repeat each other. */}
+      {tier === "free" && trial.state === "none" && (
+        <div className="px-1 mt-1 flex flex-wrap items-center gap-x-2" style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--dl-soft)" }}>
+          <span>Talking with Dolly is part of Mapped+.</span>
+          <button onClick={() => setShowPlans(true)} className="min-h-[44px] flex items-center font-semibold" style={{ color: "var(--dl-ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>
+            See what&rsquo;s included
+          </button>
+        </div>
+      )}
+    </>
+  );
+
+  /**
+   * The paid boundary, said out loud, for the 24 hours after someone closes
+   * the paywall. It used to be complete silence: the box, the button and every
+   * starter did nothing, with nothing on screen to explain it.
+   */
+  const upgradeBox = upgradeNotice && (
+    <div className="relative z-10 px-1 py-2 flex flex-col items-center gap-2.5">
+      <p className="text-center" style={{ fontFamily: "var(--font-ui)", fontSize: 13, lineHeight: 1.6, color: "var(--dl-ink)", background: "var(--dl-card)", border: "1px solid var(--dl-edge)", borderRadius: 14, padding: "12px 16px", margin: 0 }}>
+        {AI_UPGRADE_MESSAGE}
+      </p>
+      <button onClick={() => setShowPlans(true)} className="px-4 min-h-[44px] rounded-full font-semibold transition-transform active:scale-[0.98]" style={{ background: "var(--dl-send)", color: "var(--dl-send-ink)", fontFamily: "var(--font-ui)", fontSize: 13 }}>
+        See plans
+      </button>
+    </div>
+  );
+
   return (
-    <main className="flex-1 min-h-0 flex flex-col relative max-w-lg lg:max-w-3xl mx-auto w-full">
+    <main className={shell}>
       <style>{`
-        @keyframes dl-orb{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-        @keyframes dl-glow{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.85;transform:scale(1.06)}}
-        @keyframes dl-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-        @keyframes dl-dot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
-        .dl-thread::-webkit-scrollbar{width:0;height:0}
-        .dl-thread{scrollbar-width:none}
-        .dl-bubble{animation:dl-rise .3s ease both}
-        /* The streaming bubble grows every token; browser scroll anchoring
+        /* The streaming reply grows every token; browser scroll anchoring
            would try to compensate and fight our own scrolling. */
         .dl-live{overflow-anchor:none}
         @media (prefers-reduced-motion: reduce){
-          .dl-bubble{animation:none}
+          .dl-rise{animation:none}
           [class*="dl-"]{animation-duration:.001ms!important}
         }
       `}</style>
+      <div aria-hidden="true" className="dl-sky" />
 
-      {/* Backdrop — a soft glow from the top, behind everything, never tappable. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0"
-        style={{ background: "radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--lavender) 16%, transparent) 0%, transparent 58%)" }}
-      />
-
-      {/* Header — moon-orb avatar + DOLLY */}
-      {/* gap-2.5 and px-4, not gap-3 and px-5: the header carries a fourth
-          control now (save), and at 320px the four 42px buttons plus the old
-          gutters left the wordmark nowhere to go but off the edge. */}
-      <div className="relative z-10 flex items-center gap-2.5 px-4 py-3 shrink-0" style={{ borderBottom: "1px solid var(--border-card)" }}>
-        <button
-          onClick={openHistory}
-          aria-label="Conversations"
-          className="shrink-0 rounded-full flex items-center justify-center transition-transform active:scale-95"
-          /* Was rgba(255,255,255,0.05) — invisible on the cream page. */
-          style={{ width: 42, height: 42, background: "var(--surface-mid)", border: "0.5px solid var(--border-card)", color: "var(--foreground-muted)" }}
-        >
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z" />
-            <path d="M8 9h9M8 13h6" />
-          </svg>
-        </button>
-        <div className="relative shrink-0" style={{ width: 44, height: 44 }}>
-          <div aria-hidden="true" className="absolute rounded-full" style={{ inset: -5, background: "radial-gradient(circle, var(--lavender), transparent 68%)", opacity: 0.4, animation: "dl-glow 4s ease-in-out infinite" }} />
-          <DollyAvatar size={44} float className="relative" />
+      {/* Her name, the chats, and a new one. The AI mark stays beside the name
+          on every one of her screens: a portrait and a first name read as a
+          person unless something says otherwise. */}
+      <div className="relative z-10 shrink-0 flex items-center px-2" style={{ height: 52 }}>
+        <div className="flex" style={{ width: 88 }}>
+          <IconButton name="chats" label="Your chats" onClick={() => openHistory()} />
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <h1 className="truncate" style={{ fontFamily: "var(--font-heading)", fontSize: 24, fontWeight: 500, letterSpacing: "0.04em", color: "var(--foreground)" }}>DOLLY</h1>
-            {/*
-              This was a glowing green dot. A green dot beside a name, next to
-              a portrait, means one thing to everyone who has used a messaging
-              app: a person is online. Dolly is not a person and there is
-              nobody to be online — it was decoration that happened to make a
-              claim, and the claim was false in the direction that matters.
-              An AI mark in its place, which is the thing actually worth
-              saying about her.
-            */}
-            <span
-              aria-label="Dolly is an AI assistant"
-              className="shrink-0"
-              style={{
-                fontFamily: "var(--font-ui)", fontSize: 9.5, fontWeight: 700,
-                letterSpacing: "0.12em", padding: "2px 6px", borderRadius: 4,
-                background: "var(--surface-mid)", color: "var(--foreground-secondary)",
-                border: "0.5px solid var(--border-card)",
-              }}
-            >
-              AI
-            </span>
-          </div>
-          {/* 11px uppercase, like every other subordinate line on this screen
-              (the sky line, "TRY ASKING"). At 18px it was nearly the size of
-              the wordmark above it and outweighed it. */}
-          <p style={{ fontFamily: "var(--font-ui)", fontSize: 11, lineHeight: 1.3, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--foreground-muted)", marginTop: 3 }}>your cosmic guide</p>
+        <div className="flex-1 min-w-0 flex items-center justify-center gap-2">
+          <h1 className="truncate" style={{ fontFamily: "var(--font-heading)", fontSize: 21, letterSpacing: "0.07em", color: "var(--dl-ink)", margin: 0 }}>DOLLY</h1>
+          <span
+            aria-label="Dolly is an AI assistant"
+            className="shrink-0"
+            style={{ fontFamily: "var(--font-ui)", fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", padding: "2px 6px", borderRadius: 4, color: "var(--dl-soft)", border: "1px solid currentColor" }}
+          >
+            AI
+          </span>
         </div>
-        {/*
-          Take it with you.
-          A conversation with Dolly is often the most personal thing in the
-          app — and until now the only copy of it lived in localStorage and a
-          Supabase row, behind an account, inside an app. No way to re-read it
-          on a laptop, bring it to a therapist, or keep it if the subscription
-          lapses. One tap, one PDF.
-        */}
-        {messages.length > 0 && (
-          <button
-            onClick={() => saveTranscript(messages, viewingDay ?? undefined)}
-            disabled={savingTranscript !== null}
-            aria-label="Save this conversation as a PDF transcript"
-            title="Save as PDF"
-            className="shrink-0 rounded-full flex items-center justify-center transition-transform active:scale-95 disabled:opacity-45"
-            style={{ width: 42, height: 42, background: "var(--surface-mid)", border: "0.5px solid var(--border-card)" }}
-          >
-            {savingTranscript === "current" ? (
-              <span
-                className="block rounded-full animate-spin"
-                style={{ width: 16, height: 16, border: "2px solid color-mix(in srgb, var(--lavender) 30%, transparent)", borderTopColor: "var(--lavender)" }}
-                role="status"
-                aria-label="Saving"
-              />
-            ) : (
-              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--lavender)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <path d="M7 10l5 5 5-5M12 15V3" />
-              </svg>
-            )}
-          </button>
-        )}
-        {messages.length > 0 && (
-          <button
-            onClick={() => setShowLeavePrompt(true)}
-            aria-label="New chat"
-            className="shrink-0 rounded-full flex items-center justify-center transition-transform active:scale-95"
-            style={{ width: 42, height: 42, background: "var(--surface-mid)", border: "0.5px solid var(--border-card)" }}
-          >
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--lavender)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-            </svg>
-          </button>
-        )}
+        <div className="flex justify-end" style={{ width: 88 }}>
+          {messages.length > 0 && (
+            <IconButton
+              name="save" label="Save this conversation as a PDF transcript" size={19}
+              onClick={() => saveTranscript(messages, viewingDay ?? undefined)}
+              disabled={savingTranscript !== null} busy={savingTranscript === "current"}
+            />
+          )}
+          <IconButton name="pen" label="New chat" size={19} onClick={() => startChat(null)} />
+        </div>
       </div>
 
       {/*
@@ -1800,61 +1747,26 @@ export default function DollyTab() {
         <div
           role="status"
           className="relative z-10 px-5 py-2 text-center shrink-0"
-          style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--foreground-secondary)", background: "var(--lib-track)" }}
+          style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: "var(--dl-ink)", background: "var(--dl-card)" }}
         >
           {transcriptNote}
         </div>
       )}
 
-      {/* Leave prompt — offer to keep or discard the current reading.
-          A real dialog: it was a bare div, so it had no role, Escape did
-          nothing, and Tab left the panel for the thread and composer behind
-          the scrim. See useDialogKeys. */}
-      {showLeavePrompt && (
-        <div
-          onClick={() => setShowLeavePrompt(false)}
-          style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}
-        >
-          <div
-            ref={leaveRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="dl-leave-title"
-            aria-describedby="dl-leave-body"
-            onClick={(e) => e.stopPropagation()}
-            style={{ width: "100%", maxWidth: 440, margin: 12, borderRadius: 18, background: "var(--card)", border: "1px solid var(--border-card)", padding: 20, boxShadow: "0 12px 40px rgba(0,0,0,0.4)" }}
-          >
-            <p id="dl-leave-title" style={{ fontFamily: "var(--font-serif)", fontSize: 17, color: "var(--foreground)", margin: "0 0 6px" }}>Save this reading?</p>
-            <p id="dl-leave-body" style={{ fontSize: 13, lineHeight: 1.5, color: "var(--foreground-muted)", margin: "0 0 16px" }}>
-              It&rsquo;s kept in your history so you can reopen it anytime. Save it, or discard it before starting fresh.
-            </p>
-            <div style={{ display: "flex", gap: 10 }}>
-              {/* Brass with its paired ink, like every other primary action.
-                  This was a hardcoded #1D1813 on var(--lavender) — fine in
-                  dark (7.9:1) but --lavender flips to #3A4A78 in light, making
-                  it dark ink on dark purple at 2.63:1. The same trap as the
-                  send button: a token that changes lightness between themes,
-                  paired with a colour that doesn't. Now 8.01:1 / 4.88:1. */}
-              <button
-                onClick={() => { setShowLeavePrompt(false); handleNewChat(); }}
-                style={{ flex: 1, minHeight: 44, borderRadius: 12, background: "var(--brass)", color: "var(--btn-primary-text)", border: "none", fontWeight: 600, fontSize: 14, cursor: "pointer" }}
-              >
-                Save &amp; start new
-              </button>
-              {/* Discard throws the reading away, so it is coloured as the
-                  destructive choice rather than as a twin of the safe one —
-                  the two were indistinguishable outlined pills. */}
-              <button
-                onClick={discardCurrentAndNew}
-                style={{ flex: 1, minHeight: 44, borderRadius: 12, background: "transparent", color: "var(--danger-text)", border: "1px solid var(--border-card)", fontWeight: 600, fontSize: 14, cursor: "pointer" }}
-              >
-                Discard
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {onHome ? (
+        <DollyHome
+          name={firstNameOf(userName) ?? null}
+          composer={composer}
+          note={<>{planNote}{upgradeBox}</>}
+          finePrint={finePrint}
+          last={latest && { title: titleOf(latest), art: <FolderArt folder={folderOf(latest.messages, named[latest.id], people)} size={34} />, open: () => loadConversation(latest) }}
+          bottomInset={keyboardInset}
+          onAsk={(q) => handleSend(q)}
+          onFolder={(t) => openHistory(t)}
+          onAll={() => openHistory()}
+        />
+      ) : (
+      <>
       {/* ── Thread ──────────────────────────────────────────────────────────
           The ONLY scroll region on this page. It follows new content while
           you're at the bottom and holds still the moment you scroll up. */}
@@ -1876,94 +1788,40 @@ export default function DollyTab() {
         role="log"
         aria-live="off"
         aria-label="Conversation with Dolly"
-        className="dl-thread relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset"
-        style={{ ["--tw-ring-color" as string]: "var(--lavender)" }}
+        className="dl-noscroll relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-2 pb-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        style={{ ["--tw-ring-color" as string]: "var(--dl-acc)" }}
       >
         <div className="flex flex-col gap-[18px]">
-          <div className="text-center" style={{ fontFamily: "var(--font-ui)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--foreground-muted)", opacity: 0.7 }}>
+          <div className="text-center" style={{ fontFamily: "var(--font-ui)", fontSize: 11.5, color: "var(--dl-soft)" }}>
             {skyLine}
           </div>
 
-          {/* Greeting + starters, until the first message */}
-          {messages.length === 0 && (
-            <>
-              <div
-                className="dl-bubble max-w-[88%] self-start px-[19px] py-[17px]"
-                style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #14110E))", border: "0.5px solid rgba(201,206,232,0.16)", borderRadius: "6px 20px 20px 20px" }}
-              >
-                <p
-                  className="mb-2.5"
-                  style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 500, fontSize: 18, lineHeight: 1.45, color: "rgba(244,236,214,0.96)" }}
-                >
-                  {(() => {
-                    return `${greetingFor()}, ${firstNameOf(userName) ?? "Seeker"}.`;
-                  })()}
-                </p>
-                <p className="text-sm" style={{ lineHeight: 1.65, color: "rgba(240,230,210,0.9)" }}>
-                  Your chart, your transits, your relationships — I know it all. What&rsquo;s sitting with you?
-                </p>
-              </div>
-
-              {/*
-                Free accounts are told the price before they spend a question
-                on it.
-                The screen offers a warm greeting by name, six tempting
-                starters and a working composer, and said nothing about Dolly
-                being paid until after the reader had typed something real —
-                at which point a paywall appeared over their own words. Saying
-                it here costs one quiet line and turns the surprise into a
-                choice.
-              */}
-              {/* Trial days left, or the plain end-of-trial state. */}
-              <TrialNote onSeePlans={() => setShowPlans(true)} className="self-start" />
-              {/* Only when TrialNote has nothing to say (e.g. the trial state
-                  has not resolved), so the two never repeat each other. */}
-              {tier === "free" && trial.state === "none" && (
-                <div
-                  className="self-start flex flex-wrap items-center gap-x-2 gap-y-1"
-                  style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--foreground-muted)" }}
-                >
-                  <span>Talking with Dolly is part of Mapped+.</span>
-                  <button
-                    onClick={() => setShowPlans(true)}
-                    className="min-h-[44px] flex items-center font-semibold"
-                    style={{ color: "var(--foreground)", textDecoration: "underline", textUnderlineOffset: 3 }}
-                  >
-                    See what&rsquo;s included
-                  </button>
-                </div>
-              )}
-
-              <div style={{ fontFamily: "var(--font-ui)", fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 700, color: "var(--foreground-muted)", opacity: 0.75 }}>
-                Try asking
-              </div>
-              <div className="flex flex-col gap-2.5">
-                {STARTER_PROMPTS.map((prompt) => (
-                  <button
-                    key={prompt.text}
-                    onClick={() => handleSend(prompt.text)}
-                    className="flex items-center gap-3 w-full text-left transition-transform active:scale-[0.99]"
-                    /* The card sits on the PAGE, not on a plum bubble, so its edge has to
-                       be a theme token — the old rgba(201,206,232,0.16) was a pale blue
-                       at 16% and left the light-mode cards with no edge at all. */
-                    style={{ padding: "14px 15px", borderRadius: 16, background: "color-mix(in srgb, var(--lavender) 10%, var(--background-elevated))", border: "0.5px solid var(--border-card)" }}
-                  >
-                    <span
-                      className="shrink-0 flex items-center justify-center"
-                      style={{ width: 34, height: 34, borderRadius: 11, background: "var(--surface-mid)" }}
-                    >
-                      <span className="rounded-full" style={{ width: 7, height: 7, background: TYPE_COLOR[prompt.kind], boxShadow: `0 0 7px ${TYPE_COLOR[prompt.kind]}` }} />
-                    </span>
-                    <span className="flex-1 min-w-0 font-medium" style={{ fontSize: 13.5, lineHeight: 1.4, color: "var(--foreground-secondary, rgba(240,230,210,0.9))" }}>
-                      {prompt.text}
-                    </span>
-                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--foreground-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M9 5l7 7-7 7" />
-                    </svg>
+          {/* A new chat inside a folder: its name, and something to ask. */}
+          {messages.length === 0 && draft && draftFolder && (
+            <div className="dl-rise flex flex-col items-center text-center pt-6">
+              <FolderArt folder={draftFolder} size={84} />
+              <p style={{ fontFamily: "var(--font-serif)", fontSize: 24, lineHeight: 1.15, margin: "14px 0 0" }}>{folderLabel(draftFolder)}</p>
+              <p style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, lineHeight: 1.5, color: "var(--dl-soft)", margin: "6px 0 18px", maxWidth: 300 }}>
+                This chat will be saved in this folder.
+              </p>
+              {upgradeBox}
+              <div className="w-full flex flex-col gap-2" style={{ maxWidth: 420 }}>
+                {draft.starters.map((q) => (
+                  <button key={q} onClick={() => handleSend(q)} className="w-full text-left flex items-center gap-3 transition-transform active:scale-[0.99]"
+                    style={{ minHeight: 50, padding: "10px 16px", borderRadius: 18, background: "var(--dl-card)", border: "1px solid var(--dl-edge)", fontFamily: "var(--font-ui)", fontSize: 14, color: "var(--dl-ink)" }}>
+                    <span className="flex-1">{q}</span>
+                    <span style={{ color: "var(--dl-acc)" }}><Icon name="chevron" size={15} /></span>
                   </button>
                 ))}
               </div>
-            </>
+            </div>
+          )}
+
+          {recapMonth && (
+            <div className="dl-rise pt-1">
+              <FolderArt folder="recaps" size={64} />
+              <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 27, lineHeight: 1.08, margin: "8px 0 0" }}>Your {monthName(recapMonth)} with Dolly</h2>
+            </div>
           )}
 
           {/* Message list */}
@@ -1983,7 +1841,7 @@ export default function DollyTab() {
               <div
                 key={`t-${msg.id}`}
                 className="text-center"
-                style={{ fontFamily: "var(--font-ui)", fontSize: 10.5, letterSpacing: "0.08em", color: "var(--foreground-muted)", opacity: 0.8 }}
+                style={{ fontFamily: "var(--font-ui)", fontSize: 10.5, color: "var(--dl-soft)" }}
               >
                 {formatThreadStamp(msg.timestamp)}
               </div>
@@ -1994,12 +1852,12 @@ export default function DollyTab() {
 
             if (msg.role === "user") {
               return withDivider(
-                <div key={msg.id} role="article" className="dl-bubble self-end max-w-[82%] px-4 py-3" style={{ background: "var(--dl-you-bg)", border: "1px solid var(--dl-you-border)", borderRadius: "20px 6px 20px 20px" }}>
+                <div key={msg.id} role="article" className="dl-rise self-end max-w-[82%]" style={{ background: "var(--dl-me)", color: "var(--dl-me-ink)", borderRadius: 20, padding: "10px 16px" }}>
                   {/* Who is speaking. On screen the side of the thread and the
                       colour say it; read aloud, every turn ran together into
                       one voice and the conversation was unfollowable. */}
                   <span className="sr-only">You said: </span>
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap font-medium" style={{ color: "var(--dl-you-ink)" }}>{msg.content}</p>
+                  <p className="whitespace-pre-wrap break-words" style={{ fontFamily: "var(--font-ui)", fontSize: 15, lineHeight: 1.45, margin: 0 }}>{msg.content}</p>
                 </div>
               );
             }
@@ -2029,15 +1887,16 @@ export default function DollyTab() {
               // screen — had no route to plans on mobile at all (desktop got
               // one), and a failed answer meant retyping the question.
               const isUpgrade = /Mapped\+|plan/i.test(msg.content);
-              const isFailure = msg.id.startsWith("a-");
+              // Only the last turn, and never under a support card.
+              const canAskAgain = msg === lastMessage && prev?.role === "user";
               return withDivider(
                 <div key={msg.id} className="self-center w-full flex flex-col items-center gap-2.5" style={{ padding: "4px 8px" }}>
                   <p
                     className="text-center"
                     style={{
                       fontFamily: "var(--font-body)", fontSize: 12.5, lineHeight: 1.6,
-                      color: "var(--foreground-secondary)",
-                      background: "var(--lib-track)",
+                      color: "var(--dl-ink)",
+                      background: "var(--dl-card)", border: "1px solid var(--dl-edge)",
                       borderRadius: 14, padding: "12px 16px", margin: 0,
                     }}
                   >
@@ -2052,16 +1911,9 @@ export default function DollyTab() {
                       See plans
                     </button>
                   )}
-                  {isFailure && lastAskRef.current && (
+                  {canAskAgain && (
                     <button
-                      onClick={() => {
-                        const again = lastAskRef.current;
-                        if (!again) return;
-                        // Drop the failed turn so the thread doesn't keep a
-                        // dead end in it, then ask the same thing again.
-                        setMessages((prev) => prev.filter((m) => m.id !== msg.id));
-                        handleSend(again);
-                      }}
+                      onClick={askAgain}
                       disabled={isStreaming}
                       className="px-4 min-h-[44px] rounded-full font-semibold transition-transform active:scale-[0.98] disabled:opacity-45"
                       style={{ background: "transparent", color: "var(--foreground)", border: "0.5px solid var(--border-card)", fontFamily: "var(--font-ui)", fontSize: 13 }}
@@ -2085,49 +1937,52 @@ export default function DollyTab() {
               return withDivider(
                 <div
                   key={msg.id}
-                  className="dl-bubble self-start flex items-center gap-1.5"
-                  style={{ padding: "15px 20px", borderRadius: "6px 20px 20px 20px", background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #14110E))", border: "0.5px solid rgba(201,206,232,0.16)" }}
+                  className="dl-rise self-start flex items-center gap-1.5"
+                  style={{ padding: "8px 0" }}
                   aria-label="Dolly is writing"
                 >
                   {[0, 0.18, 0.36].map((d) => (
-                    <span key={d} className="rounded-full" style={{ width: 6, height: 6, background: "var(--lavender)", animation: `dl-dot 1.1s ease-in-out ${d}s infinite` }} />
+                    <span key={d} className="rounded-full" style={{ width: 7, height: 7, background: "var(--dl-acc)", animation: `dl-dot 1.1s ease-in-out ${d}s infinite` }} />
                   ))}
                 </div>
               );
             }
 
             return withDivider(
-              <div key={msg.id} role="article" className="flex flex-col gap-[18px]">
-                <div
-                  className={`dl-bubble self-start max-w-[88%] px-[19px] py-[17px] ${live ? "dl-live" : ""}`}
-                  style={{ background: "linear-gradient(165deg, var(--plum), var(--plum-deep, #14110E))", border: "0.5px solid rgba(201,206,232,0.16)", borderRadius: "6px 20px 20px 20px" }}
-                >
+              <div key={msg.id} role="article" className="flex flex-col gap-4">
+                {/* Straight on the page, like any AI chat. Only the reader's
+                    own messages sit in a bubble. */}
+                <div className={`dl-rise ${live ? "dl-live" : ""}`}>
                   <span className="sr-only">Dolly said: </span>
-                  {!!meta?.tags.length && (
-                    <div className="flex flex-wrap gap-[7px] mb-[13px]">
-                      {meta.tags.map((tag) => (
-                        <span
-                          key={tag.label}
-                          className="inline-flex items-center gap-1.5"
-                          style={{ padding: "4px 10px", borderRadius: 99, fontSize: 11, fontWeight: 500, background: "rgba(255,255,255,0.05)", border: `0.5px solid color-mix(in srgb, ${TYPE_COLOR_ON_PLUM[tag.kind]} 34%, transparent)`, color: "rgba(240,230,210,0.9)" }}
-                        >
-                          <span className="rounded-full" style={{ width: 5, height: 5, background: TYPE_COLOR_ON_PLUM[tag.kind] }} />
-                          {tag.label}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                   {meta?.lead && (
-                    <p style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontWeight: 500, fontSize: 17, lineHeight: 1.45, color: "rgba(244,236,214,0.96)", margin: "0 0 11px" }}>
+                    <p style={{ fontFamily: "var(--font-serif)", fontSize: 21, lineHeight: 1.25, color: "var(--dl-ink)", margin: "0 0 10px" }}>
                       {meta.lead}
                     </p>
                   )}
-                  <div className="text-sm leading-[1.7] whitespace-pre-wrap" style={{ color: "rgba(240,230,210,0.9)" }}>
+                  <div className="whitespace-pre-wrap break-words" style={{ fontFamily: "var(--font-ui)", fontSize: 15, lineHeight: 1.62, color: "var(--dl-ink)" }}>
                     {body}
                     {live && (
-                      <span className="inline-block w-1.5 h-4 animate-pulse ml-0.5 align-middle" style={{ background: "var(--lavender)" }} />
+                      <span className="inline-block w-1.5 h-4 animate-pulse ml-0.5 align-middle" style={{ background: "var(--dl-acc)" }} />
                     )}
                   </div>
+                  {/* What the answer rests on, from the chart, the sky or a card. */}
+                  {!!meta?.tags.length && (
+                    <div className="flex flex-wrap gap-1.5 mt-3.5">
+                      {meta.tags.map((tag) => {
+                        const art = tagArt(tag);
+                        return (
+                          <span key={tag.label} className="inline-flex items-center gap-1.5"
+                            style={{ minHeight: 30, padding: "3px 11px 3px 8px", borderRadius: 15, fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 500, background: "var(--dl-card)", border: "1px solid var(--dl-edge)", color: "var(--dl-ink)" }}>
+                            {art
+                              // eslint-disable-next-line @next/next/no-img-element
+                              ? <img src={art} alt="" aria-hidden="true" width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain" }} />
+                              : <span className="rounded-full" style={{ width: 7, height: 7, margin: "0 3px", background: TYPE_COLOR[tag.kind] }} />}
+                            {tag.label}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Report this reply — a store requirement for AI chat (see
@@ -2151,23 +2006,21 @@ export default function DollyTab() {
                   <a
                     href={meta.action.href}
                     className="self-start inline-flex items-center gap-2"
-                    style={{ padding: "12px 18px", borderRadius: 99, background: "color-mix(in srgb, var(--lavender) 8%, transparent)", border: "0.5px solid color-mix(in srgb, var(--lavender) 28%, transparent)" }}
+                    style={{ minHeight: 44, padding: "0 18px", borderRadius: 22, background: "var(--dl-cta)", color: "var(--dl-cta-ink)" }}
                   >
-                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--lavender)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 2c1 3-1 4-1 6 0 1.5 1 2.5 1 2.5s1.2-1 1.2-3c2 1.3 3.3 3.6 3.3 6.3A6.8 6.8 0 0 1 5.2 14C5.2 9 9 7 9 4c0 0 2 1 3-2z" />
-                    </svg>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: "var(--foreground)" }}>{meta.action.label}</span>
+                    <span style={{ fontFamily: "var(--font-ui)", fontSize: 13.5, fontWeight: 600 }}>{meta.action.label}</span>
+                    <Icon name="right" size={15} />
                   </a>
                 )}
                 {isLatest && !!meta?.follow.length && (
-                  <div className="flex flex-wrap gap-[9px] self-start max-w-[92%]">
+                  <div className="flex flex-wrap gap-2 self-start">
                     {meta.follow.map((f) => (
                       <button
                         key={f}
                         onClick={() => handleSend(f)}
                         disabled={isStreaming}
                         className="font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
-                        style={{ padding: "9px 15px", borderRadius: 99, background: "color-mix(in srgb, var(--lavender) 8%, transparent)", border: "0.5px solid color-mix(in srgb, var(--lavender) 28%, transparent)", color: "var(--lavender)", fontFamily: "var(--font-ui)", fontSize: 12.5 }}
+                        style={{ minHeight: 44, padding: "8px 16px", borderRadius: 22, background: "var(--dl-card)", border: "1px solid var(--dl-edge)", color: "var(--dl-ink)", fontFamily: "var(--font-ui)", fontSize: 13.5, textAlign: "left" }}
                       >
                         {f}
                       </button>
@@ -2177,6 +2030,23 @@ export default function DollyTab() {
               </div>
             );
           })}
+
+          {/* A question with nothing under it: stopped before she began, the
+              app was closed, or it was asked on a bad connection. */}
+          {!isStreaming && lastMessage?.role === "user" && (
+            <div className="self-center w-full flex flex-col items-center gap-2.5" style={{ padding: "4px 8px" }}>
+              <p className="text-center" style={{ fontFamily: "var(--font-body)", fontSize: 12.5, lineHeight: 1.6, color: "var(--dl-ink)", margin: 0 }}>
+                Dolly has not answered this yet.
+              </p>
+              <button
+                onClick={askAgain}
+                className="px-4 min-h-[44px] rounded-full font-semibold transition-transform active:scale-[0.98]"
+                style={{ background: "transparent", color: "var(--foreground)", border: "0.5px solid var(--border-card)", fontFamily: "var(--font-ui)", fontSize: 13 }}
+              >
+                Ask again
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -2186,11 +2056,11 @@ export default function DollyTab() {
         <button
           onClick={() => scrollToBottom()}
           className="absolute z-20 left-1/2 flex items-center gap-1.5 transition-transform active:scale-95"
-          /* Rides up with the composer. At a fixed 92px it sat UNDER the
+          /* Rides up with the composer. At a fixed height it sat UNDER the
              keyboard-cleared composer, so the one control that gets you back
              to the newest message was unreachable exactly when the keyboard
              was up. */
-          style={{ bottom: 92 + keyboardInset, transform: "translateX(-50%)", padding: "8px 15px", borderRadius: 99, background: "var(--card)", border: "0.5px solid var(--border-card)", boxShadow: "0 6px 20px rgba(0,0,0,0.35)", color: "var(--foreground)", fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 600 }}
+          style={{ bottom: 118 + keyboardInset, transform: "translateX(-50%)", padding: "8px 15px", borderRadius: 99, background: "var(--card)", border: "0.5px solid var(--border-card)", boxShadow: "0 6px 20px rgba(0,0,0,0.35)", color: "var(--foreground)", fontFamily: "var(--font-ui)", fontSize: 12, fontWeight: 600 }}
         >
           {isStreaming ? "Dolly is writing" : "Latest"}
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -2199,6 +2069,27 @@ export default function DollyTab() {
         </button>
       )}
 
+      {messages.length > 0 && upgradeBox && <div className="px-4">{upgradeBox}</div>}
+
+      {/* The text box, docked. The tab for reporting a bug sits in the gutter
+          beside it (see BugReportButton). */}
+      <div
+        className="relative z-10 shrink-0 px-4 pt-2"
+        style={{
+          // max(), so the gesture bar on a notched phone is cleared when no
+          // keyboard is up, and the keyboard wins when one is. This screen
+          // had neither: no safe-area padding anywhere, so the composer sat
+          // in the home-indicator strip on an iPhone.
+          paddingBottom: `max(0.8rem, env(safe-area-inset-bottom), ${keyboardInset}px)`,
+        }}
+      >
+        {composer}
+        {/* Said once, where someone about to type a real thing about their
+            life will see it: who they are talking to. */}
+        <div className="mt-2">{finePrint}</div>
+      </div>
+      </>
+      )}
       {/*
         What a screen reader hears.
         There was no live region anywhere on this screen: a blind user sent a
@@ -2216,125 +2107,6 @@ export default function DollyTab() {
         {isStreaming ? "Dolly is writing…" : announcement}
       </div>
 
-      {/*
-        The paid boundary, said out loud.
-        This is the 24h window after someone dismisses the paywall. It used to
-        be complete silence — composer, send button and every starter prompt
-        inert, with nothing on screen to explain it. Sits above the composer
-        rather than in the thread so the greeting and the starters stay put.
-      */}
-      {upgradeNotice && (
-        <div className="relative z-10 px-5 pb-1 flex flex-col items-center gap-2.5">
-          <p
-            className="text-center"
-            style={{
-              fontFamily: "var(--font-body)", fontSize: 12.5, lineHeight: 1.6,
-              color: "var(--foreground-secondary)", background: "var(--lib-track)",
-              borderRadius: 14, padding: "12px 16px", margin: 0,
-            }}
-          >
-            {AI_UPGRADE_MESSAGE}
-          </p>
-          <button
-            onClick={() => setShowPlans(true)}
-            className="px-4 min-h-[44px] rounded-full font-semibold transition-transform active:scale-[0.98]"
-            style={{ background: "var(--brass)", color: "var(--btn-primary-text)", fontFamily: "var(--font-ui)", fontSize: 13 }}
-          >
-            See plans
-          </button>
-        </div>
-      )}
-
-      {/* Input area. dl-scrim: in light mode the parchment illustration runs
-          straight under the composer — see globals.css. */}
-      <div
-        className="dl-scrim relative z-10 shrink-0 px-4 pt-2"
-        style={{
-          // max(), so the gesture bar on a notched phone is cleared when no
-          // keyboard is up, and the keyboard wins when one is. This screen
-          // had neither: no safe-area padding anywhere, so the composer sat
-          // in the home-indicator strip on an iPhone.
-          paddingBottom: `max(1rem, env(safe-area-inset-bottom), ${keyboardInset}px)`,
-        }}
-      >
-        <div ref={composerRef} className="dl-composer flex items-end gap-2 ml-12 lg:ml-0 pl-[18px] pr-2 py-2 transition-all" /* No inline fallback: --soft is a real token now, and the fallback
-               that used to cover for it (white at 5%) was itself the bug — on
-               the cream page it meant the composer had no surface at all. */
-            style={{ background: "var(--soft)", border: "0.5px solid var(--border-card)", borderRadius: 99 }}>
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={isStreaming ? "Dolly is reading your chart…" : "Ask Dolly anything…"}
-            aria-label="Chat message"
-            /*
-             * NOT disabled while streaming.
-             *
-             * Disabling the focused textarea makes the browser drop focus to
-             * the document, so after every single send the caret vanished and
-             * a keyboard user had to Tab in from the top of the page again.
-             * For a screen-reader user it also threw the reading cursor to the
-             * top of the document mid-conversation. handleSend already refuses
-             * to run while streaming, so the guard was never needed here —
-             * and leaving it live means you can write your next question while
-             * Dolly answers.
-             */
-            aria-busy={isStreaming}
-            rows={1}
-            /* enterKeyHint="enter": on a phone the return key writes a new
-               line (the send button sends), so it should not be labelled
-               "send". On a laptop the hint is ignored and Enter sends. */
-            enterKeyHint="enter"
-            className="flex-1 bg-transparent text-foreground placeholder:text-muted resize-none outline-none py-1.5"
-            /* 16px exactly. Below that, iOS zooms the page in when the field
-               takes focus and leaves it zoomed — the usual "fix" for which is
-               maximum-scale=1, which takes pinch-zoom away from everyone (see
-               the viewport in layout.tsx). Sizing the input correctly solves
-               it without costing anyone their magnification. */
-            style={{ minHeight: "24px", maxHeight: COMPOSER_MAX_H, fontSize: 16 }}
-          />
-          {/* Send, or Stop while she is writing. There was no way to stop a
-              reply at all: the only route to the abort controller was "New
-              chat", which is behind a prompt and destroys the conversation. */}
-          <button
-            onClick={() => {
-              if (isStreaming) { abortRef.current?.abort(); return; }
-              handleSend();
-            }}
-            disabled={!isStreaming && !input.trim()}
-            // disabled:opacity-30 was invisible; 45% still reads as "off"
-            // without vanishing into the page.
-            className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all disabled:opacity-45"
-            aria-label={isStreaming ? "Stop generating" : "Send message"}
-            /* Says how to send without reaching for the button. */
-            title={isStreaming ? "Stop generating" : "Send (Enter) · New line (Shift + Enter)"}
-            /* Brass, like every other primary action in the app. This was
-               --journal-accent, borrowed from the Journal tab, which is
-               lavender in dark but SLATE BLUE (#5b6180) in light — a colour
-               from no palette in Mapped, reading as a greyed-out disc that
-               looked disabled even when it wasn't. Measured: 8.01:1 dark,
-               4.88:1 light against --btn-primary-text. */
-            style={{ backgroundColor: "var(--brass)" }}
-          >
-            {isStreaming ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--btn-primary-text)" aria-hidden="true">
-                <rect x="6" y="6" width="12" height="12" rx="2" />
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--btn-primary-text)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M7 12h11M13 6l6 6-6 6" />
-              </svg>
-            )}
-          </button>
-        </div>
-        {/* Said plainly and once, where someone about to type a real thing
-            about their life will see it. 10px, not 9: this is the line that
-            tells them who they are talking to. */}
-        <p className="text-muted text-[10px] text-center mt-2 leading-relaxed">
-          Dolly is an AI, not a person. She uses astrology as a lens, not a prediction &mdash; you always have agency.
-        </p>
-      </div>
       {PaywallModal}
     </main>
   );

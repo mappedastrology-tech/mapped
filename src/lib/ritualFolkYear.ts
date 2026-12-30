@@ -328,8 +328,8 @@ export const HOLIDAY_RITUALS: CatalogRitual[] = [
     steps: [
       "Before you go out, write down one decision you've been putting off, in a single sentence.",
       "After dark, take a light with you and walk to a spot where three roads or paths meet. Tell someone where you're going.",
-      "Stand in the middle. Face each road in turn, and say out loud what your life looks like if you take that choice.",
-      "Pick the road that felt lightest to say, and take three steps down it.",
+      "Stay on the pavement or the grass where you can see all three, never in the road itself. Face each road in turn, and say out loud what your life looks like if you take that choice.",
+      "Pick the road that felt lightest to say, and take three steps that way along the edge.",
       "Walk home without looking back, and do one small thing toward that choice before you go to sleep.",
     ],
     category: "clarity",
@@ -598,7 +598,7 @@ export const HOLIDAY_RITUALS: CatalogRitual[] = [
     steps: [
       "Mix glutinous rice flour with warm water, a little at a time, until it feels like soft play dough.",
       "Get everyone in the house to roll small balls between their palms. Make some pink with a drop of food coloring if you like.",
-      "Boil them in water until they float, then a minute more.",
+      "Boil them in water until they float, then a minute more. They're sticky, so cut them small for young children and anyone who has trouble swallowing.",
       "Serve them in hot water with brown sugar and a slice of ginger, or in sweet soup.",
       "While you eat, everyone says one thing they want to do together next year.",
     ],
@@ -651,7 +651,7 @@ export const HOLIDAY_RITUALS: CatalogRitual[] = [
     description: "Holi is the Hindu spring festival of colors, celebrating good winning over evil, the arrival of spring and Krishna's love for Radha. People throw colored powder at each other in the streets, and it's a day for mending friendships and forgiving. Holi celebrations welcome everyone to join in.",
     steps: [
       "The day before, make colored powder from things in your kitchen: turmeric mixed with flour for yellow, and dried beet or hibiscus powder mixed with flour for pink.",
-      "Wear old white clothes you don't mind ruining, and rub a little coconut oil on your skin and hair so the color washes out.",
+      "Wear old white clothes you don't mind ruining, and rub a little coconut oil on your skin and hair so the color washes out. Keep the powder out of eyes and noses, and well away from any flame, because flour in the air can catch.",
       "Go outside with friends, say \"Happy Holi,\" and smear the colors on each other's cheeks.",
       "Make up with someone today. Holi is a traditional day to forgive and start over.",
       "Share something sweet afterward, like gujiya if you can find them.",

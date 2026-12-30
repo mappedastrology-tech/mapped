@@ -199,7 +199,7 @@ export default function RectificationPage() {
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
       <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-        <button onClick={() => router.back()} className="text-muted hover:text-foreground transition-colors">
+        <button aria-label="Back" onClick={() => router.back()} className="text-muted hover:text-foreground transition-colors">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10L13 16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
         </button>
         <h1 className="text-base font-semibold text-foreground">Birth Time Rectification</h1>

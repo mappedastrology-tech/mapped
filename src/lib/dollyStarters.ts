@@ -20,14 +20,17 @@ export interface StarterPrompt {
 }
 
 /**
- * Four, not six. At 390px roughly four and a half clear the composer, so a
- * longer list puts prompts below the fold with nothing to say they are there.
- * These four cover all three sources, so the colour key means something on
- * first sight.
+ * Four, and short, so they sit in one row under the chat box on Dolly's first
+ * page. A tap asks the whole question, so what lands in the chat is a sentence
+ * and not a label.
  */
-export const STARTER_PROMPTS: readonly StarterPrompt[] = [
-  { text: "What should I know about myself right now?", kind: "chart" },
-  { text: "What's the sky doing to me today?", kind: "sky" },
-  { text: "What patterns do I keep repeating?", kind: "card" },
-  { text: "What's my biggest blind spot?", kind: "chart" },
+export interface QuickStart extends StarterPrompt {
+  label: string;
+}
+
+export const QUICK_STARTS: readonly QuickStart[] = [
+  { label: "Today's sky", text: "What's the sky doing to me today?", kind: "sky" },
+  { label: "My patterns", text: "What patterns do I keep repeating?", kind: "card" },
+  { label: "My blind spot", text: "What's my biggest blind spot?", kind: "chart" },
+  { label: "About me now", text: "What should I know about myself right now?", kind: "chart" },
 ];

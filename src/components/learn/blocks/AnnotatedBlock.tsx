@@ -21,9 +21,8 @@ export default function AnnotatedBlock({ prompt, instructions, image, pins }: { 
   const cur = pins[active];
 
   return (
-    <div className="rounded-2xl p-4" style={{ background: "var(--background-card)", border: "1px solid var(--border-card)", boxShadow: "var(--card-shadow)" }}>
-      <p className="text-[9px] uppercase font-semibold text-center" style={{ letterSpacing: "0.2em", color: "var(--brass)" }}>See it</p>
-      <p className="text-[17px] text-center mt-1.5" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--foreground)" }}>{prompt}</p>
+    <div>
+      <h2 className="lt-title" style={{ fontSize: 29 }}>{prompt}</h2>
 
       {/* diagram */}
       <div className="relative mx-auto mt-3" style={{ width: 248, height: 248, maxWidth: "100%" }}>
@@ -56,16 +55,16 @@ export default function AnnotatedBlock({ prompt, instructions, image, pins }: { 
       </div>
 
       {/* detail */}
-      <div aria-live="polite" className="mt-4 p-4 rounded-2xl" style={{ background: "var(--lib-plum)", boxShadow: "inset 0 0 0 0.5px rgba(201,169,97,0.18)" }}>
+      <div aria-live="polite" className="text-left mt-4 p-4 rounded-2xl" style={{ background: "var(--lib-plum)", boxShadow: "inset 0 0 0 0.5px rgba(201,169,97,0.18)" }}>
         <div className="flex items-center gap-2.5">
           <span className="flex items-center justify-center text-[13px] font-bold" style={{ width: 26, height: 26, borderRadius: "50%", background: "var(--brass)", color: "var(--btn-primary-text)", fontFamily: "var(--font-ui)" }} aria-hidden="true">{active + 1}</span>
-          <span className="text-[18px]" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--foreground)" }}>{cur.title}</span>
+          <span className="text-[25px] leading-tight" style={{ fontFamily: "var(--font-serif-lib)", color: "var(--foreground)" }}>{cur.title}</span>
         </div>
-        <p className="text-[13px] leading-relaxed mt-3" style={{ color: "var(--foreground-secondary)" }}>{cur.body}</p>
+        <p className="text-[16px] leading-relaxed mt-3" style={{ color: "var(--foreground-secondary)" }}>{cur.body}</p>
       </div>
 
-      <p className="text-[11px] text-center mt-3" style={{ color: "var(--foreground-muted)" }}>
-        {seen.size < pins.length ? (instructions ?? `Tap the markers — ${seen.size} of ${pins.length} revealed`) : "All markers revealed ✦"}
+      <p className="text-[14px] text-center mt-3" style={{ color: "var(--foreground-muted)" }}>
+        {seen.size < pins.length ? (instructions ?? `Tap the numbers. ${seen.size} of ${pins.length} seen`) : "You've seen them all"}
       </p>
     </div>
   );

@@ -24,7 +24,7 @@ test("past_due keeps its tier — Stripe is still retrying the card", () => {
   // and past_due is what Stripe sets while it spends ~3 weeks retrying. A
   // subscriber lost everything the instant a card blipped.
   const src = read("src/app/api/stripe/webhook/route.ts");
-  assert.match(src, /ENTITLED_STATUSES[\s\S]{0,200}"past_due"/, "past_due is not an entitled status");
+  assert.match(read("src/lib/stripeCustomer.ts"), /ENTITLED_STATUSES[\s\S]{0,200}"past_due"/, "past_due is not an entitled status");
   assert.doesNotMatch(
     strip(src),
     /status === "active" \|\| \w+\.status === "trialing"/,
@@ -33,7 +33,7 @@ test("past_due keeps its tier — Stripe is still retrying the card", () => {
 });
 
 test("unpaid does NOT keep its tier — that is Stripe giving up", () => {
-  const src = read("src/app/api/stripe/webhook/route.ts");
+  const src = read("src/lib/stripeCustomer.ts");
   const start = src.indexOf("ENTITLED_STATUSES");
   const set = src.slice(start, src.indexOf("]", start));
   assert.doesNotMatch(set, /"unpaid"/, "unpaid should end access; retries are exhausted");
@@ -77,13 +77,15 @@ test("no call site navigates the app's own WebView to Stripe", () => {
   }
 });
 
-test("the opener sends native to the system browser, web to a redirect", () => {
-  const src = read("src/lib/openCheckout.ts");
+test("the opener leaves the app in a way an iPhone does not block", () => {
+  const src = strip(read("src/lib/openCheckout.ts"));
   assert.match(src, /isNativeApp\(\)/);
-  assert.match(src, /window\.open\(url, "_blank"/, "native should hand off to the system browser");
-  // And must NOT quietly fall back to an in-app navigation when that fails.
-  const afterOpen = src.slice(src.indexOf("const opened"));
-  assert.doesNotMatch(strip(afterOpen), /location\.href/, "falls back to paying inside the app");
+  // A new window opened after a slow answer from Stripe is a blocked pop-up.
+  assert.doesNotMatch(src, /window\.open\(/);
+  assert.match(src, /window\.location\.assign\(url\)/);
+  // What makes that a link out and not a purchase inside the app: Capacitor
+  // hands every outside address to the phone's browser unless it is allowed here.
+  assert.doesNotMatch(strip(read("capacitor.config.ts")), /allowNavigation/);
 });
 
 /* ─── Return URLs have to be reachable from outside the app ─── */
@@ -229,7 +231,7 @@ test("an existing subscriber cannot be sold a second subscription", () => {
   // like an error to Stripe.
   const src = read("src/app/api/stripe/checkout/route.ts");
   const guard = src.slice(0, src.indexOf("const sessionParams"));
-  assert.match(guard, /subscriptions\.list/, "checkout never looks for an existing subscription");
+  assert.match(guard, /findSubscriptions\(/, "checkout never looks for an existing subscription");
   assert.match(guard, /billingPortal\.sessions\.create/, "no plan-change path");
   assert.match(guard, /subscription_update/, "not sent to Stripe's plan-change flow");
   // And the fallback when that flow is not configured must not be "sell anyway".
@@ -242,10 +244,10 @@ test("the plans sheet opens on the interval they are actually billed", () => {
   // move from a $100 year to a $22.22 month without the screen mentioning
   // that the interval had changed too.
   const src = read("src/components/Paywall.tsx");
-  assert.match(src, /useState<"month" \| "year">\(currentInterval \?\? "month"\)/);
+  assert.match(src, /useState<"month" \| "year">\(knownInterval \?\? "month"\)/);
   assert.match(src, /switching \? \(\s*`Switch to \$\{title\}`/, "a plan change still says Subscribe");
-  // Inside the apps a plan change is a store plan change; on the web, Stripe's.
-  assert.match(src, /const switching = storeMode \? storeSubscription : hasSubscription/);
+  // A plan is changed where it is billed (lib/payOptions planPayWays).
+  assert.match(src, /const switching = primary === "store" \? storeSubscription : hasSubscription/);
 });
 
 /* ─── Copy that renders as written ─── */

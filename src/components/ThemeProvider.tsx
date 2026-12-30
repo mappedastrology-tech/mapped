@@ -68,7 +68,6 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
   const [theme, setThemeState] = useState<Theme>("dark");
   const [mode, setModeState] = useState<ThemeMode>("dark");
   const [autoWithoutLocation, setAutoWithoutLocation] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The scheduled re-check calls through this rather than naming applyAuto
   // inside its own body: a function cannot reference itself in the callback it
@@ -102,7 +101,6 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
 
   // Initial resolution, from the stored mode.
   useEffect(() => {
-    setMounted(true);
     let stored: string | null = null;
     try { stored = localStorage.getItem(STORAGE_KEY); } catch { /* blocked */ }
 
@@ -187,11 +185,12 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     setMode(theme === "light" ? "dark" : "light");
   }, [theme, setMode]);
 
-  // Prevent flash of wrong theme
-  if (!mounted) {
-    return <>{children}</>;
-  }
-
+  // Always the same wrapper, from the first render on. This used to return the
+  // children bare until it had mounted, and swapping the wrapper made React
+  // throw the whole page away and build it again on every full load: every
+  // screen fetched its data twice, and anything typed in the first moments
+  // vanished. The first paint is already the right color without it, because
+  // public/theme-init.js sets it before anything is drawn.
   return (
     <ThemeContext.Provider value={{ theme, mode, toggleTheme, setTheme, setMode, autoWithoutLocation }}>
       {children}

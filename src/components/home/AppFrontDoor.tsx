@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import WebLanding from "@/components/web/WebLanding";
+import { openedByLink } from "@/lib/appOpenedBy";
 import { isInstalledApp } from "@/lib/isNativeApp";
 
 /**
@@ -38,6 +39,17 @@ export default function AppFrontDoor() {
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
+    const leave = (to: string) => { if (!openedByLink()) router.replace(to); };
+    // The phone shells answer every address with this page (Capacitor serves
+    // index.html for anything without a file ending). So when a screen reloads
+    // itself, as Home and the Almanac do on a new day, or a "Try again" button
+    // does, the app starts here with that screen's address. Go back to it:
+    // everyone used to be sent Home instead.
+    const { pathname, search, hash } = window.location;
+    if (pathname !== "/" && pathname !== "/index.html") {
+      router.replace(`${pathname}${search}${hash}`);
+      return;
+    }
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user) {
         try {
@@ -47,13 +59,13 @@ export default function AppFrontDoor() {
             .eq("id", session.user.id)
             .single();
           if (profileErr || profile?.onboarding_completed !== false) {
-            router.replace("/home");
+            leave("/home");
           } else {
-            router.replace("/onboarding");
+            leave("/onboarding");
           }
         } catch {
           // Supabase unreachable but user has a session — send to home
-          router.replace("/home");
+          leave("/home");
         }
       } else if (isInstalledApp() || onAPhone()) {
         // Inside the app — native, or opened from the Home Screen — this must
@@ -70,14 +82,14 @@ export default function AppFrontDoor() {
         // do, which is start a chart, was several screens down behind all of
         // it. A laptop still gets the landing page, where it has room to work
         // and where somebody researching rather than being invited arrives.
-        router.replace("/welcome");
+        leave("/welcome");
       } else {
         setChecked(true);
       }
     }).catch(() => {
       // Can't reach Supabase at all. Same split: the app still has an
       // onboarding flow to show, the web has its landing page.
-      if (isInstalledApp() || onAPhone()) router.replace("/welcome");
+      if (isInstalledApp() || onAPhone()) leave("/welcome");
       else setChecked(true);
     });
   }, [router]);

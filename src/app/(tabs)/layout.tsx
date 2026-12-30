@@ -13,6 +13,8 @@
  * work directly.
  */
 
+import SupportCard from "@/components/SupportCard";
+import { useNewDayReload } from "@/lib/useNewDayReload";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import TopBar from "@/components/TopBar";
@@ -96,6 +98,8 @@ export default function TabsLayout({
 
   const syncRan = useRef(false);
 
+  useNewDayReload(pathname === "/home" || pathname === "/almanac");
+
   // Onboarding gate: redirect to /onboarding if the user hasn't completed it
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -148,11 +152,15 @@ export default function TabsLayout({
     if (!syncRan.current) {
       syncRan.current = true;
       import("@/lib/completionSync").then((m) => m.syncAllData()).catch(() => {});
+      // The free daily card changes at the person's own midnight, which the
+      // server only knows from here. It used to be saved only with notifications.
+      import("@/lib/notifications").then((m) => m.saveTimezone()).catch(() => {});
       // Pull/merge journal entries + custom rituals (no-ops when signed out)
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (!session?.user) return;
         import("@/lib/journal").then((m) => m.pullJournalEntries(session.user.id)).catch(() => {});
         import("@/lib/customRituals").then((m) => m.syncCustomRituals()).catch(() => {});
+        import("@/lib/syncedSettings").then((m) => m.sendWaitingSettings(session.user.id)).catch(() => {});
       }).catch(() => {});
       // Initialize push notifications if already permitted
       import("@/lib/notifications").then((m) => m.initPushNotifications()).catch(() => {});
@@ -215,6 +223,7 @@ export default function TabsLayout({
         </div>
       )}
       <BugReportButton liftAboveComposer={ownsScroll} />
+      <SupportCard />
       {showTour && <AppTour onComplete={handleTourComplete} />}
     </BirthTimeProvider>
   );

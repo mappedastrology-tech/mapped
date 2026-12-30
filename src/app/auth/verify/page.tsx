@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Suspense } from "react";
+import { authLinkMessage, readAuthLink } from "@/lib/authLink";
 
 function VerifyContent() {
   const router = useRouter();
@@ -23,6 +24,7 @@ function VerifyContent() {
       const tokenHash = searchParams.get("token_hash");
       const type = searchParams.get("type");
       const code = searchParams.get("code");
+      const link = readAuthLink(window.location.search, window.location.hash);
 
       // Password reset and email change finish on the account page, which runs
       // its own verifyOtp. Hand the token straight over without spending it —
@@ -39,7 +41,13 @@ function VerifyContent() {
         if (code) params.set("code", code);
         if (tokenHash) params.set("token_hash", tokenHash);
         params.set("type", type);
+        if (link !== "ok") params.set("linkError", link);
         router.replace(`/account?${params.toString()}`);
+        return;
+      }
+
+      if (link !== "ok") {
+        setError(authLinkMessage(link, "signup"));
         return;
       }
 
@@ -74,11 +82,12 @@ function VerifyContent() {
         if (stored) {
           try {
             const chartData = JSON.parse(stored);
-            const { saveChart } = await import("@/lib/saveChart");
-            await saveChart(session.user.id, chartData);
-            sessionStorage.removeItem("chartResult");
+            const { saveChartIfNone } = await import("@/lib/saveChart");
+            // Someone who already has a chart keeps it: this one may be a friend's.
+            const saved = await saveChartIfNone(session.user.id, chartData);
+            if (saved) sessionStorage.removeItem("chartResult");
             // The name typed in onboarding, not the one Google or Apple sent.
-            if (chartData?.name && !session.user.user_metadata?.preferred_name) {
+            if (saved && chartData?.name && !session.user.user_metadata?.preferred_name) {
               await supabase.auth.updateUser({ data: { preferred_name: String(chartData.name).trim() } });
             }
           } catch (err) {
@@ -95,7 +104,11 @@ function VerifyContent() {
           .select("onboarding_completed")
           .eq("id", session.user.id)
           .maybeSingle();
-        router.replace(profile && profile.onboarding_completed === false ? "/onboarding" : "/home");
+        const unfinished = !!profile && profile.onboarding_completed === false;
+        // Unfinished onboarding still needs the waiting chart (its account step
+        // saves it). Anyone else has their own, so the waiting copy goes.
+        if (!unfinished) sessionStorage.removeItem("chartResult");
+        router.replace(unfinished ? "/onboarding" : "/home");
       } else {
         router.replace("/welcome?mode=signin");
       }

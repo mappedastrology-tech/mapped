@@ -13,7 +13,9 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 test("the birth form shows signed-out people their chart", () => {
   const src = read("src/app/chart/new/page.tsx");
   const end = src.slice(src.indexOf("// No save — just store in sessionStorage"));
-  assert.match(end, /router\.push\(session\?\.user \? "\/home" : "\/chart\/result"\)/);
+  assert.match(end, /router\.push\("\/chart\/result"\)/);
+  // Someone signed in never gets that far: their chart is saved first.
+  assert.ok(src.indexOf("saveChartIfNone(current.user.id") < src.indexOf("// No save — just store in sessionStorage"));
   const waiting = src.slice(src.indexOf("// Email confirmation required"), src.indexOf("if (userId) {"));
   assert.match(waiting, /router\.push\("\/chart\/result"\)/, "an unconfirmed account still goes to a page it can't open");
 });

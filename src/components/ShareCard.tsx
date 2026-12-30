@@ -17,6 +17,9 @@
  */
 
 import { useRef, useState, useCallback } from "react";
+import { useToast } from "@/components/Toast";
+import { fileWords } from "@/lib/exportChart";
+import { FileSaveUnsupportedError, saveOrShareFile } from "@/lib/saveFile";
 
 /* ─── Types ─── */
 
@@ -58,6 +61,7 @@ export default function ShareCard({
 }: ShareCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [generating, setGenerating] = useState(false);
+  const { toast } = useToast();
 
   const typeLabels: Record<string, string> = {
     natal: "Birth Chart",
@@ -73,7 +77,7 @@ export default function ShareCard({
 
     try {
       // Dynamic import to avoid SSR issues
-      const html2canvas = (await import("html2canvas")).default;
+      const html2canvas = (await import("html2canvas-pro")).default;
 
       // Make the card visible temporarily for capture
       const card = cardRef.current;
@@ -97,38 +101,22 @@ export default function ShareCard({
       card.style.top = "";
 
       // Convert to blob
-      const blob = await new Promise<Blob>((resolve) => {
-        canvas.toBlob((b) => resolve(b!), "image/png", 1.0);
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no picture"))), "image/png", 1.0);
       });
 
-      const file = new File([blob], `mapped-${type}-${name.toLowerCase().replace(/\s+/g, "-")}.png`, {
-        type: "image/png",
+      const who = name2 ? `${name} and ${name2}` : name;
+      await saveOrShareFile(blob, `mapped-${type}-${fileWords(who)}.png`, {
+        title: name === "My" || name === "You" ? `${typeLabels[type]} on Mapped` : `${name}\u2019s ${typeLabels[type].toLowerCase()} on Mapped`,
+        text: subtitle || "",
       });
-
-      // Try Web Share API first (works great on mobile)
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `${name}'s ${typeLabels[type]} — Mapped`,
-          text: subtitle || "",
-        });
-      } else {
-        // Fallback: download
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }
     } catch (err) {
-      console.error("Share failed:", err);
+      console.warn("Share failed:", err);
+      toast.error(err instanceof FileSaveUnsupportedError ? err.message : "The picture couldn\u2019t be made. Check your connection and try again.");
     } finally {
       setGenerating(false);
     }
-  }, [generating, type, name, subtitle]);
+  }, [generating, type, name, name2, subtitle, toast]);
 
   return (
     <>
@@ -287,7 +275,8 @@ export default function ShareCard({
                     background: "rgba(255, 255, 255, 0.45)",
                   }}
                 >
-                  <div style={{ fontSize: 14, color: "#1a1815", fontWeight: 700 }}>
+                  {/* Its own font: the one it used to pick up from the page put the words off center in the picture. */}
+                  <div style={{ fontFamily: "var(--font-display)", fontSize: 18, lineHeight: 1.2, color: "#1a1815" }}>
                     {h.value}
                   </div>
                   <div

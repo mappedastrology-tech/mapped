@@ -18,6 +18,8 @@ import type { SpecialKind, SpecialPull } from "@/lib/tarotSpecialDays";
  */
 export const READINGS_CSS = `
 .rj{--rj-card:var(--background-card,var(--card,#FBF7EE));--rj-ink:var(--foreground,var(--fg,#1a1815));--rj-muted:var(--foreground-muted,var(--muted,#655e4e));--rj-line:var(--border-card,var(--hair,rgba(124,99,37,.25)));--rj-tile:rgba(201,169,97,.16);--rj-ox:#7A3028;--rj-on-ox:#fbf3e6;--rj-rose:rgba(122,48,40,.08);--rj-navy:#1a2548;--rj-brass:var(--brass,#7c6325);--rj-head:"Instrument Serif",Georgia,serif;--rj-ui:var(--font-ui,var(--wbody,system-ui,sans-serif));color:var(--rj-ink);font-family:var(--rj-ui)}
+/* The oxblood is unreadable on the night background; it becomes the brass the rest of the night pages use. */
+[data-theme="dark"] .rj,.dark .rj{--rj-muted:#B5A790;--rj-ox:#D8B46A;--rj-on-ox:#1D1710;--rj-rose:rgba(216,180,106,.13)}
 .rj *{box-sizing:border-box}
 .rj-caps{font-family:var(--font-heading,var(--rj-ui));font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--rj-brass);font-weight:600;margin:0}
 .rj-title{font-family:var(--rj-head);font-weight:400;font-size:28px;line-height:1.1;margin:0}
@@ -223,7 +225,7 @@ export function ReadingFields({ value, onChange, usedTags, nameOpen = true }: {
               onClick={() => set({ tags: on ? value.tags.filter((x) => x !== t) : [...value.tags, t] })}>#{t}</button>;
           })}
           <span className="rj-row" style={{ gap: 4 }}>
-            <input className="rj-input" style={{ width: 130, padding: "6px 10px", fontSize: 13 }} value={newTag} placeholder="New tag" aria-label="New tag"
+            <input className="rj-input" style={{ width: 130, padding: "6px 10px", fontSize: 13 }} value={newTag} placeholder="New tag" aria-label="New tag" onBlur={addTag}
               onChange={(e) => setNewTag(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }} />
             <button type="button" className="rj-chip" onClick={addTag} aria-label="Add tag">＋</button>
           </span>
@@ -262,9 +264,11 @@ function plainText(r: JournalReading): string {
   return lines.join("\n");
 }
 
-export async function exportImage(r: JournalReading): Promise<void> {
-  const { shareReadingAsImage } = await import("@/lib/shareCard");
-  await shareReadingAsImage(shareData(r), plainText(r));
+/** Shares or downloads the reading's picture, and says which. */
+export async function exportImage(r: JournalReading): Promise<string> {
+  const { shareReadingAsImage, SHARE_SAID } = await import("@/lib/shareCard");
+  const how = await shareReadingAsImage(shareData(r), plainText(r));
+  return how === "cancelled" ? "" : SHARE_SAID[how];
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -323,8 +327,6 @@ export async function exportPdf(r: JournalReading): Promise<void> {
   const fileName = safeFileName(displayName(r));
   const blob = doc.output("blob");
   const file = new File([blob], fileName, { type: "application/pdf" });
-  if (typeof navigator !== "undefined" && navigator.share && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: displayName(r) }); return; } catch { /* fall through to a download */ }
-  }
-  doc.save(fileName);
+  const { saveOrShareFile } = await import("@/lib/saveFile");
+  await saveOrShareFile(file, fileName, { title: displayName(r) });
 }

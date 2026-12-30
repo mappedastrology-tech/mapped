@@ -102,6 +102,12 @@
 
 /* ═══ BASE (Night mode — default) ═══ */
 :root {
+  /* Phone card screen panels (oracle and tarot card detail). */
+  --rd-panel: #241d16;
+  --rd-tile: #2c241b;
+  --rd-shadow: #33241f;
+  --rd-line: rgba(201, 169, 97, 0.22);
+
 
   /* Surface behind a keyed art plate. The plates are painted on white, so the
      feathered edge carries a little paper with it — invisible on a light page,
@@ -265,6 +271,12 @@
 
 /* ═══ NIGHT MODE (explicit — matches :root) ═══ */
 [data-theme="dark"] {
+  /* Phone card screen panels (oracle and tarot card detail). */
+  --rd-panel: #241d16;
+  --rd-tile: #2c241b;
+  --rd-shadow: #33241f;
+  --rd-line: rgba(201, 169, 97, 0.22);
+
   --background: #14110E;
   --background-card: #221C16;
   --background-card-hover: #2C251D;
@@ -464,6 +476,12 @@
 
 /* ═══ DAY MODE — cream canvas with dark content ═══ */
 [data-theme="light"] {
+  /* Phone card screen panels, matching the desktop reading row. */
+  --rd-panel: #FBF6EA;
+  --rd-tile: #F1E7CF;
+  --rd-shadow: #F5E3DC;
+  --rd-line: rgba(127, 94, 25, 0.18);
+
 
   /* Light theme: the page is already close to the paper the plates were
      painted on, so the tile only needs to read as a surface, not rescue an edge. */
@@ -649,22 +667,6 @@
   background-position: center top;
   background-repeat: no-repeat;
   background-attachment: fixed;
-}
-
-/* Day mode: a scrim under the Dolly thread.
-   The parchment background is a real illustration — a gold starburst, a
-   planet — and at full strength it runs behind body copy, through the starter
-   cards and under the composer, so text competes with artwork for the same
-   pixels. Dark's starfield is subtle enough to leave alone; this is not. The
-   thread gets a wash of the page colour so the words sit on something. */
-[data-theme="light"] .dl-thread::before,
-[data-theme="light"] .dl-scrim::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--background) 82%, transparent);
-  pointer-events: none;
-  z-index: -1;
 }
 
 /* Day mode placement cards — plum identity on cream */
@@ -879,6 +881,191 @@ body {
   outline: none;
 }
 
+/*
+ * Cards you tap, hold or swipe to draw.
+ *
+ * Safari on iPhone only reads the -webkit- spelling of user-select. The fan
+ * said userSelect: "none" in its style, which iPhones skip, so holding or
+ * swiping a card selected it and washed it in the selection color. These rules
+ * stop that, the "save image" pop-up and the gray tap flash. The keyboard's
+ * focus outline above is untouched. Use it on cards and the menu, never on a
+ * reading.
+ */
+.card-touch,
+.card-touch * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.card-touch img { -webkit-user-drag: none; }
+
+/*
+ * The whole page while someone is drawing. An iPhone that can't select the
+ * card under your finger selects the nearest words instead, menu included
+ * (lib/holdStill). The menu carries .card-touch for the same reason.
+ */
+html.hold-still,
+html.hold-still * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html.hold-still input,
+html.hold-still textarea,
+html.hold-still [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ═══════════════════════════════════════════
+   Dolly: her first page, the chat and the folders (picked Dec 29 2026).
+
+   Night is the default, like the rest of the app; light mode swaps the
+   values. The components use these names and no raw colors, so both themes
+   stay in step. Every text and background pair here is at least 4.5 to 1.
+   ═══════════════════════════════════════════ */
+.dl {
+  --dl-ink: #f3ecdf;
+  --dl-soft: #c3bdd6;
+  --dl-acc: #f3c3ae;
+  --dl-line: rgba(243, 195, 174, 0.26);
+  --dl-edge: rgba(243, 195, 174, 0.32);
+  --dl-card: #1d1a35;
+  --dl-page: #12101f;
+  /* The panel behind the big chat box, the box itself, and its button. */
+  --dl-hero: rgba(74, 62, 120, 0.38);
+  --dl-hero-ink: #fbf5ea;
+  --dl-hero-edge: rgba(221, 208, 243, 0.22);
+  --dl-field: #fffaf0;
+  --dl-field-ink: #2b2440;
+  --dl-field-hint: #6d6278;
+  --dl-field-edge: transparent;
+  --dl-cta: #f3c3ae;
+  --dl-cta-ink: #2a120c;
+  /* The reader's own messages, and the round send button. */
+  --dl-me: #f3c3ae;
+  --dl-me-ink: #2a120c;
+  --dl-send: #f3c3ae;
+  --dl-send-ink: #2a120c;
+  /* The four folder colors: rust, plum, lavender, peach. */
+  --dl-c1: #7c321b; --dl-c1-ink: #fff3ec;
+  --dl-c2: #2e2550; --dl-c2-ink: #fbf5ea;
+  --dl-c3: #1f2342; --dl-c3-ink: #eef0fb;
+  --dl-c4: #4a2a1e; --dl-c4-ink: #fbeade;
+  color: var(--dl-ink);
+}
+[data-theme="light"] .dl {
+  --dl-ink: #2b2440;
+  --dl-soft: #5d5470;
+  --dl-acc: #8a3a1f;
+  --dl-line: rgba(138, 58, 31, 0.24);
+  --dl-edge: rgba(120, 100, 60, 0.3);
+  --dl-card: #fffaf0;
+  --dl-page: #fbf6ea;
+  --dl-hero: #e6dcf5;
+  --dl-hero-ink: #2b2440;
+  --dl-hero-edge: rgba(90, 70, 140, 0.16);
+  --dl-field-edge: rgba(90, 60, 90, 0.2);
+  --dl-me: #2e2550;
+  --dl-me-ink: #fbf5ea;
+  --dl-send: #8a3a1f;
+  --dl-send-ink: #ffffff;
+  --dl-c1: #8a3a1f;
+  --dl-c3: #ddd0f3; --dl-c3-ink: #2b2440;
+  --dl-c4: #f6d3bd; --dl-c4-ink: #3a1c10;
+}
+/* Learn and the Library: soft panels, and the lesson trail (picked Dec 29 2026). */
+.dl {
+  --ln-lav: #2c2550;
+  --ln-peach: #47302c;
+  --ln-cream: #1d1a35;
+  --ln-on: #f7efe4;
+  --ln-edge: rgba(243, 195, 174, 0.22);
+  --ln-track: rgba(255, 255, 255, 0.16);
+  --ln-path: #d99a72;
+  --ln-check: #a8603a;
+  --ln-dot: #d99a72;
+  --ln-halo: rgba(150, 125, 230, 0.28);
+  --ln-ring: #a78bdb;
+}
+[data-theme="light"] .dl {
+  --ln-lav: #e6dcf5;
+  --ln-peach: #f8e0d0;
+  --ln-cream: #fffaf0;
+  --ln-on: #2b2440;
+  --ln-edge: rgba(120, 90, 60, 0.2);
+  --ln-track: rgba(90, 70, 140, 0.18);
+  --ln-path: #c9804f;
+  --ln-check: #a8603a;
+  --ln-dot: #c9804f;
+  --ln-halo: rgba(183, 155, 224, 0.32);
+  --ln-ring: #b79be0;
+}
+.lib-felt.ln { background: none; }
+/* The sky stays put behind a long page. Desktop's web pages bring their own. */
+.ln-sky {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin-bottom: -100dvh;
+  pointer-events: none;
+  background: linear-gradient(rgba(16, 14, 34, 0.55), rgba(16, 14, 34, 0.55)), url('/night-sky-stars.webp') center top / cover no-repeat #0b0d1c;
+}
+[data-theme="light"] .ln-sky { background: color-mix(in srgb, #fbf6ea 45%, transparent); }
+.mp-web .ln-sky { display: none; }
+.ln-stop { -webkit-tap-highlight-color: transparent; }
+.ln-stop > span { transition: opacity .15s ease; }
+.ln-stop:active > span { opacity: .8; }
+/* A row that stays pinned under the top bar while the page scrolls. */
+.ln-pinned {
+  position: sticky;
+  top: var(--lib-topbar, 0px);
+  z-index: 20;
+  background: color-mix(in srgb, var(--dl-page) 98%, transparent);
+  border-top: 1px solid var(--dl-line);
+  border-bottom: 1px solid var(--dl-line);
+}
+.mp-web .ln-pinned { top: 77px; border: 1px solid var(--dl-line); border-radius: 0 0 18px 18px; }
+/* The sign animals are dark ink, so night lifts them off the panel. */
+.ln-sign { filter: brightness(1.45); }
+[data-theme="light"] .ln-sign { filter: none; }
+/* The field has its own clear button. */
+.dl input[type="search"] { -webkit-appearance: none; appearance: none; }
+.dl input[type="search"]::-webkit-search-cancel-button { display: none; }
+.ln-search::placeholder { color: var(--dl-soft); opacity: 1; }
+
+/* Palmistry: the hand is the map (components/palm). */
+.palm-line { transition: opacity .2s ease; }
+.palm-pin { position: relative; height: 32px; gap: 7px; padding: 0 12px; border-radius: 16px; font: 600 13px var(--font-ui); color: #2b2440; box-shadow: 0 0 0 1px rgba(90, 70, 140, .28); }
+.palm-pin::after { content: ""; position: absolute; inset: -4px -6px; }
+.palm-kick { font: 600 13px/1.4 var(--font-ui); margin: 0; }
+.palm-head { font-family: var(--font-serif); font-weight: 400; font-size: 25px; line-height: 1.1; margin: 5px 0 6px; }
+.palm-text { font: 400 14.5px/1.45 var(--font-ui); margin: 0; }
+.palm-tag { font: 500 12.5px/27px var(--font-ui); padding: 0 12px; border-radius: 14px; background: rgba(255, 255, 255, .12); box-shadow: 0 0 0 1px var(--ln-edge); }
+[data-theme="light"] .palm-tag { background: rgba(255, 250, 240, .75); }
+.palm-small { font: 400 13px/1.45 var(--font-ui); margin: 12px 0 0; padding-top: 11px; border-top: 1px solid var(--ln-edge); }
+.palm-small p + p { margin-top: 6px; }
+.palm-small b { font-weight: 600; }
+
+/* Behind everything: the night sky, or the page's own parchment by day. */
+.dl-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(rgba(16, 14, 34, 0.55), rgba(16, 14, 34, 0.55)), url('/night-sky-stars.webp') center top / cover no-repeat #0b0d1c;
+}
+[data-theme="light"] .dl-sky { background: color-mix(in srgb, #fbf6ea 45%, transparent); }
+/* A laptop shows the chat in a column, so the sky covers the window instead. */
+@media (min-width: 1024px) { .dl-sky { position: fixed; } }
+.dl-rise { animation: dl-rise .3s ease both; }
+@keyframes dl-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes dl-dot { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+.dl-noscroll { scrollbar-width: none; }
+.dl-noscroll::-webkit-scrollbar { width: 0; height: 0; }
+.dl-field-text::placeholder { color: var(--dl-field-hint); opacity: 1; }
+.dl-dock-text::placeholder { color: var(--dl-soft); opacity: 1; }
+
 /* Dolly user chat bubble — the lavender bubble is light in dark mode and deep
    purple in light mode, so the text color must flip to stay readable. */
 .dl-user-bubble { color: #14110E; }
@@ -906,6 +1093,19 @@ input, select, textarea {
   -webkit-appearance: none;
   appearance: none;
   border-radius: 0;
+}
+
+/* Tick boxes and radio dots keep the browser's own drawing. The reset above
+   removed it, so a plain checkbox took up space and showed nothing at all:
+   the daily horoscope box in sign-up and "Attach screenshot" were invisible. */
+input[type="checkbox"], input[type="radio"] {
+  -webkit-appearance: auto;
+  appearance: auto;
+}
+
+/* The little calendar and clock in date and time fields follow the theme. */
+[data-theme="dark"] input:is([type="date"], [type="time"]) {
+  color-scheme: dark;
 }
 
 /* Slide-up animation for bottom sheets */
@@ -1820,7 +2020,8 @@ input, select, textarea {
 .rr * { box-sizing: border-box; }
 .rr button { font-family: inherit; }
 .rr-tabs {
-  position: sticky; top: 0; z-index: 5;
+  /* Below the app's header, which it used to slide under and vanish. */
+  position: sticky; top: var(--rr-top, 0px); z-index: 5;
   display: grid; gap: 6px; padding: 8px;
   background: var(--rr-bar);
   border-bottom: 2px solid var(--rr-line);
@@ -1835,7 +2036,7 @@ input, select, textarea {
 }
 .rr-tab small { display: block; font-size: 10.5px; font-weight: 400; margin-top: 2px; color: var(--rr-tab-sub); }
 .rr-body { display: grid; gap: 12px; padding-top: 12px; }
-.rr-pnl { border-radius: 16px; padding: 16px; display: flex; flex-direction: column; scroll-margin-top: 72px; }
+.rr-pnl { border-radius: 16px; padding: 16px; display: flex; flex-direction: column; scroll-margin-top: calc(var(--rr-top, 0px) + 72px); }
 .rr-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 20px; margin-bottom: 10px; }
 .rr-hd-hero { height: 36px; margin-bottom: 4px; }
 .rr-cap { font-family: var(--font-editorial); font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; line-height: 1; }
@@ -1898,24 +2099,6 @@ input, select, textarea {
   .rr-row { grid-template-columns: 1.7fr 1fr; align-items: stretch; }
 }
 
-/* ═══ PERSON PAGE (Connections) — night-sky navy instead of the felt ═══
-   Only in the dark theme: the light theme keeps its own surfaces. The
-   variables are re-pointed so every card and panel inside the page turns
-   navy with it. */
-html:not([data-theme="light"]) .person-night {
-  --background: #0b0e1a;
-  --background-elevated: #141a2e;
-  --card: #141a2e;
-  --background-card: rgba(22, 28, 50, 0.92);
-  --background-card-hover: rgba(30, 37, 64, 0.95);
-  background:
-    linear-gradient(180deg, rgba(9, 11, 22, 0.55), rgba(9, 11, 22, 0.92) 420px),
-    url('/night-sky.webp') center top / 100% auto no-repeat,
-    #0b0e1a;
-}
-@media (min-width: 1024px) {
-  html:not([data-theme="light"]) .person-night { border: 1px solid rgba(226, 199, 133, 0.22); }
-}
 
 /* "On the horizon" cards: a soft wash of each kind's color with a matching edge. */
 .hz-card { border: 1px solid var(--border-card); border-left-width: 5px; }

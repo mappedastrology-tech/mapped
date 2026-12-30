@@ -14,12 +14,15 @@ export type TimeWindow =
   | "afternoon"      // 2–5 PM
   | "early_evening"  // 5–8 PM
   | "evening"        // 8–11 PM
-  | "late_night"     // 11 PM–2 AM
-  | "overnight";     // 2–5 AM
+  | "late_night"     // 11 PM–midnight
+  | "overnight";     // midnight–5 AM
 
 export interface TimeWindowMeta {
   label: string;
   description: string;
+  /** The window itself, in 24-hour time. */
+  from: number;
+  to: number;
   midpointHour: number; // 24hr format midpoint used for calculations
   isDaytime: boolean;
 }
@@ -54,14 +57,17 @@ export interface BirthTimeData {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 export const TIME_WINDOWS: Record<TimeWindow, TimeWindowMeta> = {
-  early_morning: { label: "Early morning", description: "5–8 AM", midpointHour: 6.5, isDaytime: true },
-  morning:       { label: "Morning",       description: "8–11 AM", midpointHour: 9.5, isDaytime: true },
-  midday:        { label: "Midday",        description: "11 AM–2 PM", midpointHour: 12.5, isDaytime: true },
-  afternoon:     { label: "Afternoon",     description: "2–5 PM", midpointHour: 15.5, isDaytime: true },
-  early_evening: { label: "Early evening", description: "5–8 PM", midpointHour: 18.5, isDaytime: false },
-  evening:       { label: "Evening",       description: "8–11 PM", midpointHour: 21.5, isDaytime: false },
-  late_night:    { label: "Late night",    description: "11 PM–2 AM", midpointHour: 0.5, isDaytime: false },
-  overnight:     { label: "Overnight",     description: "2–5 AM", midpointHour: 3.5, isDaytime: false },
+  early_morning: { label: "Early morning", description: "5–8 AM", from: 5, to: 8, midpointHour: 6.5, isDaytime: true },
+  morning:       { label: "Morning",       description: "8–11 AM", from: 8, to: 11, midpointHour: 9.5, isDaytime: true },
+  midday:        { label: "Midday",        description: "11 AM–2 PM", from: 11, to: 14, midpointHour: 12.5, isDaytime: true },
+  afternoon:     { label: "Afternoon",     description: "2–5 PM", from: 14, to: 17, midpointHour: 15.5, isDaytime: true },
+  early_evening: { label: "Early evening", description: "5–8 PM", from: 17, to: 20, midpointHour: 18.5, isDaytime: false },
+  evening:       { label: "Evening",       description: "8–11 PM", from: 20, to: 23, midpointHour: 21.5, isDaytime: false },
+  // These two meet at midnight on purpose. "11 PM–2 AM" covered two different
+  // dates, and its chart was drawn for 12:30 AM on the date given: 23 hours
+  // early for someone born at 11:30 that night, with the Moon half a sign out.
+  late_night:    { label: "Late night",    description: "11 PM–midnight", from: 23, to: 24, midpointHour: 23.5, isDaytime: false },
+  overnight:     { label: "Overnight",     description: "Midnight–5 AM", from: 0, to: 5, midpointHour: 2.5, isDaytime: false },
 };
 
 // ─── Feature Gating ──────────────────────────────────────────────────────────

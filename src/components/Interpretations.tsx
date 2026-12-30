@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { authedFetch } from "@/lib/authedFetch";
 import { readAiConsent } from "@/lib/aiConsent";
-import { composeBigThreeReading } from "@/lib/bigThreeReading";
+import { composeBigThreeReading, composeEitherReading } from "@/lib/bigThreeReading";
 
 const SIGN_FULL: Record<string, string> = {
   Ari: "Aries", Tau: "Taurus", Gem: "Gemini", Can: "Cancer",
@@ -51,6 +51,9 @@ interface InterpretationsProps {
   // Changes when the person signs in on the same page, so a reading shown
   // before signup can be replaced by Dolly's once they have agreed.
   signedIn?: boolean;
+  // No birth time, and the Sun or Moon changed sign that day: both signs it
+  // could be, earlier one first. The card names and describes both.
+  either?: { sun?: [string, string]; moon?: [string, string] };
 }
 
 interface InterpretationData {
@@ -59,7 +62,7 @@ interface InterpretationData {
   rising: string;
 }
 
-export default function Interpretations({ name, bigThree, onLoaded, signedIn }: InterpretationsProps) {
+export default function Interpretations({ name, bigThree, onLoaded, signedIn, either }: InterpretationsProps) {
   const [interpretations, setInterpretations] = useState<InterpretationData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [byDolly, setByDolly] = useState(false);
@@ -133,6 +136,12 @@ export default function Interpretations({ name, bigThree, onLoaded, signedIn }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cacheKey, signedIn]);
 
+  /** Both possible readings from the library, for a sign the day can't settle. */
+  function eitherReading(key: "sun" | "moon", signs: [string, string]): string[] {
+    return composeEitherReading(key, signs).map((text, i) =>
+      `If you were born ${i === 0 ? "earlier" : "later"} that day, it's ${SIGN_FULL[signs[i]] || signs[i]}. ${text}`);
+  }
+
   const placements = [
     { key: "sun" as const, label: "Sun", sign: bigThree.sun, icon: "\u2609" },
     { key: "moon" as const, label: "Moon", sign: bigThree.moon, icon: "\u263D" },
@@ -159,6 +168,7 @@ export default function Interpretations({ name, bigThree, onLoaded, signedIn }: 
 
       {placements.map(({ key, label, sign, icon }) => {
         const color = accentColor(sign);
+        const both = key === "rising" ? undefined : either?.[key];
 
         return (
           <div
@@ -175,13 +185,21 @@ export default function Interpretations({ name, bigThree, onLoaded, signedIn }: 
               </span>
               <div>
                 <span className={`text-${color} font-semibold text-sm`}>
-                  {sign ? `${label} in ${SIGN_FULL[sign] || sign}` : `${label}: needs your birth time`}
+                  {both
+                    ? `${label} in ${SIGN_FULL[both[0]] || both[0]} or ${SIGN_FULL[both[1]] || both[1]}`
+                    : sign ? `${label} in ${SIGN_FULL[sign] || sign}` : `${label}: needs your birth time`}
                 </span>
               </div>
             </div>
 
             {/* Interpretation text or loading state */}
-            {isLoading ? (
+            {both && key !== "rising" ? (
+              // Mapped's own text for each: a reading written for one sign
+              // would settle what the day itself leaves open.
+              eitherReading(key, both).map((text, i) => (
+                <p key={i} className={`text-secondary text-sm leading-relaxed ${i ? "mt-3" : ""}`}>{text}</p>
+              ))
+            ) : isLoading ? (
               // Shimmer loading animation — three lines that pulse
               <div className="flex flex-col gap-2">
                 <div className="h-3 bg-foreground/5 rounded-full animate-pulse w-full" />

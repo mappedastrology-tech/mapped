@@ -84,7 +84,7 @@ test("typed answers the lessons teach are accepted", () => {
     assert.ok(q, starts);
     return isRecallCorrect(q, answer);
   };
-  for (const a of ["earth", "money", "Coins"]) assert.ok(ask("tarot-foundations", "Pentacles, the suit of", a), a);
+  for (const a of ["earth", "Earth element", "the earth"]) assert.ok(ask("tarot-foundations", "element do Pentacles", a), a);
   for (const a of ["11", "2", "eleven"]) assert.ok(ask("numerology-foundations", "name ANN", a), a);
   for (const a of ["pennyroyal", "mugwort", "wormwood", "black cohosh", "rue"]) assert.ok(ask("herbalism-foundations", "dangerously toxic", a), a);
 });

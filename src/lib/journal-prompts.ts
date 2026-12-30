@@ -5,6 +5,8 @@
  * Never repeats within 30 days.
  */
 
+import { localDay } from "@/lib/localDay";
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type PromptCategory = "transit" | "moon_phase" | "day_of_week" | "lord_of_year" | "generic";
@@ -85,17 +87,17 @@ const MOON_PHASE_PROMPTS: JournalPrompt[] = [
   { id: "m04", category: "moon_phase", moonPhase: "new", text: "Something always starts on a new moon. What started without you noticing?" },
 
   // Waxing Crescent
-  { id: "m05", category: "moon_phase", moonPhase: "waxing_crescent", text: "What did you decide last new moon? Are you actually doing it?" },
-  { id: "m06", category: "moon_phase", moonPhase: "waxing_crescent", text: "The crescent is a sliver of commitment. What are you committing to this week?" },
+  { id: "m05", category: "moon_phase", moonPhase: "waxing-crescent", text: "What did you decide last new moon? Are you actually doing it?" },
+  { id: "m06", category: "moon_phase", moonPhase: "waxing-crescent", text: "The crescent is a sliver of commitment. What are you committing to this week?" },
 
   // First Quarter
-  { id: "m07", category: "moon_phase", moonPhase: "first_quarter", text: "What's getting in the way? Name the friction." },
-  { id: "m08", category: "moon_phase", moonPhase: "first_quarter", text: "First quarter moons surface resistance. What are you pushing against right now?" },
-  { id: "m09", category: "moon_phase", moonPhase: "first_quarter", text: "Something needs a decision this week. What have you been deferring?" },
+  { id: "m07", category: "moon_phase", moonPhase: "first-quarter", text: "What's getting in the way? Name the friction." },
+  { id: "m08", category: "moon_phase", moonPhase: "first-quarter", text: "First quarter moons surface resistance. What are you pushing against right now?" },
+  { id: "m09", category: "moon_phase", moonPhase: "first-quarter", text: "Something needs a decision this week. What have you been deferring?" },
 
   // Waxing Gibbous
-  { id: "m10", category: "moon_phase", moonPhase: "waxing_gibbous", text: "What needs editing before this culminates?" },
-  { id: "m11", category: "moon_phase", moonPhase: "waxing_gibbous", text: "You're almost at the full moon. What feels almost-done but not quite?" },
+  { id: "m10", category: "moon_phase", moonPhase: "waxing-gibbous", text: "What needs editing before this culminates?" },
+  { id: "m11", category: "moon_phase", moonPhase: "waxing-gibbous", text: "You're almost at the full moon. What feels almost-done but not quite?" },
 
   // Full Moon
   { id: "m12", category: "moon_phase", moonPhase: "full", text: "What is being illuminated that you'd rather not see?" },
@@ -104,18 +106,18 @@ const MOON_PHASE_PROMPTS: JournalPrompt[] = [
   { id: "m15", category: "moon_phase", moonPhase: "full", text: "The moon is at maximum light. What are you seeing clearly for the first time?" },
 
   // Waning Gibbous
-  { id: "m16", category: "moon_phase", moonPhase: "waning_gibbous", text: "What are you grateful for from this cycle?" },
-  { id: "m17", category: "moon_phase", moonPhase: "waning_gibbous", text: "The full moon just passed. What did it show you?" },
+  { id: "m16", category: "moon_phase", moonPhase: "waning-gibbous", text: "What are you grateful for from this cycle?" },
+  { id: "m17", category: "moon_phase", moonPhase: "waning-gibbous", text: "The full moon just passed. What did it show you?" },
 
   // Last Quarter
-  { id: "m18", category: "moon_phase", moonPhase: "last_quarter", text: "What are you done carrying?" },
-  { id: "m19", category: "moon_phase", moonPhase: "last_quarter", text: "Last quarter asks you to let go of one thing. What's it going to be?" },
-  { id: "m20", category: "moon_phase", moonPhase: "last_quarter", text: "What story about yourself are you ready to stop telling?" },
+  { id: "m18", category: "moon_phase", moonPhase: "last-quarter", text: "What are you done carrying?" },
+  { id: "m19", category: "moon_phase", moonPhase: "last-quarter", text: "Last quarter asks you to let go of one thing. What's it going to be?" },
+  { id: "m20", category: "moon_phase", moonPhase: "last-quarter", text: "What story about yourself are you ready to stop telling?" },
 
   // Waning Crescent / Balsamic
-  { id: "m21", category: "moon_phase", moonPhase: "waning_crescent", text: "What needs rest before the next cycle starts?" },
-  { id: "m22", category: "moon_phase", moonPhase: "waning_crescent", text: "The moon is almost gone. What do you need to put down before it returns?" },
-  { id: "m23", category: "moon_phase", moonPhase: "waning_crescent", text: "Balsamic moons are for composting. What experience is decomposing into wisdom?" },
+  { id: "m21", category: "moon_phase", moonPhase: "waning-crescent", text: "What needs rest before the next cycle starts?" },
+  { id: "m22", category: "moon_phase", moonPhase: "waning-crescent", text: "The moon is almost gone. What do you need to put down before it returns?" },
+  { id: "m23", category: "moon_phase", moonPhase: "waning-crescent", text: "Balsamic moons are for composting. What experience is decomposing into wisdom?" },
 ];
 
 // ─── Day-of-Week Prompts ─────────────────────────────────────────────────────
@@ -309,7 +311,7 @@ export function selectPrompt(context: PromptContext): JournalPrompt {
     const available = pool.filter((p) => !recentlyShown.has(p.id));
     if (available.length === 0) return null;
     // Deterministic hash based on date — stable across calls within a day
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDay();
     const hash = today.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
     return available[hash % available.length];
   }
@@ -349,7 +351,7 @@ export function selectPrompt(context: PromptContext): JournalPrompt {
   if (genericPick) return genericPick;
 
   // Absolute fallback (all prompts seen recently — use date hash for stability)
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   const hash = today.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
   return GENERIC_PROMPTS[hash % GENERIC_PROMPTS.length];
 }

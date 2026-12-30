@@ -30,8 +30,10 @@ import DeckStack from "@/components/tarot/DeckStack";
 import { fetchDeckEntitlements, claimFreeDeck, NO_ENTITLEMENTS, type DeckEntitlements } from "@/lib/freeDeck";
 import { openCheckout } from "@/lib/openCheckout";
 import { activeTierPreview, TIER_PREVIEW_CHECKOUT_MESSAGE } from "@/lib/tierPreview";
-import { useCheckoutAvailability } from "@/lib/checkoutAvailability";
-import { buyDeckInStore, getDeckPrices, NotSignedInError, storeBillingAvailable } from "@/lib/iap";
+import { usePayOptions, type PayWay } from "@/lib/payOptions";
+import { isNativeApp } from "@/lib/isNativeApp";
+import { trackEvent } from "@/lib/tracking";
+import { buyDeckInStore, getDeckPrices, NotSignedInError } from "@/lib/iap";
 
 interface Props {
   /** Deck id from ?deck_purchased= — shows the success banner. */
@@ -76,11 +78,24 @@ export default function DeckStore({ justPurchased }: Props) {
     return () => { alive = false; };
   }, [justPurchased]);
 
+  // In the app, paying with Stripe happens in the browser. Someone who comes
+  // back by switching apps, not by the button there, should find their deck.
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const back = () => { if (document.visibilityState === "visible") void loadEntitlements(); };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [loadEntitlements]);
+
   /**
-   * Inside the iOS and Android apps, decks are sold as one-time in-app
-   * purchases (lib/iap.ts) at the store's own price in local currency.
+   * Where a deck can be paid for, best first (lib/payOptions). On an iPhone in
+   * the US that is Stripe, then the App Store. Elsewhere in the apps it is the
+   * store alone, at the store's own price in local currency.
    */
-  const storeMode = storeBillingAvailable();
+  const pay = usePayOptions();
+  const storeMode = pay.store;
+  const primary: PayWay | null = pay.waiting ? null : pay.stripe ? "stripe" : pay.store ? "store" : null;
+  const both = pay.stripe && pay.store;
   const [storePrices, setStorePrices] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!storeMode) return;
@@ -88,25 +103,23 @@ export default function DeckStore({ justPurchased }: Props) {
     void getDeckPrices().then((p) => { if (alive) setStorePrices(p); });
     return () => { alive = false; };
   }, [storeMode]);
-  const priceOf = (deck: StoreDeck) => (storeMode && storePrices[deck.id]) || formatPrice(deck.priceCents);
-  /**
-   * The safety net for an app build without the store keys. Such a build has
-   * no in-app purchase, so its only way to sell is a link out to Stripe — and
-   * that is only allowed on the US App Store storefront, and nowhere on
-   * Android (lib/checkoutPolicy). Everywhere else paid decks show "Not sold in the app" with no price; the free pick still works.
-   * With the keys set (storeMode) this never applies; the web is unaffected.
-   */
-  const checkout = useCheckoutAvailability();
-  const canSell = storeMode || checkout === "allowed";
+  // The store's own price, or nothing until it answers: never ours, which nobody is charged there.
+  const priceOf = (deck: StoreDeck, way: PayWay | null = primary) =>
+    way === "stripe" ? formatPrice(deck.priceCents) : way === "store" ? storePrices[deck.id] ?? "" : "";
+  // An app build without the store keys, where Stripe isn't allowed either,
+  // sells nothing: paid decks say so with no price, and the free pick works.
+  const canSell = primary !== null;
 
-  async function buy(deck: StoreDeck) {
-    if (!canSell) return;
+  async function buy(deck: StoreDeck, way: PayWay | null = primary) {
+    if (!way) return;
     // Previewing a plan on a test account: no purchase (lib/tierPreview.ts).
     if (activeTierPreview()) { setError(TIER_PREVIEW_CHECKOUT_MESSAGE); return; }
     setError(null);
     setBuying(deck.id);
-    if (storeMode) {
+    if (way === "store") {
       try {
+        // Just paid for with Stripe, in the browser? Then it is already theirs.
+        if (pay.stripe && (await fetchDeckEntitlements()).owned.has(deck.id)) { await loadEntitlements(); return; }
         const outcome = await buyDeckInStore(deck.id);
         if (outcome === "purchased") await loadEntitlements();
       } catch (err) {
@@ -124,6 +137,7 @@ export default function DeckStore({ justPurchased }: Props) {
         setError("Sign in to buy decks — your purchases are tied to your account.");
         return;
       }
+      trackEvent("begin_checkout", { item_category: "deck", item_id: deck.id });
       const res = await fetch("/api/stripe/checkout-deck", {
         method: "POST",
         headers: {
@@ -279,8 +293,6 @@ export default function DeckStore({ justPurchased }: Props) {
           )}
         </div>
 
-        {errorBox && <div className="mt-4">{errorBox}</div>}
-
         {/* ─── Expandable detail sections ─── */}
         <div className="mt-5 rounded-xl overflow-hidden" style={{ border: "1px solid var(--border-card)" }}>
           <Section
@@ -329,13 +341,16 @@ export default function DeckStore({ justPurchased }: Props) {
               <Row term="Format" value="Oracle deck — read inside the Tarot tab" />
               <Row term="Purchase" value="One-time. No subscription, no expiry." />
               <Row term="Delivery" value="Unlocks instantly after payment." />
-              {canSell && <Row term="Payment" value={storeMode ? "Paid through your app store account." : "Secure checkout by Stripe."} />}
+              {canSell && <Row term="Payment" value={both ? `Stripe, in your browser, or ${pay.storeName}.` : primary === "store" ? "Paid through your app store account." : "Secure checkout by Stripe."} />}
             </dl>
           </Section>
         </div>
 
         {/* ─── Sticky buy bar, the way a product page always ends ─── */}
-        <div className="sticky bottom-3 mt-5 pt-1">
+        <div className={`sticky bottom-3 mt-5 ${both && !isOwned && !freeHere && !soldOut ? "p-2.5 rounded-xl" : "pt-1"}`}
+          style={both && !isOwned && !freeHere && !soldOut ? { backgroundColor: "var(--background-elevated)", border: "1px solid var(--border-card)" } : undefined}>
+          {/* Beside the buttons: further up the page it was out of sight on a phone. */}
+          {errorBox && <div className="mb-2 rounded-lg" style={{ backgroundColor: "var(--background-elevated)" }}>{errorBox}</div>}
           {isOwned ? (
             <div className="w-full text-center px-4 py-3.5 rounded-lg text-[14px] font-semibold"
               style={{ backgroundColor: "rgba(201,169,97,0.14)", color: "var(--brass)", border: "1px solid var(--brass)" }}>
@@ -357,8 +372,18 @@ export default function DeckStore({ justPurchased }: Props) {
                     : freeHere
                       ? "Choose this one — free"
                       : !canSell
-                        ? "Not sold in the app"
-                        : `Buy now · ${priceOf(openDeck)}`}
+                        ? pay.waiting ? "Buy now" : "Not sold in the app"
+                        : ["Buy now", priceOf(openDeck)].filter(Boolean).join(" · ")}
+            </button>
+          )}
+          {!isOwned && !freeHere && !soldOut && both && (
+            <button
+              onClick={() => buy(openDeck, "store")}
+              disabled={buying === openDeck.id}
+              className="w-full mt-2 px-5 rounded-lg text-[13px] font-semibold active:scale-[0.99] transition-transform disabled:opacity-60"
+              style={{ minHeight: 44, backgroundColor: "var(--background-card)", color: "var(--foreground-secondary)", border: "1px solid var(--border-card)" }}
+            >
+              {["Or pay with " + pay.storeName, priceOf(openDeck, "store")].filter(Boolean).join(" · ")}
             </button>
           )}
         </div>
@@ -468,7 +493,9 @@ export default function DeckStore({ justPurchased }: Props) {
 
               <div className="px-3 pb-3 pt-2 mt-auto">
                 <button
-                  onClick={() => (free ? claim(deck) : buy(deck))}
+                  // Two ways to pay need more room than a tile has, so there
+                  // "Buy now" opens the deck's page, where both are.
+                  onClick={() => (free ? claim(deck) : both ? openProduct(deck) : buy(deck))}
                   disabled={buying === deck.id || claiming === deck.id || soldOut || (!free && !canSell)}
                   className="w-full py-2.5 rounded-lg text-[12.5px] font-bold active:scale-[0.99] transition-transform disabled:opacity-60"
                   style={{ minHeight: 44, backgroundColor: "var(--brass)", color: "var(--on-brass)" }}
@@ -481,7 +508,7 @@ export default function DeckStore({ justPurchased }: Props) {
                         ? "Opening…"
                         : free
                           ? "Get it free"
-                          : !canSell
+                          : !canSell && !pay.waiting
                             ? "Not sold in the app"
                             : "Buy now"}
                 </button>
@@ -505,7 +532,7 @@ export default function DeckStore({ justPurchased }: Props) {
         style={{ border: "1px solid var(--border-card)", color: "var(--foreground-muted)" }}>
         <li>✓ {ent.hasFreePick ? "Your first deck is free — no card needed" : "One-time purchase — no subscription"}</li>
         {canSell && <li>✓ Unlocks instantly after payment</li>}
-        {canSell && <li>✓ {storeMode ? "Paid through your app store account" : "Secure checkout by Stripe"}</li>}
+        {canSell && <li>✓ {both ? `Pay with Stripe or ${pay.storeName}` : primary === "store" ? "Paid through your app store account" : "Secure checkout by Stripe"}</li>}
       </ul>
       )}
     </div>

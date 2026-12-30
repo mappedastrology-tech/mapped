@@ -358,6 +358,10 @@ export const COPY: CopyTemplate[] = [
   { category: "major_ingresses", variant: "default",
     title: "[planet] moves into [sign]",
     body: "[planet] is the planet of [planetTheme], and it stays in each sign for [duration]. For you it lands in the part of your chart about [area], [signAdvice]." },
+  // For someone with no birth time, whose chart has no houses to land in.
+  { category: "major_ingresses", variant: "no-house",
+    title: "[planet] moves into [sign]",
+    body: "[planet] is the planet of [planetTheme], and it stays in each sign for [duration]. [sign] is [signTheme], so that's where most people will notice the change." },
 
   /* ── Job 02 · your chart ────────────────────────────────────────────── */
 

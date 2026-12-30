@@ -11,6 +11,8 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { keepStartEmail } from "@/lib/startEmail";
+import { useTypedText } from "@/lib/useTypedText";
 import { useRouter } from "next/navigation";
 import { READINGS, DOLLY_CHAT, EXAMPLE_DAYS, type ExampleChat, type ExampleDay } from "./homeExamples";
 
@@ -49,16 +51,21 @@ const firstSentences = (t: string, n: number) => (t.match(/[^.!?]+[.!?]+/g) || [
 
 export function StartForm({ where }: { where: string }) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const { text: email, field } = useTypedText();
   function go(e: FormEvent) {
     e.preventDefault();
     const v = email.trim();
-    router.push(v ? `/onboarding?email=${encodeURIComponent(v)}&from=${encodeURIComponent(where)}` : "/onboarding");
+    // Carried in this tab, never in the address: the address of every page is
+    // sent to Google Analytics, and an email address must not go with it.
+    if (v) keepStartEmail(v);
+    router.push(v ? `/onboarding?from=${encodeURIComponent(where)}` : "/onboarding");
   }
   return (
-    <form className="mh-field" onSubmit={go}>
-      <input type="email" name="email" autoComplete="email" placeholder="Your email address" aria-label="Your email address"
-        value={email} onChange={(e) => setEmail(e.target.value)} />
+    // Pressed before the page's scripts load, the browser sends the form itself:
+    // `action` takes them to the same page, and with no `name` on the field the
+    // email still stays out of the address.
+    <form className="mh-field" action="/onboarding" onSubmit={go}>
+      <input type="email" autoComplete="email" placeholder="Your email address" aria-label="Your email address" {...field} />
       <button className="btn" type="submit">Make your free chart</button>
     </form>
   );
@@ -126,7 +133,7 @@ export function ReadingCard() {
         </div>
         <div className="lbl">{p.label}</div>
         <div className="cnt">
-          <span style={{ color: "#8E9CC4" }}>{p.harmonious} harmonious</span> · <span style={{ color: "#c9a961" }}>{p.challenging} challenging</span> · <span style={{ color: "#c9a961" }}>{p.meaningful} meaningful</span>
+          <span style={{ color: "#8E9CC4" }}>{p.easy} easy links</span> · <span style={{ color: "#c9a961" }}>{p.hard} that take care</span>
         </div>
         <h4>Strengths</h4>
         {p.strengths.map((s, k) => (
@@ -390,7 +397,7 @@ export function TarotTile() {
     <div className="mh-tile">
       <span className="k">Tarot</span><h3>Pull a card</h3>
       <div className="art">
-        <div className={`mh-cardwrap${used ? " used" : ""}`} role="button" tabIndex={0} aria-label="Pull a tarot card"
+        <div className={`mh-cardwrap card-touch${used ? " used" : ""}`} role="button" tabIndex={0} aria-label="Pull a tarot card"
           onClick={draw} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); draw(); } }}>
           <div className={`mh-flip${flipped ? " on" : ""}`}>
             <img src="/tarot/classic/backside.webp" alt="" />

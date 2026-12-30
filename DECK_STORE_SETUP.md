@@ -34,7 +34,7 @@ dashboard. Re-add any of them later as a catalog entry once it has cards.)
 2. Dashboard (live mode) → Developers → Webhooks → Add endpoint
    `https://mapped-astrology.netlify.app/api/stripe/webhook` with events
    `checkout.session.completed`, `customer.subscription.updated`,
-   `customer.subscription.deleted` — live mode currently has NO webhook, which
+   `customer.subscription.deleted`, `charge.refunded` — live mode currently has NO webhook, which
    also blocks live subscription fulfillment. Then set live STRIPE_SECRET_KEY +
    STRIPE_WEBHOOK_SECRET in Vercel and redeploy.
 
@@ -48,6 +48,8 @@ dashboard. Re-add any of them later as a catalog entry once it has cards.)
   the ownership record — it survives forever and syncs across devices.
 - Success returns to `/tarot?deck_purchased=<id>` (store opens with a success
   banner); cancel returns to `/tarot?store=1` (store reopens).
+- A full refund (`charge.refunded`) removes that row, so the deck locks and can be
+  bought again. A partial refund keeps it (`src/lib/deckRefund.ts`).
 - Deck purchases do NOT touch subscription tier — the webhook branches
   mode=payment sessions off before the subscription logic.
 

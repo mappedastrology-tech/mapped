@@ -1,5 +1,6 @@
 import { SAFETY_RESOURCES, AGE_RULE } from "@/lib/ai/safetyResources";
 import { NextRequest } from "next/server";
+import { NO_BIRTH_TIME_NOTE } from "@/lib/chartForAi";
 import { natalPointsLabel } from "@/lib/transitFormat";
 import Anthropic from "@anthropic-ai/sdk";
 import { CLAUDE_MODEL, THINKING_OFF } from "@/lib/aiModel";
@@ -66,6 +67,11 @@ function expandSign(s: string): string {
   return SIGN_FULL[s] || SIGN_FULL[s?.slice(0, 3)] || s;
 }
 
+/** "Can or Leo" (no birth time) as well as "Can". */
+function spellSigns(text: string): string {
+  return (text || "").split(" or ").map(expandSign).join(" or ");
+}
+
 // ─── Build chart summary for the wizard ────────────────────────────────────────
 
 function ordinalHouse(h: string | number): string {
@@ -82,7 +88,9 @@ function buildChartContext(chart: WizardRequest["chart"], userName?: string): st
   const lines: string[] = [];
   lines.push(chartSystemContext(chart));
   lines.push(`USER: ${userName || "User"}`);
-  lines.push(`Big Three: ${expandSign(chart.bigThree.sun)} Sun, ${expandSign(chart.bigThree.moon)} Moon, ${expandSign(chart.bigThree.rising)} Rising`);
+  lines.push(chart.bigThree.rising
+    ? `Big Three: ${expandSign(chart.bigThree.sun)} Sun, ${expandSign(chart.bigThree.moon)} Moon, ${expandSign(chart.bigThree.rising)} Rising`
+    : `Sun: ${spellSigns(chart.bigThree.sun)}. Moon: ${spellSigns(chart.bigThree.moon)}. ${NO_BIRTH_TIME_NOTE}`);
 
   if (chart.planets?.length) {
     // Just key planets for ritual relevance

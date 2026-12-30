@@ -5,14 +5,18 @@
 // an account and save in one step.
 
 import { Suspense, useState, useEffect } from "react";
+import { localDay } from "@/lib/localDay";
 import { useRouter, useSearchParams } from "next/navigation";
 import CitySearch, { LocationResult } from "@/components/CitySearch";
 import { supabase } from "@/lib/supabase";
-import { saveChart, updateChart } from "@/lib/saveChart";
+import { OTHER_CHART_KEY, saveChartIfNone, updateChart } from "@/lib/saveChart";
 import { loadChartSystemPreference } from "@/lib/chartSystemSync";
 import { chartSystemFromRow, type ChartSystem } from "@/lib/astro/vedic/system";
 import { goBack } from "@/lib/goBack";
 import PasswordInput from "@/components/PasswordInput";
+import { signupAgeError } from "@/lib/age";
+import ChartDidNotLoad from "@/components/ChartDidNotLoad";
+import { invalidateProfile } from "@/lib/profileCache";
 
 export default function NewChartWrapper() {
   return (
@@ -31,10 +35,20 @@ function NewChart() {
   const searchParams = useSearchParams();
   const isEdit = searchParams.get("edit") === "true";
   const [editLoaded, setEditLoaded] = useState(false);
+  // Editing waits for the saved details. Without them the form was blank, and
+  // saving it would have replaced a chart nobody could see.
+  const [editState, setEditState] = useState<"loading" | "ready" | "failed">(isEdit ? "loading" : "ready");
+  /** What the chart being edited was saved with, so an edit changes only what they changed. */
+  const [saved, setSaved] = useState<{ lat: number; lon: number; timezone: string | null; time: string | null } | null>(null);
+  // Signed in already: the chart is saved to their account, with nothing to tick.
+  const [me, setMe] = useState<string | null>(null);
+  useEffect(() => { supabase.auth.getSession().then(({ data: { session } }) => setMe(session?.user?.id ?? null)).catch(() => {}); }, []);
 
   const [name, setName] = useState("");
   const [birthDate, setBirthDate] = useState("");
-  const [birthTime, setBirthTime] = useState("12:00");
+  // Starts empty. It used to open on noon, and anyone who left it there got a
+  // noon rising sign as fact.
+  const [birthTime, setBirthTime] = useState("");
   const [unknownTime, setUnknownTime] = useState(false);
   const [cityQuery, setCityQuery] = useState("");
   const [location, setLocation] = useState<LocationResult | null>(null);
@@ -47,30 +61,30 @@ function NewChart() {
     (async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.user) return;
+        if (!session?.user) { setEditState("ready"); return; }
 
-        const { data } = await supabase
+        const { data, error: loadError } = await supabase
           .from("charts")
-          .select("name, birth_date, birth_time, unknown_time, city_name, latitude, longitude")
+          .select("name, birth_date, birth_time, unknown_time, city_name, latitude, longitude, timezone")
           .eq("user_id", session.user.id)
           .order("created_at", { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
 
-        if (!data) return;
+        if (loadError) { setEditState("failed"); return; }
+        if (!data) { setEditState("ready"); return; }
 
         // Keep the user's chart system when they edit their birth details —
         // otherwise re-saving would silently flip a Vedic chart back to Western.
-        try {
-          const sys = chartSystemFromRow(await loadChartSystemPreference(session.user.id));
-          setZodiacSystem(sys.zodiacSystem);
-          setAyanamsa(sys.ayanamsa);
-          setSavedSystem(sys);
-        } catch { /* keep defaults */ }
+        const sys = chartSystemFromRow(await loadChartSystemPreference(session.user.id));
+        setZodiacSystem(sys.zodiacSystem);
+        setAyanamsa(sys.ayanamsa);
+        setSavedSystem(sys);
 
         setName(data.name || "");
         setBirthDate(data.birth_date || "");
-        setBirthTime(data.birth_time || "12:00");
+        // An unknown time is stored as a noon placeholder; don't show it as theirs.
+        setBirthTime(data.unknown_time ? "" : String(data.birth_time || "").slice(0, 5));
         setUnknownTime(data.unknown_time || false);
         if (data.city_name && data.latitude != null && data.longitude != null) {
           setCityQuery(data.city_name);
@@ -79,8 +93,10 @@ function NewChart() {
             lat: String(data.latitude),
             lon: String(data.longitude),
           });
+          setSaved({ lat: Number(data.latitude), lon: Number(data.longitude), timezone: data.timezone ?? null, time: data.unknown_time ? null : String(data.birth_time || "").slice(0, 5) });
         }
-      } catch { /* ignore — just show blank form */ }
+        setEditState("ready");
+      } catch { setEditState("failed"); }
     })();
   }, [isEdit, editLoaded]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -102,35 +118,49 @@ function NewChart() {
 
   function handleUnknownTimeToggle() {
     setUnknownTime(!unknownTime);
-    if (!unknownTime) {
-      setBirthTime("12:00");
-    }
+    if (!unknownTime) setBirthTime("");
   }
 
-  const baseValid = name.trim() && birthDate && birthTime && location;
-  const saveValid = !wantsSave || (email.trim() && password.length >= 6);
+  const baseValid = name.trim() && birthDate >= "1800-01-01" && birthDate <= localDay() && (birthTime || unknownTime) && location;
+  const saveValid = !wantsSave || !!me || (email.trim() && password.length >= 6);
   const isValid = baseValid && saveValid;
+  /** What the form still needs, said under the button once they've started. */
+  const needs = [
+    !name.trim() && "a name", !birthDate && "a birth date", !(birthTime || unknownTime) && "a birth time, or a tick to say you don't know it", !location && "a birth city picked from the list",
+    wantsSave && !me && !email.trim() && "an email", wantsSave && !me && password.length < 6 && "a password",
+  ].filter(Boolean) as string[];
+  const started = !!(name.trim() || birthDate || birthTime || cityQuery);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!isValid) return;
+
+    // This makes an account from "my chart", so its birth date is theirs.
+    const ageProblem = wantsSave && !hasAccount && !me ? signupAgeError(birthDate) : null;
+    if (ageProblem) {
+      setError(ageProblem);
+      return;
+    }
 
     setIsSubmitting(true);
     setError("");
 
     try {
       // Step 1: Calculate the chart
+      const samePlace = saved && parseFloat(location!.lat) === saved.lat && parseFloat(location!.lon) === saved.lon;
       const response = await fetch("/api/chart/calculate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
           birthDate,
-          birthTime,
+          birthTime: unknownTime ? null : birthTime,
           unknownTime,
           latitude: parseFloat(location!.lat),
           longitude: parseFloat(location!.lon),
           cityName: location!.display_name,
+          // The zone saved with this birthplace, which they may have corrected by hand.
+          ...(samePlace && saved.timezone ? { timezone: saved.timezone } : {}),
           zodiacSystem,
           ...(zodiacSystem === "sidereal" ? { ayanamsa } : {}),
           nodeType: savedSystem?.nodeType ?? null,
@@ -152,11 +182,29 @@ function NewChart() {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user) {
           await updateChart(session.user.id, chartData);
-          try { sessionStorage.removeItem(`horoscope-v3-${new Date().toISOString().slice(0, 10)}`); } catch {}
-          sessionStorage.removeItem("chartResult");
+          // Keep "how sure are you of the time" in step, unless the time is the same one.
+          if ((unknownTime ? null : birthTime) !== saved?.time) {
+            await supabase.from("profiles").update({ birth_time_precision: unknownTime ? "unknown" : "exact" }).eq("id", session.user.id);
+            invalidateProfile();
+          }
           router.push("/home");
           return;
         }
+      }
+
+      // Step 2b: signed in, making a chart: it goes on their account. It used to
+      // stay in the tab, so it was gone the next time they opened the app.
+      const { data: { session: current } } = await supabase.auth.getSession();
+      if (current?.user) {
+        if (await saveChartIfNone(current.user.id, chartData)) {
+          sessionStorage.removeItem(OTHER_CHART_KEY);
+          router.push("/home");
+        } else {
+          sessionStorage.setItem(OTHER_CHART_KEY, JSON.stringify(chartData));
+          sessionStorage.removeItem("chartResult");
+          router.push("/chart/result");
+        }
+        return;
       }
 
       // Step 2b: If they want to save, create account (or sign in) and save
@@ -198,6 +246,7 @@ function NewChart() {
           } else if (data.user && !data.session) {
             // Email confirmation required — save chart to sessionStorage for now
             sessionStorage.setItem("chartResult", JSON.stringify(chartData));
+            sessionStorage.removeItem(OTHER_CHART_KEY);
             sessionStorage.setItem("pendingSave", "true");
             // Not signed in until they open that email, so /home would bounce
             // them to /welcome. Show the chart, which also says to check it.
@@ -209,11 +258,15 @@ function NewChart() {
         if (userId) {
           if (isEdit) {
             await updateChart(userId, chartData);
-          } else {
-            await saveChart(userId, chartData);
+          } else if (!(await saveChartIfNone(userId, chartData))) {
+            // The account they signed in to already has a chart. Keep it, and
+            // let the chart page ask which one should be theirs.
+            sessionStorage.setItem(OTHER_CHART_KEY, JSON.stringify(chartData));
+            sessionStorage.removeItem("chartResult");
+            sessionStorage.removeItem("pendingSave");
+            router.push("/chart/result");
+            return;
           }
-          // Clear cached horoscope so it regenerates with new chart
-          try { sessionStorage.removeItem(`horoscope-v3-${new Date().toISOString().slice(0, 10)}`); } catch {}
           router.push("/home");
           return;
         }
@@ -221,16 +274,26 @@ function NewChart() {
 
       // No save — just store in sessionStorage
       sessionStorage.setItem("chartResult", JSON.stringify(chartData));
+      sessionStorage.removeItem(OTHER_CHART_KEY);
       sessionStorage.removeItem("pendingSave");
       // /home needs an account: it sent signed-out people to /welcome, so they
       // made a chart and never saw it. They get the chart page instead.
-      const { data: { session } } = await supabase.auth.getSession();
-      router.push(session?.user ? "/home" : "/chart/result");
+      router.push("/chart/result");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      const said = err instanceof Error ? err.message : "";
+      setError(!said || /fetch|network|load failed/i.test(said) ? "We couldn't reach Mapped, so nothing was saved. Check your connection and try again." : said);
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (editState === "failed") return <ChartDidNotLoad />;
+  if (editState === "loading") {
+    return (
+      <main className="flex-1 flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-terracotta/30 border-t-terracotta rounded-full animate-spin" role="status" aria-label="Loading" />
+      </main>
+    );
   }
 
   // Shared input class
@@ -251,7 +314,7 @@ function NewChart() {
         </button>
         {/* Editing means they're already signed in; the sign-in link only
             confused them there. */}
-        {!isEdit && (
+        {!isEdit && !me && (
           <button
             onClick={() => router.push("/account?mode=signin")}
             className="text-amber text-sm hover:text-amber/80 transition-colors font-medium"
@@ -296,10 +359,14 @@ function NewChart() {
           <input
             type="date"
             value={birthDate}
+            max={localDay()}
+            min="1800-01-01"
             onChange={(e) => setBirthDate(e.target.value)}
             aria-label="Birth date"
-            className={`${inputClass} [color-scheme:dark]`}
+            className={`${inputClass}`}
           />
+          {birthDate > localDay() && <p role="status" className="text-terracotta text-xs">That date is in the future. Check the year.</p>}
+          {birthDate && birthDate < "1800-01-01" && <p role="status" className="text-terracotta text-xs">Charts go back to 1800. Check the year.</p>}
         </div>
 
         {/* Birth time */}
@@ -313,13 +380,15 @@ function NewChart() {
             onChange={(e) => setBirthTime(e.target.value)}
             disabled={unknownTime}
             aria-label="Birth time"
-            className={`${inputClass} [color-scheme:dark]
+            className={`${inputClass}
                        ${unknownTime ? "opacity-40 cursor-not-allowed" : ""}`}
           />
 
           {/* Unknown time toggle */}
           <button
             type="button"
+            role="checkbox"
+            aria-checked={unknownTime}
             onClick={handleUnknownTimeToggle}
             className="flex items-center gap-2 mt-1 self-start group"
           >
@@ -344,8 +413,8 @@ function NewChart() {
           {unknownTime && (
             <p className="text-xs text-amber/50 mt-1 pl-6">
               Without a time, your rising sign, houses, and angles can&apos;t be
-              calculated, so we&apos;ll leave them out. If the Moon changed signs that
-              day, we&apos;ll show both possibilities. You can add your time later.
+              calculated, so we&apos;ll leave them out. If the Sun or Moon changed signs
+              that day, we&apos;ll show both possibilities. You can add your time later.
             </p>
           )}
         </div>
@@ -435,13 +504,12 @@ function NewChart() {
           )}
         </div>
 
-        {/* Divider */}
-        <div className="h-px bg-foreground/8" />
-
-        {/* Save my chart checkbox */}
-        <div className="flex flex-col gap-3">
+        {/* Save my chart checkbox. Someone signed in has nothing to choose: it saves to their account. */}
+        {!me && !isEdit && <div className="flex flex-col gap-3 border-t border-foreground/8 pt-6">
           <button
             type="button"
+            role="checkbox"
+            aria-checked={wantsSave}
             onClick={() => setWantsSave(!wantsSave)}
             className="flex items-center gap-3 self-start group"
           >
@@ -492,6 +560,8 @@ function NewChart() {
               {/* Already have an account toggle */}
               <button
                 type="button"
+                role="checkbox"
+                aria-checked={hasAccount}
                 onClick={() => setHasAccount(!hasAccount)}
                 className="flex items-center gap-2 self-start group"
               >
@@ -512,13 +582,20 @@ function NewChart() {
                   I already have an account
                 </span>
               </button>
+              {!hasAccount && (
+                <p className="text-secondary text-[11px] leading-relaxed">
+                  By creating an account, you agree to our{" "}
+                  <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-terracotta underline">Terms</a> and{" "}
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-terracotta underline">Privacy Policy</a>.
+                </p>
+              )}
             </div>
           )}
-        </div>
+        </div>}
 
         {/* Error message */}
         {error && (
-          <p className="text-terracotta text-sm text-center">{error}</p>
+          <p role="alert" className="text-terracotta text-sm text-center">{error}</p>
         )}
 
         {/* Submit button */}
@@ -534,14 +611,15 @@ function NewChart() {
           {isSubmitting ? (
             <span className="flex items-center justify-center gap-2">
               <span className="w-4 h-4 border-2 border-cream/30 border-t-cream rounded-full animate-spin" role="status" aria-label="Loading" />
-              {wantsSave ? "Calculating & saving..." : "Calculating..."}
+              {wantsSave || me ? "Calculating & saving..." : "Calculating..."}
             </span>
-          ) : wantsSave ? (
+          ) : wantsSave || me ? (
             "Calculate & save my chart"
           ) : (
             "Calculate my chart"
           )}
         </button>
+        {started && needs.length > 0 && <p role="status" className="text-muted text-xs text-center -mt-3">Still needed: {needs.join("; ")}.</p>}
       </form>
     </main>
   );

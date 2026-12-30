@@ -213,15 +213,24 @@ function sunSeasonLine(seasonSign?: string, natalSun?: string): string | null {
   }
 }
 
-export function buildFallbackHoroscope(c: CelestialLike, bigThree?: BigThree): FallbackHoroscope {
+/** "Gem" as saved with a chart, or "Gemini". Two possible signs ("Aries or Taurus") are neither. */
+function fullSign(s: string | undefined): string {
+  if (!s || / or /.test(s)) return "";
+  return SIGN_ORDER.find((f) => f.slice(0, 3).toLowerCase() === s.slice(0, 3).toLowerCase()) ?? "";
+}
+
+export function buildFallbackHoroscope(c: CelestialLike, saved?: BigThree): FallbackHoroscope {
   const phase = phaseFor(c.moonPhase || "");
+  // Charts are saved with three-letter signs. This only knew the full names,
+  // so no reading built here ever mentioned the person's own signs.
+  const bigThree = saved && { sun: fullSign(saved.sun), moon: fullSign(saved.moon), rising: fullSign(saved.rising) };
   const personalized = !!(bigThree?.sun && SIGN_ORDER.includes(bigThree.sun));
 
   const sentences = [phase.opener];
   const vibes = [...phase.vibes];
 
   if (personalized && bigThree) {
-    const sunLine = sunSeasonLine(c.zodiacSeason, bigThree.sun);
+    const sunLine = sunSeasonLine(fullSign(c.zodiacSeason), bigThree.sun);
     if (sunLine) sentences.push(sunLine);
     if (bigThree.moon && SIGN_ELEMENT[bigThree.moon]) {
       const mood = ELEMENT_MOOD[SIGN_ELEMENT[bigThree.moon]] || "a distinct";

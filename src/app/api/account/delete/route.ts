@@ -21,6 +21,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
+import { findSubscriptions } from "@/lib/stripeCustomer";
 import { deleteRevenueCatSubscriber } from "@/lib/storeEntitlements";
 
 import { withCors, corsPreflight } from "@/lib/cors";
@@ -65,35 +66,42 @@ async function handleDELETE(request: NextRequest) {
 
     // ── 1. Stop the money ────────────────────────────────────────────────
     // Read the billing ids before anything is deleted.
-    const { data: billing } = await supabaseAdmin
+    const { data: billing, error: billingError } = await supabaseAdmin
       .from("profiles")
       .select("stripe_subscription_id, stripe_customer_id")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (billing?.stripe_subscription_id) {
-      try {
+    /**
+     * Every live plan Stripe holds for them, not only the one on file. The id
+     * on file is written by a webhook; when that got lost, the account was
+     * deleted and the card went on being charged every month.
+     */
+    try {
+      if (billingError) throw new Error(`profile read failed: ${billingError.message}`);
+      const { all } = await findSubscriptions({ id: user.id, email: user.email, customerId: billing?.stripe_customer_id });
+      for (const sub of all) {
+        if (sub.status === "canceled" || sub.status === "incomplete_expired") continue;
         // Cancelled outright rather than at period end: the account is being
         // deleted, so there is nothing left to keep paying for.
-        await stripe.subscriptions.cancel(billing.stripe_subscription_id);
-      } catch (err) {
-        // A subscription that is already cancelled or unknown to Stripe is
-        // fine — that is the state we wanted. Anything else must stop the
-        // deletion, because deleting the account would strand a live
-        // subscription with no way to reach it.
-        const code = (err as { code?: string })?.code;
-        const type = (err as { type?: string })?.type;
-        const alreadyGone = code === "resource_missing" || type === "StripeInvalidRequestError";
-        if (!alreadyGone) {
-          console.error("Failed to cancel subscription before deletion:", err);
-          return NextResponse.json(
-            {
-              error:
-                "We couldn't cancel your subscription just now, so we've left your account alone rather than risk billing you for an account you can't reach. Please try again in a minute.",
-            },
-            { status: 502 },
-          );
-        }
+        await stripe.subscriptions.cancel(sub.id).catch((err) => {
+          // Already gone is the state we wanted.
+          if ((err as { code?: string })?.code !== "resource_missing") throw err;
+        });
+      }
+    } catch (err) {
+      console.error("Failed to cancel subscription before deletion:", err);
+      // Someone who has never bought anything can still leave while Stripe is
+      // unreachable. Anyone else is kept, because deleting the account would
+      // strand a live subscription with no way to reach it.
+      if (billingError || billing?.stripe_customer_id || billing?.stripe_subscription_id) {
+        return NextResponse.json(
+          {
+            error:
+              "We couldn't cancel your subscription just now, so we've left your account alone rather than risk billing you for an account you can't reach. Please try again in a minute.",
+          },
+          { status: 502 },
+        );
       }
     }
 
@@ -135,6 +143,16 @@ async function handleDELETE(request: NextRequest) {
       .from("bug_reports")
       .update({ user_email: null, screenshot_path: null })
       .eq("user_id", user.id);
+
+    // The weekly email's record is keyed by address, not by account, so nothing
+    // cascades to it. Deleting the account means that goes too.
+    if (user.email) {
+      const { error: mailError } = await supabaseAdmin
+        .from("newsletter_subscribers")
+        .delete()
+        .eq("email", user.email.toLowerCase());
+      if (mailError) console.error("Failed to remove the weekly email record:", mailError.message);
+    }
 
     // ── 3. Delete the data ───────────────────────────────────────────────
     // Everything else user-scoped cascades from auth.users (verified against

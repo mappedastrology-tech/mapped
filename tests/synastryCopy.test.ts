@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { evaluateFatedMark, CATEGORY_KEYWORDS } from "@/lib/astro/fatedMarks";
-import { getAspectCopy, getStrengthArea, getGrowthArea } from "@/lib/astro/growthAreas";
+import { linkMeaning } from "@/lib/astro/connectionCopy";
 import { toPlatonic } from "@/lib/astro/platonicText";
 
 const ROMANTIC =
@@ -33,12 +33,13 @@ test("fated marks: family & friend copy contains no romantic/sexual language", (
   }
 });
 
-test("aspect copy (platonic) contains no romantic/sexual language", () => {
+test("link copy for family and friends contains no romantic/sexual language", () => {
   for (const a of BODIES) {
     for (const b of BODIES) {
       for (const asp of ASPECTS) {
-        const text = toPlatonic(getAspectCopy(a, b, asp, true));
-        assert.ok(!ROMANTIC.test(text), `romantic word in aspect ${a}/${b}/${asp}: ${text}`);
+        const text = linkMeaning({ p1Name: a, p2Name: b, aspect: asp }, "Sam", false);
+        assert.ok(text, `no copy for ${a}/${b}/${asp}`);
+        assert.ok(!ROMANTIC.test(text), `romantic word in link ${a}/${b}/${asp}: ${text}`);
       }
     }
   }
@@ -66,25 +67,24 @@ test("fated marks: shadow/soulmate keywords are not sexualized", () => {
   assert.ok(!/attraction|taboo|magnetic/i.test(flat), `keywords sexualized: ${flat}`);
 });
 
-test("growthAreas: same pair differs by aspect class; platonic overrides apply", () => {
-  // Venus–Mars: romantic by default, platonic override removes chemistry/attraction.
-  const rom = getStrengthArea("Venus", "Mars", "trine", false);
-  const plat = getStrengthArea("Venus", "Mars", "trine", true);
-  assert.notEqual(rom, plat);
-  assert.ok(!ROMANTIC.test(plat), `platonic Venus-Mars still romantic: ${plat}`);
-  // harmonious vs hard for the same pair are different
-  assert.notEqual(getAspectCopy("Mercury", "Mars", "trine"), getAspectCopy("Mercury", "Mars", "square"));
+test("link copy: easy and hard read differently, and couples get their own Venus-Mars", () => {
+  const say = (p1Name: string, p2Name: string, aspect: string, partner: boolean) =>
+    linkMeaning({ p1Name, p2Name, aspect }, "Sam", partner);
+  assert.notEqual(say("Venus", "Mars", "trine", true), say("Venus", "Mars", "trine", false));
+  assert.ok(!ROMANTIC.test(say("Venus", "Mars", "trine", false)));
+  assert.notEqual(say("Mercury", "Mars", "trine", true), say("Mercury", "Mars", "square", true));
 });
 
-test("growthAreas: a sweep of pairs yields distinct copy (no collapse to one template)", () => {
-  const seen = new Set<string>();
-  let n = 0;
-  for (const a of ["Sun", "Moon", "Venus", "Mars", "Mercury"]) {
-    for (const b of ["Saturn", "Pluto", "Uranus", "Neptune", "Jupiter"]) {
-      seen.add(getGrowthArea(a, b, "square"));
-      n++;
+test("link copy: every pair of planets has its own line for each kind of angle", () => {
+  for (const asp of ["trine", "square", "conjunction"]) {
+    const seen = new Set<string>();
+    let n = 0;
+    for (let i = 0; i < 10; i++) {
+      for (let j = i; j < 10; j++) {
+        seen.add(linkMeaning({ p1Name: BODIES[i], p2Name: BODIES[j], aspect: asp }, "Sam", false));
+        n++;
+      }
     }
+    assert.equal(seen.size, n, `${asp}: ${seen.size} lines for ${n} pairs`);
   }
-  // expect the vast majority to be unique
-  assert.ok(seen.size >= n - 1, `growth copy collapsed: ${seen.size}/${n} unique`);
 });

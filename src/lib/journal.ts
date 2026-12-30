@@ -39,6 +39,8 @@ export interface JournalEntry {
 
   // Auto-tags (sky metadata)
   tags: JournalTags;
+  /** When this version was last seen in the account (ms). This device only. */
+  synced_at?: number;
 }
 
 export interface JournalTags {
@@ -48,6 +50,8 @@ export interface JournalTags {
   activeTransits: string[];
   wordCount: number;
   timeOfDay: "morning" | "afternoon" | "evening" | "night";
+  /** The entry's title, as the account keeps it (the table has no column for it). */
+  title?: string;
 }
 
 export interface JournalReflection {
@@ -61,22 +65,15 @@ export interface JournalReflection {
   created_at: string;
 }
 
-export interface JournalPattern {
-  id: string;
-  type: "frequency" | "length" | "cyclical" | "event" | "topical" | "word_frequency";
-  text: string;
-  supportingEntryIds: string[];
-  surfacedAt: string;
-  dismissed: boolean;
-}
-
 export type FilterKey = "all" | "new_moon" | "full_moon" | "quarter_moon" | "by_planet_day" | "by_transit" | "by_lord" | "date_range";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const JOURNAL_ENTRIES_KEY = "mapped:journal-entries";
-const JOURNAL_PATTERNS_KEY = "mapped:journal_patterns";
-const JOURNAL_DISMISSED_KEY = "mapped:journal_dismissed_patterns";
+/** Deleted here, but not yet from the account (offline, or it failed). */
+const JOURNAL_DELETED_KEY = "mapped:journal-deleted";
+/** Plenty for a decade of daily writing; the device runs out of room first. */
+const LOCAL_ENTRY_LIMIT = 5000;
 
 export const FREE_MONTHLY_CAP = 8;
 
@@ -125,37 +122,136 @@ export function getLocalEntries(): JournalEntry[] {
   }
 }
 
-function saveLocalEntries(entries: JournalEntry[]) {
-  localStorage.setItem(JOURNAL_ENTRIES_KEY, JSON.stringify(entries.slice(0, 500)));
-}
-
-export function addEntry(entry: JournalEntry) {
-  const entries = getLocalEntries();
-  entries.unshift(entry);
-  saveLocalEntries(entries);
-  // Fire-and-forget Supabase backup (burn entries never leave the device)
-  pushEntryToSupabase(entry).catch(() => {});
-}
-
-export function updateEntry(id: string, text: string) {
-  const entries = getLocalEntries();
-  const idx = entries.findIndex((e) => e.id === id);
-  if (idx >= 0) {
-    entries[idx].text = text;
-    entries[idx].content = text;
-    entries[idx].updated_at = new Date().toISOString();
-    if (entries[idx].tags) {
-      entries[idx].tags.wordCount = text.trim().split(/\s+/).filter(Boolean).length;
-    }
-    saveLocalEntries(entries);
-    pushEntryToSupabase(entries[idx]).catch(() => {});
+/** False when the browser refused, which is nearly always photos filling it up. */
+function saveLocalEntries(entries: JournalEntry[]): boolean {
+  try {
+    localStorage.setItem(JOURNAL_ENTRIES_KEY, JSON.stringify(entries.slice(0, LOCAL_ENTRY_LIMIT)));
+    return true;
+  } catch {
+    return false;
   }
 }
 
+/** Saves an entry. False when it could not be kept, so the screen can say so. */
+export function addEntry(entry: JournalEntry): boolean {
+  const entries = getLocalEntries();
+  entries.unshift(entry);
+  if (!saveLocalEntries(entries)) return false;
+  // Fire-and-forget Supabase backup (burn entries never leave the device)
+  pushEntryToSupabase(entry).catch(() => {});
+  return true;
+}
+
+/**
+ * Saves a changed entry. False when it could not be kept.
+ *
+ * `was` is the entry as it stood on screen: if it has since gone from this
+ * device (deleted in another tab), the edited words are kept as an entry
+ * rather than dropped.
+ */
+export function updateEntry(id: string, text: string, title?: string, was?: JournalEntry): boolean {
+  const entries = getLocalEntries();
+  let idx = entries.findIndex((e) => e.id === id);
+  if (idx < 0) {
+    if (!was) return true;
+    entries.unshift({ ...was });
+    idx = 0;
+    forgetDeleted([id]);
+  }
+  const entry = entries[idx];
+  entry.text = text;
+  entry.content = text;
+  if (title !== undefined) entry.title = title.trim() || undefined;
+  entry.updated_at = new Date().toISOString();
+  entry.synced_at = undefined; // this version isn't in the account yet
+  if (entry.tags) entry.tags.wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+  if (!saveLocalEntries(entries)) return false;
+  pushEntryToSupabase(entry).catch(() => {});
+  return true;
+}
+
 export function deleteEntry(id: string) {
-  const entries = getLocalEntries().filter((e) => e.id !== id);
-  saveLocalEntries(entries);
+  const entries = getLocalEntries();
+  const burnt = entries.find((e) => e.id === id)?.is_burn;
+  saveLocalEntries(entries.filter((e) => e.id !== id));
+  // Remembered until the account confirms, so a delete made offline still
+  // happens and the entry can't come back on the next sync.
+  if (!burnt) saveDeleted([...readDeleted(), id]);
   deleteEntryFromSupabase(id).catch(() => {});
+}
+
+/** Entries whose latest words are only on this device. */
+export function unsentEntryCount(): number {
+  return getLocalEntries().filter((e) => !e.is_burn && !e.synced_at).length;
+}
+
+function readDeleted(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(JOURNAL_DELETED_KEY) || "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch { return []; }
+}
+
+function saveDeleted(ids: string[]) {
+  try {
+    if (ids.length) localStorage.setItem(JOURNAL_DELETED_KEY, JSON.stringify([...new Set(ids)]));
+    else localStorage.removeItem(JOURNAL_DELETED_KEY);
+  } catch { /* storage full: the delete itself still runs */ }
+}
+
+function forgetDeleted(ids: string[]) {
+  const gone = new Set(ids);
+  saveDeleted(readDeleted().filter((x) => !gone.has(x)));
+}
+
+/** Note that the account now holds these versions, unless they changed since. */
+function markSynced(sent: JournalEntry[]) {
+  const at = new Map(sent.map((e) => [e.id, e.updated_at]));
+  const now = Date.now();
+  saveLocalEntries(getLocalEntries().map((e) => (at.has(e.id) && at.get(e.id) === e.updated_at ? { ...e, synced_at: now } : e)));
+}
+
+// ─── Unfinished entry ────────────────────────────────────────────────────────
+//
+// What someone is part way through writing, kept on this device until they
+// save it, empty the page or start fresh. Under the "mapped:" prefix, so it is
+// separate for each account and goes when they sign out. Never a photo (they
+// fill the storage) and never a Burn entry (nothing about those is kept).
+
+const JOURNAL_DRAFT_KEY = "mapped:journal-draft";
+
+export interface JournalDraft {
+  text: string;
+  title: string;
+  moods: string[];
+  prompt: { id: string; text: string } | null;
+  hadPhoto: boolean;
+}
+
+export function writeDraft(draft: JournalDraft): void {
+  try {
+    localStorage.setItem(JOURNAL_DRAFT_KEY, JSON.stringify(draft));
+  } catch { /* storage full: Save will say so */ }
+}
+
+export function readDraft(): JournalDraft | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(JOURNAL_DRAFT_KEY) || "null");
+    if (!d || typeof d.text !== "string" || !d.text.trim()) return null;
+    return {
+      text: d.text,
+      title: typeof d.title === "string" ? d.title : "",
+      moods: Array.isArray(d.moods) ? d.moods.filter((m: unknown) => typeof m === "string") : [],
+      prompt: d.prompt && typeof d.prompt.text === "string" ? d.prompt : null,
+      hadPhoto: !!d.hadPhoto,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearDraft(): void {
+  try { localStorage.removeItem(JOURNAL_DRAFT_KEY); } catch { /* nothing kept */ }
 }
 
 // ─── Dual-write Sync (localStorage primary, Supabase durable backup) ─────────
@@ -174,7 +270,7 @@ function entryToRow(entry: JournalEntry, userId: string) {
     prompt_text: entry.prompt_text || null,
     is_burn: false, // burn entries are never pushed
     is_voice: !!entry.is_voice,
-    tags: entry.tags || null,
+    tags: entry.tags ? { ...entry.tags, title: entry.title } : entry.title ? { title: entry.title } : null,
     created_at: entry.created_at || new Date().toISOString(),
     updated_at: entry.updated_at || new Date().toISOString(),
   };
@@ -191,9 +287,10 @@ export async function pushEntryToSupabase(entry: JournalEntry): Promise<void> {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return; // Not logged in — skip silently
 
-    await supabase
+    const { error } = await supabase
       .from("journal_entries")
       .upsert(entryToRow(entry, session.user.id), { onConflict: "user_id,client_id" });
+    if (!error) markSynced([entry]);
   } catch {
     // Network error — local copy is fine, will sync later
   }
@@ -205,11 +302,12 @@ export async function deleteEntryFromSupabase(clientId: string): Promise<void> {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return;
 
-    await supabase
+    const { error } = await supabase
       .from("journal_entries")
       .delete()
       .eq("user_id", session.user.id)
       .eq("client_id", clientId);
+    if (!error) forgetDeleted([clientId]);
   } catch {
     // Offline — nothing to do
   }
@@ -219,7 +317,8 @@ export async function deleteEntryFromSupabase(clientId: string): Promise<void> {
 function rowToEntry(r: Record<string, unknown>): JournalEntry {
   const content = (r.content as string) || "";
   const createdAt = (r.created_at as string) || new Date().toISOString();
-  const tags = (r.tags as JournalTags | null) || {
+  const saved = r.tags as JournalTags | null;
+  const tags = saved?.planetaryDay ? saved : {
     moonPhase: "unknown",
     planetaryDay: getPlanetaryDay(new Date(createdAt)),
     lordOfYear: null,
@@ -242,44 +341,96 @@ function rowToEntry(r: Record<string, unknown>): JournalEntry {
     celestial_context: (r.celestial_context as JournalEntry["celestial_context"]) || undefined,
     is_burn: false,
     is_voice: !!r.is_voice,
+    title: saved?.title || undefined,
     tags,
   };
 }
 
-/**
- * Full sync on login or app startup.
- * Pulls remote entries, merges with local by client_id (newest updated_at
- * wins), writes the merged set back to localStorage, and pushes any
- * local-only entries up. Burn entries never sync. No-ops when signed out.
- */
-export async function pullJournalEntries(userId: string): Promise<{ pushed: number; pulled: number }> {
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user || session.user.id !== userId) return { pushed: 0, pulled: 0 };
-
-    const { data: remoteRows, error } = await supabase
+/** Every entry in the account. The API hands back 1,000 rows at most at a time. */
+async function readAccountEntries(userId: string): Promise<Record<string, unknown>[]> {
+  const PAGE = 1000;
+  const rows: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
       .from("journal_entries")
       .select("*")
       .eq("user_id", userId)
-      .not("client_id", "is", null);
+      .not("client_id", "is", null)
+      .order("created_at", { ascending: false })
+      .order("client_id")
+      .range(from, from + PAGE - 1);
     if (error) throw error;
+    rows.push(...((data || []) as Record<string, unknown>[]));
+    if ((data?.length ?? 0) < PAGE) return rows;
+  }
+}
 
+export interface JournalPull {
+  pushed: number;
+  pulled: number;
+  /** False when the account could not be read: what's here may not be all of it. */
+  ok: boolean;
+  entries: JournalEntry[];
+}
+
+/**
+ * Full sync on login or app startup.
+ *
+ * The newest version of each entry wins, in both directions: an edit made
+ * offline goes up, an edit made elsewhere comes down. An entry the account
+ * once held and no longer does was deleted on another device, so it goes from
+ * here too; one it never held is sent up. Photos live only on this device, so
+ * they stay with the entry whichever version wins. Burn entries never sync.
+ */
+export async function pullJournalEntries(userId: string): Promise<JournalPull> {
+  const none = (ok: boolean): JournalPull => ({ pushed: 0, pulled: 0, ok, entries: getLocalEntries() });
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user || session.user.id !== userId) return none(false);
+
+    const deleted = readDeleted();
+    if (deleted.length) {
+      const { error } = await supabase.from("journal_entries").delete().eq("user_id", userId).in("client_id", deleted);
+      if (!error) forgetDeleted(deleted);
+    }
+
+    const startedAt = Date.now();
+    const remoteRows = await readAccountEntries(userId);
+
+    // Everything from here to the save is in one go, so nothing written in
+    // the meantime can be missed.
+    const now = Date.now();
+    const gone = new Set([...deleted, ...readDeleted()]);
     const local = getLocalEntries();
     const byId = new Map<string, JournalEntry>(local.map((e) => [e.id, e]));
     const remoteIds = new Set<string>();
+    const toPush: JournalEntry[] = [];
     let pulled = 0;
 
-    for (const row of (remoteRows || []) as Record<string, unknown>[]) {
+    for (const row of remoteRows) {
       const remote = rowToEntry(row);
+      if (gone.has(remote.id)) continue;
       remoteIds.add(remote.id);
       const existing = byId.get(remote.id);
-      if (!existing) {
-        byId.set(remote.id, remote);
+      const theirs = Date.parse(remote.updated_at) || 0;
+      const mine = existing ? Date.parse(existing.updated_at) || 0 : -1;
+      if (theirs > mine) {
+        byId.set(remote.id, { ...remote, image: existing?.image, title: remote.title ?? existing?.title, synced_at: now });
         pulled++;
-      } else if ((remote.updated_at || "") > (existing.updated_at || "")) {
-        byId.set(remote.id, remote); // newest updated_at wins
-        pulled++;
+      } else if (existing && mine > theirs) {
+        toPush.push(existing);
+      } else if (existing) {
+        // A title from before the account kept them.
+        if (existing.title && !remote.title) toPush.push(existing);
+        byId.set(remote.id, { ...existing, synced_at: now });
       }
+    }
+
+    for (const e of local) {
+      if (e.is_burn || remoteIds.has(e.id)) continue;
+      // An empty answer is never taken as "everything was deleted".
+      if (e.synced_at && e.synced_at < startedAt && remoteRows.length > 0) byId.delete(e.id);
+      else toPush.push(e);
     }
 
     const merged = [...byId.values()].sort((a, b) =>
@@ -287,17 +438,17 @@ export async function pullJournalEntries(userId: string): Promise<{ pushed: numb
     );
     saveLocalEntries(merged);
 
-    // Push local-only entries up (never burn entries)
-    const toPush = local.filter((e) => !e.is_burn && !remoteIds.has(e.id));
     if (toPush.length > 0) {
-      await supabase
+      const { error } = await supabase
         .from("journal_entries")
         .upsert(toPush.map((e) => entryToRow(e, userId)), { onConflict: "user_id,client_id" });
+      if (!error) markSynced(toPush);
     }
 
-    return { pushed: toPush.length, pulled };
+    // `merged`, not what was stored: a full device still shows everything.
+    return { pushed: toPush.length, pulled, ok: true, entries: merged };
   } catch {
-    return { pushed: 0, pulled: 0 };
+    return none(false);
   }
 }
 
@@ -480,7 +631,7 @@ export function filterEntries(entries: JournalEntry[], filter: FilterKey, filter
     case "all": return entries;
     case "new_moon": return entries.filter((e) => e.tags?.moonPhase === "new");
     case "full_moon": return entries.filter((e) => e.tags?.moonPhase === "full");
-    case "quarter_moon": return entries.filter((e) => e.tags?.moonPhase === "first_quarter" || e.tags?.moonPhase === "last_quarter");
+    case "quarter_moon": return entries.filter((e) => e.tags?.moonPhase === "first-quarter" || e.tags?.moonPhase === "last-quarter");
     case "by_planet_day": return entries.filter((e) => e.tags?.planetaryDay === filterValue);
     case "by_transit": return entries.filter((e) => e.tags?.activeTransits?.includes(filterValue || ""));
     case "by_lord": return entries.filter((e) => e.tags?.lordOfYear === filterValue);
@@ -492,106 +643,6 @@ export function filterEntries(entries: JournalEntry[], filter: FilterKey, filter
       return entries;
     default: return entries;
   }
-}
-
-// ─── Metadata Pattern Surfacing (mid+) ───────────────────────────────────────
-
-export function surfaceMetadataPatterns(entries: JournalEntry[]): JournalPattern[] {
-  if (entries.length < 5) return [];
-  const patterns: JournalPattern[] = [];
-  const now = new Date();
-  const validEntries = entries.filter((e) => e.tags);
-
-  // Full moon frequency
-  const fullMoonEntries = validEntries.filter((e) => e.tags.moonPhase === "full");
-  if (fullMoonEntries.length >= 3) {
-    patterns.push({
-      id: "pat_full_moon_freq", type: "frequency",
-      text: `You've written ${fullMoonEntries.length} entries on full moons — ${Math.round(fullMoonEntries.length / validEntries.length * 100)}% of your journal.`,
-      supportingEntryIds: fullMoonEntries.map((e) => e.id),
-      surfacedAt: now.toISOString(), dismissed: false,
-    });
-  }
-
-  // Length by moon phase
-  const avgLength = validEntries.reduce((s, e) => s + (e.tags.wordCount || 0), 0) / validEntries.length;
-  const fullMoonAvg = fullMoonEntries.length > 0
-    ? fullMoonEntries.reduce((s, e) => s + (e.tags.wordCount || 0), 0) / fullMoonEntries.length : 0;
-  if (fullMoonAvg > avgLength * 1.4 && fullMoonEntries.length >= 3) {
-    patterns.push({
-      id: "pat_full_moon_length", type: "length",
-      text: `Your full moon entries are ${(fullMoonAvg / avgLength).toFixed(1)}x longer than average.`,
-      supportingEntryIds: fullMoonEntries.map((e) => e.id),
-      surfacedAt: now.toISOString(), dismissed: false,
-    });
-  }
-
-  // On this day last year
-  const oneYearAgo = new Date(now);
-  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-  const nearbyEntry = validEntries.find((e) => {
-    const d = new Date(e.created_at);
-    return Math.abs(d.getTime() - oneYearAgo.getTime()) < 3 * 24 * 60 * 60 * 1000;
-  });
-  if (nearbyEntry) {
-    const text = nearbyEntry.text || nearbyEntry.content || "";
-    const preview = text.slice(0, 60);
-    patterns.push({
-      id: "pat_this_day_last_year", type: "cyclical",
-      text: `On this day last year, you wrote: "${preview}${text.length > 60 ? "..." : ""}"`,
-      supportingEntryIds: [nearbyEntry.id],
-      surfacedAt: now.toISOString(), dismissed: false,
-    });
-  }
-
-  // Time of day pattern
-  const timeGroups = validEntries.reduce((acc, e) => {
-    const t = e.tags.timeOfDay || "night";
-    acc[t] = (acc[t] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-  const topTime = Object.entries(timeGroups).sort((a, b) => b[1] - a[1])[0];
-  if (topTime && topTime[1] > validEntries.length * 0.45) {
-    patterns.push({
-      id: "pat_time_of_day", type: "frequency",
-      text: `You write most entries in the ${topTime[0]}. ${topTime[1]} out of ${validEntries.length} total.`,
-      supportingEntryIds: validEntries.filter((e) => e.tags.timeOfDay === topTime[0]).map((e) => e.id),
-      surfacedAt: now.toISOString(), dismissed: false,
-    });
-  }
-
-  // Planet day clustering
-  const dayGroups = validEntries.reduce((acc, e) => {
-    const d = e.tags.planetaryDay || "Sun";
-    acc[d] = (acc[d] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-  const topDay = Object.entries(dayGroups).sort((a, b) => b[1] - a[1])[0];
-  if (topDay && topDay[1] >= 4 && topDay[1] > validEntries.length / 7 * 1.5) {
-    patterns.push({
-      id: `pat_day_${topDay[0].toLowerCase()}`, type: "frequency",
-      text: `You write most on ${topDay[0]} days — ${topDay[1]} entries, more than any other day of the week.`,
-      supportingEntryIds: validEntries.filter((e) => e.tags.planetaryDay === topDay[0]).map((e) => e.id),
-      surfacedAt: now.toISOString(), dismissed: false,
-    });
-  }
-
-  // Load dismissed patterns
-  const dismissed = getDismissedPatterns();
-  return patterns.filter((p) => !dismissed.has(p.id)).slice(0, 10);
-}
-
-function getDismissedPatterns(): Set<string> {
-  try {
-    const raw = localStorage.getItem(JOURNAL_DISMISSED_KEY);
-    return new Set(raw ? JSON.parse(raw) : []);
-  } catch { return new Set(); }
-}
-
-export function dismissPattern(patternId: string) {
-  const dismissed = getDismissedPatterns();
-  dismissed.add(patternId);
-  localStorage.setItem(JOURNAL_DISMISSED_KEY, JSON.stringify([...dismissed]));
 }
 
 // ─── Privacy & Copy ──────────────────────────────────────────────────────────

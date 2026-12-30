@@ -288,6 +288,7 @@ test("consistency badges count days learned, so a missed day never resets them",
 test("no streak pressure left on the learn, rituals and journal screens", () => {
   const files = [
     "src/components/learn/LibraryHome.tsx",
+    "src/components/learn/LearnPath.tsx",
     "src/components/learn/ReviewSession.tsx",
     "src/components/learn/ProgressDashboard.tsx",
     "src/components/learn/LessonComplete.tsx",
@@ -315,7 +316,7 @@ test("the learning reminder no longer talks about a streak", () => {
 /* ── small copy fixes ───────────────────────────────────────────────────── */
 
 test("course path copy: no doubled 'pass', no 'In progress' on an unopened lesson", () => {
-  const src = readFileSync("src/components/learn/CourseView.tsx", "utf8");
+  const src = ["CourseView", "LearnPath"].map((f) => readFileSync(`src/components/learn/${f}.tsx`, "utf8")).join("\n");
   assert.doesNotMatch(src, /Pass \$\{/);
   assert.doesNotMatch(src, />In progress</);
   assert.doesNotMatch(src, /course\.estMinutes/);

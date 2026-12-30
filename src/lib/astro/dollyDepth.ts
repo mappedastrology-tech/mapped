@@ -6,6 +6,7 @@
 // of computing it live. Everything is guarded: a missing field means the
 // affected section is skipped, never thrown.
 
+import { aboveHorizon } from "./sect";
 import { ASPECTS as CHART_ASPECTS } from "./constants";
 
 export interface DepthChart {
@@ -501,9 +502,7 @@ function sectionFortune(chart: DepthChart, planets: PlanetMap): string {
     return "Part of Fortune: needs the exact Ascendant degree — not computable from this data.";
   }
 
-  // Day chart if the Sun is above the horizon (houses 7..12).
-  const sunHouse = sun.house;
-  const isDay = sunHouse != null && sunHouse >= 7 && sunHouse <= 12;
+  const isDay = aboveHorizon(sun.absLong, ascLong);
 
   const fortune = isDay
     ? norm360(ascLong + moon.absLong - sun.absLong)
