@@ -266,3 +266,55 @@
 .calc-lock ul{list-style:none;margin:12px 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .calc-lock li{border:1px solid var(--hd-line);border-radius:999px;padding:6px 13px;font-size:14.5px}
 @media(max-width:760px){.calc-panel.calc-fold{padding:18px 20px}.calc-fold-in{padding-top:14px}}
+
+/* The ten pages after the first four. */
+.calc-step{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;color:var(--fg2)}
+.calc-step b{font-size:17px;color:var(--acc)}
+.calc-row.two{grid-template-columns:1fr 1fr}
+.calc-row label>span{display:block;font-size:15px;font-weight:600;color:var(--fg2);padding-bottom:7px}
+.calc-back{justify-self:start;min-height:44px;margin-top:6px;padding:0;border:0;background:none;color:var(--acc);font:600 15.5px var(--font-ui),"DM Sans",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.calc-rest{padding:20px 22px}
+.calc img.calc-animal{object-fit:cover;border-radius:50%;background:#ece4d0}
+[data-theme="light"] .calc .paper img.calc-animal{background:none}
+.calc-type .art img[src*="zodiac"]{object-fit:cover;padding:18px}
+.calc-pair{display:flex;flex:none}
+.calc-pair>*+*{margin-left:-10px}
+.calc-wait .calc-pair img{width:40px;height:40px}
+.calc-plain li{grid-template-columns:minmax(0,1fr)}
+.calc-moon img{width:100%;max-width:300px;aspect-ratio:1;object-fit:contain}
+.calc-type .calc-moon figcaption{text-align:center}
+.calc-phases details{border-top:1px solid var(--line);padding-top:9px}
+.calc .calc-phases summary{font-weight:600;font-size:15px;color:var(--acc);min-height:28px}
+.calc-phases details p{padding-top:8px}
+/* The South Indian chart: twelve boxes round an empty middle. */
+.calc-vedic{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 44px;align-items:start}
+.calc-vedic>div:last-child{display:grid;gap:14px}
+.calc-square{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(96px,1fr));border:1px solid var(--acc);border-radius:16px;overflow:hidden}
+.calc-square>div{border:.5px solid var(--line);padding:8px 9px;display:grid;gap:2px;align-content:start;min-width:0}
+.calc-square>div.up{background:rgba(201,169,97,.2)}
+.calc-square span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.calc-square b{font-size:13px;color:var(--acc)}
+.calc-square i{font-style:normal;font-weight:600;font-size:15px;line-height:1.25}
+.calc-square p{display:grid;place-items:center;text-align:center;font:25px/1.1 "Instrument Serif",Georgia,serif;color:var(--fg2);padding:10px}
+/* The places globe beside the line it's showing. */
+.calc-panel.calc-places{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0;padding:0;overflow:hidden}
+.calc-sky{padding:18px 12px 26px;background:#f4ead6 url("/backgrounds/parchment-bg.webp") center/cover;color:var(--sky-ink)}
+[data-theme="dark"] .calc-sky{background:#0a0b1c url("/night-sky-stars.webp") center/cover}
+.calc .calc-sky .pl-globe{max-width:520px}
+.calc-sky .pl-zoom button,.calc-sky .pl-chips button{cursor:pointer;font-family:inherit}
+.calc-sky .pp-spin{width:28px;height:28px;border-radius:50%;border:2px solid var(--chip-line);border-top-color:var(--sky-ink);animation:calc-spin 1s linear infinite}
+.calc-sky .pp-btn{min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--chip-line);background:var(--chip);color:var(--sky-ink);font:inherit;cursor:pointer}
+@keyframes calc-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.calc-sky .pp-spin{animation:none}}
+.calc-place{padding:38px 40px;display:grid;gap:14px;align-content:center}
+@media(max-width:1000px){.calc-vedic,.calc-panel.calc-places{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+  .calc-place{padding:24px 20px 28px}
+  .calc-rest{padding:16px}
+  .calc-moon img{max-width:210px}
+  .calc-square{grid-template-rows:repeat(4,minmax(82px,1fr));margin:0 -8px}
+  .calc-square>div{padding:6px 5px}
+  .calc-square span{font-size:11px}
+  .calc-square i{font-size:12.5px}
+  .calc-square p{font-size:20px}
+}

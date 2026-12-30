@@ -87,6 +87,30 @@
   to = "/lifepath"
   status = 301
 [[redirects]]
+  from = "/kundli"
+  to = "/vedic-birth-chart"
+  status = 301
+[[redirects]]
+  from = "/synastry-chart"
+  to = "/compatibility-chart"
+  status = 301
+[[redirects]]
+  from = "/astrocartography-map"
+  to = "/astrocartography"
+  status = 301
+[[redirects]]
+  from = "/solar-return-chart"
+  to = "/solar-return"
+  status = 301
+[[redirects]]
+  from = "/transits"
+  to = "/transit-chart"
+  status = 301
+[[redirects]]
+  from = "/birth-time"
+  to = "/find-birth-time"
+  status = 301
+[[redirects]]
   from = "/Zodiac"
   to = "/zodiac"
   status = 301
