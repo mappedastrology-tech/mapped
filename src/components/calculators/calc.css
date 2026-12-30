@@ -41,7 +41,7 @@
 .calc-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--fg2);cursor:pointer}
 /* globals.css strips the browser's own look off every input and select, which
    leaves a tick box invisible and a dropdown without its arrow. */
-.calc-check input{flex:none;width:22px;height:22px;margin:0;border:1.5px solid var(--muted);border-radius:6px;background:var(--c-field);cursor:pointer}
+.calc-check input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:0;border:1.5px solid var(--muted);border-radius:6px;background:var(--c-field);cursor:pointer}
 .calc-check input:checked{border-color:var(--acc);background:var(--acc)}
 .calc-check input:checked::after{content:"";display:block;width:6px;height:11px;margin:1px auto 0;border:solid var(--onacc);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .calc-check input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}

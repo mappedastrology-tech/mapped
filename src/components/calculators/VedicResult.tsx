@@ -61,7 +61,7 @@ export default function VedicResult({ chart, visit }: { chart: Chart; visit: Vis
         title="Your chart also has a timeline." intro="Vedic astrology gives each stretch of your life to one planet. You can see yours in a free account."
         cards={[
           ...(period ? [{ key: "now", art: <Planet name={period.lord} />, from: `Since ${formatZodiacDate(period.start)}`, title: `You’re in your ${period.lord} years`, reads: `This part of your life belongs to ${the(period.lord)}, which stands for ${GRAHAS[period.lord][1][0].toLowerCase()}${GRAHAS[period.lord][1].slice(1)}.`, fades: "The years are split again into nine shorter periods, and the one you’re in right now began" }] : []),
-          { key: "next", from: "The planet periods after this one", title: "What comes next", reads: period ? "Your account lists the next six shorter periods with their dates." : "The dates come from the exact place of your Moon, so they need your birth time." },
+          { key: "next", from: period ? "The planet periods after this one" : "Your planet periods", title: period ? "What comes next" : "Which planet has this part of your life", reads: period ? "Your account lists the next six shorter periods with their dates." : "The dates come from the exact place of your Moon, so they need your birth time." },
           { key: "ninth", art: <Planet name="Venus" />, from: "Your second Vedic chart", title: "The chart for marriage", reads: "Vedic astrologers draw a second chart, called the navamsa, by cutting each sign into nine.", fades: "They read it for marriage and for the later part of your life" },
         ]}
         heading="See your whole Vedic chart for free." button="Open my Vedic chart"
