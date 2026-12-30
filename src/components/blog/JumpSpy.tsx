@@ -32,7 +32,11 @@ export default function JumpSpy() {
     // On laptops several sections share a row, so a section only takes over
     // when it starts lower than the one before it, and a tapped link stays
     // marked while the page scrolls to it.
-    const mark = (cur: HTMLAnchorElement | null) => links.forEach((a) => a.setAttribute("aria-current", String(a === cur)));
+    const mark = (cur: HTMLAnchorElement | null) => {
+      links.forEach((a) => a.setAttribute("aria-current", String(a === cur)));
+      // A row that runs sideways (the twelve signs on a phone) keeps the marked link in the middle.
+      if (cur && toc && toc.scrollWidth > toc.clientWidth + 4) toc.scrollTo({ left: cur.offsetLeft - (toc.clientWidth - cur.offsetWidth) / 2 });
+    };
     let hold = 0;
     const onScroll = () => {
       if (Date.now() < hold) return;

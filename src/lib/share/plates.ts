@@ -51,6 +51,14 @@ export function weekPlate(hero: string | null): Plate {
   return { style: "sky", art: hero && /^\/(moons|planets)\/[a-z-]+\.webp$/.test(hero) ? hero : "/planets/saturn.webp" };
 }
 
+/** The day's post: a Moon or planet on the night sky, an almanac painting on torn paper, and the flowers for anything without a plate of its own. */
+export function articlePlate(hero: string | null): Plate {
+  if (hero && /^\/(moons|planets)\/[a-z-]+\.webp$/.test(hero)) return weekPlate(hero);
+  const key = hero && /^\/images\/learn\/almanac-([a-z]+)\.webp$/.exec(hero)?.[1];
+  if (key && HOLIDAYS.some((h) => h.key === key)) return { style: "paper", art: hero! };
+  return { style: "paper", art: FLOWERS };
+}
+
 /** Every plate the pages can ask for, for the drawing script and the test. */
 export function allPlates(terms: { slug: string; term: string; category: string }[]): Plate[] {
   const moons = ["new-moon", "waxing-crescent", "first-quarter", "waxing-gibbous", "full-moon", "waning-gibbous", "third-quarter", "waning-crescent"];

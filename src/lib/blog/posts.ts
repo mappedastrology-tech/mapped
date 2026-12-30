@@ -19,7 +19,15 @@ export interface BlogPost {
   dek: string;
   intro: string;
   sections: { at: string; heading: string; plainName: string; body: string; who?: string; whoSigns?: string[] }[];
+  /** A weekly post keeps one paragraph per sign; a monthly one keeps a fuller reading (lib/blog/bySign). */
   signs: Record<string, string>;
+  category?: string | null;
+  occurs_on?: string | null;
+  answer?: string;
+  term?: string | null;
+  explainer_sections?: { heading: string; body: string }[];
+  faq?: { q: string; a: string }[];
+  related?: string[];
   dates_to_know: string[];
   events: { kind: string; at: string; label: string; weight: string }[];
   hero_image: string | null;
@@ -43,6 +51,37 @@ export async function publishedPost(slug: string): Promise<BlogPost | null> {
   const q = db.from("blog_posts").select("*").eq("kind", "week-ahead").eq("slug", slug);
   const { data } = await (drafts ? q : q.eq("status", "published")).maybeSingle();
   return (data as BlogPost) ?? null;
+}
+
+/** The month-by-sign posts, newest month first. */
+export async function publishedMonths(limit = 24): Promise<BlogPost[]> {
+  const { db, drafts } = await postReader();
+  if (!db) return [];
+  const q = db.from("blog_posts").select("*").eq("kind", "article").eq("category", "month");
+  const { data } = await (drafts ? q : q.eq("status", "published")).order("occurs_on", { ascending: false }).limit(limit);
+  return (data ?? []) as BlogPost[];
+}
+
+export async function publishedMonth(slug: string): Promise<BlogPost | null> {
+  const { db, drafts } = await postReader();
+  if (!db) return null;
+  const q = db.from("blog_posts").select("*").eq("kind", "article").eq("category", "month").eq("slug", slug);
+  const { data } = await (drafts ? q : q.eq("status", "published")).maybeSingle();
+  return (data as BlogPost) ?? null;
+}
+
+/**
+ * Posts Taylor has approved are saved as drafts with a publish time in
+ * published_at. This puts the ones whose time has come on the site. A draft
+ * with no publish time is never touched, so nothing goes out unapproved.
+ */
+export async function publishDue(db: SupabaseClient, now = new Date()) {
+  const { data, error } = await db.from("blog_posts")
+    .update({ status: "published", updated_at: now.toISOString() })
+    .eq("status", "draft").not("published_at", "is", null).lte("published_at", now.toISOString())
+    .select("slug, kind");
+  if (error) throw new Error(error.message);
+  return { published: (data ?? []).map((r) => r.slug as string) };
 }
 
 /** "2026-12-21" for the Central Monday instant. */

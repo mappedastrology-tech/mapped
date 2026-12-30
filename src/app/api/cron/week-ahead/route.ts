@@ -1,6 +1,6 @@
 /**
  * Drafts next week's week-ahead post (and, with ?job=, the next holiday
- * post or chart lesson). Called by the Saturday Netlify
+ * post or chart lesson). Was called by a Saturday Netlify
  * scheduled function (netlify/functions/week-ahead-cron.mts).
  *
  * It only ever writes a DRAFT. Publishing is a person pressing Publish on
