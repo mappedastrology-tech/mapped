@@ -14,6 +14,8 @@
  *            numbers
  *   My life  the four life periods on one line with the one they are in open
  *            under it, then their karma (Taylor's pick, Dec 29 2026)
+ *   Past life  the map of their birthday with the karmic tail lit, then love
+ *            and money and the three purposes (Taylor's pick, Dec 31 2026)
  *   My year  this year beside next year, and the nine-year cycle
  *   My name  the letters, the working, and a married or chosen name
  *
@@ -35,13 +37,14 @@ import { greetingNameSize } from "@/lib/greeting";
 import { useHeaderHeight } from "@/lib/useHeaderHeight";
 import NmPair from "./NmPair";
 import NmSheet, { Numbers, SheetPart } from "./NmSheet";
+import PastLife from "./PastLife";
 import "@/components/humanDesign/humanDesign.css";
 import "./numerology.css";
 
-const TABS = ["me", "life", "year", "name"] as const;
+const TABS = ["me", "life", "past", "year", "name"] as const;
 type PageTab = (typeof TABS)[number];
-const TAB_LABEL: Record<PageTab, string> = { me: "Me", life: "My life", year: "My year", name: "My name" };
-const TAB_TITLE: Record<PageTab, string> = { me: "Your numbers", life: "Your life", year: "Your year", name: "Your name" };
+const TAB_LABEL: Record<PageTab, string> = { me: "Me", life: "My life", past: "Past life", year: "My year", name: "My name" };
+const TAB_TITLE: Record<PageTab, string> = { me: "Your numbers", life: "Your life", past: "Your past life", year: "Your year", name: "Your name" };
 
 type Tone = "paper" | "plum" | "peach" | "lilac" | "clay";
 type Profile = NonNullable<ReturnType<typeof computeNumerology>>;
@@ -151,7 +154,7 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
               aria-controls="nm-panel"
               tabIndex={tab === t ? 0 : -1}
               onClick={() => chooseTab(t)}
-              className="flex-1 min-h-[44px] text-[14.5px] font-semibold"
+              className="flex-1 min-h-[44px] text-[13.5px] font-semibold whitespace-nowrap"
             >
               {TAB_LABEL[t]}
             </button>
@@ -162,6 +165,20 @@ export default function NumerologyReading({ birthDate, firstName, suggestedName,
       <div ref={panel} id="nm-panel" role="tabpanel" aria-labelledby={`nm-tab-${tab}`} className="pt-1.5" style={{ scrollMarginTop: headerHeight + 66 }}>
         {tab === "me" && <Me profile={profile} positions={positions} hasName={hasName} suggestedName={suggestedName} onSaveName={saveNameOnMe} onOpen={setOpen} onLife={() => chooseTab("life", true)} />}
         {tab === "life" && <Life profile={profile} birthDate={birthDate} hasName={hasName} suggestedName={suggestedName} onSaveName={onSaveName} onOpen={setOpen} />}
+        {tab === "past" && (
+          <PastLife
+            birthDate={birthDate}
+            karma={karmicDebts(profile, hasName).length > 0 && (
+              <section className="hd-paper hd-panel" style={{ paddingTop: 6, paddingBottom: 6 }}>
+                <div className="nm-list">
+                  {karmicDebts(profile, hasName).map((k) => (
+                    <NumberRow key={k.value} n={k.value} main={DEBT_INFO[k.value].title} note={`Your karmic debt, in your ${listed(k.places)}. It is on My life.`} onClick={() => chooseTab("life", true)} />
+                  ))}
+                </div>
+              </section>
+            )}
+          />
+        )}
         {tab === "year" && <Year profile={profile} thisYear={thisYear} onOpen={setOpen} />}
         {tab === "name" && (
           <div className="flex flex-col gap-4">
