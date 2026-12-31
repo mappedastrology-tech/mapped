@@ -73,3 +73,48 @@ body:has(.nm-page) .web-sky { background: #14110e url("/backgrounds/dark-felt.we
 .nm-field::placeholder { color: #6d6377; opacity: 1; }
 .nm-button { width: 100%; min-height: 50px; border-radius: 25px; font-size: 15px; font-weight: 700; background: #2a2348; color: #fff; }
 .nm-link { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; min-height: 44px; }
+
+/* Five tabs have to fit on the smallest phones. */
+@media (max-width: 350px) { .nm-tabs button { font-size: 12px; } }
+
+/* The past life map. Each line sets its own color, and the lit one gets a band. */
+.pl-map { --pl-disc: #fffaf3; --pl-edge: #cbb9d8; --pl-ring: #e0d3e8; --pl-gap: #fffaf3; --pl-word: #2b2440; --pl-tail-word: #8a3a1f; }
+[data-theme="dark"] .pl-map { --pl-disc: #1b1626; --pl-edge: #5a4d7d; --pl-ring: #3a3154; --pl-gap: #1b1626; --pl-word: #f3ecdf; --pl-tail-word: #f0b49c; }
+.pl-map [data-line="you"] { --pl: #4b3c80; --pl-on: #fff; }
+.pl-map [data-line="talents"] { --pl: #b9a4ee; --pl-on: #2b2440; }
+.pl-map [data-line="work"] { --pl: #e2b866; --pl-on: #2b2440; }
+.pl-map [data-line="tail"] { --pl: #9c4a2e; --pl-on: #fff5ee; }
+.pl-map [data-line="mom"] { --pl: #f0b49c; --pl-on: #2b2440; }
+.pl-map [data-line="dad"] { --pl: #cfe0dc; --pl-on: #1f3a36; }
+.pl-map [data-line="center"] { --pl: #2f2650; --pl-on: #fbf4ee; }
+[data-theme="dark"] .pl-map [data-line="you"] { --pl: #6f5bb5; }
+[data-theme="dark"] .pl-map [data-line="tail"] { --pl: #b85a3a; --pl-on: #fff; }
+[data-theme="dark"] .pl-map [data-line="center"] { --pl: #f3ecdf; --pl-on: #2f2650; }
+.pl-map .pl-path[data-line="dad"] { --pl: #5f8f86; }
+.pl-map .pl-path[data-line="mom"] { --pl: #cf7a55; }
+.pl-disc { fill: var(--pl-disc); stroke: var(--pl-edge); stroke-width: 1.3; }
+.pl-ring { fill: none; stroke: var(--pl-ring); stroke-width: 1.1; }
+.pl-path { fill: none; stroke: var(--pl); stroke-width: 3; stroke-linecap: round; }
+.pl-path[data-lit] { stroke-width: 48; stroke-opacity: 0.3; }
+[data-theme="dark"] .pl-path[data-lit] { stroke-opacity: 0.42; }
+.pl-dot { fill: var(--pl); stroke: var(--pl-gap); stroke-width: 2; }
+[data-line="center"][data-lit] .pl-dot { stroke: #f0b49c; stroke-width: 5; }
+.pl-number { fill: var(--pl-on); font-family: var(--font-display); }
+.pl-word { fill: var(--pl-word); font-weight: 600; }
+.pl-word[data-soft] { font-weight: 400; }
+.pl-word[data-tail] { fill: var(--pl-tail-word); font-weight: 700; }
+@media (max-width: 350px) { .pl-word { font-size: 14.5px; } }
+.pl-tap { border-radius: 22px; }
+.pl-tap:focus-visible { outline: 2px solid var(--nm-lead); outline-offset: -2px; }
+
+/* Love from the left and money from the right, with the number they share in the middle. */
+.pl-stop::before { content: ""; position: absolute; top: 24px; left: 0; right: 0; height: 3px; background: #c9785a; }
+.pl-stop:first-child::before { left: 50%; }
+.pl-stop:last-child::before { right: 50%; }
+.pl-stop[data-side="money"]::before { background: #b98a2c; }
+.pl-stop[data-side="both"]::before { background: linear-gradient(90deg, #c9785a 50%, #b98a2c 50%); }
+.pl-bead { position: relative; display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; border-radius: 50%; font-size: 30px; line-height: 1; background: #f0b49c; color: #2b2440; }
+.pl-stop[data-side="money"] .pl-bead { background: #e2b866; }
+.pl-stop[data-side="both"] .pl-bead { background: #4b3c80; color: #fff; }
+[data-theme="dark"] .pl-stop[data-side="both"] .pl-bead { background: #6f5bb5; }
+.pl-stop:focus-visible { outline: 2px solid var(--nm-lead); outline-offset: 1px; border-radius: 14px; }
