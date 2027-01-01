@@ -34,3 +34,6 @@ export function wordArt(slug: string, term: string, category?: string | null): s
   const hit = PLANETS.find(([re]) => re.test(term));
   return hit ? hit[1] : BY_CATEGORY[category ?? ""] ?? "/images/learn/almanac-sunday-sun.webp";
 }
+
+/** Paintings that reach past a round frame's edge, so the frame gives them room and doesn't cut them off. */
+export const isWide = (src: string): boolean => /\/(num-7|num-22|parchment-stars-pair|saturn)\.webp$/.test(src);
