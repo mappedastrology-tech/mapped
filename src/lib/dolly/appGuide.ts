@@ -4,8 +4,8 @@
  * mean" instead of saying she isn't sure.
  *
  * Built Dec 2026 from the screens themselves (paths in each section below).
- * It sits in the cached base prompt, so it costs the same for everyone and
- * stays warm from other people's traffic. Keep it factual and current: when
+ * It is about 4,000 tokens, so it goes along only when a question is about the
+ * app; DOLLY_APP_MAP below is always there. Keep it factual and current: when
  * a screen changes, change its paragraph here, and tests/dollyKnowledge.test.ts
  * checks the names it leans on still exist in the navigation.
  *
@@ -35,3 +35,20 @@ Getting around: the bar along the bottom has Home, Almanac, Chart, Tarot, Connec
 - Account: plan and billing (web plans are managed there; App Store and Google Play plans in those stores; Restore purchases), name, email and password, chart settings, birth time, ritual tools, location, almanac sections to show, oracle deck, AI on or off, notifications (sky, chart and practice alerts, a daily reading, the time to send it, quiet hours, pause), appearance (day, night or auto), promo codes, report a bug, what you remember, Download my data (a file of everything they've saved), sign out, and delete account. Deleting cancels a web plan automatically; App Store and Google Play plans have to be cancelled in the store.
 
 Action links: the "action" link in your reply line can open /you (Chart), /almanac, /tarot, /journal, /maps (Connections), /numerology, /human-design, /palmistry, /learn (this opens RITUALS, not courses), /library (Learn courses), /library/reference (the Library), /profile or /account.`;
+
+/**
+ * The short version that always travels: how to get around and the links she
+ * can offer. The screen-by-screen part is opened when a question needs it
+ * (lib/dolly/contextPlan).
+ */
+export const DOLLY_APP_MAP = (() => {
+  const paragraphs = DOLLY_APP_GUIDE.split("\n\n");
+  const around = paragraphs.find((p) => p.startsWith("Getting around:")) ?? "";
+  const links = paragraphs.find((p) => p.startsWith("Action links:")) ?? "";
+  return [
+    "## Mapped, the app you live in",
+    "This is the short version. The full guide, with what every screen does and how to do it, is app_guide under Also on file. Open it before you explain how to do something in Mapped, unless it is already in front of you. Never invent a screen or a button.",
+    around,
+    links,
+  ].filter(Boolean).join("\n\n");
+})();

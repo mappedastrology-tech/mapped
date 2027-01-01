@@ -27,8 +27,11 @@ export const PROMPT_LIMITS = {
   message: 4_000,
   /** Each remembered turn. */
   historyTurn: 4_000,
-  /** How many turns of history travel with a request. */
-  historyTurns: 20,
+  /**
+   * How many turns of history travel with a request. The app sends 20 to 29
+   * (see historyStart), so this is the backstop.
+   */
+  historyTurns: 30,
   /** People on the reader's map included as context. A chart each is not small. */
   connections: 12,
   /** Journal / tarot context blocks sent by the client. */
@@ -66,6 +69,32 @@ export function clampText(text: unknown, max: number): string {
 export interface HistoryTurn {
   role: "user" | "assistant";
   content: string;
+}
+
+/** The fewest turns of a long conversation that are sent. */
+const HISTORY_KEEP = 20;
+/** The window moves this many turns at a time. */
+const HISTORY_STEP = 10;
+
+/**
+ * Where the sent part of a conversation starts.
+ *
+ * Taking the last 20 turns every time drops the oldest turn on every message,
+ * so no two requests begin the same way and a long conversation is never read
+ * from the cache. Moving in steps of ten keeps the start still for five
+ * questions in a row, and always sends at least as much as before.
+ */
+export function historyStart(turns: number): number {
+  return turns <= HISTORY_KEEP ? 0 : Math.floor((turns - HISTORY_KEEP) / HISTORY_STEP) * HISTORY_STEP;
+}
+
+/**
+ * True when the client is most likely sending "the last 20" (app builds from
+ * before historyStart). Its first turn changes every message, so storing the
+ * conversation would be paid for and never read.
+ */
+export function historySlides(turns: number): boolean {
+  return turns === HISTORY_KEEP;
 }
 
 /**

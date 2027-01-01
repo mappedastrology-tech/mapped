@@ -625,6 +625,31 @@ export interface DollyUserDataBlocks {
   volatile: string[];
   /** Their journal from the server, only when asked for (the client sent none). */
   journal: string;
+  /** The same content in pieces, so the route can send only what a question needs. */
+  sections: DollyUserDataSections;
+}
+
+export interface DollyUserDataSections {
+  /** Numerology, Chinese zodiac and birth-time notes. Short, and always sent. */
+  core: string;
+  /** Type, strategy, authority and profile on one line. Always sent. */
+  humanDesignGlance: string;
+  /** The whole Human Design section: centers, channels, gates, cross. */
+  humanDesign: string;
+  /** Matches, palms, tarot history, rituals, reflections, Learn. */
+  activity: string;
+  /** What `activity` holds, as a short list ("8 tarot pulls, a palm reading"). */
+  activityHolds: string;
+  /** The horoscope the app showed them today. */
+  horoscope: string;
+  /** What changes by the day and is always sent: birthday, numerology cycles. */
+  daily: string[];
+  /** The saved compatibility for the people named, or for everyone. */
+  compatibility: (names?: readonly string[]) => string;
+  lifePath: number | null;
+  humanDesignType: string | null;
+  /** Names of the cards in their saved pulls, for lib/dolly/savedAnswers. */
+  pulledCards: string[];
 }
 
 /**
@@ -673,12 +698,11 @@ export async function buildDollyUserData(
     try { zodiac = computeChineseZodiac(chart.birth_date, unknownTime ? null : chart.birth_time); } catch { zodiac = null; }
   }
 
-  const systems = [
-    buildNumerologySection(numerology, nameUsed),
-    chart?.birth_date ? buildHumanDesignSection(hd, unknownTime) : "",
-    buildChineseZodiacSection(zodiac, unknownTime),
-    buildBirthTimeSection(rows.profile),
-  ].filter(Boolean);
+  const numerologyText = buildNumerologySection(numerology, nameUsed);
+  const humanDesignText = chart?.birth_date ? buildHumanDesignSection(hd, unknownTime) : "";
+  const zodiacText = buildChineseZodiacSection(zodiac, unknownTime);
+  const birthTimeText = buildBirthTimeSection(rows.profile);
+  const systems = [numerologyText, humanDesignText, zodiacText, birthTimeText].filter(Boolean);
 
   const resLookup = opts.lookups?.resonance ?? (rows.resonance.length ? await resonanceLookup() : () => null);
   const crsLookup = opts.lookups?.course ?? (rows.courses.length ? await courseLookup() : () => null);
@@ -693,13 +717,12 @@ export async function buildDollyUserData(
   ].filter(Boolean);
 
   const parts: string[] = [];
-  if (systems.length) {
-    parts.push(
-      "\n## NATAL — their other systems (calculated by the app from their birth data, the same numbers the Numerology and Human Design tabs show)\n"
+  const systemsBlock = (list: string[]) => (list.length
+    ? "\n## NATAL — their other systems (calculated by the app from their birth data, the same numbers the Numerology and Human Design tabs show)\n"
       + "Use these exact values. Never work out a different life path, type or profile yourself.\n\n"
-      + systems.join("\n\n"),
-    );
-  }
+      + list.join("\n\n")
+    : "");
+  if (systems.length) parts.push(systemsBlock(systems));
   const rel = buildRelationshipsSection(rows.connections);
   if (rel) parts.push(`\n${rel}`);
   // Most useful first, whole sections only, within the group's share.
@@ -710,26 +733,61 @@ export async function buildDollyUserData(
     keptActivity.push(sec.length > USER_DATA_LIMITS.activityChars ? `${sec.slice(0, USER_DATA_LIMITS.activityChars)}…` : sec);
     activityUsed += Math.min(sec.length, USER_DATA_LIMITS.activityChars) + 2;
   }
-  if (keptActivity.length) {
-    parts.push(
-      "\n## What they've done in the app (their own records, newest first)\n"
+  const activityText = keptActivity.length
+    ? "\n## What they've done in the app (their own records, newest first)\n"
       + "Bring these up when they help answer what they asked: warmly, as things they did, never as a list read back to them.\n\n"
-      + keptActivity.join("\n\n"),
-    );
-  }
+      + keptActivity.join("\n\n")
+    : "";
+  if (activityText) parts.push(activityText);
 
   let stable = parts.join("\n");
   if (stable.length > USER_DATA_LIMITS.stableTotal) {
     stable = `${stable.slice(0, USER_DATA_LIMITS.stableTotal)}\n[…more of their app history exists but was trimmed for length]`;
   }
 
-  const volatile = [
+  const daily = [
     buildBirthdaySection(chart?.birth_date, now, opts.timeZone),
     buildNumerologyCycles(numerology, now),
-    buildHoroscopeSection(rows.horoscope),
   ].filter(Boolean);
+  const horoscope = buildHoroscopeSection(rows.horoscope);
+  const volatile = [...daily, horoscope].filter(Boolean);
   // The route puts this through the same "Their journal" block, with the same
   // instructions, as a journal the client sent.
   const journal = opts.includeServerJournal && rows.journal.length ? buildJournalContext(rows.journal) : "";
-  return { stable, volatile, journal };
+
+  const nameKey = (n: unknown) => String(n ?? "").trim().toLowerCase();
+  const sections: DollyUserDataSections = {
+    core: systemsBlock([numerologyText, zodiacText, birthTimeText].filter(Boolean)),
+    humanDesignGlance: hd
+      ? `Human Design: ${hd.type}, strategy "${hd.strategy}", ${hd.authorityName} authority, profile ${hd.profile}.`
+      : humanDesignText ? "Human Design: not available, because it needs an exact birth time and theirs is unknown." : "",
+    humanDesign: hd ? `\n${humanDesignText}` : "",
+    activity: activityText,
+    activityHolds: activityHolds(rows),
+    horoscope,
+    daily,
+    compatibility: (names) => {
+      const wanted = names ? new Set(names.map(nameKey)) : null;
+      const text = buildRelationshipsSection(wanted ? rows.connections.filter((c) => wanted.has(nameKey(c?.name))) : rows.connections);
+      return text ? `\n${text}` : "";
+    },
+    lifePath: numerology?.lifePath.value ?? null,
+    humanDesignType: hd?.type ?? null,
+    pulledCards: rows.tarot.flatMap((r) => (Array.isArray(r?.cards) ? r.cards : []).map((c) => c?.name ?? "")).filter(Boolean),
+  };
+  return { stable, volatile, journal, sections };
+}
+
+/** "3 personality matches, a palm reading, 8 tarot pulls": what is on file, without the contents. */
+function activityHolds(rows: DollyUserDataRows): string {
+  const n = (count: number, one: string, many: string) => (count ? `${count} ${count === 1 ? one : many}` : "");
+  return [
+    n(rows.resonance.length, "personality match", "personality matches"),
+    n(rows.palms.length, "palm reading", "palm readings"),
+    n(rows.tarot.length, "recent tarot or oracle pull", "recent tarot and oracle pulls"),
+    n(rows.rituals.length, "ritual they've done", "rituals they've done"),
+    n(rows.customRituals.length, "ritual they made", "rituals they made"),
+    n(rows.reflections.length, "journal reflection", "journal reflections"),
+    n(rows.courses.length, "Learn course", "Learn courses"),
+  ].filter(Boolean).join(", ");
 }

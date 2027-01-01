@@ -126,8 +126,10 @@ test("the route reads through the caller's session, never the service key", () =
   const route = readFileSync("src/app/api/dolly/route.ts", "utf8");
   assert.match(route, /const \{ userId: uid, supabase \} = authCtx/);
   assert.match(route, /loadDollyUserData\(supabase, uid,/);
-  // Stable half (cached), not re-paid every message.
-  assert.match(route, /stableParts\.push\(userData\.stable\)/);
+  // The short parts always travel, cached. The long ones go when a question
+  // needs them (lib/dolly/contextPlan), and she can open any of them herself.
+  assert.match(route, /stableParts\.push\(mine\.core\)/);
+  assert.match(route, /stableParts\.push\(buildOnFileList\(onFile\)\)/);
 });
 
 // ── What she gets ────────────────────────────────────────────────────────────
@@ -239,7 +241,7 @@ test("the server journal is used only when asked, and never sends burned entries
   assert.doesNotMatch(on.journal, /Burned words/);
   // And the route sends it through the same block, with the same rules.
   const route = readFileSync("src/app/api/dolly/route.ts", "utf8");
-  assert.match(route, /journalContext\?\.trim\(\) \? journalContext : \(userData\?\.journal/);
+  assert.match(route, /journalContext\?\.trim\(\) \? journalContext : \(\(await userDataPromise\)\?\.journal/);
 });
 
 test("a person with nothing saved gets nothing extra, not empty headings", async () => {

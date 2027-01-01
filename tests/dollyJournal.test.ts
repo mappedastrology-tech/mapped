@@ -141,21 +141,21 @@ test("a single enormous entry still reaches her rather than being dropped", () =
 
 test("the prompt forbids describing how much of the journal she can see", () => {
   const route = readFileSync("src/app/api/dolly/route.ts", "utf8");
-  const block = route.slice(route.indexOf("## Their journal"), route.indexOf("## Their journal") + 1600);
-  assert.ok(block.length > 100, "the journal block is not where this test expects it");
+  const at = route.indexOf("About their journal:");
+  assert.ok(at > 0, "the journal rules are not where this test expects them");
+  const block = route.slice(at, at + 900);
   assert.match(block, /NEVER describe your own access/);
   assert.match(block, /only/, "the prompt does not name the exact phrasing being banned");
+  // Whether or not the journal itself came with this question.
+  assert.match(route.slice(at - 120, at), /stableParts\.push/);
 });
 
-test("the journal travels in the cached half of the prompt, not the volatile half", () => {
-  // It changes when they write an entry, not between messages. Sending the
-  // whole journal uncached would buy it again on every single turn, against a
-  // monthly AI budget the reader cannot see and did nothing to spend.
+test("an ordinary journal travels in the cached half, and a very long one only when it's needed", () => {
+  // It changes when they write an entry, not between messages, so a short one
+  // is bought once. Years of entries would be thousands of tokens on a
+  // question about the moon, so past SMALL_SECTION_CHARS it is opened instead.
   const route = readFileSync("src/app/api/dolly/route.ts", "utf8");
-  // The client's journal, or the account's copy when the device has none (lib/dollyUserData).
-  const at = route.indexOf("if (journalText.trim())");
-  assert.ok(at > 0);
-  const block = route.slice(at, at + 400);
-  assert.match(block, /stableParts\.push/);
-  assert.doesNotMatch(block, /volatileParts\.push/);
+  assert.match(route, /text\.length <= SMALL_SECTION_CHARS\) stableParts\.push\(text\)/);
+  assert.match(route, /if \(plan\.sections\.has\(id\)\) volatileParts\.push\(text\)/);
+  assert.match(route, /if \(id === "journal"\) onFile\.journal =/);
 });
