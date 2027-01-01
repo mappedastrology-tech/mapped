@@ -450,7 +450,9 @@ export function buildRelationshipsSection(conns: UdConnectionRow[]): string {
     if (used + added > USER_DATA_LIMITS.relationshipsChars && i > 0) {
       lines.length = before;
       const left = people.length - i;
-      lines.push(`(${left} more ${left === 1 ? "person" : "people"} on their map: ${people.slice(i).map((p) => clean(p.name, 40)).join(", ")}. Their compatibility is in the Maps tab; work from their charts above if asked.)`);
+      // Counts for the rest, so "who am I most like" is asked of everyone and not just the first few.
+      const counts = (p: UdConnectionRow) => (typeof p.synastry?.harmony === "number" ? ` (${p.synastry.harmony} easy, ${p.synastry.tension ?? 0} tense)` : "");
+      lines.push(`(${left} more ${left === 1 ? "person" : "people"} on their map, with the same tight contacts counted: ${people.slice(i).map((p) => clean(p.name, 40) + counts(p)).join(", ")}. The detail is in Connections; work from their charts if asked.)`);
       break;
     }
     used += added;
@@ -499,6 +501,7 @@ export function buildTarotHistorySection(rows: UdTarotRow[]): string {
       .filter(Boolean).join(", ");
     lines.push(`- ${label}: ${clean(cards, 300)}`);
   }
+  lines.push("These are the cards that came up. If they ask about one that isn't here, it's a card they're curious about: never say they pulled it.");
   return lines.join("\n");
 }
 

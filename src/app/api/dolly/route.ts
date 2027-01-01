@@ -514,6 +514,10 @@ async function handlePOST(request: NextRequest) {
       // non-fatal: she still has her general knowledge
     }
 
+    // Her past replies reach her without their JSON line, so in a long chat she
+    // copies them and forgets it. Said again here, right before she writes.
+    volatileParts.push("\nBegin your reply with its one line of JSON, then a blank line, then the answer.");
+
     const system = cachedSystem({ base: DOLLY_SYSTEM_PROMPT, stable: stableParts });
 
     // Build message history for multi-turn conversation

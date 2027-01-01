@@ -16,6 +16,11 @@
  *    the end. If the model then stops on max_tokens, that fragment is dropped
  *    and a short note is added instead, so the reply ends on a whole sentence.
  *    If it finishes normally, the held text is sent.
+ *
+ * 3. A metadata line in the wrong place. Now and then the model writes its JSON
+ *    line at the END of a reply, and the chat would print it under the answer.
+ *    A line that opens with "{" waits until it is clear what it is; JSON at the
+ *    very end is dropped, anything else is sent.
  */
 
 import { checkMetaLine } from "@/lib/dollyMetaCheck";
@@ -54,7 +59,32 @@ export function createDollyStreamShaper(opts: { chart?: ChartContext | null; max
   let sent = 0;        // characters of prose released so far
   let held = "";       // prose held back while guarding
 
-  function releaseProse(text: string): string {
+  let tail = "";       // a possible JSON line at the end, waiting to be known
+
+  /** Everything except a last line that could still turn out to be JSON. */
+  function beforeTail(text: string): string {
+    const all = tail + text;
+    const m = all.length ? /\n\s*(?:\{[^\n]*\s*)?$/.exec(all) : null;
+    if (!m || all.length - m.index > MAX_META) {
+      tail = "";
+      return all;
+    }
+    tail = all.slice(m.index);
+    return all.slice(0, m.index);
+  }
+
+  /** What was waiting, unless it is the JSON line. */
+  function endTail(): string {
+    const t = tail;
+    tail = "";
+    const line = t.trim();
+    if (!line.startsWith("{")) return t;
+    try { JSON.parse(line); return ""; } catch { return t; }
+  }
+
+  function releaseProse(chunk: string): string {
+    const text = beforeTail(chunk);
+    if (!text) return "";
     if (sent + held.length + text.length < guardChars) {
       sent += text.length;
       return text;
@@ -103,12 +133,13 @@ export function createDollyStreamShaper(opts: { chart?: ChartContext | null; max
     finish(stopReason): string {
       let out = metaBuf; // a stream that ended inside the meta line: send as-is
       metaBuf = "";
+      const last = endTail();
       if (stopReason === "max_tokens") {
         held = "";
         out += `${out.endsWith("\n") ? "\n" : "\n\n"}${CUT_OFF_NOTE}`;
         return out;
       }
-      out += held;
+      out += held + last;
       held = "";
       return out;
     },
