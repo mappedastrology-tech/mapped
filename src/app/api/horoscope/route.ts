@@ -7,6 +7,7 @@ import { AYANAMSA_LABELS, jdFromDate, toSidereal } from "@/lib/astro/vedic/ayana
 import { getSunLongitude } from "@/lib/astro/currentSky";
 import { NO_BIRTH_TIME_NOTE } from "@/lib/chartForAi";
 import { SIGN_NAMES } from "@/lib/astro/constants";
+import { HOROSCOPE_FORMAT, HOROSCOPE_MAX_TOKENS, HOROSCOPE_UNREADABLE, readHoroscope } from "@/lib/horoscopeReading";
 
 import { withCors, corsPreflight } from "@/lib/cors";
 export const runtime = "nodejs";
@@ -386,7 +387,8 @@ async function handlePOST(request: NextRequest) {
     const client = new Anthropic({ apiKey });
 
     const response = await createMessageResilient(client, {
-      max_tokens: 512,
+      max_tokens: HOROSCOPE_MAX_TOKENS,
+      output_config: { format: HOROSCOPE_FORMAT },
       system: fullSystem,
       messages: [
         {
@@ -400,52 +402,25 @@ async function handlePOST(request: NextRequest) {
     // whether or not the JSON turned out to be usable.
     await meterMessage(userId, "horoscope", response, CLAUDE_MODEL);
 
-    // Extract the text content
-    const textBlock = response.content.find(b => b.type === "text");
-    if (!textBlock || textBlock.type !== "text") {
+    const answer = readHoroscope(response);
+    if ("why" in answer) {
+      console.error(`[horoscope] answer not usable: ${answer.why}; model=${response.model} output_tokens=${response.usage?.output_tokens}`);
       return NextResponse.json(
-        { error: "No response from AI." },
-        { status: 500 }
-      );
-    }
-
-    // Parse the JSON response
-    let parsed: { headline: string; horoscope: string; vibes: string[]; avoid: string[] };
-    try {
-      // Strip any markdown fencing if Claude added it despite instructions
-      let raw = textBlock.text.trim();
-      if (raw.startsWith("```")) {
-        raw = raw.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-      }
-      parsed = JSON.parse(raw);
-    } catch {
-      console.error("Failed to parse horoscope JSON:", textBlock.text);
-      return NextResponse.json(
-        { error: "Failed to parse horoscope response." },
-        { status: 500 }
-      );
-    }
-
-    // Validate shape
-    if (!parsed.headline) parsed.headline = "Your day";
-    if (!parsed.horoscope || !Array.isArray(parsed.vibes) || !Array.isArray(parsed.avoid)) {
-      return NextResponse.json(
-        { error: "Invalid horoscope format." },
-        { status: 500 }
+        { code: HOROSCOPE_UNREADABLE, error: "Couldn't generate your horoscope right now." },
+        { status: 502 }
       );
     }
 
     const result = {
-      headline: parsed.headline,
-      horoscope: parsed.horoscope,
-      vibes: parsed.vibes.slice(0, 4),
-      avoid: parsed.avoid.slice(0, 4),
+      ...answer.reading,
       generatedAt: new Date().toISOString(),
     };
 
-    // Cache server-side for cross-device consistency
+    // Cache server-side for cross-device consistency. Awaited: the server can
+    // pause the moment it answers, and the save then landed minutes later, on
+    // the next visit (Dec 29 2026), so a second device could pay for its own.
     if (userId) {
-      setCachedHoroscope(userId, todayStr, result);
+      await setCachedHoroscope(userId, todayStr, result);
     }
 
     return NextResponse.json(result);

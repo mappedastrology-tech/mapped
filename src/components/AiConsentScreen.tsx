@@ -21,13 +21,57 @@ import Link from "next/link";
 import { AI_PROVIDER_NAME, AI_SHARED_ITEMS, grantAiConsent, declineAiConsent } from "@/lib/aiConsent";
 import { supabase } from "@/lib/supabase";
 
+/**
+ * What brought them here. It is one permission either way, with one list; this
+ * only changes the words around it, so a person who asked for a horoscope
+ * isn't shown a screen that talks about somebody called Dolly.
+ */
+const WORDS = {
+  dolly: {
+    eyebrow: "Before you start",
+    title: "Before Dolly reads your chart",
+    intro: (
+      <>
+        Dolly knows your chart, remembers what you&rsquo;ve talked about, and reads your sky the way
+        an astrologer would. To answer you, Mapped uses an outside AI service, so your question and
+        the things listed below are sent to it. We need your permission first.
+      </>
+    ),
+    when: <>It is sent only while you&rsquo;re using Dolly or another AI feature — never in the background.</>,
+    allow: "Allow Dolly",
+    decline: "Not now — keep Dolly switched off",
+  },
+  horoscope: {
+    eyebrow: "Your permission",
+    title: "Before we write your horoscope",
+    intro: (
+      <>
+        Mapped uses an outside AI service to write your daily horoscope from your whole chart. Dolly,
+        your guide in the app, uses the same one, so a single permission covers both and every other
+        AI feature. This is everything it allows.
+      </>
+    ),
+    when: (
+      <>
+        For the horoscope, only your first name, your chart and today&rsquo;s sky are sent, when you open
+        Home. The rest is sent only while you&rsquo;re using Dolly or another AI feature.
+      </>
+    ),
+    allow: "Allow my horoscope and Dolly",
+    decline: "Not now, keep both switched off",
+  },
+} as const;
+
 export default function AiConsentScreen({
+  feature = "dolly",
   onGranted,
   onDeclined,
 }: {
+  feature?: keyof typeof WORDS;
   onGranted: () => void;
   onDeclined: () => void;
 }) {
+  const words = WORDS[feature];
   const [busy, setBusy] = useState<"grant" | "decline" | null>(null);
   const [error, setError] = useState("");
   /**
@@ -79,7 +123,7 @@ export default function AiConsentScreen({
           className="text-[11px] uppercase mb-2"
           style={{ fontFamily: "var(--font-ui)", letterSpacing: "0.16em", fontWeight: 600, color: "var(--brass)" }}
         >
-          Before you start
+          {words.eyebrow}
         </p>
 
         <h1
@@ -87,13 +131,11 @@ export default function AiConsentScreen({
           className="mb-3"
           style={{ fontFamily: "var(--font-heading)", fontSize: 26, lineHeight: 1.2, color: "var(--foreground)" }}
         >
-          Before Dolly reads your chart
+          {words.title}
         </h1>
 
         <p className="text-[14.5px] leading-[1.65] mb-5" style={{ color: "var(--foreground-secondary)" }}>
-          Dolly knows your chart, remembers what you&rsquo;ve talked about, and reads your sky the way
-          an astrologer would. To answer you, Mapped uses an outside AI service, so your question and
-          the things listed below are sent to it. We need your permission first.
+          {words.intro}
         </p>
 
         <div
@@ -117,7 +159,7 @@ export default function AiConsentScreen({
         </div>
 
         <p className="text-[13px] leading-[1.6] mb-4" style={{ color: "var(--foreground-muted)" }}>
-          It is sent only while you&rsquo;re using Dolly or another AI feature — never in the background.
+          {words.when}
         </p>
 
         {/* Named, because this answer only applies to this account. */}
@@ -144,7 +186,7 @@ export default function AiConsentScreen({
             className="w-full rounded-full text-[15px] font-semibold active:scale-[0.98] transition-all disabled:opacity-50"
             style={{ minHeight: 50, background: "var(--brass)", color: "var(--btn-primary-text)" }}
           >
-            {busy === "grant" ? "Saving…" : "Allow Dolly"}
+            {busy === "grant" ? "Saving…" : words.allow}
           </button>
           <button
             onClick={() => choose(false)}
@@ -157,7 +199,7 @@ export default function AiConsentScreen({
               color: "var(--foreground-secondary)",
             }}
           >
-            {busy === "decline" ? "Saving…" : "Not now — keep Dolly switched off"}
+            {busy === "decline" ? "Saving…" : words.decline}
           </button>
         </div>
 
