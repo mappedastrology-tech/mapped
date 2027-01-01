@@ -52,7 +52,7 @@ export async function POST(request) {
 export async function GET() {
   const asks = Object.fromEntries(Object.entries(CHATS).map(([k, c]) => [k, c.asks]));
   return new Response(`<!doctype html><title>Compare</title><main><p id=sum>Ready. 0 cents</p>
-${["new:main", "new:untimed,new:hard,new:general", "old:main", "old:untimed,old:hard:1,old:general"].map((p) => `<button data-p="${p}">Run ${p}</button>`).join(" ")}<div id=out></div></main><script>
+${["new:hard", "new:main:5"].map((p) => `<button data-p="${p}">Run ${p}</button>`).join(" ")}<div id=out></div></main><script>
 const A=${JSON.stringify(asks)},key=location.hash.slice(1),out=document.getElementById("out"),sum=document.getElementById("sum");
 let total=+(localStorage.cmpTotal||0);const say=(t)=>{const p=document.createElement("pre");p.style.whiteSpace="pre-wrap";p.textContent=t;out.append(p)};
 const cents=(u)=>u?(u.input_tokens*2+u.output_tokens*10+u.cache_read_input_tokens*.2+u.cache_creation_input_tokens*4)/1e4:0;
