@@ -60,10 +60,10 @@ async function run(version,chat,max){const answers=[];for(let turn=0;turn<(max||
  if(total>93){say("STOPPED at "+total.toFixed(1)+" cents");return}
  sum.textContent="Asking "+version+" "+chat+" "+turn;const t0=Date.now();
  const r=await fetch(location.pathname,{method:"POST",headers:{"x-key":key,"content-type":"application/json"},body:JSON.stringify({version,chat,turn,answers})});
- const raw=await r.text();let txt="",end=null,err="";for(const l of raw.split("\n")){if(!l.startsWith("data: {"))continue;const j=JSON.parse(l.slice(6));txt+=j.text||"";if(j.error)err=j.error;if("used" in j)end=j}
+ const raw=await r.text();let txt="",end=null,err="";for(const l of raw.split("\\n")){if(!l.startsWith("data: {"))continue;const j=JSON.parse(l.slice(6));txt+=j.text||"";if(j.error)err=j.error;if("used" in j)end=j}
  if(!r.ok||err||!end){say("PROBLEM "+r.status+" "+(err||raw.slice(0,200)));return}
- const c=end.used.reduce((n,x)=>n+cents(x.usage),0);total+=c;localStorage.cmpTotal=total;const i=txt.indexOf("\n\n");const body=txt[0]==="{"?txt.slice(i+2):txt;answers.push(body);
- say("## "+version+" "+chat+" "+turn+" | "+c.toFixed(2)+"c | "+((Date.now()-t0)/1000).toFixed(0)+"s | "+JSON.stringify(end.used.map(x=>x.usage?[x.usage.input_tokens,x.usage.cache_read_input_tokens,x.usage.cache_creation_input_tokens,x.usage.output_tokens]:x.model))+" | opened "+end.opened.join(";")+"\nQ: "+A[chat][turn]+"\n"+txt)}}
+ const c=end.used.reduce((n,x)=>n+cents(x.usage),0);total+=c;localStorage.cmpTotal=total;const i=txt.indexOf("\\n\\n");const body=txt[0]==="{"?txt.slice(i+2):txt;answers.push(body);
+ say("## "+version+" "+chat+" "+turn+" | "+c.toFixed(2)+"c | "+((Date.now()-t0)/1000).toFixed(0)+"s | "+JSON.stringify(end.used.map(x=>x.usage?[x.usage.input_tokens,x.usage.cache_read_input_tokens,x.usage.cache_creation_input_tokens,x.usage.output_tokens]:x.model))+" | opened "+end.opened.join(";")+"\\nQ: "+A[chat][turn]+"\\n"+txt)}}
 for(const b of document.querySelectorAll("button"))b.onclick=async()=>{b.disabled=true;for(const p of b.dataset.p.split(",")){const [v,c,m]=p.split(":");await run(v,c,+m||0)}sum.textContent="Finished "+b.dataset.p+". "+total.toFixed(1)+" cents in all"};
 </script>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 }
