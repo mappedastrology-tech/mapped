@@ -14,6 +14,7 @@
 import { listOf, signLines } from "../src/lib/blog/moon";
 import { readFileSync, writeFileSync } from "node:fs";
 import { SIGNS } from "../src/lib/astro/skyCalendar";
+import { artAlt } from "../src/lib/blog/artAlt";
 import { skyEventsBetween, centralWhen, whoFeelsIt, weekStartCentral, type SkyEvent } from "../src/lib/weekAhead/sky";
 import { areaFor, houseOf, placedEvents, readingOf, LIFE_AREAS } from "../src/lib/blog/bySign";
 import { termSlug, STARTER_TERMS } from "../src/lib/blog/explainers";
@@ -44,7 +45,7 @@ const BANNED: [RegExp, string][] = [
 ];
 
 type Draft = Record<string, unknown> & {
-  kind: string; category?: string; occurs_on?: string; week_start?: string; title: string; dek: string; answer?: string; intro?: string;
+  kind: string; category?: string; occurs_on?: string; week_start?: string; hero_image?: string; title: string; dek: string; answer?: string; intro?: string;
   sections?: { label?: string; at?: string; heading: string; body: string; who?: string; whoSigns?: string[] }[];
   signs?: Record<string, unknown>; explainer_sections?: GuideSection[]; faq?: { q: string; a: string }[]; related?: string[]; events?: SkyEvent[];
 };
@@ -90,6 +91,7 @@ export function checkDraft(d: Draft, glossary: Set<string>): { draft: Draft; fix
     const n = strings([d.answer, d.explainer_sections, d.faq, d.rituals]).reduce((a, s) => a + words(s), 0);
     if (n < 450) fix.push(`The post is thin (${n} words)`);
   }
+  if (d.hero_image && artAlt(d.hero_image, "").startsWith("A painting for")) fix.push(`Nothing says what ${d.hero_image} shows. Pick a picture listed in src/lib/blog/artAlt.ts`);
   if (d.category === "moon") {
     const parts = d.explainer_sections ?? [], role = (r: string) => parts.find((s) => s.role === r);
     if (!parts[0]?.moon?.at || !parts[0].moon.sign) fix.push("The first section needs moon: {at, sign}");

@@ -13,6 +13,7 @@ import SubscribeForm from "@/components/newsletter/SubscribeForm";
 import DraftBanner from "@/components/blog/DraftBanner";
 import JumpSpy from "@/components/blog/JumpSpy";
 import { wordArt } from "@/lib/blog/wordArt";
+import { artAlt } from "@/lib/blog/artAlt";
 import { postsUsing } from "@/lib/blog/guides";
 import { abs, jsonLdText } from "@/lib/blog/structured";
 import { CATEGORY_NAMES, publishedExplainer, publishedExplainers, termSlug } from "@/lib/blog/explainers";
@@ -88,7 +89,7 @@ export default async function ExplainerPage({ params }: Params) {
               <p className="mt-3 text-[13px]">Updated {updated} · By Mapped</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={wordArt(e.slug, e.term, e.category)} alt="" width={200} height={200} className="mw-band-art mw-art-glow w-[200px] h-auto aspect-square object-cover" />
+            <img src={wordArt(e.slug, e.term, e.category)} alt={artAlt(wordArt(e.slug, e.term, e.category), e.term)} width={200} height={200} className="mw-band-art mw-art-glow w-[200px] h-auto aspect-square object-cover" />
           </div>
         </header>
 

@@ -18,6 +18,7 @@ import { SIGNS } from "@/lib/astro/skyCalendar";
 import { publishedExplainers, termSlug, termsMentioned } from "@/lib/blog/explainers";
 import { areaFor, placedEvents, readingOf, shortDay } from "@/lib/blog/bySign";
 import { eventArt } from "@/lib/blog/eventArt";
+import { artAlt } from "@/lib/blog/artAlt";
 import { termLinker } from "@/lib/blog/linkTerms";
 import { signGlyph } from "@/lib/blog/paper";
 import { ymdCentral, type BlogPost } from "@/lib/blog/posts";
@@ -90,7 +91,7 @@ export default async function SignArticle({ post, more }: { post: BlogPost; more
               <p className="mt-4 text-[13px] mw-crumbs">Updated {updated} · By Mapped · Times are Central</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={post.hero_image || "/moons/full-moon.webp"} alt="" width={210} height={210} className="mw-hero-art mw-art-glow w-[210px] h-auto" />
+            <img src={post.hero_image || "/moons/full-moon.webp"} alt={artAlt(post.hero_image || "/moons/full-moon.webp", post.title)} width={210} height={210} className="mw-hero-art mw-art-glow w-[210px] h-auto" />
           </div>
           {strip.length > 0 && (
             <div className="mw-strip">

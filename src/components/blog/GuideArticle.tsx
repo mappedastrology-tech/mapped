@@ -14,6 +14,7 @@ import BlogShell from "@/components/blog/BlogShell";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
 import { publishedExplainers, termSlug } from "@/lib/blog/explainers";
 import { holidayArt, ritualArt, holidayFromSlug, holidayMomentCentral, LESSON_TOPICS, type Guide } from "@/lib/blog/guides";
+import { artAlt } from "@/lib/blog/artAlt";
 import { webRitualId } from "@/lib/savedRituals";
 import { SaveRitualButton, SavedCount } from "@/components/blog/SaveRitualButton";
 import DraftBanner from "@/components/blog/DraftBanner";
@@ -114,7 +115,7 @@ export default async function GuideArticle({ g }: { g: Guide }) {
               </div>
               {topic ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={topic.art} alt="" width={220} height={220} className="mw-band-art mw-art-glow w-[220px] h-auto" />
+                <img src={topic.art} alt={artAlt(topic.art, g.title)} width={220} height={220} className="mw-band-art mw-art-glow w-[220px] h-auto" />
               ) : null}
             </div>
           </header>
@@ -194,7 +195,7 @@ export default async function GuideArticle({ g }: { g: Guide }) {
               <p className="mt-4 text-[13px] mw-crumbs">{updated}</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={art.hero} alt="" width={260} height={260} className="mw-hero-art mw-art-glow w-[260px] h-auto" />
+            <img src={art.hero} alt={artAlt(art.hero, g.title)} width={260} height={260} className="mw-hero-art mw-art-glow w-[260px] h-auto" />
           </div>
         </header>
 
