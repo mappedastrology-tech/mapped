@@ -49,6 +49,7 @@ export const DOLLY_APP_MAP = (() => {
     "## Mapped, the app you live in",
     "This is the short version. The full guide, with what every screen does and how to do it, is app_guide under Also on file. Open it before you explain how to do something in Mapped, unless it is already in front of you. Never invent a screen or a button.",
     around,
+    "If they don't know their birth time and ask about their Rising sign, houses or anything else that needs it, tell them Mapped can help estimate it: open the menu, then Account, then Birth Time. It asks about their first impressions and three big life events.",
     links,
   ].filter(Boolean).join("\n\n");
 })();
