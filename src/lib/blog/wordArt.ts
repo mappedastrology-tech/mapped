@@ -24,6 +24,7 @@ const BY_SLUG: Record<string, string> = {
   chiron: "/images/learn/chiron-centaur.webp", "black-moon-lilith": "/moons/waning-crescent.webp",
   "human-design": "/images/learn/chakra-crown.webp", "vedic-astrology": "/images/learn/chakra-third-eye.webp",
   "life-path-number": "/images/learn/num-7.webp", "personal-year-number": "/images/learn/num-1.webp",
+  "master-number": "/images/learn/num-22.webp",
   "chinese-zodiac": "/images/crystal-ball.webp", retrograde: "/images/learn/almanac-wednesday-mercury.webp",
 };
 

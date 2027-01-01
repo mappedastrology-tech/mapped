@@ -13,6 +13,7 @@ const SHOWS: Record<string, string> = {
   "almanac-wednesday-mercury": "a glass bottle with drops of the metal mercury", "chiron-centaur": "the centaur Chiron",
   "chakra-crown": "a violet lotus with many petals", "chakra-third-eye": "a dark blue lotus with a triangle inside",
   "num-1": "a single standing stone, like the number 1", "num-7": "a stack of seven books", "num-11": "two tall candles side by side, like the number 11",
+  "num-22": "a stone arch, half golden and half red, for the number 22",
   "cosmic-eye": "a Sun with curling rays", "parchment-stars-pair": "two paper stars", "zodiac-wheel-fragment-1": "three red eyes cut from old paper",
   "cloud-sunset-pink": "a cloud at sunset", "crystal-ball": "a crystal ball",
   "tier1-simmer-pot": "a copper pot with orange slices and cinnamon simmering in it", "time-mercury-retrograde": "a pair of round glasses on a folded sheet of paper",
