@@ -128,6 +128,7 @@ test("a full request stays within Anthropic's four breakpoints", () => {
 });
 
 test("the Dolly route builds its prompt stable-first", () => {
+  // Volatile parts go in front of the new question: see withTurnContext.
   // The route decides which tier each block goes in, and the obvious place to
   // add a new one is the end of whichever list is nearest. This pins the two
   // that must not swap: the chart is stable, what she remembers is not.

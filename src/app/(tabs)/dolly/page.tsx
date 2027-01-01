@@ -7,6 +7,7 @@
  * and the people in your Maps. Every chat auto-saves to Supabase on its own.
  */
 
+import { historyStart } from "@/lib/ai/promptLimits";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { readEvents } from "@/lib/eventStream";
 import { localDay } from "@/lib/localDay";
@@ -719,7 +720,7 @@ export default function DollyTab() {
           // rejects outright.
           history: thread
             .filter(m => !m.notice && !m.crisis && m.content.trim())
-            .slice(-20)
+            .filter((_, i, all) => i >= historyStart(all.length))
             .map(m => ({
               role: m.role,
               content: m.role === "assistant" ? dollyBody(m.content) : m.content,

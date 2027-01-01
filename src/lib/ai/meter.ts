@@ -55,6 +55,10 @@ export async function guardAiTiered(
  * observe(), then pass .usage to recordAiUsage when the stream ends — including
  * when it ends badly, since tokens generated before a break were still billed
  * to us.
+ *
+ * One reply can take more than one call (Dolly opening a section she needs, see
+ * lib/dolly/replyStream). Feed them all through the same observer: the counts
+ * add up, so a reply is still one row in ai_usage.
  */
 export function streamBilling() {
   const usage = {
@@ -63,17 +67,21 @@ export function streamBilling() {
     cache_read_input_tokens: 0,
     cache_creation_input_tokens: 0,
   };
+  // message_delta carries a running total for ITS message, so the output of
+  // the calls before it is kept apart and added.
+  let outputBefore = 0;
   return {
     usage,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     observe(event: any): void {
       if (event?.type === "message_start" && event.message?.usage) {
         const u = event.message.usage;
-        usage.input_tokens = u.input_tokens ?? 0;
-        usage.cache_read_input_tokens = u.cache_read_input_tokens ?? 0;
-        usage.cache_creation_input_tokens = u.cache_creation_input_tokens ?? 0;
+        outputBefore = usage.output_tokens;
+        usage.input_tokens += u.input_tokens ?? 0;
+        usage.cache_read_input_tokens += u.cache_read_input_tokens ?? 0;
+        usage.cache_creation_input_tokens += u.cache_creation_input_tokens ?? 0;
       } else if (event?.type === "message_delta" && event.usage?.output_tokens != null) {
-        usage.output_tokens = event.usage.output_tokens;
+        usage.output_tokens = outputBefore + event.usage.output_tokens;
       }
     },
   };

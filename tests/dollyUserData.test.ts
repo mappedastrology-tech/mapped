@@ -126,8 +126,10 @@ test("the route reads through the caller's session, never the service key", () =
   const route = readFileSync("src/app/api/dolly/route.ts", "utf8");
   assert.match(route, /const \{ userId: uid, supabase \} = authCtx/);
   assert.match(route, /loadDollyUserData\(supabase, uid,/);
-  // Stable half (cached), not re-paid every message.
-  assert.match(route, /stableParts\.push\(userData\.stable\)/);
+  // The short parts always travel, cached. The long ones go when a question
+  // needs them (lib/dolly/contextPlan), and she can open any of them herself.
+  assert.match(route, /stableParts\.push\(mine\.core\)/);
+  assert.match(route, /stableParts\.push\(buildOnFileList\(onFile\)\)/);
 });
 
 // ── What she gets ────────────────────────────────────────────────────────────
@@ -239,7 +241,7 @@ test("the server journal is used only when asked, and never sends burned entries
   assert.doesNotMatch(on.journal, /Burned words/);
   // And the route sends it through the same block, with the same rules.
   const route = readFileSync("src/app/api/dolly/route.ts", "utf8");
-  assert.match(route, /journalContext\?\.trim\(\) \? journalContext : \(userData\?\.journal/);
+  assert.match(route, /journalContext\?\.trim\(\) \? journalContext : \(\(await userDataPromise\)\?\.journal/);
 });
 
 test("a person with nothing saved gets nothing extra, not empty headings", async () => {
@@ -273,4 +275,12 @@ test("the consent screen says this goes to the AI, and everyone is asked again",
   assert.match(line!, /never your payments, devices, location or email/i);
   const privacy = readFileSync("src/app/privacy/page.tsx", "utf8");
   assert.match(privacy, /The rest of what you have in Mapped, when you talk to Dolly/);
+});
+
+test("who is most alike is ranked for her, everyone included", () => {
+  const syn = (harmony: number, tension: number) => ({ harmony, tension, crossAspects: [{ p1Name: "Sun", p2Name: "Moon", aspect: "trine", orb: 1 }], themes: [{ title: "T", summary: "x".repeat(150) }] });
+  const rows = [["Ana", 7, 3], ["Dov", 10, 5], ["Gus", 10, 8], ["Hal", 4, 10]].map(([name, h, t]) => ({ name, relationship: "friend", unknown_time: false, synastry: syn(h as number, t as number) }));
+  const text = buildRelationshipsSection(rows as never);
+  assert.match(text, /Dov 10 easy and 5 tense; Gus 10 easy and 8 tense; Ana 7 easy and 3 tense; Hal 4 easy and 10 tense\./);
+  assert.doesNotMatch(buildRelationshipsSection(rows.slice(0, 1) as never), /Everyone, from/);
 });

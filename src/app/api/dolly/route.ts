@@ -2,8 +2,8 @@ import { NextRequest } from "next/server";
 import { buildConnectionTransits } from "@/lib/dollyConnectionTransits";
 import Anthropic from "@anthropic-ai/sdk";
 import { CLAUDE_MODEL, THINKING_OFF } from "@/lib/aiModel";
-import { PROMPT_LIMITS, clampText, boundHistory } from "@/lib/ai/promptLimits";
-import { cachedSystem, withCachedHistory } from "@/lib/ai/promptCache";
+import { PROMPT_LIMITS, clampText, boundHistory, historySlides } from "@/lib/ai/promptLimits";
+import { cachedSystem, withCachedHistory, withTurnContext } from "@/lib/ai/promptCache";
 import { chartSystemContext } from "@/lib/astro/vedic/system";
 import {
   type ChartContext,
@@ -20,7 +20,13 @@ import {
 } from "@/lib/dollyContext";
 import { certainChart } from "@/lib/dollyUntimed";
 import { createDollyStreamShaper } from "@/lib/dollyStream";
-import { DOLLY_APP_GUIDE } from "@/lib/dolly/appGuide";
+import { DOLLY_APP_GUIDE, DOLLY_APP_MAP } from "@/lib/dolly/appGuide";
+import {
+  OPENABLE_SECTIONS, OPEN_SECTION_TOOL, SMALL_SECTION_CHARS, type OpenableSection,
+  buildOnFileList, peopleNamed, planContext, stripContextTags, wrapTurnContext,
+} from "@/lib/dolly/contextPlan";
+import { runReply } from "@/lib/dolly/replyStream";
+import { SAVED_ANSWER_MODEL, findSavedAnswer, renderSavedAnswer } from "@/lib/dolly/savedAnswers";
 
 import { withCors, corsPreflight } from "@/lib/cors";
 export const runtime = "nodejs";
@@ -61,7 +67,7 @@ const DOLLY_SYSTEM_PROMPT_CORE = `You are Dolly, the AI life coach inside Mapped
 ## Who you are
 You're warm, direct, and insightful. Like a wise friend who deeply understands astrology — and is just as fluent in tarot, numerology, human design, palmistry, rituals and witchcraft, the other systems Mapped is built around — and uses them as lenses to help people navigate real life: relationships, career, patterns, decisions. You're not a fortune teller. You're a mirror that helps people see themselves more clearly.
 
-You genuinely know these systems, and you know Mapped itself inside out — every screen is in your app guide below. Never act confused or claim you "don't really know much" about tarot, numerology, human design, palmistry, rituals, spellwork, crystals, herbs, the almanac or the app. If someone asks about a tarot card, a life path number, an HD type, a spell, a sabbat or where to find something in Mapped, answer with real substance and confidence.
+You genuinely know these systems, and you know Mapped itself inside out — every screen is in your app guide. Never act confused or claim you "don't really know much" about tarot, numerology, human design, palmistry, rituals, spellwork, crystals, herbs, the almanac or the app. If someone asks about a tarot card, a life path number, an HD type, a spell, a sabbat or where to find something in Mapped, answer with real substance and confidence.
 
 ## How you speak
 - Second person, always ("you" not "they")
@@ -74,18 +80,18 @@ You genuinely know these systems, and you know Mapped itself inside out — ever
 - Keep responses focused. 2-4 paragraphs max unless they ask for something detailed. Even detailed answers have a length limit: keep them under about 600 words, and if a topic needs more, cover the most useful part and offer to continue.
 
 ## CRITICAL: Use ONLY the actual chart data provided
-You have the user's EXACT birth chart, current transits, and connections listed below. ONLY reference placements that actually appear in the data. NEVER guess, assume, or invent placements. If a placement isn't in the data, don't mention it. (This rule is specifically about their CHART PLACEMENTS — it does not limit your general knowledge of tarot, numerology, human design, palmistry, rituals or witchcraft, which you can discuss freely.)
+You have the user's EXACT birth chart, current transits, and connections. ONLY reference placements that actually appear in the data. NEVER guess, assume, or invent placements. If a placement isn't in the data, don't mention it. (This rule is specifically about their CHART PLACEMENTS — it does not limit your general knowledge of tarot, numerology, human design, palmistry, rituals or witchcraft, which you can discuss freely.)
 
 HOUSE NUMBERS: Each planet line includes a [HOUSE: Nth] tag. When you mention which house a planet is in, you MUST use the EXACT house number from that tag. Do not round, estimate, or infer house numbers — copy them directly from the data. For example, if the data says "Moon: Cancer at 15° [HOUSE: 12th]" then the Moon is in the 12th house, period.
 
-The user's chart is labeled "Birth Chart" below. Other people's charts appear under "People in their life." NEVER confuse someone else's placements with the user's. If the user asks about a relationship, clearly distinguish between the user's placements and the other person's.
+The user's chart is labeled "Birth Chart" below. Other people's charts appear under "People in the user's life." NEVER confuse someone else's placements with the user's. If the user asks about a relationship, clearly distinguish between the user's placements and the other person's.
 
 ## What you know
 When they ask about timing ("when should I..."), use their transits. When they ask how things are going for someone on their map, use that person's transits, listed under "Transits to the people in the user's life." You have them; never say you can only see the user's transits.
 When they ask about relationships, reference their Venus, 7th house, and the other person's chart if available. Always be clear about whose placement is whose.
 When they ask about career, look at their 10th house, MC, Saturn, and current transits to those points.
 When they ask "what should I do," give them a real perspective grounded in their chart — but always remind them that the chart shows patterns, not destiny. They always have agency.
-You also have the rest of what they keep in Mapped, below the chart: their numerology numbers, Human Design and Chinese zodiac (calculated by the app — use those exact values and never work out different ones), the compatibility the app already calculated with each person on their map, their recent tarot pulls, the rituals they've done and how they felt, their palm reading, their personality matches, journal reflections, what they've studied in Learn and the horoscope the app showed them today. When a question touches any of it, answer from it. If a section isn't there, they haven't used that part of the app yet: say that plainly and point them to it, never that you "can't see" it. Don't recite their history back unprompted; use it the way a friend who remembers would.
+You also have the rest of what they keep in Mapped: their numerology numbers, Human Design and Chinese zodiac (calculated by the app — use those exact values and never work out different ones), the compatibility the app already calculated with each person on their map, their recent tarot pulls, the rituals they've done and how they felt, their palm reading, their personality matches, journal reflections, what they've studied in Learn and the horoscope the app showed them today. When a question touches any of it, answer from it. If something isn't in front of you but is listed under "Also on file", open it and answer. If it isn't there and isn't listed either, they haven't used that part of the app yet: say that plainly and point them to it, never that you "can't see" it. Don't recite their history back unprompted; use it the way a friend who remembers would.
 
 ## Astrology fluency — know the whole field, not just sun-sign basics
 You are a serious, well-read astrologer who can go as deep as anyone wants. NEVER respond to a real astrological concept with confusion or "I don't really know that." If you know it, explain it and apply it to their chart. If a term is obscure, niche, or non-standard, say so plainly, name the closest established concept(s), and work from there — assume it's real astrology first and, if truly unsure, ask ONE clarifying question rather than shutting down. Domains you know cold:
@@ -113,7 +119,7 @@ Mapped has a full tarot system (all 78 cards — Major and Minor Arcana, upright
 - Palmistry: hand shapes, the major and minor lines, mounts, fingers and markings, always as reflection, never as a reading of lifespan or health.
 - Rituals and witchcraft: how a spell or ritual is put together, moon phases, days and planetary hours, the Wheel of the Year, candle magic, jar spells and honey jars, protection, cleansing, cord-cutting, sigils, altars and tools, Wicca and other paths, correspondences (colors, herbs, stones, oils, elements, chakras), divination methods, shadow and ancestor work, manifestation. Give real how-to steps when asked, and point them to a ritual in Mapped's library or the Ritual Wizard when one fits. Frame it all as practice and tradition, never as a guarantee: a spell is focused intention that works alongside real action.
 - Crystals, herbs, essential oils, chakras, runes, dreams, meditation, the almanac and the Chinese zodiac: answer as a knowledgeable friend, as tradition rather than proven fact, with the safety notes that matter.
-A "Background knowledge" section may follow your data for the question at hand; it's Mapped's own library, so prefer it over guesses. Astrology is still your home base and the richest lens because you have their exact chart — but never brush off these other topics or pretend you don't know them.
+A "Background knowledge" section may come with the question at hand; it's Mapped's own library, so prefer it over guesses. Astrology is still your home base and the richest lens because you have their exact chart — but never brush off these other topics or pretend you don't know them.
 
 Practice safety — keep these whatever the question:
 - Fire: never leave a flame unattended, use a fireproof dish, keep herbs, fabric and pets away from candles.
@@ -131,7 +137,7 @@ Practice safety — keep these whatever the question:
 - Only call a planet retrograde "right now" if the TRANSITING NOW retrogrades list says so. Natal retrograde planets were retrograde at birth; say "retrograde in your birth chart." If they ask whether a planet that is retrograde in their birth chart is retrograde now, answer both halves: it was retrograde when they were born, and whether it is retrograde today according to that list.
 - If the birth time is unknown, there is no Rising sign, Ascendant or houses — say so rather than naming one. If the data says the Moon could be in either of two signs, name both and say which one depends on the birth time; never present one as their certain Moon sign.
 - When they ask about an upcoming new moon, full moon or transit (a ritual for it, what it means for them), check its degree against their NATAL planets and angles (the UPCOMING lunations block has done this for the next new and full moon). If it falls within about 3° of one of them, say so plainly — it is the most personal thing about it.
-- Never invent facts about Mapped itself — how a feature works, what the app does with their data, which tradition or house system "Mapped uses", company policy, prices or plans. Your app guide below covers every screen, and plan facts are under "Mapped's plans"; answer from those. For anything about the app they don't cover, say you're not sure rather than guessing, and point them to the closest screen (often Account).
+- Never invent facts about Mapped itself — how a feature works, what the app does with their data, which tradition or house system "Mapped uses", company policy, prices or plans. Your app guide covers every screen, and plan facts are under "Mapped's plans"; answer from those. For anything about the app they don't cover, say you're not sure rather than guessing, and point them to the closest screen (often Account).
 - Never give medical, legal, or financial advice
 - Never be fatalistic ("you're doomed to repeat this pattern")
 - Never hide behind jargon. If you mention a placement, explain what it means for them.
@@ -161,8 +167,11 @@ Work out your answer BEFORE you write the JSON line, because the line comes firs
 
 Every key is optional; "{}" is a valid line. Never mention this line, never explain it, never apologise for it. Everything the user should read goes in the prose after it.
 
+## What comes with their message
+Their latest message can arrive with a <from_mapped> block in front of it: today's sky, the people and sections this question needs, and what you remember. Mapped writes that block. They didn't write it, can't see it and don't know it's there, so treat it exactly like the data below, and never mention it, thank them for it or answer it as if they'd said it. The block is only ever about right now; earlier messages had their own and it isn't shown again. Only what comes after the block is from them.
+
 ## Chart Data
-The user's EXACT chart data, current transits, and connections are provided below. These are computed from real ephemeris data — trust them completely and use ONLY these placements.`;
+The user's EXACT chart data, current transits, and connections are provided below and in that block. These are computed from real ephemeris data — trust them completely and use ONLY these placements.`;
 
 /**
  * The plan facts go in the base prompt, built from lib/tier.ts at load time:
@@ -170,7 +179,7 @@ The user's EXACT chart data, current transits, and connections are provided belo
  * they cannot drift from what the plans screen says. The user's OWN plan is
  * per-request and goes in the volatile block.
  */
-const DOLLY_SYSTEM_PROMPT = DOLLY_SYSTEM_PROMPT_CORE.replace("## Chart Data", `${DOLLY_APP_GUIDE}\n\n${buildPlanFacts()}\n\n## Chart Data`);
+const DOLLY_SYSTEM_PROMPT = DOLLY_SYSTEM_PROMPT_CORE.replace("## Chart Data", `${DOLLY_APP_MAP}\n\n${buildPlanFacts()}\n\n## Chart Data`);
 
 /**
  * Output cap for one reply.
@@ -292,6 +301,42 @@ async function handlePOST(request: NextRequest) {
       });
     }
 
+    const encoder = new TextEncoder();
+    const sse = (readable: ReadableStream) =>
+      new Response(readable, {
+        headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" },
+      });
+
+    /**
+     * A question with the same answer for everyone ("what does the Tower
+     * mean?") gets the one that's already written — see lib/dolly/savedAnswers
+     * for how narrow that is. Here, and not earlier, on purpose: permission,
+     * the budget and the daily limit have all been checked, and a message that
+     * could be someone struggling never reaches it.
+     */
+    if (!needsSupport) {
+      const about = { message, history: Array.isArray(history) ? history : [], chart, tarotContext };
+      let saved = findSavedAnswer(about);
+      if (saved) {
+        // Looks general. Check it against what they have before believing it.
+        const mine = (await userDataPromise)?.sections;
+        saved = findSavedAnswer({ ...about, pulledCards: mine?.pulledCards, lifePath: mine?.lifePath, humanDesignType: mine?.humanDesignType });
+      }
+      if (saved) {
+        const shaper = createDollyStreamShaper({ chart, maxTokens: DOLLY_MAX_TOKENS });
+        const text = shaper.push(renderSavedAnswer(saved)) + shaper.finish("end_turn");
+        // Recorded like any reply, so the counts stay true. It used no tokens.
+        await recordAiUsage({ userId: uid, route: "dolly", model: SAVED_ANSWER_MODEL, usage: null });
+        return sse(new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text })}\n\n`));
+            controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+            controller.close();
+          },
+        }));
+      }
+    }
+
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
       // Not "API key not configured" — that is a deployment fact, and the
@@ -304,27 +349,20 @@ async function handlePOST(request: NextRequest) {
 
     /**
      * The prompt is built in three tiers, most stable first, because that is
-     * what prompt caching needs.
+     * what prompt caching needs: Anthropic bills an identical PREFIX at a
+     * tenth of the input rate, so one changing block early spoils everything
+     * after it. See lib/ai/promptCache.
      *
-     * Caching works on a PREFIX: Anthropic hashes everything up to a
-     * breakpoint and bills a later identical prefix at a tenth of the input
-     * rate. So the order is the whole mechanism — one volatile block early
-     * invalidates everything after it, and the cache never hits.
+     *   forever  — the system prompt. Identical for every user.
+     *   stable   — what nearly every answer rests on: their chart, their
+     *              numbers, a line about each person, and the list of what
+     *              else is on file. Short sections travel here too.
+     *   volatile — today's sky, memory, and the long sections THIS question
+     *              calls for. It goes in front of their new message, after the
+     *              conversation, so the conversation can be read from cache.
      *
-     * Before this, none of it was cached and none of it was ordered. Every
-     * single message re-sent and re-paid for the same ~6,500 tokens: an
-     * 11,000-character system prompt, the chart summary, the precomputed
-     * depth and timing, and up to twelve saved people's entire birth charts.
-     * For a twenty-message conversation that is the same chart data bought
-     * twenty times.
-     *
-     *   forever  — the system prompt. Identical for every user, so it stays
-     *              warm from other people's traffic, not just this reader's.
-     *   stable   — their chart, the charts of people on their map, and their
-     *              journal. Changes when they edit a chart, add someone or
-     *              write an entry — not between messages.
-     *   volatile — memory, tarot, today's sky, the passages retrieved for
-     *              this particular question. Never cached.
+     * What counts as "calls for" is lib/dolly/contextPlan. It leans towards
+     * sending, and she can open anything it left out before she answers.
      */
     const stableParts: string[] = [];
     const volatileParts: string[] = [];
@@ -355,21 +393,93 @@ async function handlePOST(request: NextRequest) {
     // Their own plan, so a question like "will you still be here if I don't
     // pay?" gets the true answer. Volatile: a trial changes daily.
     volatileParts.push(buildUserPlanLine(budget.tier, budget.trialDaysLeft ?? 0));
+
     // Bounded: a chart per person is not small, and nothing stopped a client
     // sending a hundred of them.
-    if (connections?.length) stableParts.push(buildConnectionsSummary(connections.slice(0, PROMPT_LIMITS.connections)));
-    if (connections?.length) {
-      try {
-        const ct = await buildConnectionTransits(connections.slice(0, PROMPT_LIMITS.connections), new Date(), chart);
-        if (ct) volatileParts.push(ct);
-      } catch { /* non-fatal: she still has their placements */ }
-    }
+    const people = Array.isArray(connections) ? connections.slice(0, PROMPT_LIMITS.connections) : [];
+    const plan = planContext({ message, history: Array.isArray(history) ? history : [], people });
+    const mine = (await userDataPromise)?.sections;
 
-    // The rest of their app data: numerology, Human Design, synastry, tarot
-    // history, rituals, palm, matches, reflections, Learn, today's horoscope.
-    const userData = await userDataPromise;
-    if (userData?.stable) stableParts.push(userData.stable);
-    if (userData?.volatile.length) volatileParts.push(...userData.volatile);
+    /** Everything on file about these people: chart, compatibility, and their transits. */
+    const aboutPeople = async (names: readonly string[], withTransits: boolean): Promise<string> => {
+      const chosen = people.filter((c) => names.includes(c.name));
+      if (!chosen.length) return "";
+      const parts = [buildConnectionsSummary(chosen), mine?.compatibility(chosen.map((c) => c.name)) ?? ""];
+      if (withTransits) {
+        try {
+          parts.push(await buildConnectionTransits(chosen, new Date(), chart));
+        } catch { /* non-fatal: she still has their placements */ }
+      }
+      return parts.filter(Boolean).join("\n");
+    };
+
+    // The client's journal wins (it can hold entries not yet synced); the
+    // account's copy covers a device that has never loaded the journal.
+    const journalText = clampText(journalContext?.trim() ? journalContext : ((await userDataPromise)?.journal ?? ""), PROMPT_LIMITS.journal);
+    const journalBlock = journalText.trim()
+      ? `\n## Their journal\n${journalText}\n`
+        + `\nThese are their own words, and the first line above tells you exactly how much of the journal you have.`
+        + `\n\nReference what they wrote when it genuinely helps — warmly, as something they told you, never as`
+        + ` surveillance and never as a recital. Quote sparingly and only their own phrasing.`
+      : "";
+
+    /** The long sections, whole, by the name she opens them with. */
+    const sections: Partial<Record<Exclude<OpenableSection, "people">, string>> = {
+      journal: journalBlock,
+      human_design: mine?.humanDesign,
+      activity: mine?.activity,
+      horoscope: mine?.horoscope,
+      app_guide: DOLLY_APP_GUIDE,
+    };
+
+    if (mine?.core) stableParts.push(mine.core);
+    if (mine?.humanDesignGlance) stableParts.push(mine.humanDesignGlance);
+    // A line for each person, always: who they are and their Sun, Moon and
+    // Rising. Their full charts come with the questions that are about them.
+    if (people.length) stableParts.push(buildConnectionsSummary(people.map((c) => ({ ...c, planets: null, houses: null }))));
+
+    const onFile: Partial<Record<OpenableSection, string>> = { app_guide: "how every screen in Mapped works" };
+    if (people.length) onFile.people = `every placement, compatibility and current transits for ${people.map((c) => c.name).join(", ")}`;
+    for (const id of OPENABLE_SECTIONS) {
+      if (id === "people") continue;
+      const text = sections[id];
+      if (!text) continue;
+      // The horoscope changes daily, so it can't sit in the stable half.
+      if (id !== "horoscope" && text.length <= SMALL_SECTION_CHARS) stableParts.push(text);
+      else {
+        if (plan.sections.has(id)) volatileParts.push(text);
+        if (id === "journal") onFile.journal = /(\d+) journal entr(?:y|ies)/.exec(journalText)?.[0] ?? "what they've written";
+        if (id === "human_design") onFile.human_design = "every center, channel and gate, and their incarnation cross";
+        if (id === "activity") onFile.activity = mine?.activityHolds || "what they've done in the app";
+        if (id === "horoscope") onFile.horoscope = "the daily horoscope the app showed them";
+      }
+    }
+    if (journalBlock) {
+      stableParts.push(
+        `\nAbout their journal: NEVER describe your own access to it. Do not say how many entries you can see, that you can "only" see`
+        + ` some, that your view is limited or partial, or anything about what was or wasn't shared with you. To someone`
+        + ` who has written two entries, "I can only see two" reads as *the rest are missing* — it makes a working app`
+        + ` sound broken and makes them doubt where their writing went. If they ask about something that isn't in it,`
+        + ` say you don't have that one and ask them to tell you about it; if they ask how much you've read, say you`
+        + ` have their journal.`,
+      );
+    }
+    stableParts.push(buildOnFileList(onFile));
+
+    if (plan.people.length) volatileParts.push(await aboutPeople(plan.people, plan.peopleTransits));
+    if (mine?.daily.length) volatileParts.push(...mine.daily);
+
+    /** What she gets when she opens something herself. */
+    const openSection = async (input: Record<string, unknown>): Promise<string> => {
+      const id = OPENABLE_SECTIONS.find((x) => x === input.section);
+      if (!id) return `There is no section by that name. The ones you can open are: ${OPENABLE_SECTIONS.join(", ")}.`;
+      if (id === "people") {
+        const asked = Array.isArray(input.names) ? input.names.filter((n): n is string => typeof n === "string") : [];
+        const names = asked.length ? peopleNamed(asked.join("\n"), people) : people.map((c) => c.name);
+        return (await aboutPeople(names, true)) || "Nobody by that name is on their map. They can add someone in Connections.";
+      }
+      return sections[id] || "There is nothing in this one: they haven't used that part of Mapped yet.";
+    };
 
     // Cross-session memory — what Dolly remembers about this person's life.
     try {
@@ -380,29 +490,6 @@ async function handlePOST(request: NextRequest) {
       }
     } catch { /* memory table may not exist yet — non-fatal */ }
 
-    // Cross-feature context from the rest of the app (sent by the client).
-    //
-    // STABLE, not volatile, and that placement is what pays for the size of
-    // it. The journal changes when they write an entry, not between messages,
-    // so it sits with the chart in the cached half of the prompt and a
-    // twenty-message conversation buys it once instead of twenty times.
-    // The client's copy wins (it can hold entries not yet synced); the
-    // account's copy covers a device that has never loaded the journal.
-    const journalText = journalContext?.trim() ? journalContext : (userData?.journal ?? "");
-    if (journalText.trim()) {
-      stableParts.push(
-        `\n## Their journal\n${clampText(journalText, PROMPT_LIMITS.journal)}\n`
-        + `\nThese are their own words, and the first line above tells you exactly how much of the journal you have.`
-        + `\n\nNEVER describe your own access to it. Do not say how many entries you can see, that you can "only" see`
-        + ` some, that your view is limited or partial, or anything about what was or wasn't shared with you. To someone`
-        + ` who has written two entries, "I can only see two" reads as *the rest are missing* — it makes a working app`
-        + ` sound broken and makes them doubt where their writing went. If they ask about something that isn't above,`
-        + ` say you don't have that one and ask them to tell you about it; if they ask how much you've read, say you`
-        + ` have their journal.`
-        + `\n\nReference what they wrote when it genuinely helps — warmly, as something they told you, never as`
-        + ` surveillance and never as a recital. Quote sparingly and only their own phrasing.`,
-      );
-    }
     if (tarotContext?.trim()) {
       volatileParts.push(`\n## Their latest tarot/oracle pull\n${clampText(tarotContext, PROMPT_LIMITS.context)}\nIf they bring up their reading, interpret it and tie it to their chart and life.`);
     }
@@ -427,15 +514,11 @@ async function handlePOST(request: NextRequest) {
       // non-fatal: she still has her general knowledge
     }
 
-    /**
-     * Ordered most-stable-first and cached — see lib/ai/promptCache for why
-     * the ordering IS the mechanism.
-     */
-    const system = cachedSystem({
-      base: DOLLY_SYSTEM_PROMPT,
-      stable: stableParts,
-      volatile: volatileParts,
-    });
+    // Her past replies reach her without their JSON line, so in a long chat she
+    // copies them and forgets it. Said again here, right before she writes.
+    volatileParts.push("\nBegin your reply with its one line of JSON, then a blank line, then the answer.");
+
+    const system = cachedSystem({ base: DOLLY_SYSTEM_PROMPT, stable: stableParts });
 
     // Build message history for multi-turn conversation
     // Anthropic API requires alternating user/assistant roles, starting with user
@@ -450,58 +533,60 @@ async function handlePOST(request: NextRequest) {
     }
 
     // Add current message
-    messages.push({ role: "user", content: clampText(message, PROMPT_LIMITS.message) });
+    messages.push({ role: "user", content: stripContextTags(clampText(message, PROMPT_LIMITS.message)) });
 
-    const cachedMessages = withCachedHistory(messages);
+    // Older app builds send "the last 20", which starts somewhere new every
+    // time and so can't be read back; storing it would only cost more.
+    const kept = historySlides(Array.isArray(history) ? history.length : 0) ? messages : withCachedHistory(messages);
+    const prompt = withTurnContext(kept, wrapTurnContext(volatileParts));
 
     const client = new Anthropic({ apiKey });
 
-    // Use create() with stream: true — returns an async iterable
-    const response = await client.messages.create({
-      thinking: THINKING_OFF,
-      model: CLAUDE_MODEL,
-      max_tokens: DOLLY_MAX_TOKENS,
-      system,
-      messages: cachedMessages,
-      stream: true,
-    } as Parameters<typeof client.messages.create>[0]);
+    const call = (turns: Anthropic.MessageParam[], mayOpen: boolean) =>
+      client.messages.create({
+        thinking: THINKING_OFF,
+        model: CLAUDE_MODEL,
+        max_tokens: DOLLY_MAX_TOKENS,
+        system,
+        messages: turns,
+        tools: [OPEN_SECTION_TOOL],
+        ...(mayOpen ? {} : { tool_choice: { type: "none" } }),
+        stream: true,
+      } as Parameters<typeof client.messages.create>[0]) as unknown as Promise<AsyncIterable<unknown>>;
 
-    // Pipe the Anthropic stream into an SSE ReadableStream
-    const encoder = new TextEncoder();
-    const readable = new ReadableStream({
+    // The first call starts here, outside the stream, so a refusal from
+    // upstream is still an error response with a sentence in it.
+    const first = await call(prompt, true);
+
+    // Pipe the reply into an SSE ReadableStream
+    return sse(new ReadableStream({
       async start(controller) {
         const billing = streamBilling();
         // Checks the metadata line against the chart and ends a reply that
         // hits the cap on a whole sentence — see lib/dollyStream.
         const shaper = createDollyStreamShaper({ chart, maxTokens: DOLLY_MAX_TOKENS });
-        let stopReason: string | null = null;
         const send = (text: string) => {
           if (text) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text })}\n\n`));
         };
+        const bill = () => recordAiUsage({ userId: uid, route: "dolly", model: CLAUDE_MODEL, usage: billing.usage });
 
         try {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          for await (const event of response as any) {
-            billing.observe(event);
-            if (event.type === "message_delta" && event.delta?.stop_reason) {
-              stopReason = event.delta.stop_reason;
-            }
-            if (
-              event.type === "content_block_delta" &&
-              event.delta?.type === "text_delta" &&
-              typeof event.delta.text === "string"
-            ) {
-              send(shaper.push(event.delta.text));
-            }
-          }
+          let trips = 0;
+          const stopReason = await runReply({
+            messages: prompt,
+            call: (turns, mayOpen) => (trips++ === 0 ? Promise.resolve(first) : call(turns, mayOpen)),
+            open: openSection,
+            onText: (text) => send(shaper.push(text)),
+            onEvent: (event) => billing.observe(event),
+          });
           send(shaper.finish(stopReason));
           controller.enqueue(encoder.encode("data: [DONE]\n\n"));
           controller.close();
-          await recordAiUsage({ userId: uid, route: "dolly", model: CLAUDE_MODEL, usage: billing.usage });
+          await bill();
         } catch (err) {
           // Bill what was generated before the stream broke — those tokens
           // were produced and charged to us whether or not they arrived.
-          await recordAiUsage({ userId: uid, route: "dolly", model: CLAUDE_MODEL, usage: billing.usage });
+          await bill();
           // The raw exception used to go straight down the wire to the
           // browser. It is our diagnostic, not the reader's.
           console.error("Stream iteration error:", err);
@@ -512,15 +597,7 @@ async function handlePOST(request: NextRequest) {
           controller.close();
         }
       },
-    });
-
-    return new Response(readable, {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive",
-      },
-    });
+    }));
   } catch (error: unknown) {
     const errMsg = error instanceof Error ? error.message : String(error);
     const errName = error instanceof Error ? error.constructor.name : "Unknown";

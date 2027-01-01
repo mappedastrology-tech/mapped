@@ -119,3 +119,21 @@ test("a long reply that finishes normally loses nothing", () => {
   const out = run(["{}\n\n", long], "end_turn", 100);
   assert.equal(parseDollyReply(out).body, long);
 });
+
+test("a JSON line at the end of a reply never reaches the reader, however it is cut up", () => {
+  const prose = "I'm glad you told me.\n\nHow are you today?";
+  const endings = ['\n\n{}', '\n\n{"tags":[{"label":"The Hermit","kind":"card"}],"lead":"Quiet."}', '\n{"lead":"x"}\n'];
+  for (const end of endings) {
+    for (const size of [1, 3, 7, 500]) {
+      const s = createDollyStreamShaper({ maxTokens: 1500 });
+      let out = "";
+      for (let i = 0; i < (prose + end).length; i += size) out += s.push((prose + end).slice(i, i + size));
+      out += s.finish("end_turn");
+      assert.equal(out.trimEnd(), prose, `${JSON.stringify(end)} in ${size}s`);
+    }
+  }
+  // A brace that is part of the answer stays.
+  const s = createDollyStreamShaper({ maxTokens: 1500 });
+  const odd = "Here:\n{not json at all\nand more.\n{still not";
+  assert.equal(s.push(odd) + s.finish("end_turn"), odd);
+});

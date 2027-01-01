@@ -131,6 +131,36 @@ export function withCachedHistory(
   return out;
 }
 
+/**
+ * Put what Mapped knows for THIS question in front of the question itself.
+ *
+ * It used to be the last system block. The system prompt comes before the
+ * conversation, so a block that changes every message sat in the middle of the
+ * prefix and the conversation cached after it could never be read back: from
+ * the fifth message on, every reply stored about 9,000 tokens at twice the
+ * input price and then threw them away (measured Dec 24 2026: 9,486, 9,573
+ * and 8,761 tokens written on three replies in a row, none of them read).
+ *
+ * In front of the new question it sits after everything worth keeping. The
+ * block is never part of the saved history, so next time the same conversation
+ * is byte-identical up to the breakpoint and is read at a tenth of the price.
+ *
+ * Returns a new array; the input is not modified.
+ */
+export function withTurnContext(
+  messages: readonly Anthropic.MessageParam[],
+  context: string,
+): Anthropic.MessageParam[] {
+  const out = [...messages];
+  const last = out[out.length - 1];
+  if (!context.trim() || last?.role !== "user" || typeof last.content !== "string") return out;
+  out[out.length - 1] = {
+    role: "user",
+    content: [{ type: "text", text: context }, { type: "text", text: last.content }],
+  };
+  return out;
+}
+
 /** How many breakpoints a request is using, for the limit check. */
 export function countBreakpoints(
   system: readonly Anthropic.TextBlockParam[],

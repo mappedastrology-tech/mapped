@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 
 import { searchKnowledge, buildKnowledgeBlock, knowledgeStats, tokenize } from "../src/lib/dolly/knowledgeIndex";
 import { retrieveDollyKnowledge, knowledgeQuery } from "../src/lib/dollyKnowledge";
-import { DOLLY_APP_GUIDE } from "../src/lib/dolly/appGuide";
+import { DOLLY_APP_GUIDE, DOLLY_APP_MAP } from "../src/lib/dolly/appGuide";
 import { DOLLY_ROUTES } from "../src/lib/dollyReply";
 import { PRACTICE_NOTES } from "../src/lib/dolly/practiceKnowledge";
 import bookPassages from "../src/lib/dolly/bookPassages.json";
@@ -211,4 +211,11 @@ test("researched notes are short, unique and keep their sources out of what Doll
 test("tokenizing treats ordinals and common variants alike", () => {
   assert.deepEqual(tokenize("the Seventh house"), tokenize("7th houses"));
   assert.deepEqual(tokenize("spells"), tokenize("spell"));
+});
+
+test("the short app map always points someone with no birth time to the estimate in Account", () => {
+  assert.match(DOLLY_APP_MAP, /birth time/i);
+  assert.match(DOLLY_APP_MAP, /Account, then Birth Time/);
+  const account = readFileSync("src/app/account/page.tsx", "utf8");
+  assert.ok(account.includes("Birth Time") && account.includes("/rectification"));
 });
