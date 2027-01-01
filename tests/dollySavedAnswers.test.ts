@@ -73,7 +73,20 @@ test("a general question about something that is theirs goes to Dolly", () => {
 test("a thing already being talked about goes to Dolly", () => {
   const history = [{ role: "user", content: "what's coming up" }, { role: "assistant", content: "You're near your Saturn return." }];
   assert.equal(find("What's a Saturn return?", { history }), null);
-  assert.equal(find("What's a stellium?", { history })?.id, "idea:stellium");
+});
+
+test("a ready answer only comes while every question so far has been a general one", () => {
+  const general = [{ role: "user", content: "What does the Hermit card mean?" }, { role: "assistant", content: "Time alone, on purpose." }];
+  assert.equal(find("What's a stellium?", { history: general })?.id, "idea:stellium");
+  // None of these are on the crisis list, and a card's stock meaning is the wrong reply after every one.
+  for (const said of [
+    "I'm so tired and I don't see the point of anything anymore.", "My dad died yesterday", "Nothing matters",
+    "I had a horrible week and I can't stop crying.", "everything hurts and nobody would notice if I was gone", "what's coming up",
+  ]) {
+    const history = [{ role: "user", content: said }, { role: "assistant", content: "Tell me." }, ...general];
+    assert.equal(find("What's a stellium?", { history }), null, said);
+  }
+  assert.equal(find("What's a stellium?", { history: Array.from({ length: 11 }, () => general).flat() }), null, "the start of a long chat may be out of sight");
 });
 
 test("nobody who may be struggling ever gets a saved answer, then or later in the chat", () => {

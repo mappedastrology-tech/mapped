@@ -262,18 +262,43 @@ function humanDesignAnswer(ask: Ask, ctx: SavedAnswerContext): SavedAnswer | nul
 
 const lowerFirst = (s: string) => (s ? s[0].toLowerCase() + s.slice(1) : s);
 
+/** Past this many turns the chat may have a beginning the route can't see. */
+const MAX_TURNS_SEEN = 20;
+
+/**
+ * True when everything they've said so far is this kind of general question.
+ *
+ * No list of words catches everyone who is struggling ("I don't see the point
+ * of anything", "my dad died yesterday"), so this doesn't try to. Once someone
+ * has said anything else at all, the chat is about them, and Dolly answers.
+ */
+function onlyGeneralSoFar(history: NonNullable<SavedAnswerContext["history"]>): boolean {
+  if (history.length > MAX_TURNS_SEEN) return false;
+  return history.every((t) => {
+    if (t?.role !== "user") return true;
+    if (typeof t.content !== "string" || mightNeedSupport(t.content)) return false;
+    const ask = readAsk(t.content);
+    return !!ask && !!answerFor(ask, {});
+  });
+}
+
+function answerFor(ask: Ask, ctx: Omit<SavedAnswerContext, "message">): SavedAnswer | null {
+  const full = { ...ctx, message: "" };
+  return cardAnswer(ask) ?? numberAnswer(ask, full) ?? humanDesignAnswer(ask, full) ?? astrologyAnswer(ask, full);
+}
+
 /** The ready answer for this message, or null when Dolly should answer. */
 export function findSavedAnswer(ctx: SavedAnswerContext): SavedAnswer | null {
   const history = ctx.history ?? [];
   const ask = readAsk(ctx.message ?? "");
   if (!ask) return null;
   if (mightNeedSupport(ctx.message)) return null;
-  if (history.some((t) => t?.role === "user" && mightNeedSupport(t.content))) return null;
+  if (!onlyGeneralSoFar(history)) return null;
   // Already being talked about: then it has a context, and that's hers to hold.
   const thing = ask.thing.replace(/ (?:tarot )?card$/, "");
   if (history.some((t) => typeof t?.content === "string" && norm(t.content).includes(thing))) return null;
 
-  const found = cardAnswer(ask) ?? numberAnswer(ask, ctx) ?? humanDesignAnswer(ask, ctx) ?? astrologyAnswer(ask, ctx);
+  const found = answerFor(ask, ctx);
   if (!found) return null;
   if (found.id.startsWith("card:")) {
     const pulled = norm([ctx.tarotContext ?? "", ...(ctx.pulledCards ?? [])].join(" "));
