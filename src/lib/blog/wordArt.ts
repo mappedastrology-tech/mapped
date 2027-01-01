@@ -35,5 +35,12 @@ export function wordArt(slug: string, term: string, category?: string | null): s
   return hit ? hit[1] : BY_CATEGORY[category ?? ""] ?? "/images/learn/almanac-sunday-sun.webp";
 }
 
-/** Paintings that reach past a round frame's edge, so the frame gives them room and doesn't cut them off. */
-export const isWide = (src: string): boolean => /\/(num-7|num-22|parchment-stars-pair|saturn)\.webp$/.test(src);
+/**
+ * How a painting sits in the glossary's round frame. Most fill it. The ones that
+ * reach past its edge are shown whole with room around them (less for the two
+ * paper stars, which have empty space of their own).
+ */
+export const frameFit = (src: string): string =>
+  src.endsWith("/parchment-stars-pair.webp") ? "object-contain !rounded-none p-[3px] min-[821px]:p-[8px]"
+  : /\/(num-7|num-22|saturn)\.webp$/.test(src) ? "object-contain !rounded-none p-[11px] min-[821px]:p-[30px]"
+  : "object-cover";
