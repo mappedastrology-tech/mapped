@@ -23,6 +23,7 @@ import { supabase } from "@/lib/supabase";
 import { rememberedHome, rememberHome } from "@/lib/sessionGate";
 import { greetingFor, greetingNameSize } from "@/lib/greeting";
 import { useDailyHoroscope } from "@/lib/useDailyHoroscope";
+import HoroscopePermission from "@/components/home/HoroscopePermission";
 import { authedFetch } from "@/lib/authedFetch";
 import { usePaywall } from "@/hooks/usePaywall";
 import { useTier } from "@/components/TierProvider";
@@ -616,7 +617,7 @@ export default function HomeTab() {
     });
   }, []);
 
-  const { horoscope, status: horoscopeStatus, upgrading: horoscopeUpgrading } = useDailyHoroscope({
+  const { horoscope, status: horoscopeStatus, upgrading: horoscopeUpgrading, needsPermission, permissionAnswered } = useDailyHoroscope({
     enabled: hasChart,
     userId: currentUserId,
     userName,
@@ -1072,6 +1073,7 @@ export default function HomeTab() {
                   {season.sign} season · {capitalize(season.element)} element
                 </p>
               )}
+              {needsPermission && <HoroscopePermission onAnswered={permissionAnswered} />}
             </>
           ) : horoscopeStatus === "loading" ? (
             <div className="flex items-center justify-center gap-3 py-6">

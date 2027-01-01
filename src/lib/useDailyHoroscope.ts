@@ -10,9 +10,10 @@
  * instantly and then the AI reading), same force-refresh after a chart-system
  * change.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { authedFetch } from "@/lib/authedFetch";
+import { readAiConsent } from "@/lib/aiConsent";
 import { useTier } from "@/components/TierProvider";
 import { buildFallbackHoroscope } from "@/lib/fallbackHoroscope";
 import { getMoonPhase, getCurrentZodiacSeason, getCurrentNakshatra, PLANETARY_DAYS } from "@/lib/celestialCalendar";
@@ -24,6 +25,7 @@ import { jdFromDate, toSidereal, type AyanamsaName } from "@/lib/astro/vedic/aya
 import { getSunLongitude } from "@/lib/astro/currentSky";
 import { SIGN_NAMES } from "@/lib/astro/constants";
 import { syncWidgets } from "@/lib/widgets/syncWidgets";
+import { HOROSCOPE_UNREADABLE } from "@/lib/horoscopeReading";
 
 export interface DailyHoroscope {
   headline: string;
@@ -35,6 +37,11 @@ export interface DailyHoroscope {
 
 export type HoroscopeStatus = "idle" | "loading" | "done" | "error";
 
+/** Which refusal it was, in the server's own code; null when it didn't say. */
+async function refusalCode(res: Response): Promise<string | null> {
+  try { return (await res.json())?.code ?? null; } catch { return null; }
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function useDailyHoroscope(opts: {
   /** Only build a reading once the person has a chart. */
@@ -44,13 +51,26 @@ export function useDailyHoroscope(opts: {
   userName: string | null;
   /** Called with the saved chart and today's transits once they load. */
   onChartLoaded?: (chart: any, transits: any) => void;
-}): { horoscope: DailyHoroscope | null; status: HoroscopeStatus; upgrading: boolean } {
+}): {
+  horoscope: DailyHoroscope | null;
+  status: HoroscopeStatus;
+  upgrading: boolean;
+  /** This account has never answered the AI permission question, so the server would not write a reading. */
+  needsPermission: boolean;
+  /** They answered: a yes asks for the reading again, a no leaves the local one. */
+  permissionAnswered: (agreed: boolean) => void;
+} {
   const { enabled, userName } = opts;
   const currentUserId = opts.userId;
   const { tier, loading: tierLoading } = useTier();
   const [horoscope, setHoroscope] = useState<DailyHoroscope | null>(null);
   const [horoscopeStatus, setHoroscopeStatus] = useState<HoroscopeStatus>("idle");
   const [horoscopeUpgrading, setHoroscopeUpgrading] = useState<boolean>(false);
+  const [needsPermission, setNeedsPermission] = useState(false);
+  const permissionAnswered = useCallback((agreed: boolean) => {
+    setNeedsPermission(false);
+    if (agreed) setHoroscopeStatus("idle"); // runs the effect below again
+  }, []);
   const onChartLoadedRef = useRef(opts.onChartLoaded);
   onChartLoadedRef.current = opts.onChartLoaded;
 
@@ -228,14 +248,15 @@ export function useDailyHoroscope(opts: {
         let forceRefresh = false;
         try { forceRefresh = localStorage.getItem(FORCE_HOROSCOPE_KEY) === "1"; } catch { /* storage unavailable */ }
 
-        const res = await authedFetch("/api/horoscope", {
+        const ask = () => authedFetch("/api/horoscope", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             chart: known.chart,
             celestial,
             transits: known.transits,
-            userName: userName || undefined,
+            // The permission screen says "your first name", so that is all that goes.
+            userName: userName?.trim().split(/\s+/)[0] || undefined,
             userId: authSession.user.id,
             localDate: todayLocal,
             ...(forceRefresh ? { forceRefresh: true } : {}),
@@ -245,8 +266,22 @@ export function useDailyHoroscope(opts: {
           signal: AbortSignal.timeout(45000),
         });
 
+        let res = await ask();
+        let code = res.ok ? null : await refusalCode(res);
+        // Written, but not in a shape that can be shown. Once more, never twice.
+        if (code === HOROSCOPE_UNREADABLE) {
+          res = await ask();
+          code = res.ok ? null : await refusalCode(res);
+        }
+
         if (!res.ok) {
           showFallback();
+          // Nobody has asked this account yet. Home is the first screen a new
+          // one lands on, and it used to keep the short reading and say
+          // nothing. Someone who said no is left alone.
+          if (res.status === 403 && code === "ai_consent_required" && (await readAiConsent()) !== "declined") {
+            setNeedsPermission(true);
+          }
           return;
         }
 
@@ -300,5 +335,5 @@ export function useDailyHoroscope(opts: {
     void syncWidgets({ horoscope, horoscopeDate: todayLocal });
   }, [horoscope, horoscopeStatus, horoscopeUpgrading, todayLocal]);
 
-  return { horoscope, status: horoscopeStatus, upgrading: horoscopeUpgrading };
+  return { horoscope, status: horoscopeStatus, upgrading: horoscopeUpgrading, needsPermission, permissionAnswered };
 }
