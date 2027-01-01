@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { artAlt, calendarMonths } from "../src/lib/blog/daily";
+import { artAlt } from "../src/lib/blog/artAlt";
+import { calendarMonths } from "../src/lib/blog/daily";
 import { checkDraft } from "../scripts/blog-check";
 
 test("the calendar covers up to four months and steps aside past that", () => {
@@ -13,7 +14,7 @@ test("the calendar covers up to four months and steps aside past that", () => {
 test("every picture says what it shows", () => {
   assert.equal(artAlt("/planets/mars.webp", "x"), "A painting of the planet Mars");
   assert.equal(artAlt("/moons/new-moon.webp", "x"), "A painting of the New Moon");
-  assert.equal(artAlt("/rituals/a.webp", "Twelfth Night"), "Mapped's painting for Twelfth Night");
+  assert.equal(artAlt("/rituals/a.webp", "Twelfth Night"), "A painting for Twelfth Night");
 });
 
 test("a daily draft has to be broken up and quotable", () => {

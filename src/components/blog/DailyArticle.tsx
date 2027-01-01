@@ -16,7 +16,8 @@ import DraftBanner from "@/components/blog/DraftBanner";
 import JumpSpy from "@/components/blog/JumpSpy";
 import SubscribeForm from "@/components/newsletter/SubscribeForm";
 import { publishedExplainers, termSlug } from "@/lib/blog/explainers";
-import { artAlt, calendarMonths, ymdParts } from "@/lib/blog/daily";
+import { artAlt } from "@/lib/blog/artAlt";
+import { calendarMonths, ymdParts } from "@/lib/blog/daily";
 import type { Guide, GuideDate, GuideSection } from "@/lib/blog/guides";
 import { termLinker } from "@/lib/blog/linkTerms";
 import { articleData, jsonLdText } from "@/lib/blog/structured";
@@ -59,7 +60,7 @@ export default async function DailyArticle({ g, more }: { g: Guide; more: { href
             </div>
             {g.hero_image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={g.hero_image} alt={artAlt(g.hero_image, g.term)} width={260} height={260} fetchPriority="high" className={`mw-hero-art w-[260px] h-auto${g.hero_image.includes("new-moon") ? " mw-art-glow" : ""}`} />
+              <img src={g.hero_image} alt={artAlt(g.hero_image, g.title)} width={260} height={260} fetchPriority="high" className={`mw-hero-art w-[260px] h-auto${g.hero_image.includes("new-moon") ? " mw-art-glow" : ""}`} />
             ) : null}
           </div>
           <div className="mw-hero-ans" id="short-answer">
