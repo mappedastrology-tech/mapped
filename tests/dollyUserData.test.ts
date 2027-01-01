@@ -276,3 +276,11 @@ test("the consent screen says this goes to the AI, and everyone is asked again",
   const privacy = readFileSync("src/app/privacy/page.tsx", "utf8");
   assert.match(privacy, /The rest of what you have in Mapped, when you talk to Dolly/);
 });
+
+test("who is most alike is ranked for her, everyone included", () => {
+  const syn = (harmony: number, tension: number) => ({ harmony, tension, crossAspects: [{ p1Name: "Sun", p2Name: "Moon", aspect: "trine", orb: 1 }], themes: [{ title: "T", summary: "x".repeat(150) }] });
+  const rows = [["Ana", 7, 3], ["Dov", 10, 5], ["Gus", 10, 8], ["Hal", 4, 10]].map(([name, h, t]) => ({ name, relationship: "friend", unknown_time: false, synastry: syn(h as number, t as number) }));
+  const text = buildRelationshipsSection(rows as never);
+  assert.match(text, /Dov 10 easy and 5 tense; Gus 10 easy and 8 tense; Ana 7 easy and 3 tense; Hal 4 easy and 10 tense\./);
+  assert.doesNotMatch(buildRelationshipsSection(rows.slice(0, 1) as never), /Everyone, from/);
+});

@@ -425,6 +425,16 @@ export function buildRelationshipsSection(conns: UdConnectionRow[]): string {
     "In each aspect line the first planet is THE USER's, the second is the OTHER person's. Never swap them.",
   ];
   const people = withSyn.slice(0, USER_DATA_LIMITS.people);
+  // Counted and sorted here: asked who they're most like, she read down the
+  // list and missed somebody, or compared only the few spelled out below.
+  const counted = people.filter((c) => typeof c.synastry!.harmony === "number");
+  if (counted.length > 2) {
+    const ranked = [...counted].sort((a, b) => b.synastry!.harmony! - a.synastry!.harmony! || (a.synastry!.tension ?? 0) - (b.synastry!.tension ?? 0));
+    lines.push(
+      `Everyone, from most tight easy contacts to fewest: ${ranked.map((c) => `${clean(c.name, 40)} ${c.synastry!.harmony} easy and ${c.synastry!.tension ?? 0} tense`).join("; ")}.`,
+      "Asked who they're most alike or closest to by chart, go by this order. Name a placement only if it's on that person's own list: sharing one planet's sign doesn't mean sharing the ones around it.",
+    );
+  }
   let used = lines.join("\n").length;
   for (let i = 0; i < people.length; i++) {
     const c = people[i];
@@ -450,9 +460,7 @@ export function buildRelationshipsSection(conns: UdConnectionRow[]): string {
     if (used + added > USER_DATA_LIMITS.relationshipsChars && i > 0) {
       lines.length = before;
       const left = people.length - i;
-      // Counts for the rest, so "who am I most like" is asked of everyone and not just the first few.
-      const counts = (p: UdConnectionRow) => (typeof p.synastry?.harmony === "number" ? ` (${p.synastry.harmony} easy, ${p.synastry.tension ?? 0} tense)` : "");
-      lines.push(`(${left} more ${left === 1 ? "person" : "people"} on their map, with the same tight contacts counted: ${people.slice(i).map((p) => clean(p.name, 40) + counts(p)).join(", ")}. The detail is in Connections; work from their charts if asked.)`);
+      lines.push(`(${left} more ${left === 1 ? "person" : "people"} on their map: ${people.slice(i).map((p) => clean(p.name, 40)).join(", ")}. The detail is in Connections; work from their charts if asked.)`);
       break;
     }
     used += added;
