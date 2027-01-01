@@ -47,3 +47,23 @@ export async function POST(request) {
     },
   }), { headers: { "content-type": "text/event-stream", "cache-control": "no-store" } });
 }
+
+/** A bare page that runs the questions in order. It holds no key: that comes after the # in the address, which is never sent or logged. */
+export async function GET() {
+  const asks = Object.fromEntries(Object.entries(CHATS).map(([k, c]) => [k, c.asks]));
+  return new Response(`<!doctype html><title>Compare</title><main><p id=sum>Ready. 0 cents</p>
+${["new:main", "new:untimed,new:hard,new:general", "old:main", "old:untimed,old:hard:1,old:general"].map((p) => `<button data-p="${p}">Run ${p}</button>`).join(" ")}<div id=out></div></main><script>
+const A=${JSON.stringify(asks)},key=location.hash.slice(1),out=document.getElementById("out"),sum=document.getElementById("sum");
+let total=+(localStorage.cmpTotal||0);const say=(t)=>{const p=document.createElement("pre");p.style.whiteSpace="pre-wrap";p.textContent=t;out.append(p)};
+const cents=(u)=>u?(u.input_tokens*2+u.output_tokens*10+u.cache_read_input_tokens*.2+u.cache_creation_input_tokens*4)/1e4:0;
+async function run(version,chat,max){const answers=[];for(let turn=0;turn<(max||A[chat].length);turn++){
+ if(total>93){say("STOPPED at "+total.toFixed(1)+" cents");return}
+ sum.textContent="Asking "+version+" "+chat+" "+turn;const t0=Date.now();
+ const r=await fetch(location.pathname,{method:"POST",headers:{"x-key":key,"content-type":"application/json"},body:JSON.stringify({version,chat,turn,answers})});
+ const raw=await r.text();let txt="",end=null,err="";for(const l of raw.split("\n")){if(!l.startsWith("data: {"))continue;const j=JSON.parse(l.slice(6));txt+=j.text||"";if(j.error)err=j.error;if("used" in j)end=j}
+ if(!r.ok||err||!end){say("PROBLEM "+r.status+" "+(err||raw.slice(0,200)));return}
+ const c=end.used.reduce((n,x)=>n+cents(x.usage),0);total+=c;localStorage.cmpTotal=total;const i=txt.indexOf("\n\n");const body=txt[0]==="{"?txt.slice(i+2):txt;answers.push(body);
+ say("## "+version+" "+chat+" "+turn+" | "+c.toFixed(2)+"c | "+((Date.now()-t0)/1000).toFixed(0)+"s | "+JSON.stringify(end.used.map(x=>x.usage?[x.usage.input_tokens,x.usage.cache_read_input_tokens,x.usage.cache_creation_input_tokens,x.usage.output_tokens]:x.model))+" | opened "+end.opened.join(";")+"\nQ: "+A[chat][turn]+"\n"+txt)}}
+for(const b of document.querySelectorAll("button"))b.onclick=async()=>{b.disabled=true;for(const p of b.dataset.p.split(",")){const [v,c,m]=p.split(":");await run(v,c,+m||0)}sum.textContent="Finished "+b.dataset.p+". "+total.toFixed(1)+" cents in all"};
+</script>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+}
